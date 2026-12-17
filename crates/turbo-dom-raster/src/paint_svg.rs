@@ -303,13 +303,8 @@ fn paint_clipped_node(
     let region = (f.x + clip.x, f.y + clip.y, clip.width, clip.height);
     shape(svg, region, &clip.radii, "");
     let _ = write!(svg, "</clipPath><g clip-path=\"url(#clip{id})\">");
-    let polygon = scope_polygon(svg, f, images);
-    if let Some(applied) = polygon {
-        paint_subtree_node(svg, node, images);
-        if applied {
-            svg.push_str("</g>");
-        }
-    }
+    // A polygon has already returned above; only the rectangular scope remains.
+    paint_subtree_node(svg, node, images);
     svg.push_str("</g>");
 }
 
@@ -3236,5 +3231,118 @@ mod tests {
                 assert_eq!(output, capped.as_ref().unwrap().as_str());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod scheduled_polygon_contracts {
+    use super::*;
+    use crate::shadow_layers::PaintContext;
+
+    fn polygon(value: &str) -> turbo_dom_layout::layout::value::PolygonSpec {
+        fn find(
+            nodes: &[turbo_dom_layout::StyledNode],
+        ) -> Option<turbo_dom_layout::layout::value::PolygonSpec> {
+            for node in nodes {
+                if let turbo_dom_layout::StyledNode::Element(element) = node {
+                    let style = element
+                        .style
+                        .clone()
+                        .with_native_clip_context_from(&element.style, 1.0);
+                    if let Some(spec) = turbo_dom_layout::layout::value::polygon_spec(&style) {
+                        return Some(spec);
+                    }
+                    if let Some(spec) = find(&element.children) {
+                        return Some(spec);
+                    }
+                }
+            }
+            None
+        }
+        let tree =
+            turbo_dom_layout::parse_html_tree(&format!("<div style='clip-path:{value}'></div>"));
+        let styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            10.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        find(&styled).unwrap()
+    }
+
+    #[test]
+    fn promoted_polygon_clip_balances_scopes_and_fails_closed() {
+        let plain = |id| {
+            Fragment::new(
+                NodeId(id),
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                FragmentContent::Box {
+                    background: Some(Rgba::BLACK),
+                    border: BorderEdges::default(),
+                    border_radius: BorderRadii::ZERO,
+                    shadow: None,
+                    gradient: None,
+                    transform: None,
+                },
+            )
+        };
+        let mut ancestor = plain(1);
+        ancestor.clip = Some(ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
+            radii: BorderRadii::ZERO,
+        });
+        let child = plain(2);
+        let images = DecodedAssets::default();
+        let layers = crate::shadow_layers::ShadowLayers::default();
+        let mut polygons = crate::shadow_layers::PolygonStyles::from([(
+            NodeId(1),
+            polygon("polygon(0 0,10px 0,0 10px)"),
+        )]);
+        let mut node = PaintNode::new(&child);
+        node.clips.push(&ancestor);
+        let paint = |polygons: &crate::shadow_layers::PolygonStyles| {
+            let mut out = String::new();
+            paint_scheduled(
+                &mut out,
+                &node,
+                &PaintContext {
+                    images: &images,
+                    layers: &layers,
+                    polygons: Some(polygons),
+                },
+            );
+            out
+        };
+        let valid = paint(&polygons);
+        assert!(valid.contains(r#"<path clip-rule="nonzero""#));
+        assert_eq!(valid.matches("<g ").count(), valid.matches("</g>").count());
+        polygons.insert(
+            NodeId(1),
+            turbo_dom_layout::layout::value::PolygonSpec::unavailable(),
+        );
+        assert_eq!(paint(&polygons), "");
+        // A prior rectangular ancestor must close when a later polygon refuses.
+        let mut first = plain(3);
+        first.clip = ancestor.clip;
+        let mut node = PaintNode::new(&child);
+        node.clips = vec![&first, &ancestor];
+        let mut out = String::new();
+        paint_scheduled(
+            &mut out,
+            &node,
+            &PaintContext {
+                images: &images,
+                layers: &layers,
+                polygons: Some(&polygons),
+            },
+        );
+        assert_eq!(out.matches("<g ").count(), out.matches("</g>").count());
+        assert!(!out.contains(r##"fill="#000000""##));
     }
 }

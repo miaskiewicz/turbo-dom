@@ -6686,3 +6686,104 @@ mod region_shadow_halo_tests {
 #[cfg(test)]
 #[path = "paint_region_coverage_tests.rs"]
 mod region_coverage_tests;
+
+#[cfg(test)]
+mod scheduled_polygon_contracts {
+    use super::*;
+    use crate::shadow_layers::PaintContext;
+    use turbo_dom_layout::NodeId;
+
+    fn polygon(value: &str) -> turbo_dom_layout::layout::value::PolygonSpec {
+        fn find(
+            nodes: &[turbo_dom_layout::StyledNode],
+        ) -> Option<turbo_dom_layout::layout::value::PolygonSpec> {
+            for node in nodes {
+                if let turbo_dom_layout::StyledNode::Element(element) = node {
+                    let style = element
+                        .style
+                        .clone()
+                        .with_native_clip_context_from(&element.style, 1.0);
+                    if let Some(spec) = turbo_dom_layout::layout::value::polygon_spec(&style) {
+                        return Some(spec);
+                    }
+                    if let Some(spec) = find(&element.children) {
+                        return Some(spec);
+                    }
+                }
+            }
+            None
+        }
+        let tree =
+            turbo_dom_layout::parse_html_tree(&format!("<div style='clip-path:{value}'></div>"));
+        let styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            10.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        find(&styled).unwrap()
+    }
+
+    #[test]
+    fn promoted_polygon_uses_mask_and_invalid_polygon_paints_nothing() {
+        let plain = |id| {
+            Fragment::new(
+                NodeId(id),
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                FragmentContent::Box {
+                    background: Some(Rgba::BLACK),
+                    border: BorderEdges::default(),
+                    border_radius: BorderRadii::ZERO,
+                    shadow: None,
+                    gradient: None,
+                    transform: None,
+                },
+            )
+        };
+        let mut ancestor = plain(1);
+        ancestor.clip = Some(ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
+            radii: BorderRadii::ZERO,
+        });
+        let child = plain(2);
+        let images = DecodedAssets::default();
+        let layers = crate::shadow_layers::ShadowLayers::default();
+        let mut polygons = crate::shadow_layers::PolygonStyles::from([(
+            NodeId(1),
+            polygon("polygon(0 0,10px 0,0 10px)"),
+        )]);
+        let mut node = PaintNode::new(&child);
+        node.clips.push(&ancestor);
+        let paint = |polygons: &crate::shadow_layers::PolygonStyles| {
+            let mut pm = Pixmap::new(10, 10).unwrap();
+            paint_scheduled(
+                &mut pm,
+                &node,
+                &PaintContext {
+                    images: &images,
+                    layers: &layers,
+                    polygons: Some(polygons),
+                },
+                Transform::identity(),
+                0,
+            );
+            pm
+        };
+        let valid = paint(&polygons);
+        assert_eq!(valid.pixel(1, 1).unwrap().alpha(), 255);
+        assert_eq!(valid.pixel(8, 8).unwrap().alpha(), 0);
+        polygons.insert(
+            NodeId(1),
+            turbo_dom_layout::layout::value::PolygonSpec::unavailable(),
+        );
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+        polygons.insert(NodeId(1), polygon("polygon(0 0,0 0,0 0)"));
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+    }
+}

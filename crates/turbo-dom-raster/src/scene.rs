@@ -869,3 +869,43 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod empty_sample_contracts {
+    use super::*;
+
+    #[test]
+    fn empty_difference_query_still_validates_selection_and_viewport() {
+        let page = crate::Viewport {
+            width: 10,
+            height: 10,
+        };
+        let make = || {
+            PreparedPaintScene::from_html(
+                "<div style='width:10px;height:10px;background:red'></div>",
+                "",
+                page,
+                &crate::ImageAssets::new(),
+                &crate::ScreenshotOptions::default(),
+            )
+            .unwrap()
+        };
+        let scene = make();
+        let source = scene.source_at_path(&[0, 1, 0]).unwrap();
+        let selection = scene.select(&source).unwrap();
+        assert_eq!(
+            scene
+                .component_pixel_differences(&selection, page, 1.0, &[])
+                .unwrap(),
+            Vec::new()
+        );
+        assert!(scene
+            .component_pixel_differences(&selection, page, f64::NAN, &[])
+            .is_err());
+        let foreign = make();
+        assert_eq!(
+            foreign.component_pixel_differences(&selection, page, 1.0, &[]),
+            Err(SceneSourceError::ForeignScene)
+        );
+    }
+}

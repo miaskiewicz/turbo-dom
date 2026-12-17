@@ -858,3 +858,206 @@ impl PreparedPaintScene {
         })
     }
 }
+
+#[cfg(test)]
+mod trace_contracts {
+    use super::*;
+    use turbo_dom_layout::layout::value::BorderEdges;
+    use turbo_dom_layout::{BorderRadii, NodeId};
+
+    fn fragment() -> Fragment {
+        Fragment::new(
+            NodeId(0),
+            0.0,
+            0.0,
+            8.0,
+            8.0,
+            FragmentContent::Box {
+                background: None,
+                border: BorderEdges::default(),
+                border_radius: BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        )
+    }
+
+    #[test]
+    fn trace_rejects_unknown_duplicate_and_unbalanced_dispatches() {
+        let f = fragment();
+        let other = fragment();
+        let resources = crate::PaintSceneResources::default();
+        let layers = ShadowLayers::default();
+        let addresses = HashMap::from([(std::ptr::from_ref(&f) as usize, 0)]);
+        let trace = |groups| TracePaint {
+            context: PaintContext {
+                images: &resources.images,
+                layers: &layers,
+                polygons: None,
+            },
+            addresses: &addresses,
+            order: RefCell::new(Vec::new()),
+            invalid: Cell::new(false),
+            trace_groups: groups,
+            events: RefCell::new(Vec::new()),
+            active_groups: RefCell::new(Vec::new()),
+        };
+        let unknown = trace(true);
+        unknown.own_paint(&other);
+        assert!(unknown.invalid.get());
+        let duplicate = trace(true);
+        duplicate.own_paint(&f);
+        duplicate.own_paint(&f);
+        assert!(duplicate.invalid.get());
+        assert_eq!(*duplicate.order.borrow(), vec![0]);
+        let unknown_begin = trace(true);
+        unknown_begin.opacity_group_begin(&other);
+        assert!(unknown_begin.invalid.get());
+        let unknown_end = trace(true);
+        unknown_end.opacity_group_composited(&other);
+        assert!(unknown_end.invalid.get());
+        let repeated = trace(true);
+        repeated.opacity_group_begin(&f);
+        repeated.opacity_group_begin(&f);
+        assert!(repeated.invalid.get());
+        let unbalanced = trace(true);
+        unbalanced.opacity_group_composited(&f);
+        assert!(unbalanced.invalid.get());
+        let disabled = trace(false);
+        disabled.opacity_group_begin(&other);
+        disabled.opacity_group_composited(&other);
+        assert!(!disabled.invalid.get());
+        assert!(disabled.events.borrow().is_empty());
+    }
+
+    #[test]
+    fn paint_adapters_keep_snapshot_resources_and_selection_identity() {
+        let f = fragment();
+        let other = fragment();
+        let resources = crate::PaintSceneResources::default();
+        let layers = ShadowLayers::default();
+        let own = HashSet::from([std::ptr::from_ref(&f) as usize]);
+        let selected = SelectedPaint {
+            resources: &resources,
+            layers: &layers,
+            polygons: None,
+            own,
+        };
+        assert!(std::ptr::eq(
+            selected.images(),
+            std::ptr::from_ref(&resources.images)
+        ));
+        let replay = UnattenuatedPaint { selected };
+        assert!(std::ptr::eq(
+            replay.images(),
+            std::ptr::from_ref(&resources.images)
+        ));
+        assert!(replay.paints_own(&f));
+        assert!(!replay.paints_own(&other));
+        assert_eq!(replay.opacity_group_alpha(&f), 1.0);
+        let addresses = HashMap::new();
+        let trace = TracePaint {
+            context: PaintContext {
+                images: &resources.images,
+                layers: &layers,
+                polygons: None,
+            },
+            addresses: &addresses,
+            order: RefCell::new(Vec::new()),
+            invalid: Cell::new(false),
+            trace_groups: false,
+            events: RefCell::new(Vec::new()),
+            active_groups: RefCell::new(Vec::new()),
+        };
+        assert!(std::ptr::eq(
+            trace.images(),
+            std::ptr::from_ref(&resources.images)
+        ));
+        let mut output = Vec::new();
+        assert!(solid_boxes(&f, &mut output, false, false, false));
+        assert_eq!(output.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod bounded_profile_contracts {
+    use super::*;
+
+    fn scene(body: &str) -> (PreparedPaintScene, SceneSelection) {
+        let scene = PreparedPaintScene::from_html(
+            &format!("<body style='margin:0'>{body}</body>"),
+            "",
+            Viewport {
+                width: 20,
+                height: 20,
+            },
+            &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        )
+        .unwrap();
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0]).unwrap())
+            .unwrap();
+        (scene, selected)
+    }
+
+    #[test]
+    fn affine_and_group_profiles_refuse_out_of_budget_evidence() {
+        let page = Viewport {
+            width: 20,
+            height: 20,
+        };
+        for transform in ["scale(17)", "translateX(131073px)", "scale(0)"] {
+            let (scene, selected) = scene(&format!(
+                "<div style='width:10px;height:10px;background:red;transform:{transform}'></div>"
+            ));
+            assert!(
+                matches!(
+                    scene.component_clipped_affine_opaque_occlusion_samples(
+                        &selected,
+                        page,
+                        1.0,
+                        &[[1, 1]]
+                    ),
+                    Err(SceneSourceError::Paint(_))
+                ),
+                "{transform}"
+            );
+        }
+        let html = format!(
+            "{}<div style='width:10px;height:10px;background:red'></div>{}",
+            "<div style='opacity:.5'>".repeat(9),
+            "</div>".repeat(9)
+        );
+        let (scene, selected) = scene(&html);
+        assert!(matches!(
+            scene.component_group_solid_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
+            Err(SceneSourceError::Paint(_))
+        ));
+    }
+
+    #[test]
+    fn vector_profile_refuses_excessive_knots_and_inline_geometry() {
+        let page = Viewport {
+            width: 20,
+            height: 20,
+        };
+        let knots = (0..65)
+            .map(|i| format!("{}px {}px", i % 10, i / 10))
+            .collect::<Vec<_>>()
+            .join(",");
+        let (scene, selected) = scene(&format!(
+            "<div style='width:10px;height:10px;background:red;clip-path:polygon({knots})'></div>"
+        ));
+        assert!(matches!(
+            scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
+            Err(SceneSourceError::Paint(_))
+        ));
+        let (scene, selected) = self::scene("<div style='width:10px;height:10px;clip-path:polygon(0 0,10px 0,0 10px)'><span style='vertical-align:top'>inline</span></div>");
+        assert!(matches!(
+            scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
+            Err(SceneSourceError::UnsupportedNativeGeometry(_))
+        ));
+    }
+}

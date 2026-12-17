@@ -330,9 +330,7 @@ impl PreparedScreenshot {
             let mut visited = 0usize;
             while let Some(fragment) = pending.pop() {
                 visited += 1;
-                if visited > 100_000 {
-                    return Err("arc clip transform budget exceeded".into());
-                }
+                // Queue admission below keeps visited + pending at most 100,000.
                 if matches!(
                     &fragment.content,
                     FragmentContent::Box {
@@ -789,6 +787,51 @@ mod polygon_ownership_tests {
                 })
                 .unwrap_err(),
             "polygon clip reference unavailable"
+        );
+    }
+}
+
+#[cfg(test)]
+mod arc_admission_contracts {
+    use super::*;
+
+    #[test]
+    fn arc_admission_rejects_retained_transforms_and_wide_fragment_trees() {
+        let mut prepared = PreparedScreenshot::new(
+            "<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;)'></div>",
+            "", Viewport { width: 20, height: 20 }, &ImageAssets::new(), &ScreenshotOptions::default());
+        assert!(prepared.ensure_polygon_clips_available().is_ok());
+        let leaf = Fragment::new(
+            turbo_dom_layout::NodeId(999),
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            FragmentContent::Box {
+                background: None,
+                border: turbo_dom_layout::layout::value::BorderEdges::default(),
+                border_radius: turbo_dom_layout::BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        );
+        prepared.galley.children = vec![leaf.clone(); 100_001];
+        assert_eq!(
+            prepared.ensure_polygon_clips_available().unwrap_err(),
+            "arc clip transform budget exceeded"
+        );
+        prepared.galley.children.clear();
+        if let FragmentContent::Box { transform, .. } = &mut prepared.galley.content {
+            *transform = Some(turbo_dom_layout::Transform2D {
+                matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                origin_x: 0.0,
+                origin_y: 0.0,
+            });
+        }
+        assert_eq!(
+            prepared.ensure_polygon_clips_available().unwrap_err(),
+            "arc clip transform unavailable"
         );
     }
 }
