@@ -159,6 +159,7 @@ fn will_change_certificates(
     while let Some((node, path, ancestors, unsafe_ancestor, complete)) = pending.pop() {
         seen += 1;
         if seen > MAX_NODES {
+            // tarpaulin::unreachable: initial roots and child queue admission bound seen plus pending nodes
             return None;
         }
         let StyledNode::Element(element) = node else {
@@ -260,6 +261,7 @@ fn grid_certificates(
     {
         seen += 1;
         if seen > MAX_NODES {
+            // tarpaulin::unreachable: initial roots and child queue admission bound seen plus pending nodes
             return None;
         }
         let StyledNode::Element(element) = node else {
@@ -1149,6 +1151,7 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
                     return false;
                 };
                 if min > *width {
+                    // tarpaulin::unreachable: auto minimum is capped by the same immutable parsed child width
                     return false;
                 }
                 f64::from(min)
