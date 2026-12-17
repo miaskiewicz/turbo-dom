@@ -2552,12 +2552,6 @@ mod tests {
 
     #[test]
     fn host_adapter_rejects_empty_tree_and_capture_above_requested_limit() {
-        let mut empty = TestHost::default();
-        assert!(matches!(
-            capture_host_frame_layers(&mut empty, 7, FrameLayerScope::RootWithFrames, 0),
-            Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget))
-        ));
-        assert!(empty.calls.is_empty());
         struct OversizedHost;
         impl FrameLayerHost for OversizedHost {
             type Error = ();
@@ -2582,6 +2576,12 @@ mod tests {
                 Ok(stack)
             }
         }
+        let mut empty = TestHost::default();
+        assert!(matches!(
+            capture_host_frame_layers(&mut empty, 7, FrameLayerScope::RootWithFrames, 0),
+            Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget))
+        ));
+        assert!(empty.calls.is_empty());
         assert!(matches!(
             capture_host_frame_layers(&mut OversizedHost, 7, FrameLayerScope::RootWithFrames, 0),
             Err(HostFrameCaptureError::Invalid(FrameLayerError::ItemBudget))

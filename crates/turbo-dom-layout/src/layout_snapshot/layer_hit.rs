@@ -738,6 +738,7 @@ impl LayoutSnapshot {
 mod tests {
     use super::*;
     use crate::live::testing;
+    use std::fmt::Write as _;
 
     fn identity() -> LayerCaptureIdentity {
         LayerCaptureIdentity {
@@ -1700,9 +1701,10 @@ mod tests {
 
     #[test]
     fn guarded_hits_bound_depth_after_host_reparents_captured_elements() {
-        let flat = (0..65)
-            .map(|index| format!("<div id=n{index}></div>"))
-            .collect::<String>();
+        let mut flat = String::new();
+        for index in 0..65 {
+            write!(flat, "<div id=n{index}></div>").unwrap();
+        }
         let html = format!("<!doctype html><body>{flat}</body>");
         let (mut tree, snapshot, mut styles) =
             testing::layout(&html, "", (100.0, 100.0), Some(1.0));
@@ -1737,9 +1739,10 @@ mod tests {
 
     #[test]
     fn guarded_hits_bound_real_custom_property_count_and_value_bytes() {
-        let many = (0..257)
-            .map(|index| format!("--p{index}:x;"))
-            .collect::<String>();
+        let mut many = String::new();
+        for index in 0..257 {
+            write!(many, "--p{index}:x;").unwrap();
+        }
         let long = format!("--long:{};", "x".repeat(1025));
         for declarations in [many, long] {
             let html =
