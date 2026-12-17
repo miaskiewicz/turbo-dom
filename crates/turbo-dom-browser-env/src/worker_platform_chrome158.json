@@ -1,0 +1,132 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "ca35ed27b1400e7465173ab96b8bb45b00fc883e2f650949e5603e956d292a33",
+  "result": {
+    "exposure": {
+      "URL": "function",
+      "URLSearchParams": "function",
+      "TextEncoder": "function",
+      "TextDecoder": "function",
+      "window": "undefined",
+      "document": "undefined",
+      "Window": "undefined",
+      "Document": "undefined",
+      "Element": "undefined",
+      "DOMError": "undefined"
+    },
+    "url": [
+      "https://a.example/c?x=1&x=two+words",
+      "https://a.example",
+      [
+        [
+          "x",
+          "1"
+        ],
+        [
+          "x",
+          "two words"
+        ]
+      ]
+    ],
+    "encoding": [
+      65,
+      195,
+      169,
+      240,
+      159,
+      152,
+      128
+    ],
+    "decoding": "Aé",
+    "errors": [
+      "TypeError",
+      "TypeError",
+      "RangeError"
+    ],
+    "descriptors": [
+      [
+        "URL",
+        1,
+        false,
+        false,
+        false,
+        true
+      ],
+      [
+        "URLSearchParams",
+        0,
+        false,
+        false,
+        false,
+        true
+      ],
+      [
+        "TextEncoder",
+        0,
+        false,
+        false,
+        false,
+        true
+      ],
+      [
+        "TextDecoder",
+        0,
+        false,
+        false,
+        false,
+        true
+      ]
+    ],
+    "clones": [
+      {
+        "name": "URL",
+        "kind": "real",
+        "result": "DataCloneError",
+        "reads": 0
+      },
+      {
+        "name": "URL",
+        "kind": "forged",
+        "result": "plain",
+        "reads": 0
+      },
+      {
+        "name": "URLSearchParams",
+        "kind": "real",
+        "result": "DataCloneError",
+        "reads": 0
+      },
+      {
+        "name": "URLSearchParams",
+        "kind": "forged",
+        "result": "plain",
+        "reads": 0
+      },
+      {
+        "name": "TextEncoder",
+        "kind": "real",
+        "result": "DataCloneError",
+        "reads": 0
+      },
+      {
+        "name": "TextEncoder",
+        "kind": "forged",
+        "result": "plain",
+        "reads": 0
+      },
+      {
+        "name": "TextDecoder",
+        "kind": "real",
+        "result": "DataCloneError",
+        "reads": 0
+      },
+      {
+        "name": "TextDecoder",
+        "kind": "forged",
+        "result": "plain",
+        "reads": 0
+      }
+    ]
+  }
+}

@@ -234,6 +234,10 @@ fn svg_length_creation_service_callback<'s>(
 pub fn clear(isolate: &mut v8::Isolate) {
     isolate.remove_slot::<Rc<Records>>();
 }
+pub(super) fn register_platform(scope: &mut v8::PinScope, namespace: v8::Local<v8::Object>) {
+    initialize(scope);
+    bind_method(scope, namespace, "platformSetRecord", set_callback);
+}
 pub fn register(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     initialize(scope);

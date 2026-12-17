@@ -21,8 +21,10 @@
 // Chrome 158 (platform_globals_chrome158.json).
 (function () {
   'use strict';
-  const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
-  const urlNative = g.__urlNative, codecNative = g.__textCodecNative;
+  const ns = __tsNs, bare = ns.platformGlobalsWindow === false;
+  const realGlobal = globalThis, g = bare ? Object.create(realGlobal) : realGlobal;
+  const make = ns.makeNativeFunction;
+  const urlNative = ns.urlNative || g.__urlNative, codecNative = ns.textCodecNative || g.__textCodecNative;
   try { delete g.__textCodecNative; } catch (e) { /* always configurable here */ }
   try { delete g.__urlNative; } catch (e) { /* always configurable here */ }
   if (typeof make !== 'function' || typeof urlNative !== 'function') return;
@@ -132,7 +134,7 @@
     domErrorDescriptor = getOwnPropertyDescriptor(domErrorOwner, 'DOMError');
     if (!domErrorDescriptor) domErrorOwner = getPrototypeOf(domErrorOwner);
   }
-  if (!domErrorDescriptor) {
+  if (ns.platformGlobalsWindow !== false && !domErrorDescriptor) {
     const domErrorState = new WeakMapC();
     function domString(value) {
       if (typeof value === 'symbol') throw new TypeErr('Cannot convert a Symbol value to a string');
@@ -675,4 +677,27 @@
   }, 0);
   tag(TD, 'TextDecoder');
   if (!keepHostDecoder) iface(TextDecoderImpl, 'TextDecoder', 0);
+  // Bare installs publish all constructors together; failed commits restore host slots.
+  if (bare) {
+    const names = ['URLSearchParams', 'URL', 'TextEncoder', 'TextDecoder'];
+    const previous = [], committed = [];
+    for (let i = 0; i < names.length; i++) previous[i] = getOwnPropertyDescriptor(realGlobal, names[i]);
+    try {
+      for (let i = 0; i < names.length; i++) {
+        const descriptor = getOwnPropertyDescriptor(g, names[i]);
+        if (descriptor) {
+          defineProperty(realGlobal, names[i], descriptor);
+          committed[committed.length] = i;
+        }
+      }
+      ns.standalonePlatformGlobalsInstalled = true;
+    } catch (error) {
+      for (let i = committed.length - 1; i >= 0; i--) {
+        const index = committed[i];
+        if (previous[index]) defineProperty(realGlobal, names[index], previous[index]);
+        else delete realGlobal[names[index]];
+      }
+      throw error;
+    }
+  }
 })();

@@ -9,6 +9,32 @@ The later [451-source interim packet](evidence/dom-conformance-v0.8.11/post-guar
 is tied to `08859b401`. Neither retained packet validates subsequent changes or
 completes final-candidate checks. This guide supplements the [0.8.10 migration history](MIGRATION-v0.8.10.md).
 
+## Native worker installation
+
+`browser_env::install_worker_global_scope(scope, context)` now returns
+`Result<(), WorkerGlobalScopeInstallError>`. Match its `WindowAlreadyInstalled`
+variant for an existing Window realm and `PlatformGlobals(error)` for a failed
+canonical URL/query/text-codec install. `BootstrapFailed` and `ExecutionTerminated`
+report worker bootstrap failures; discard that failed worker context. Existing
+callers that explicitly name
+`Result<(), WindowAlreadyInstalled>` or match `Err(WindowAlreadyInstalled)` must
+update the error type or match; `mark_worker_context` retains its original
+`Result<(), WindowAlreadyInstalled>` signature.
+
+The new `install_platform_globals(scope)` helper returns
+`Result<(), PlatformGlobalsInstallError>` for bare host-managed realms without
+Window or Document. Call it before guest code. Configurable URL, URLSearchParams
+and TextEncoder slots are replaced by the canonical implementations;
+non-configurable slots produce `ConflictingGlobal(name)` before changing public
+globals. Existing host TextDecoder descriptor/accessor providers remain intact
+without invoking their getters. Constructor creation is staged, ordinary caught commit exceptions restore
+prior public descriptors, and only a checked successful install sets the
+idempotence marker. Repair a transient host conflict and retry after an ordinary
+error. V8 execution termination cannot run JavaScript rollback reliably; discard
+a realm terminated during installation instead of reusing it as a Window.
+Worker platform failures return before worker bootstrap and undo a newly added
+worker marker.
+
 ## DOM policy
 
 The npm default is `domConformance: 'chrome'`, `chromeVersion: 'latest'`, which

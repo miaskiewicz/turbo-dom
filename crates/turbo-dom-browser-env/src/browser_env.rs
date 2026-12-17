@@ -10718,6 +10718,27 @@ const ILLEGAL_CONSTRUCTORS: &str =
 
 // The implementation closure stays in V8's private function data. This is a
 // native callable over the facade's live guest state, not a source-string mask.
+fn native_function_factory<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Function> {
+    let global = scope.get_current_context().global(scope);
+    let reflect_key = v8::String::new(scope, "Reflect").unwrap();
+    let construct_key = v8::String::new(scope, "construct").unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let reflect = global.get(scope, reflect_key.into()).unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let reflect = v8::Local::<v8::Object>::try_from(reflect).unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let construct = reflect.get(scope, construct_key.into()).unwrap();
+    // invariant: install-time table entry, before page script runs
+    let construct = template_data::key(scope, construct).unwrap();
+    v8::FunctionTemplate::builder(ext!(FunctionCallback, make_native_dom_function))
+        .data(construct)
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .build(scope)
+        .get_function(scope)
+        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
+        .unwrap()
+}
+
 fn make_native_dom_function(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -12223,12 +12244,15 @@ fn is_worker_context(context: v8::Local<v8::Context>) -> bool {
 /// embedder hooks), the `EventTarget` triplet (`addEventListener` /
 /// `removeEventListener` / `dispatchEvent`), the `onmessage` / `onmessageerror`
 /// / `onerror` event-handler slots, and the DedicatedWorkerGlobalScope ->
-/// WorkerGlobalScope -> EventTarget interface brands with their member names.
+/// WorkerGlobalScope -> EventTarget interface brands with their member names,
+/// plus canonical URL/query and text encoding globals from [`install_platform_globals`].
 ///
 /// The context is marked as a worker via [`mark_worker_context`] on the way in,
 /// so a later `install*` into the same context will not stamp the DOM template
 /// over this scope. A context that already holds a window is refused with
-/// [`WindowAlreadyInstalled`] (see [`mark_worker_context`]'s gate).
+/// [`WorkerGlobalScopeInstallError::WindowAlreadyInstalled`] (see [`mark_worker_context`]'s gate).
+/// Platform conflicts and bootstrap failures are returned as
+/// [`WorkerGlobalScopeInstallError::PlatformGlobals`] before the worker bootstrap runs.
 ///
 /// For embedders (turbo-surf #203) that run the binding in a Worker-shaped
 /// global scope. The hook *surface* installed here is wired by the embedder
@@ -12240,12 +12264,147 @@ fn is_worker_context(context: v8::Local<v8::Context>) -> bool {
 pub fn install_worker_global_scope(
     scope: &mut v8::PinScope<'_, '_, ()>,
     context: v8::Local<v8::Context>,
-) -> Result<(), WindowAlreadyInstalled> {
+) -> Result<(), WorkerGlobalScopeInstallError> {
+    let already_worker = is_worker_context(context);
     mark_worker_context(scope, context)?;
     let scope = &mut v8::ContextScope::new(scope, context);
-    worker_scope::install(scope);
+    if let Err(error) = install_platform_globals(scope) {
+        if !already_worker {
+            context.remove_slot::<WorkerContextMarker>();
+        }
+        return Err(WorkerGlobalScopeInstallError::PlatformGlobals(error));
+    }
+    if let Err(error) = worker_scope::install(scope) {
+        if !already_worker {
+            context.remove_slot::<WorkerContextMarker>();
+        }
+        return Err(error);
+    }
     Ok(())
-    // (The ContextScope is dropped on return, restoring the outer scope.)
+}
+
+/// Worker installation failed or its context was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkerGlobalScopeInstallError {
+    WindowAlreadyInstalled,
+    PlatformGlobals(PlatformGlobalsInstallError),
+    BootstrapFailed,
+    ExecutionTerminated,
+}
+impl From<WindowAlreadyInstalled> for WorkerGlobalScopeInstallError {
+    fn from(_: WindowAlreadyInstalled) -> Self {
+        Self::WindowAlreadyInstalled
+    }
+}
+impl std::fmt::Display for WorkerGlobalScopeInstallError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::WindowAlreadyInstalled => WindowAlreadyInstalled.fmt(f),
+            Self::PlatformGlobals(error) => error.fmt(f),
+            Self::BootstrapFailed => f.write_str("dedicated worker bootstrap failed"),
+            Self::ExecutionTerminated => f.write_str("dedicated worker bootstrap was terminated"),
+        }
+    }
+}
+impl std::error::Error for WorkerGlobalScopeInstallError {}
+
+/// Failure to install the bare realm's canonical platform globals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlatformGlobalsInstallError {
+    ConflictingGlobal(&'static str),
+    BootstrapFailed,
+    ExecutionTerminated,
+}
+impl std::fmt::Display for PlatformGlobalsInstallError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ConflictingGlobal(name) => write!(
+                f,
+                "non-configurable host global {name} prevents canonical platform installation"
+            ),
+            Self::BootstrapFailed => f.write_str(
+                "canonical platform global installation failed; no success marker was set",
+            ),
+            Self::ExecutionTerminated => {
+                f.write_str("canonical platform global installation was terminated")
+            }
+        }
+    }
+}
+impl std::error::Error for PlatformGlobalsInstallError {}
+
+/// Install canonical `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder`
+/// in the current realm without installing Window, Document or other DOM interfaces.
+///
+/// Call before guest code, on a bare context. Configurable URL/query/encoder globals
+/// are replaced; non-configurable host globals are refused without changing them.
+/// Existing host TextDecoder providers are preserved without invoking their accessors.
+/// Installation stages new constructors before committing the public globals, and a
+/// caught JavaScript failure remains retryable. Discard a realm terminated during setup;
+/// V8 termination cannot guarantee JavaScript rollback. Successful repeats keep identities.
+/// [`install_worker_global_scope`] calls this automatically for dedicated workers.
+pub fn install_platform_globals(
+    scope: &mut v8::PinScope,
+) -> Result<(), PlatformGlobalsInstallError> {
+    use PlatformGlobalsInstallError::{BootstrapFailed, ConflictingGlobal, ExecutionTerminated};
+    if scope.is_execution_terminating() {
+        return Err(ExecutionTerminated);
+    }
+    let namespace = crate_surface::engine_namespace(scope).ok_or(BootstrapFailed)?;
+    let installed = v8::String::new(scope, "standalonePlatformGlobalsInstalled").unwrap();
+    if namespace
+        .get(scope, installed.into())
+        .is_some_and(|value| value.is_true())
+    {
+        return Ok(());
+    }
+    let global = scope.get_current_context().global(scope);
+    for name in ["URL", "URLSearchParams", "TextEncoder"] {
+        let key = v8::String::new(scope, name).unwrap();
+        if let Some(descriptor) = global
+            .get_own_property_descriptor(scope, key.into())
+            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        {
+            let configurable = v8::String::new(scope, "configurable").unwrap();
+            if !descriptor
+                .get(scope, configurable.into())
+                .is_some_and(|value| value.is_true())
+            {
+                return Err(ConflictingGlobal(name));
+            }
+        }
+    }
+    let factory = native_function_factory(scope);
+    let name = v8::String::new(scope, "makeNativeFunction").unwrap();
+    namespace.set(scope, name.into(), factory.into());
+    collection_records::register_platform(scope, namespace);
+    bind_method(scope, namespace, "urlNative", native_url_dispatch);
+    bind_method(scope, namespace, "textCodecNative", text_codecs::native);
+    let mode = v8::String::new(scope, "platformGlobalsWindow").unwrap();
+    let no = v8::Boolean::new(scope, false);
+    namespace.set(scope, mode.into(), no.into());
+    let outcome = {
+        v8::tc_scope!(let scope, scope);
+        let result =
+            crate_surface::run_engine_script_cached(scope, include_str!("platform_globals.js"));
+        if scope.has_terminated() {
+            Err(ExecutionTerminated)
+        } else if result.is_none() || scope.has_caught() {
+            Err(BootstrapFailed)
+        } else {
+            Ok(())
+        }
+    };
+    namespace.delete(scope, mode.into());
+    outcome?;
+    if namespace
+        .get(scope, installed.into())
+        .is_some_and(|value| value.is_true())
+    {
+        Ok(())
+    } else {
+        Err(BootstrapFailed)
+    }
 }
 
 /// Embedder hook invoked when worker-side JS calls `postMessage(message, transfer?)`.
@@ -12977,23 +13136,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__nativeNamedObject",
         make_native_named_object,
     );
-    let reflect_key = v8::String::new(scope, "Reflect").unwrap();
-    let construct_key = v8::String::new(scope, "construct").unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let reflect = global.get(scope, reflect_key.into()).unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let reflect = v8::Local::<v8::Object>::try_from(reflect).unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let construct = reflect.get(scope, construct_key.into()).unwrap();
-    // invariant: install-time table entry, before page script runs
-    let construct = template_data::key(scope, construct).unwrap();
-    let factory = v8::FunctionTemplate::builder(ext!(FunctionCallback, make_native_dom_function))
-        .data(construct)
-        .constructor_behavior(v8::ConstructorBehavior::Throw)
-        .build(scope)
-        .get_function(scope)
-        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
-        .unwrap();
+    let factory = native_function_factory(scope);
     let factory_key = v8::String::new(scope, "__nativeDOMFunction").unwrap();
     global.set(scope, factory_key.into(), factory.into());
     bind_method(scope, global, "__nativeEventRecord", lookup_event_record);
