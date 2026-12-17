@@ -144,3 +144,24 @@ captured video bitmaps, and the actual bytes copied to RGBA. Arbitrary host
 pixel replacements do not inherit that proof. Run
 `node scripts/canvas-lazy-image-chrome-control.cjs "$CHROME" "$PLAYWRIGHT_CORE"`
 to repeat this control.
+
+## Native drawImage readback
+
+For a verified image or presented video, use `ctx.drawImage(source, 0, 0)`
+on a canvas the same size as the source. The draw takes a snapshot now,
+so a later image change or video frame cannot change the drawn pixels.
+A loaded, clean image can invoke the source document's lazy decoder.
+A pending image or a video without a frame leaves the canvas unchanged.
+Drawing a ready, tainted image blocks readback with SecurityError.
+
+Exact composition requires the default source-over state, no transform,
+a verified destination and at most 1,048,576 pixels. An opaque source
+pixel replaces the destination. A transparent one leaves it intact.
+For valid draws outside this subset, including scaling, offsets, partial
+alpha and unavailable bytes, the draw call still returns normally. Exact
+snapshots then return null and public pixel readback can raise
+NotSupportedError until a reset or full bitmap replacement. The renderer
+must not substitute the source tag or stale pixels.
+
+Run `node scripts/canvas-draw-source-chrome-control.cjs "$CHROME" "$PLAYWRIGHT_CORE"`
+for the PNG, captured video, conversion order, no-op and taint controls.
