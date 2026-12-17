@@ -240,3 +240,85 @@ fn platform_clone_brands_match_chrome158() {
     assert_eq!(actual, expected["result"]);
     reset();
 }
+
+#[test]
+fn text_decoder_fatal_ascii_stream_history_remains_incremental() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const decoder=new TextDecoder('utf-8',{fatal:true}), results=[];
+      for(let index=0;index<10;index++)results.push(decoder.decode(Uint8Array.of(65),{stream:true}));
+      results.push(decoder.decode(Uint8Array.of(226,130),{stream:true}));
+      results.push(decoder.decode(Uint8Array.of(172)));
+      results.push(decoder.decode(Uint8Array.of(66)));
+      return JSON.stringify(results);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"["A","A","A","A","A","A","A","A","A","A","","€","B"]"#
+    );
+    reset();
+}
+
+#[test]
+fn text_decoder_collection_preserves_other_live_streams() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    run_js_checked(scope, "globalThis.liveDecoder=new TextDecoder('utf-8'); liveDecoder.decode(Uint8Array.of(226,130),{stream:true}); (()=>{for(let i=0;i<32;i++)new TextDecoder('shift_jis').decode(Uint8Array.of(130),{stream:true})})();");
+    scope.low_memory_notification();
+    scope.low_memory_notification();
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, "liveDecoder.decode(Uint8Array.of(172))==='€' && new TextDecoder('shift_jis').decode(Uint8Array.of(130,160))==='あ'").unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert!(actual.is_true());
+    reset();
+}
+
+#[test]
+fn event_abort_after_detached_target_collection_keeps_live_targets_correct() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    run_js_checked(
+        scope,
+        r#"(() => {
+      globalThis.controller=new AbortController();globalThis.calls=[];
+      let detached=document.createElement('button');
+      detached.addEventListener('probe',()=>calls.push('dead'),{signal:controller.signal});
+      globalThis.deadTarget=new WeakRef(detached);
+      document.body.addEventListener('probe',()=>calls.push('aborted'),{signal:controller.signal});
+      document.body.addEventListener('probe',()=>calls.push('live'));
+    })()"#,
+    );
+    for _ in 0..3 {
+        scope.perform_microtask_checkpoint();
+        scope.low_memory_notification();
+    }
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, "(() => {const collected=deadTarget.deref()===undefined;controller.abort();controller.abort();document.body.dispatchEvent(new Event('probe'));return JSON.stringify([collected,calls,controller.signal.aborted])})()").unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"[true,["live"],true]"#
+    );
+    reset();
+}
