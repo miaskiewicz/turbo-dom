@@ -945,6 +945,7 @@ fn chrome_touch_gate_disabled() {
 }
 
 struct GatePolicy {
+    backdrop: bool,
     resolve: &'static str,
     suppress: usize,
     hits: std::cell::Cell<usize>,
@@ -954,6 +955,7 @@ impl GatePolicy {
     fn new() -> Self {
         Self {
             resolve: "square()",
+            backdrop: false,
             suppress: 0,
             hits: std::cell::Cell::new(0),
             pointer: "true",
@@ -970,7 +972,14 @@ impl TouchPolicy for GatePolicy {
     ) -> Result<Option<v8::Local<'s, v8::Object>>, TouchError> {
         assert_eq!(document, object(scope, "document"));
         assert_eq!(original_hit, object(scope, "originalHit"));
-        assert_eq!(client, [50., 50.]);
+        assert_eq!(
+            client,
+            if self.backdrop {
+                [180., 180.]
+            } else {
+                [50., 50.]
+            }
+        );
         let n = self.hits.get() + 1;
         self.hits.set(n);
         if n == self.suppress {
@@ -991,10 +1000,17 @@ impl TouchPolicy for GatePolicy {
     ) -> Result<(), TouchError> {
         assert_eq!(document, object(scope, "document"));
         assert_eq!(hit, object(scope, "originalHit"));
-        assert_eq!(client, [50., 50.]);
+        assert_eq!(
+            client,
+            if self.backdrop {
+                [180., 180.]
+            } else {
+                [50., 50.]
+            }
+        );
         assert_eq!(event, object(scope, "lastPointer"));
         assert!(eval(scope, "lastPointer.isTrusted&&lastPointer.eventPhase===0").is_true());
-        light_dismiss(scope, event, false);
+        light_dismiss(scope, event, self.backdrop);
         if self.pointer == "abort" {
             return Err(TouchError::Interrupted);
         }
@@ -1247,4 +1263,140 @@ fn removed_release_target_does_not_click() {
         .unwrap();
         assert!(!r.click_dispatched && !r.touch_prevented);
     });
+}
+
+#[test]
+fn modal_touch_hits_escape_inherited_but_not_explicit_inertness() {
+    let control: Value = serde_json::from_str(include_str!("touch_modal_chrome158.json")).unwrap();
+    for (name, expected) in control["results"].as_object().unwrap() {
+        page(|scope| {
+            let doc = object(scope, "document");
+            eval(
+                scope,
+                &format!(
+                    "document.body.innerHTML={};const scenario='{}';",
+                    serde_json::to_string(
+                        control["html"]
+                            .as_str()
+                            .unwrap()
+                            .split_once("</style>")
+                            .unwrap()
+                            .1
+                    )
+                    .unwrap(),
+                    name
+                ),
+            );
+            eval(
+                scope,
+                r#"
+                const a=document.getElementById('a'),d=document.getElementById('d'),outer=document.getElementById('outer'),inner=document.getElementById('inner');
+                if(!['none','after-outer'].includes(scenario))outer.setAttribute('inert','');
+                if(scenario==='button')a.setAttribute('inert','');
+                if(scenario==='inner')inner.setAttribute('inert','');
+                if(scenario==='self')d.setAttribute('inert','');
+                if(scenario==='disabled')a.setAttribute('disabled','');
+                if(scenario==='nonmodal')d.show();else d.showModal();
+                if(scenario==='closed')d.close();
+                const rows=[];
+                let lastPointer;
+                for(const name of 'pointerdown touchstart pointerup touchend mouseover mousemove mousedown mouseup click'.split(' '))document.addEventListener(name,e=>{
+                    rows.push([e.type,e.target.id||e.target.localName,e.isTrusted]);
+                    if(name==='pointerdown'||name==='pointerup')lastPointer=e;
+                    if(name==='touchend'){
+                        if(scenario==='after-close')d.close();
+                        if(scenario==='after-inert')d.setAttribute('inert','');
+                        if(scenario==='after-outer')outer.setAttribute('inert','');
+                        if(scenario==='removed')d.remove();
+                    }
+                },{capture:true,passive:false});
+                function square(){
+                    if(!d.isConnected||!d.open||d.hasAttribute('inert')||scenario==='nonmodal')return document.documentElement;
+                    if(inner.hasAttribute('inert')||scenario==='outside')return d;
+                    return a.hasAttribute('inert')?inner:a;
+                }
+                const originalHit=square();
+            "#,
+            );
+            let mut p = point(object(scope, "originalHit"), 7, 50.);
+            let policy = GatePolicy {
+                backdrop: name == "outside",
+                ..GatePolicy::new()
+            };
+            p.client = if policy.backdrop {
+                [180., 180.]
+            } else {
+                [50., 50.]
+            };
+            p.screen = p.client;
+            p.page = p.client;
+            for phase in [Start, End] {
+                if phase == End && name == "release" {
+                    eval(scope, "d.close()");
+                }
+                let result = host_touch_with_policy(
+                    scope,
+                    doc,
+                    phase,
+                    &[p],
+                    notify_user_activation,
+                    |_, _| {},
+                    &policy,
+                )
+                .unwrap_or_else(|e| panic!("{name} {phase:?}: {e:?}"));
+                assert!(!result.touch_prevented);
+            }
+            let actual: Value = serde_json::from_str(
+                &eval(scope, "JSON.stringify(rows)").to_rust_string_lossy(scope),
+            )
+            .unwrap();
+            assert_eq!(actual, expected["rows"], "{name}");
+        });
+    }
+}
+#[test]
+fn raw_modal_touch_gate_uses_private_state_and_rechecks_at_release() {
+    for phase in [
+        "modal",
+        "nonmodal",
+        "self",
+        "inner",
+        "closed",
+        "after-close",
+        "after-inert",
+    ] {
+        page(|scope| {
+            let doc = object(scope, "document");
+            eval(scope, &format!("const which='{phase}'"));
+            let hit = object(
+                scope,
+                r#"
+                document.body.innerHTML='<section inert><dialog><div><button>hit</button></div></dialog></section>';
+                const d=document.querySelector('dialog'),a=document.querySelector('button');
+                if(which==='nonmodal')d.show();else d.showModal();
+                if(which==='closed')d.close();
+                if(which==='self')d.setAttribute('inert','');
+                if(which==='inner')a.parentNode.setAttribute('inert','');
+                a.addEventListener('touchend',()=>{
+                    if(which==='after-close')d.close();
+                    if(which==='after-inert')d.setAttribute('inert','');
+                });
+                let reads=0,clicks=0;a.addEventListener('click',()=>clicks++);
+                d.matches=()=>{reads++;return true};
+                a
+            "#,
+            );
+            let p = point(hit, 7, 30.);
+            let start = host_touch(scope, doc, Start, &[p], notify_user_activation);
+            if matches!(phase, "modal" | "after-close" | "after-inert") {
+                start.unwrap();
+                let result = host_touch(scope, doc, End, &[p], notify_user_activation).unwrap();
+                assert_eq!(result.click_dispatched, phase == "modal");
+                assert!(!result.touch_prevented);
+            } else {
+                assert_eq!(start.unwrap_err(), TouchError::InvalidTarget);
+            }
+            assert!(eval(scope, "reads===0&&clicks===Number(which==='modal')").is_true());
+        });
+    }
 }

@@ -113,3 +113,31 @@ test('a disabled parent clips only trusted compatibility events', () => {
     ['document', false],
   ]);
 });
+
+test('an npm open dialog does not escape inherited inertness or confer a modal privilege', () => {
+  const { window, document } = createEnvironment(
+    '<body><section inert><dialog open><button>tap</button></dialog></section>',
+  );
+  const dialog = document.querySelector('dialog'),
+    hit = document.querySelector('button');
+  assert.ok(dialog instanceof window.HTMLDialogElement);
+  assert.ok(dialog.hasAttribute('open'));
+  let reads = 0,
+    clicks = 0;
+  Object.defineProperty(dialog, 'matches', {
+    get() {
+      reads++;
+      throw Error('guest matches');
+    },
+  });
+  hit.addEventListener('click', () => clicks++);
+  assert.throws(() => tap(window, hit, 'pointerDown'), /Inert touch hit/);
+  dialog.parentNode.removeAttribute('inert');
+  dialog.setAttribute('inert', '');
+  assert.throws(() => tap(window, hit, 'pointerDown'), /Inert touch hit/);
+  dialog.removeAttribute('inert');
+  tap(window, hit, 'pointerDown');
+  tap(window, hit, 'pointerUp');
+  assert.equal(clicks, 1);
+  assert.equal(reads, 0);
+});
