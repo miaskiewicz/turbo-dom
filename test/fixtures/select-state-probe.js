@@ -61,5 +61,8 @@
   s=select();let hooks=0;Object.defineProperty(s,'__autoSelected',{set(){hooks++;throw Error('guest memo')}});s.selectedIndex=-1;s.value='b';s.options[0].selected=true;out.hostileMemo=[hooks,s.selectedIndex];
   s=select();let coercions=0;s.value={toString(){coercions++;s.innerHTML='<option value="c">C</option>';return 'c'}};out.reentrantValue=[coercions,snap(s)];
   s=select();s.selectedIndex={valueOf(){s.innerHTML='<option value="c">C</option>';return 0}};out.reentrantIndex=snap(s);
+  s=select();s.selectedIndex=-1;root.className='unrelated';out.parentAttribute=snap(s);
+  s=select('', '<optgroup><option value="a">A</option></optgroup><option value="b">B</option>');s.selectedIndex=-1;s.firstChild.disabled=true;out.groupDisabledMutation=snap(s);
+  s=select();s.selectedIndex=-1;s.options[1].setAttributeNS('urn:test','x:selected','');out.namespacedSelected=snap(s);
   root.remove();return out;
 })

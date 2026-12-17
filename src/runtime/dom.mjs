@@ -2483,18 +2483,7 @@ export class Element extends Node {
     cssOriginApply(controlStateSet, optionDirtyState, [this, true]);
     writeSelected(this, !!x);
     touchCssState(privateOwner(this));
-    // explicit selectedness changed: invalidate the parent <select>'s auto-default
-    // memo (these state writes don't bump Document.__version). Single-select also
-    // deselects the others (exclusive).
-    if (this.#localName === 'option') {
-      const sel = privateMoveAncestor(this, 'select');
-      if (sel) {
-        cssOriginApply(controlStateSet, selectEmptyState, [sel, false]);
-        if (x && readPrivateElementPlainAttribute(sel, 'multiple') === null) {
-          for (const o of privateMoveElements(sel, 'option')) if (o !== this) writeSelected(o, false);
-        }
-      }
-    }
+    if (this.#localName === 'option') updateSelectedOptionParent(this, !!x);
   }
   get defaultSelected() { return this.hasAttribute('selected'); }
   set defaultSelected(value) { if (value) this.setAttribute('selected', ''); else this.removeAttribute('selected'); }
@@ -4380,30 +4369,45 @@ function computeSelectDefault(select) {
   if (cssOriginApply(controlStateGet, selectEmptyState, [select]) || selectDisplaySize(select) > 1) return null;
   return first;
 }
+function deselectOtherOptions(select, selected) {
+  const options = privateMoveElements(select, 'option');
+  for (let i = 0; i < options.length; i++) if (options[i] !== selected) writeSelected(options[i], false);
+}
+function updateSelectedOptionParent(option, selected) {
+  const select = privateMoveAncestor(option, 'select');
+  if (!select) return;
+  cssOriginApply(controlStateSet, selectEmptyState, [select, false]);
+  if (selected && readPrivateElementPlainAttribute(select, 'multiple') === null) deselectOtherOptions(select, option);
+}
+function selectionAttributeTarget(target, kind, name) {
+  if (kind === 'select') return name === 'size' || name === 'multiple' ? target : null;
+  if (kind !== 'option' && kind !== 'optgroup') return null;
+  return name === 'disabled' || name === 'selected' ? privateMoveAncestor(target, 'select') : null;
+}
+function containsSelectionOption(nodes) {
+  for (let i = 0; i < nodes.length; i++) if (privateMoveElements(nodes[i], 'option', true).length) return true;
+  return false;
+}
+function selectionTreeTarget(target, kind, added, removed) {
+  const select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
+  if (!select) return null;
+  const changed = containsSelectionOption(recordNodes(added)) || containsSelectionOption(recordNodes(removed));
+  return changed ? select : null;
+}
+function updateDefaultOptionSelection(option, select) {
+  if (cssOriginApply(controlStateGet, optionDirtyState, [option])) return;
+  const selected = readPrivateElementPlainAttribute(option, 'selected') !== null;
+  writeSelected(option, selected);
+  if (selected && select && readPrivateElementPlainAttribute(select, 'multiple') === null) deselectOtherOptions(select, option);
+}
 function selectMutation(target, type, added, removed, name, namespace) {
   const kind = cssNativeElementBrand(target) ? labelKind(target) : null;
-  let select;
-  if (type === 'attributes' && namespace === null &&
-      (kind === 'select' && (name === 'size' || name === 'multiple') ||
-       (kind === 'option' || kind === 'optgroup') && (name === 'disabled' || name === 'selected'))) {
-    select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
-  } else if (type === 'childList') {
-    select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
-    if (!select) return;
-    const nodes = recordNodes(added), old = recordNodes(removed);
-    let changed = false;
-    for (let i = 0; i < nodes.length; i++) if (privateMoveElements(nodes[i], 'option', true).length) changed = true;
-    for (let i = 0; i < old.length; i++) if (privateMoveElements(old[i], 'option', true).length) changed = true;
-    if (!changed) return;
-  }
-  if (kind === 'option' && type === 'attributes' && namespace === null && name === 'selected' && !cssOriginApply(controlStateGet, optionDirtyState, [target])) {
-    const selected = readPrivateElementPlainAttribute(target, 'selected') !== null;
-    writeSelected(target, selected);
-    if (selected && select && readPrivateElementPlainAttribute(select, 'multiple') === null) {
-      const options = privateMoveElements(select, 'option');
-      for (let i = 0; i < options.length; i++) if (options[i] !== target) writeSelected(options[i], false);
-    }
-  }
+  let select = null;
+  if (type === 'attributes') {
+    if (namespace !== null) return;
+    select = selectionAttributeTarget(target, kind, name);
+    if (kind === 'option' && name === 'selected') updateDefaultOptionSelection(target, select);
+  } else if (type === 'childList') select = selectionTreeTarget(target, kind, added, removed);
   if (select) cssOriginApply(controlStateSet, selectEmptyState, [select, false]);
 }
 
