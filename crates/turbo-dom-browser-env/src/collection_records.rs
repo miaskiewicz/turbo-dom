@@ -77,6 +77,9 @@ fn get_callback<'s>(
     mut rv: v8::ReturnValue,
 ) {
     count_crossing();
+    // A trusted resource consumer may publish the record during pending delivery.
+    // Read after that callback so a stale miss cannot replace its host state.
+    mutation_observers::flush(scope);
     if let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(0)) {
         if let Some(value) = get(scope, object) {
             rv.set(value);
