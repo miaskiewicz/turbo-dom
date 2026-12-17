@@ -1101,4 +1101,56 @@ mod bounded_profile_contracts {
             "{result:?}"
         );
     }
+    #[test]
+    fn public_inner_group_cover_keeps_counterfactual_equal_through_masks_and_rounding() {
+        let page = Viewport {
+            width: 20,
+            height: 20,
+        };
+        for opacity in [".125", ".5", ".999"] {
+            for transform in ["none", "translate(.25px,.25px)", "scale(1.25)"] {
+                for clip in ["", "overflow:hidden;border-radius:4px"] {
+                    for nested in [false, true] {
+                        let red = "<div style='position:absolute;width:10px;height:10px;background:red'></div>";
+                        let selected = if nested {
+                            format!("<div style='opacity:.5;width:10px;height:10px'>{red}</div>")
+                        } else {
+                            red.to_owned()
+                        };
+                        let html = format!("<div style='position:relative;width:10px;height:10px;opacity:{opacity};transform:{transform};{clip}'>{selected}<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></div>");
+                        let (scene, _) = scene(&html);
+                        let path: &[usize] = if nested {
+                            &[0, 1, 0, 0, 0]
+                        } else {
+                            &[0, 1, 0, 0]
+                        };
+                        let selected = scene.select(&scene.source_at_path(path).unwrap()).unwrap();
+                        let receipt = scene
+                            .component_inner_group_opaque_occlusion_samples(
+                                &selected,
+                                page,
+                                1.0,
+                                &[[0, 0], [4, 4], [12, 12]],
+                            )
+                            .unwrap_or_else(|error| {
+                                panic!("{opacity} {transform} {clip} nested={nested}: {error:?}")
+                            });
+                        let center = &receipt.samples[1];
+                        assert!(center.selected_alpha > 0);
+                        let witness = center
+                            .inner_group_cover
+                            .as_ref()
+                            .expect("fully covered center");
+                        assert_eq!(witness.unattenuated_replay_rgba[3], 255);
+                        assert!(!witness.shared_opacity_groups.is_empty());
+                        for sample in &receipt.samples {
+                            if sample.inner_group_cover.is_some() {
+                                assert_eq!(sample.full, sample.without_selected);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
