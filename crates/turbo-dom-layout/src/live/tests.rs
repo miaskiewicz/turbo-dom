@@ -6275,3 +6275,227 @@ fn multi_flex_auto_min_capped_matches_chrome() {
         }
     }
 }
+
+#[test]
+fn coverage_live_layer_wrapper_preserves_ranks_callbacks_and_validation() {
+    let doc = Styled::new("<!doctype html><body style='display:block;margin:0'><div id=x style='display:block;height:10px'></div></body>");
+    let target = doc.el("x");
+    let first = rule("width:20px;color:red", &[target], (0, 1, 0));
+    let second = rule("width:30px;color:blue", &[target], (0, 1, 0));
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: vec![Some(&first), Some(&second)],
+    }];
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    let style = LiveStyle {
+        tree: live(&doc.tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let ranks = [vec![Some(1), Some(0)]];
+    let contexts = [source_id(DOCUMENT, target)];
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &contexts,
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let calls = std::cell::Cell::new(0);
+    let (snapshot, values) = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &layers,
+        |nodes| {
+            calls.set(calls.get() + 1);
+            Ok(super::testing::collect(nodes))
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert_eq!(calls.get(), 1);
+    let resolved = &values[&source_id(DOCUMENT, target)].style;
+    assert_eq!(resolved.get("width"), Some("20px"));
+    assert_eq!(resolved.get("color"), Some("red"));
+    let border = snapshot
+        .source(source_id(DOCUMENT, target))
+        .unwrap()
+        .fragment_indices
+        .iter()
+        .map(|&index| &snapshot.fragments()[index])
+        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+        .unwrap();
+    assert_eq!(
+        [
+            border.transformed_bounds.width,
+            border.transformed_bounds.height
+        ],
+        [20.0, 10.0]
+    );
+    let error = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &layers,
+        |_| Err::<(), _>("host cascade veto".to_owned()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .err();
+    assert_eq!(
+        error,
+        Some(LiveError::Embedder("host cascade veto".to_owned()))
+    );
+    let bad_layers = LiveLayerPositions {
+        origins: &[],
+        context_sources: &contexts,
+    };
+    let error = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &bad_layers,
+        |_| {
+            calls.set(calls.get() + 1);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .err();
+    assert_eq!(
+        error,
+        Some(LiveError::Embedder(
+            "native layer metadata is invalid".to_owned()
+        ))
+    );
+    assert_eq!(calls.get(), 1);
+    let foreign = [source_id(DOCUMENT + 1, target)];
+    let foreign_layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &foreign,
+    };
+    assert_eq!(
+        snapshot_with_layer_positions(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &foreign_layers,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .err(),
+        Some(invalid_context())
+    );
+}
+
+fn coverage_live_styled<'a>(
+    tree: &'a Tree,
+    provider: &'a dyn Fn(Handle) -> &'a [Handle],
+    capture: &LiveCapture,
+) -> Vec<StyledNode> {
+    super::style::style(
+        &LiveStyle {
+            tree: live(tree, provider),
+            origins: &[],
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        },
+        capture,
+    )
+    .unwrap()
+}
+
+#[test]
+fn coverage_live_witness_rejects_real_oversized_capture_and_path_totals() {
+    for count in [64, 4096] {
+        let doc = Styled::new(&format!(
+            "<!doctype html><body style='display:grid'>{}</body>",
+            "<i></i>".repeat(count)
+        ));
+        let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+        let capture = capture_light(&doc.tree, &doc.children);
+        let styled = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert_eq!(capture.identities.len() > 4096, count == 4096);
+        assert_eq!(
+            grid_capture_witness(&styled, &capture).is_some(),
+            count == 64
+        );
+    }
+    let doc = Styled::new(&format!(
+        "<!doctype html><body style='display:grid'>{}<section>{}</section>{}</body>",
+        "<div>".repeat(70),
+        "<i></i>".repeat(600),
+        "</div>".repeat(70)
+    ));
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    assert!(capture.identities.len() < 4096);
+    assert!(capture
+        .identities
+        .iter()
+        .all(|identity| identity.path.len() <= 128));
+    assert!(
+        capture
+            .identities
+            .iter()
+            .map(|identity| identity.path.len())
+            .sum::<usize>()
+            > 32768
+    );
+    let styled = coverage_live_styled(&doc.tree, &provider, &capture);
+    assert!(grid_capture_witness(&styled, &capture).is_none());
+}
+
+#[test]
+fn coverage_live_witness_rejects_host_composition_changes_at_budget_boundaries() {
+    // Each document is real. Only the public composed-children callback changes
+    // between capture and styling; the witness must reject the stale provenance.
+    for (depth, children, expected_path) in [(0, 4096, 3), (125, 1, 128), (70, 600, 73)] {
+        let doc = Styled::new(&format!(
+            "<!doctype html><body style='display:grid'>{}<section id=branch>{}</section>{}</body>",
+            "<div>".repeat(depth),
+            "<i></i>".repeat(children),
+            "</div>".repeat(depth)
+        ));
+        let branch = doc.el("branch");
+        let mut hidden = doc.children.clone();
+        hidden.insert(branch, Vec::new());
+        let reveal = std::cell::Cell::new(false);
+        let provider = |h: Handle| {
+            let children = if reveal.get() { &doc.children } else { &hidden };
+            children.get(&h).map_or(&[][..], Vec::as_slice)
+        };
+        let capture = capture(&live(&doc.tree, &provider)).unwrap();
+        let branch_path = capture
+            .identities
+            .iter()
+            .find(|identity| identity.id == source_id(DOCUMENT, branch))
+            .unwrap()
+            .path
+            .len();
+        assert_eq!(branch_path, expected_path);
+        let before = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert!(grid_capture_witness(&before, &capture).is_some());
+        reveal.set(true);
+        assert_eq!(capture.tree_version, doc.tree.version);
+        let after = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert_ne!(before, after);
+        assert!(grid_capture_witness(&after, &capture).is_none());
+    }
+}
