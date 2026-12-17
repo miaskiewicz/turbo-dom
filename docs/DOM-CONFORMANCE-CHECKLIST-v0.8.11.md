@@ -2,6 +2,17 @@
 
 ## Active release work
 
+Latest source-bound WPT result: the [verified five-lane packet](../harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+records `6d5ab1f1fe56132f52de94fc039cb0deda6622e2`. All five lanes complete
+451 variants without timeouts, harness errors or unsupported outcomes. Each
+Chrome-mode runtime matches Chrome's 52,218 raw passes and 319 raw failures;
+each strict runtime has 52,345 passes and 192 exact expected failures, with no
+unexpected failures or XPASS. Conservative host limits remain 436 compared and
+15 uncomparable variants per default runtime. The packet separately audits
+oracle-only metadata/collector changes through `78b62a586`; that later commit
+was not rebuilt or rerun. Coverage, mutation and other release gates remain
+separate. The retained sandbox-blocked attempt is not a test verdict.
+
 - [x] Review and merge the new 50 WPT variants and their adapters into the local release branch (`07cd50708`). Adapter limits remain open for validation.
 - [x] Preserve the five 451-variant reports: npm and Rust against Chrome and strict WPT, plus Chrome against strict WPT. Keep raw failures, expected failures, unsupported cases, and provisional hosts distinct. [Verified archive](evidence/dom-conformance-v0.8.11/next50-02b4cee6b/README.md) records source `02b4cee6b`; rerun on final release source is still needed.
 - [ ] Fix the npm Web IDL failures, rerun both modes against Chrome 158 and the pinned IDL, and record remaining gaps honestly.
@@ -46,7 +57,7 @@ Canvas source support includes proven rectangle draws, a private host-decoded vi
 
 Surf, Test and HTML2PDF work belongs in the requested sibling session after the local release candidate build exists. Performance work stays deferred to a later agent. Do not file tickets for these tasks.
 
-Latest complete measurement: the [five-run archive at clean source `1b6451543`](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
+Earlier 401-variant measurement: the [five-run archive at clean source `1b6451543`](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md), independently verified with its portable verifier. All five runs complete the same 401 variants, with no host errors, unsupported variants or timeouts.
 
 | Run at `1b6451543` | Raw named PASS | Raw named FAIL |
 | --- | ---: | ---: |

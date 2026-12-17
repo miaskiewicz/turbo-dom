@@ -1,8 +1,8 @@
 # v0.8.11 release notes
 
 Status: unreleased. These notes describe reviewed release source through
-`7d7e2bba6`, including linked canvas capture, trusted touch, bounded native
-image/video readback, npm parity and traversal fixes, and corrected LLVM source
+`6d5ab1f1f`, including strict UTF-16 error recovery, linked canvas capture,
+trusted touch, bounded native image/video readback, npm parity and traversal fixes, and corrected LLVM source
 mapping. This is a source inventory snapshot; active validation keeps its own
 frozen inputs. Final
 source-matched CI, coverage, platform/artifact and downstream receipts remain
@@ -11,8 +11,8 @@ to their recorded inputs. This document does not authorize publication.
 
 ## Source and validation scope
 
-The completed [451-variant five-lane measurement](../harness/dom-wpt/evidence/v0.8.11-7d7e2bba6/README.md)
-uses frozen source `7d7e2bba6c7aab4c6b144e83e6c9781e193a64d4`. Its raw results,
+The completed [451-variant five-lane measurement](../harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+uses frozen source `6d5ab1f1fe56132f52de94fc039cb0deda6622e2`. Its raw results,
 conservative host qualification and strict expected failures remain separate.
 See [the exact results below](#completed-451-variant-measurement).
 A documentation refresh is not a new run, build or coverage receipt.
@@ -111,15 +111,15 @@ and its [assertion-proof scope](../harness/dom-wpt/NATIVE-ASSERTION-DELIVERY.md)
 
 ### Completed 451-variant measurement
 
-The [verified five-lane packet](../harness/dom-wpt/evidence/v0.8.11-7d7e2bba6/README.md)
-records source `7d7e2bba6c7aab4c6b144e83e6c9781e193a64d4`, WPT
+The [verified five-lane packet](../harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+records source `6d5ab1f1fe56132f52de94fc039cb0deda6622e2`, WPT
 `e4262470e942d456c363f674c6b5eec749845aca`, selection SHA-256
 `77d1f6c3432f6dd9c09f9a56cc86ac78398a8f75fba57b18bbd09485ee2ea75b`,
 and 588 identical resource hashes. Chrome is pinned to 158.0.8127.88.
 Each lane completes all 451 variants with zero unsupported outcomes, harness
 errors, incomplete cases or timeouts.
 
-| Run at `7d7e2bba6` | Raw named PASS | Raw named FAIL |
+| Run at `6d5ab1f1f` | Raw named PASS | Raw named FAIL |
 | --- | ---: | ---: |
 | Chrome oracle | 52,218 | 319 |
 | npm Chrome mode | 52,218 | 319 |
@@ -141,12 +141,16 @@ failures whose per-case standards review remains pending. They are not all
 classified as normative standard conflicts.
 
 The packet binds the exact tracked source and runtime inputs before and after
-the run. It separately verifies that the later release revisions `534c3c84d` and
-`e186baa0c` differ only in 14 Markdown files; the other 6,687 tracked blobs match
-by path, mode, Git ID and SHA-256. Those descendants were not rebuilt or rerun.
-Later documentation or evidence additions do not rename the tested commit or
-establish binary equivalence. Final coverage, full host fidelity, platform/package
-and downstream gates remain separate.
+the run. It separately audits release `78b62a5864760db3fd3f43480890382489da5293`:
+ten changed files contain oracle collector CLI plumbing and metadata pins. The
+other 6,703 tracked paths/modes/Git blobs are identical; production, the frozen
+selection and execution harness are unchanged. Fixture observations and registry
+semantics match after removing only the specified changed digest fields. That
+later revision was not rebuilt or executed, and no binary byte-equivalence claim
+is made. The initial sandbox-blocked attempt is retained separately; the entire
+successful matrix reran with granted localhost access and unchanged budgets.
+Final coverage, full host fidelity, platform/package and downstream gates remain
+separate.
 
 ### Retained guarded 401-variant measurement
 
@@ -273,7 +277,7 @@ it is not a release-wide performance pass or completion of the later experiments
 - [ ] Merge remaining reviewed feature branches; keep held WIP isolated.
 
 - [x] Build an initial DOM WPT measurement harness.
-- [x] Complete and retain the five frozen 451-variant lanes at `7d7e2bba6`, keeping raw results, conservative 436 matched/15 uncomparable default variants and 192 reviewed strict expected failures separate.
+- [x] Complete and retain the five frozen 451-variant lanes at `6d5ab1f1f`, keeping raw results, conservative 436 matched/15 uncomparable default variants and 192 reviewed strict expected failures separate.
 - [x] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.
