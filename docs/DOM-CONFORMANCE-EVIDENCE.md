@@ -6,7 +6,7 @@ Use the [reusable DOM WPT harness](../harness/dom-wpt/README.md) to run tests. U
 
 | Evidence | Scope |
 | --- | --- |
-| [Completed 451-variant packet](../harness/dom-wpt/evidence/v0.8.11-7d7e2bba6/README.md) | Frozen `7d7e2bba6`, 451 complete variants in five lanes; raw default matching, 436 matched/15 uncomparable conservative comparison per engine, and 192 reviewed strict expected failures remain distinct. Corrected final coverage is still pending. |
+| [Completed 451-variant packet](../harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md) | Frozen `6d5ab1f1f`, 451 complete variants in five lanes; raw default matching, 436 matched/15 uncomparable conservative comparison per engine, and 192 reviewed strict expected failures remain distinct. Corrected final coverage is still pending. |
 | [Earlier source-matched five-run packet](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) | Frozen 401 selection, pinned Chrome, both candidate modes; raw and qualified results remain distinct. |
 | [Current-standard classification](evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/README.md) | Exact expected failures stay raw failures. |
 | [Qualified native collections](evidence/dom-conformance-v0.8.11/npm-native-collections/README.md) | Node/platform payload admission and JS fallback limits. |

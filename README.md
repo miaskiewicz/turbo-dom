@@ -134,10 +134,13 @@ See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts) and
 [release inventories](PUBLISHING.md#optional-native-host-release-inventories).
 Rust CSS remains opt-in. The recorded DOM policy is not full browser parity.
 
-The [401-variant packet](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
-and [451-source packet](docs/evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
-retain their original sources. Neither certifies later code, full host fidelity,
-foreign platforms or final package bytes. Final release checks remain pending.
+The [latest 451-variant packet](harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+records exact source `6d5ab1f1f`: all five lanes complete, both default runtimes
+match Chrome's named statuses/resources, and both strict runtimes retain 192
+exact expected failures. Host limits and the later oracle-only `78b62a586`
+byte audit stay separate. Earlier packets retain their original sources.
+These checks do not certify full host fidelity, coverage, foreign platforms or
+final package bytes. Other release gates remain open.
 Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for proof scope.
 
 ## Earlier v0.8.10 changes
