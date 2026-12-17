@@ -1556,4 +1556,126 @@ mod tests {
             r#"(()=>{const d=Object.getOwnPropertyDescriptor(window,'onstorage');if(onstorage!==null||!d.get||!d.set||!d.enumerable||!d.configurable)throw new Error('storage handler descriptor');const rows=[];addEventListener('storage',()=>rows.push('before'));onstorage=function(event){rows.push(this===window&&event.type==='storage'?'handler':'bad')};addEventListener('storage',()=>rows.push('after'));dispatchEvent(new Event('storage'));onstorage=()=>rows.push('replaced');dispatchEvent(new Event('storage'));onstorage={};if(onstorage!==null)throw new Error('noncallable handler');dispatchEvent(new Event('storage'));if(rows.join()!=='before,handler,after,before,replaced,after,before,after')throw new Error('storage listener order '+rows);let error;try{d.get.call({})}catch(e){error=e.name}if(error!=='TypeError')throw new Error('storage handler brand');return true})()"#,
         );
     }
+    #[test]
+    fn public_host_capture_with_partial_error_provider_falls_back_to_event_arguments() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        // A host without all five legacy ErrorEvent getters must not invent arguments.
+        eval_value(scope, "globalThis.ErrorEvent=class HostErrorEvent extends Event {get message(){return 'host message'}}");
+        crate::browser_env::capture_window_event_interfaces(scope);
+        assert!(eval_value(scope, r#"(()=>{
+          const event=new ErrorEvent('error',{cancelable:true});let seen;
+          window.onerror=function(...args){seen=[args.length,args[0]===event,this===window];return false};
+          const result=window.dispatchEvent(event);window.onerror=null;
+          return JSON.stringify(seen)==='[1,true,true]'&&result===false&&event.defaultPrevented;
+        })()"#).is_true());
+        reset();
+    }
+
+    #[test]
+    fn public_host_capture_reports_throwing_constructor_and_prototype_then_recovers() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        eval_value(scope, "globalThis.savedErrorEvent=ErrorEvent");
+        for declaration in [
+          "Object.defineProperty(globalThis,'ErrorEvent',{configurable:true,get(){throw new Error('host constructor failed')}})",
+          "globalThis.ErrorEvent=new Proxy(savedErrorEvent,{get(target,key,receiver){if(key==='prototype')throw new Error('host prototype failed');return Reflect.get(target,key,receiver)}})",
+        ] {
+            eval_value(scope,declaration);
+            {
+                v8::tc_scope!(let catch, scope);
+                crate::browser_env::capture_window_event_interfaces(catch);
+                assert!(catch.has_caught(),"host interface error was lost");
+                assert!(catch.exception().unwrap().to_rust_string_lossy(catch).contains("host "));
+                catch.reset();
+            }
+            eval_value(scope,"Object.defineProperty(globalThis,'ErrorEvent',{value:savedErrorEvent,writable:true,configurable:true})");
+            crate::browser_env::capture_window_event_interfaces(scope);
+            assert!(eval_value(scope,r#"(()=>{let args;window.onerror=function(...values){args=values};const event=new ErrorEvent('error',{message:'restored',filename:'host.js',lineno:7,colno:9,error:42});window.dispatchEvent(event);window.onerror=null;return args.length===5&&args[0]==='restored'&&args[1]==='host.js'&&args[2]===7&&args[3]===9&&args[4]===42})()"#).is_true());
+        }
+        reset();
+    }
+
+    #[cfg(feature = "host-internals")]
+    #[test]
+    fn signal_registration_fails_closed_when_host_getter_tears_down_the_realm() {
+        fn retire(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            crate::browser_env::clear_context_capabilities(scope);
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        for generic in [false, true] {
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            let global = context.global(scope);
+            bind_method(scope, global, "retireHostRealm", retire);
+            eval_value(scope,"globalThis.getterCalls=0;globalThis.AbortSignal=class HostSignal extends EventTarget{get aborted(){getterCalls++;retireHostRealm();return false}};globalThis.target=document.createElement('div');globalThis.signal=new AbortSignal();");
+            crate::browser_env::capture_window_event_interfaces(scope);
+            let code = if generic {
+                "globalThis.target=new EventTarget();let error;try{target.addEventListener('late',()=>{},{signal})}catch(caught){error=caught.name}error==='TypeError'&&getterCalls===1"
+            } else {
+                "target.addEventListener('late',()=>{},{signal});getterCalls===1"
+            };
+            assert!(eval_value(scope, code).is_true());
+            if !generic {
+                let node = v8::Local::<v8::Object>::try_from(eval_value(scope, "target")).unwrap();
+                let _owner = crate::host_internals::enter_document_of(scope, node);
+                let handle = crate::host_internals::handle_of(scope, node).unwrap();
+                assert!(crate::host_internals::listeners_for(handle).is_empty());
+            }
+        }
+        reset();
+    }
+
+    #[test]
+    fn public_host_gc_reclaims_detached_signal_subscriptions_after_context_teardown() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        for keep_signal in [false, true] {
+            let context = v8::Context::new(scope, Default::default());
+            {
+                v8::scope!(let setup, scope);
+                let setup = &mut v8::ContextScope::new(setup, context);
+                crate::browser_env::install_independent_html_checked(
+                    setup,
+                    "<!doctype html><body>",
+                );
+                // No Rust Local or connected tree retains the detached listener's node.
+                eval_value(setup, "globalThis.controller=new AbortController();(()=>{const node=document.createElement('div');node.addEventListener('late',()=>{},{signal:controller.signal})})();");
+                crate::browser_env::flush_ownership(setup);
+                assert_eq!(
+                    crate::browser_env::native_listener_subscription_count_for_testing(),
+                    1
+                );
+                if !keep_signal {
+                    eval_value(setup, "controller=null");
+                }
+                crate::browser_env::clear_context_capabilities(setup);
+            }
+            {
+                let scope = &mut v8::ContextScope::new(scope, context);
+                for _ in 0..3 {
+                    scope.low_memory_notification();
+                    crate::browser_env::flush_ownership(scope);
+                }
+                assert_eq!(
+                    crate::browser_env::native_listener_subscription_count_for_testing(),
+                    0,
+                    "retired detached node kept a subscription (live signal: {keep_signal})"
+                );
+            }
+            reset();
+        }
+    }
 }
