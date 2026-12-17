@@ -5079,4 +5079,23 @@ mod tests {
             assert_eq!(safe_multi_row_parent(&row), accepted, "{spaces}");
         }
     }
+    #[test]
+    fn frozen_flex_minima_reject_a_rounded_sum_over_the_available_width() {
+        for (parent_width, owner_width, accepted) in
+            [(30, 281, false), (31, 281, true), (30, 280, true)]
+        {
+            let mut row = certified_row();
+            row.style.set("width", format!("{parent_width}px"));
+            let StyledNode::Element(owner) = &mut row.children[0] else {
+                unreachable!()
+            };
+            owner.style.set("width", format!("{owner_width}px"));
+            // The sibling freezes at its 10px automatic minimum.
+            assert_eq!(
+                safe_multi_row_parent(&row),
+                accepted,
+                "parent {parent_width}, owner {owner_width}"
+            );
+        }
+    }
 }
