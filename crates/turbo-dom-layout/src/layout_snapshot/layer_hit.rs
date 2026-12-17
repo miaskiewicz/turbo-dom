@@ -1814,4 +1814,30 @@ mod tests {
             Err(LayerNativeHitError::UnsupportedDocument)
         );
     }
+
+    #[test]
+    fn guarded_hits_refuse_real_anonymous_and_column_rule_fragments() {
+        for (markup, kind) in [
+            ("<div>before<div>block</div>after</div>", GeometryKind::BorderBox),
+            ("<div style='column-count:2;column-gap:20px;column-rule-style:solid;column-rule-width:2px;column-rule-color:red;width:100px;height:40px'><div>one</div><div>two</div></div>", GeometryKind::Marker),
+        ] {
+            let html = format!("<!doctype html><body>{markup}</body>");
+            let (tree, snapshot, styles) = testing::layout_with_fixture_fonts(
+                &html, "", (100.0, 100.0), Some(1.0),
+            );
+            assert!(snapshot.fragments().iter().any(|fragment| {
+                fragment.kind == kind && (kind != GeometryKind::BorderBox
+                    || (fragment.source_id.is_none() && fragment.parent.is_some()))
+            }), "missing expected {kind:?}: {:#?}", snapshot.fragments());
+            if kind == GeometryKind::Marker {
+                assert!(!snapshot.fragments().iter().any(|fragment| {
+                    fragment.kind == GeometryKind::BorderBox
+                        && fragment.source_id.is_none()
+                        && fragment.parent.is_some()
+                }));
+            }
+            assert_eq!(guarded_test_call(&snapshot, &tree, &styles),
+                Err(LayerNativeHitError::UnsupportedDocument), "{markup}");
+        }
+    }
 }

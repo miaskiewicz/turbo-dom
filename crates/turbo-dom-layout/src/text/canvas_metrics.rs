@@ -578,11 +578,28 @@ mod tests {
         let glyphs = face.shape_shared("אב");
         assert_eq!(glyphs.len(), 3);
         assert_eq!(glyphs.iter().filter(|glyph| glyph.cluster == 0).count(), 2);
+        let raw = face.no_kern_glyphs("אב");
+        assert_eq!(
+            raw.iter().map(|glyph| glyph.cluster).collect::<Vec<_>>(),
+            [0, 0, 2]
+        );
         let options = CanvasTextOptions {
             letter_spacing: 2.0,
             shaping: CanvasShaping::NoKerning,
             ..CanvasTextOptions::default()
         };
+        let visual = face.canvas_shape("אב", options);
+        assert_eq!(
+            visual.iter().map(|glyph| glyph.cluster).collect::<Vec<_>>(),
+            [2, 0, 0]
+        );
+        assert_eq!(
+            visual
+                .iter()
+                .map(|glyph| (glyph.glyph_id, glyph.cluster))
+                .collect::<Vec<_>>(),
+            [(6, 2), (5, 0), (7, 0)]
+        );
         let metrics = face.canvas_text_metrics_with("אב", 20.0, options);
         assert_eq!(metrics.width, 34.0);
         assert!(metrics.ink_right > 20.0);

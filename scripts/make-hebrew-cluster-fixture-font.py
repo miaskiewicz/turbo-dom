@@ -15,6 +15,7 @@ spec.loader.exec_module(ic)
 ic.GLYPHS.extend([
     (0x05D0, 500, (50, 0, 450, 700)),
     (0x05D1, 500, (50, 0, 450, 700)),
+    (None, 500, (100, 0, 400, 600)),
 ])
 original_tables = ic.tables
 
@@ -26,10 +27,12 @@ def tables():
     # DFLT default language uses feature 0 (ccmp), which runs lookup 0.
     script = words(1) + b"DFLT" + words(8) + words(4, 0) + words(0, 0xFFFF, 1, 0)
     feature = words(1) + b"ccmp" + words(8) + words(0, 1, 0)
-    # MultipleSubst: glyph 5 -> glyphs [5, 5]. Coverage is format 1.
-    substitution = words(1, 14, 1, 8, 2, 5, 5, 1, 1, 5)
+    # MultipleSubst: glyph 5 -> distinct glyphs [5, 7]. Coverage is format 1.
+    substitution = words(1, 14, 1, 8, 2, 5, 7, 1, 1, 5)
     lookup = words(1, 4) + words(2, 0, 1, 8) + substitution
     result[b"GSUB"] = words(1, 0, 10, 10 + len(script), 10 + len(script) + len(feature)) + script + feature + lookup
+    # A legacy horizontal kern pair exercises rustybuzz's no-kern visual-order path.
+    result[b"kern"] = words(0, 1, 0, 20, 1, 1, 6, 0, 0, 5, 6, 0)
     return result
 
 ic.tables = tables
