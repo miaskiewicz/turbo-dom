@@ -43,6 +43,8 @@
   const now = g.performance && g.performance.now ? Function.prototype.call.bind(g.performance.now, g.performance) : () => 0;
   const P = g.HTMLMediaElement.prototype, V = g.HTMLVideoElement.prototype;
   const mediaBrand = accessorOf('nodeType', false, 'HTML:audio|video'), videoBrand = accessorOf('nodeType', false, 'HTML:video');
+  const publishCanvasVideoPixels = ns.publishCanvasVideoPixels;
+  delete ns.publishCanvasVideoPixels;
   const resetCanvasSource = ns.resetCanvasVideoSource;
   delete ns.resetCanvasVideoSource;
   const canPlayType = P.canPlayType;
@@ -959,7 +961,7 @@
     if (!pixels || pixels!==record.pixelRecord) return false;
     const width=pixels.width, height=pixels.height;
     sinkHost.setImageSourceState(element,'video');
-    sinkHost.setImageSourcePixels(element,width,height,new U8(pixels.rgba));
+    publishCanvasVideoPixels(element,width,height,new U8(pixels.rgba));
     const first = !previous;
     const info = { __proto__:null, width, height, ticket:record.captureTicket,
       mediaTime:record.timestamp/1000000, frames:first ? 1 : previous.frames+1 };

@@ -110,3 +110,37 @@ source changes or a decode cannot supply verified pixels. It returns true
 for an HTML image owned by this document, including a repeated clear, and
 false for other inputs. It does not publish new readiness or reset origin
 state. Existing pattern snapshots retain their own pixels.
+
+## Decode image pixels on demand
+
+The native document's trusted `canvasHost.setImagePixelResolver(fn)` accepts
+a synchronous callback `fn(image, currentSrc)`. Return null for no pixels or
+an object with own data properties `width`, `height` and `rgba`. Use a fixed
+Uint8Array or Uint8ClampedArray with four RGBA bytes per pixel, at most
+4,194,304 bytes. Return the decoded resource size before density correction.
+Use the host's current resource generation to choose bytes. URL equality
+alone cannot prove the identity of a resource.
+
+Publish metadata with imageHost.setState and set the origin-clean flag
+before making the image available. Reading metadata or calling decode()
+does not itself request pixels from this resolver. A ready, clean image
+with no saved pixels can request them at createPattern or a pixel snapshot,
+including one taken by createImageBitmap or VideoFrame. The source document
+runs the callback after the native principal check. One successful decode
+supplies later reads of that generation. A nested decode on that document,
+invalid output or a thrown resolver error yields no new pixels. An unavailable
+result may be retried on a later read.
+
+Clear stale bytes and the host's encoded-resource entry when the request
+changes. Republishing state, explicitly clearing pixels, changing callbacks,
+taint, a different owner or document retirement prevents stale publication.
+Call `setImagePixelResolver(null)` before retiring the document. Captured
+patterns and bitmaps keep the pixels they already own.
+
+The verified image and captured video paths provide a format for direct
+VideoFrame and ImageBitmap conversion. The pinned Chrome 158 control checks
+BGRA output for direct frames and decoded image bitmaps, RGBA output for
+captured video bitmaps, and the actual bytes copied to RGBA. Arbitrary host
+pixel replacements do not inherit that proof. Run
+`node scripts/canvas-lazy-image-chrome-control.cjs "$CHROME" "$PLAYWRIGHT_CORE"`
+to repeat this control.

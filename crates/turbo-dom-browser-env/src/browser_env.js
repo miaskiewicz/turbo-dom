@@ -5888,7 +5888,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __hostColorRecord=g.__nativeCanvasColorRecord;delete g.__nativeCanvasColorRecord;
     var __canvasCaptureOrigin=g.__nativeCanvasCaptureOrigin,__canvasSameOrigin=g.__nativeCanvasSameOrigin;
     delete g.__nativeCanvasCaptureOrigin;delete g.__nativeCanvasSameOrigin;
-    __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
+    var __cvImagePixels, __pixelRequest = null;
+    var __clearImagePixels = function(source){
+      if (__pixelRequest && __pixelRequest.image===source) __pixelRequest.cancelled=true;
+      __hostPixelRecord(source,null);
+    };
+    __ns.clearCanvasImagePixels = __clearImagePixels;
     __ns.resetCanvasVideoSource = function(source){
       var state=__hostImageBrand(source);
       if(state===11||state===12)__hostSetImageState(source,'empty-video');
@@ -6192,9 +6197,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
           if (readiness === 0) return null;
         }
-        // The media binding has no decoded video frames; Chrome paints its
-        // HAVE_NOTHING video pattern transparent.
-        var pixels=kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null;
+        var pixels;
+        if (kind==='canvas') pixels=__capturePatternSource(image);
+        else if (kind==='img') pixels=__cvImagePixels(image,$apply($N.ownerDocument,destination,[]));
+        else if (kind==='host') pixels=__hostPixelRecord(image);
+        // Only a HAVE_NOTHING video remains after the source checks above.
+        else pixels={width:1,height:1,rgba:[0,0,0,0]};
         if(__cvDirtyOrigin(image))pixels=null;
         if(hostState===12)pixels={width:1,height:1,rgba:[0,0,0,0]};
         // A record is scoped to the document that published it. This remains
@@ -6643,7 +6651,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       // Host bytes are copied into an isolate-private record, so source edits,
       // cross-realm use and later close do not mutate an existing pattern.
-      var setImageSourcePixels = function(source,width,height,bytes){
+      var storeSourcePixels = function(source,width,height,bytes,bitmapFormat){
         var state=__hostImageBrand(source);
         var sourceKind=isImageSource(source);
         if (!$c.includes([2,4,6,8,11],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
@@ -6658,8 +6666,45 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
         if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
         var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
-        __hostPixelRecord(source,{width:width,height:height,rgba:rgba,owner:d});
+        // A replaced bitmap no longer proves the previous generation's format.
+        var color=state===2&&__hostColorRecord(source);
+        if (color && __cvHasOwn(color,'bitmapFormat')) __hostColorRecord(source,{__proto__:null});
+        __hostPixelRecord(source,{__proto__:null,width:width,height:height,rgba:rgba,owner:d,bitmapFormat:bitmapFormat});
         return true;
+      };
+      var setImageSourcePixels = function(source,width,height,bytes){
+        return storeSourcePixels(source,width,height,bytes,null);
+      };
+      // Only a captured video frame or a verified decode proves the format
+      // used by Chrome when an ImageBitmap is created from this generation.
+      __ns.publishCanvasVideoPixels = function(video,width,height,bytes){
+        storeSourcePixels(video,width,height,bytes,'RGBA');
+      };
+      // A host can retain encoded assets and supply bounded RGBA on demand.
+      // Only a private source-state object identifies the current generation.
+      var imageResolver=null;
+      __cvImagePixels=function(image,destination){
+        var owner=$apply($N.ownerDocument,image,[]);
+        if (!__canvasSameOrigin(owner,destination) || !__ns.documentActive(owner) || __cvDirtyOrigin(image)) return null;
+        var pixels=__hostPixelRecord(image);
+        if (pixels) return pixels;
+        if (owner!==d) return collectionGet(owner).canvasHost.snapshotImageSource(image);
+        if (!imageResolver || __pixelRequest) return null;
+        var state=collectionGet(image).imageState;
+        __pixelRequest={__proto__:null,image:image,cancelled:false};
+        try {
+          var decoded=imageResolver(image,state.currentSrc);
+          if (!decoded) return null;
+          var width=restoreField(decoded,'width'),height=restoreField(decoded,'height'),rgba=restoreField(decoded,'rgba');
+          if (__pixelRequest.cancelled || collectionGet(image).imageState!==state ||
+              $apply($N.ownerDocument,image,[])!==d || !__ns.documentActive(d) || __cvDirtyOrigin(image)) return null;
+          if (!__hostPixelRecord(image)) storeSourcePixels(image,width,height,rgba,'BGRA');
+          return __hostPixelRecord(image);
+        } catch (_) {
+          return null;
+        } finally {
+          __pixelRequest=null;
+        }
       };
       // Private source snapshot for embedder-owned ImageBitmap providers.
       var snapshotImageSource = function(source){
@@ -6675,7 +6720,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var kind=isImageSource(source),state=__hostImageBrand(source),record;
         if (kind==='canvas') record=__capturePatternSource(source);
         else if (kind==='img' && __imageReadiness(source)!==1) return null;
-        else if (kind==='img' || $c.includes([2,4,6,8,11],state)) record=__hostPixelRecord(source);
+        else if (kind==='img') record=__cvImagePixels(source,d);
+        else if ($c.includes([2,4,6,8,11],state)) record=__hostPixelRecord(source);
         if (record&&__canvasSameOrigin(record.owner,d)&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
         return record&&__canvasSameOrigin(record.owner,d)?record:null;
       };
@@ -6692,9 +6738,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         readCanvas:readCanvas,
         setImageSourceState:__hostSetImageState,
         setImageSourcePixels:setImageSourcePixels,
+        setImagePixelResolver:function(resolver){
+          if (resolver!==null && typeof resolver!=='function') throw new __cvTypeError('Invalid image pixel resolver');
+          if (__pixelRequest) __pixelRequest.cancelled=true;
+          imageResolver=resolver;
+        },
         clearImageSourcePixels:function(image){
           if(isImageSource(image)!=='img'||$apply($N.ownerDocument,image,[])!==d)return false;
-          __hostPixelRecord(image,null);
+          __clearImagePixels(image);
           return true;
         },
         snapshotPatternSource:snapshotPatternSource,

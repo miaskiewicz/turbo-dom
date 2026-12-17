@@ -3,7 +3,7 @@
   const g=globalThis,ns=__tsNs,make=ns.makeNativeFunction;
   const host=g.__getCollectionRecord(g.document).canvasHost;
   ns.canvasBitmapHost=host;
-  const define=Object.defineProperty,create=Object.create,apply=Reflect.apply;
+  const define=Object.defineProperty,create=Object.create,apply=Reflect.apply,own=Object.hasOwn;
   const TypeErrorType=TypeError,RangeErrorType=RangeError,Exception=DOMException,U8=Uint8Array;
   const finite=Number.isFinite,trunc=Math.trunc,floor=Math.floor,ceil=Math.ceil,f32=Math.fround,includes=Array.prototype.includes;
   const sampleFloat=new Float32Array(1),sampleBits=new Uint32Array(sampleFloat.buffer);
@@ -78,7 +78,7 @@
       const bitmap=create(proto);host.setImageSourceState(bitmap,'image-bitmap');host.setImageSourcePixels(bitmap,width,height,bytes);
       const prior=host.colorRecord(source),offscreen=host.imageSourceState(source)===4&&host.offscreenState(source);
       const directOffscreen=offscreen&&offscreen.hasContext()&&!crop&&opts.imageOrientation==='from-image'&&opts.resizeWidth===undefined&&opts.resizeHeight===undefined;
-      const format=host.isImageData(source)||host.canvasSourceKind(source)==='canvas'?'BGRA':directOffscreen?'RGBA':prior&&prior.bitmapFormat==='BGRA'?'BGRA':null;
+      const format=host.isImageData(source)||host.canvasSourceKind(source)==='canvas'?'BGRA':directOffscreen?'RGBA':prior&&prior.bitmapFormat==='BGRA'?'BGRA':own(pixels,'bitmapFormat')?pixels.bitmapFormat:null;
       if(format)host.colorRecord(bitmap,{__proto__:null,bitmapFormat:format});
       return resolve(bitmap);
     }catch(error){return reject(error);}
