@@ -97,3 +97,83 @@ fn atrule_forwarding_matches_chrome158() {
     );
     assert_eq!(evaluate(probe), oracle["result"]);
 }
+
+#[test]
+fn counter_cssom_math_preserves_special_values_and_rejects_bad_tokens() {
+    let actual = evaluate(
+        r#"(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('@counter-style tally { system: fixed; symbols: "x"; }');
+      const rule = sheet.cssRules[0], out = [];
+      for (const [source, expected] of [
+        ['sign(0)', 'calc(0)'], ['sign(2)', 'calc(1)'],
+        ['sign(NaN)', 'calc(NaN)'], ['abs(-3)', 'calc(3)'],
+        ['clamp(NaN, 1, 2)', 'calc(NaN)'],
+        ['min(1, NaN)', 'calc(NaN)'], ['max(NaN, 1)', 'calc(NaN)'],
+        ['calc(12345)', 'calc(12345)']
+      ]) {
+        rule.pad = source + ' "x"';
+        out.push([rule.pad, expected + ' "x"']);
+      }
+      rule.pad = '3 "x"';
+      for (const source of ['calc([1])', 'calc({1})', 'calc(mystery(1))', 'calc(1e)', 'calc(1 + /*x*/)', 'calc(1 2)']) {
+        rule.pad = source + ' "y"';
+        out.push([rule.pad, '3 "x"']);
+      }
+      rule.pad = '4 "z"';
+      out.push([rule.pad, '4 "z"']);
+      return out;
+    })()"#,
+    );
+    for pair in actual.as_array().unwrap() {
+        assert_eq!(pair[0], pair[1], "{pair}");
+    }
+}
+
+#[test]
+fn counter_cssom_invalid_ranges_leave_last_valid_descriptor_live() {
+    let actual = evaluate(
+        r#"(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('@counter-style tally { system: cyclic; symbols: "x"; }');
+      const rule = sheet.cssRules[0], out = [];
+      rule.range = 'AUTO'; out.push(rule.range);
+      rule.range = '-2 5, 8 infinite'; out.push(rule.range);
+      for (const input of ['bogus', '1 "x"', '"x" 2', '1 2 3', '5 2']) {
+        rule.range = input; out.push(rule.range);
+      }
+      rule.range = 'infinite infinite'; out.push(rule.range);
+      rule.prefix = '"ok"';
+      for (const input of ['3', 'var(--x)', '"a" "b"', 'inherit']) rule.prefix = input;
+      out.push(rule.prefix);
+      return out;
+    })()"#,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!([
+            "auto",
+            "-2 5, 8 infinite",
+            "-2 5, 8 infinite",
+            "-2 5, 8 infinite",
+            "-2 5, 8 infinite",
+            "-2 5, 8 infinite",
+            "-2 5, 8 infinite",
+            "infinite infinite",
+            "\"ok\""
+        ])
+    );
+}
+
+#[test]
+fn stylesheet_tree_functions_reject_lookalikes_without_losing_valid_rules() {
+    let actual = evaluate(
+        r#"(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('a { opacity: calc(sibling-index() + sibling-other()); z-index: calc(sibling-count() + sibling-index(1)); order: calc(sibling-count() + sibling-foo); color: red } b { color: blue }');
+      const [a, b] = sheet.cssRules;
+      return [a.style.opacity, a.style.zIndex, a.style.order, a.style.color, b.style.color];
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!(["", "", "", "red", "blue"]));
+}
