@@ -578,3 +578,26 @@ mod percentage_parent_font_regression {
         );
     }
 }
+
+#[cfg(test)]
+mod static_path_source_contracts {
+    use super::*;
+    use turbo_dom_layout::{ComputedStyle, StyledElement, Tag};
+
+    #[test]
+    fn synthetic_nodes_cannot_gain_native_path_zoom_proof() {
+        let tree = turbo_dom_layout::turbo_dom::Tree::parse("<div></div>");
+        let mut nodes = [StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: vec![],
+            style: ComputedStyle::from_pairs([("clip-path", "path(\"M0 0 L10 0 L0 10 Z\")")]),
+            children: vec![],
+            source: None,
+        })];
+        certify_static_paths(&mut nodes, &tree);
+        let StyledNode::Element(element) = &nodes[0] else {
+            panic!("element fixture");
+        };
+        assert!(turbo_dom_layout::layout::value::polygon_spec(&element.style).is_none());
+    }
+}

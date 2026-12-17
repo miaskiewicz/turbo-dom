@@ -1060,4 +1060,21 @@ mod bounded_profile_contracts {
             Err(SceneSourceError::UnsupportedNativeGeometry(_))
         ));
     }
+    #[test]
+    fn vector_profile_refuses_large_cubic_controls_with_bounded_curve_extrema() {
+        let (scene, selected) = scene("<div style='width:10px;height:10px;background:red;clip-path:path(&quot;M0 0 C200000 0 -200000 0 0 10 Z&quot;)'></div>");
+        let result = scene.component_vector_opaque_occlusion_samples(
+            &selected,
+            Viewport {
+                width: 20,
+                height: 20,
+            },
+            1.0,
+            &[[1, 1]],
+        );
+        assert!(
+            matches!(result, Err(SceneSourceError::Paint(_))),
+            "{result:?}"
+        );
+    }
 }
