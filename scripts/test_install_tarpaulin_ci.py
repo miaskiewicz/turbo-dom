@@ -91,9 +91,17 @@ class InstallerIntegrityTests(unittest.TestCase):
             binary.parent.mkdir()
             binary.write_bytes(b"audited binary")
             identity = {"source_commit": INSTALLER.SOURCE_COMMIT, "rustc": "pinned host"}
-            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed", unreachable_guard_controls="passed", inline_cfg_controls="passed", binary_sha256=INSTALLER.digest(binary))
+            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed", unreachable_guard_controls="passed", inline_cfg_controls="passed", nested_cfg_controls="passed", error_guard_controls="passed", binary_sha256=INSTALLER.digest(binary))
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertTrue(INSTALLER.cached(install, identity))
+            metadata.pop("error_guard_controls")
+            (install / "manifest.json").write_text(json.dumps(metadata))
+            self.assertFalse(INSTALLER.cached(install, identity))
+            metadata["error_guard_controls"] = "passed"
+            metadata.pop("nested_cfg_controls")
+            (install / "manifest.json").write_text(json.dumps(metadata))
+            self.assertFalse(INSTALLER.cached(install, identity))
+            metadata["nested_cfg_controls"] = "passed"
             metadata.pop("inline_cfg_controls")
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertFalse(INSTALLER.cached(install, identity))

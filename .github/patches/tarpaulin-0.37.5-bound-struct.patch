@@ -624,10 +624,10 @@ index 650793c..0af346c 100644
      // In force-covered functions, this leads them to be reported as uncovered,
 diff --git a/src/source_analysis/inline_cfg.rs b/src/source_analysis/inline_cfg.rs
 new file mode 100644
-index 0000000..9eb4325
+index 0000000..9f9fe13
 --- /dev/null
 +++ b/src/source_analysis/inline_cfg.rs
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,287 @@
 +//! Narrow compiler-proved inline cfg macro fallback; LLVM records stay eligible.
 +use super::*;
 +use crate::cargo::CompilerFileFeatures;
@@ -670,6 +670,21 @@ index 0000000..9eb4325
 +    };
 +    Some(value.value())
 +}
++// Only conjunctions can prove absence from one missing positive feature.
++fn absent_feature(meta: &Meta, active: &HashSet<String>) -> bool {
++    match meta {
++        Meta::NameValue(value) if value.path.is_ident("feature") => {
++            matches!(&value.value, Expr::Lit(ExprLit { lit: Lit::Str(value), .. }) if !active.contains(&value.value()))
++        }
++        Meta::List(list) if list.path.is_ident("all") => {
++            use syn::parse::Parser;
++            syn::punctuated::Punctuated::<Meta, syn::Token![,]>::parse_terminated
++                .parse2(list.tokens.clone())
++                .is_ok_and(|items| items.iter().any(|item| absent_feature(item, active)))
++        }
++        _ => false,
++    }
++}
 +impl InlineCfg<'_> {
 +    fn full_row(&self, row: usize, tokens: TokenStream) -> bool {
 +        self.lines
@@ -683,13 +698,43 @@ index 0000000..9eb4325
 +        self.frames.push(Frame::default());
 +        visit::visit_item(self, item);
 +        let frame = self.frames.pop().unwrap();
-+        if !frame.unknown {
++        if frame.unknown {
++            if let Some(parent) = self.frames.last_mut() {
++                let span = item.span();
++                // An unknown child keeps its own fallback; it cannot rewrite
++                // surrounding items or activate its cfg-disabled parent.
++                parent
++                    .rows
++                    .retain(|line| *line < span.start().line || *line > span.end().line);
++            }
++        } else {
 +            if let Some(parent) = self.frames.last_mut() {
 +                parent.rows.extend(frame.rows);
 +            } else {
 +                self.rows.extend(frame.rows);
 +            }
 +        }
++    }
++    fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
++        if let Some((brace, _)) = &module.content {
++            let start = brace.span.open().start().line;
++            let end = brace.span.close().end().line;
++            let inactive = module.attrs.iter().any(|attr| {
++                attr.path().is_ident("cfg")
++                    && attr
++                        .parse_args::<Meta>()
++                        .is_ok_and(|meta| absent_feature(&meta, self.active))
++                    && attr.span().start().line == attr.span().end().line
++                    && self.full_row(attr.span().start().line, attr.to_token_stream())
++            });
++            // Shared boundary rows remain synthetic candidates for sibling code.
++            if inactive && start < end {
++                if let Some(frame) = self.frames.last_mut() {
++                    frame.rows.extend((start + 1)..end);
++                }
++            }
++        }
++        visit::visit_item_mod(self, module);
 +    }
 +    fn visit_attribute(&mut self, attr: &'ast Attribute) {
 +        if !harmless(attr) {
@@ -768,6 +813,61 @@ index 0000000..9eb4325
 +    use super::*;
 +    const SOURCE: &str =
 +        "fn f<T>() {\n #[cfg(feature=\"live\")]\n trace!(\"message\");\n effect();\n}\n";
++    #[test]
++    fn inactive_nested_modules_keep_live_and_unknown_controls() {
++        let source = "#[cfg(all(test, feature=\"live\"))]\nmod disabled {\n fn generic<T>() {\n  effect();\n }\n}\nfn live<T>() { effect(); }\n";
++        assert_eq!(rows(source, &HashSet::new()), HashSet::from([3, 4, 5]));
++        assert!(rows(source, &HashSet::from(["live".to_owned()])).is_empty());
++        assert!(rows(&source.replace("all(test,", "any(test,"), &HashSet::new()).is_empty());
++        assert!(
++            rows(
++                &source.replace("all(test, feature=\"live\")", "not(feature=\"live\")"),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++        assert!(
++            rows(
++                &source.replace(
++                    "#[cfg(all(test, feature=\"live\"))]",
++                    "#[cfg(\nall(test, feature=\"live\")\n)]"
++                ),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++        let sibling = "#[cfg(feature=\"live\")]\nmod disabled {\n fn generic<T>() {\n  effect();\n }\n #[test]\n fn unknown() { effect(); }\n}\n";
++        assert_eq!(rows(sibling, &HashSet::new()), HashSet::from([3, 4, 5]));
++        let boundary = source.replace("}\nfn live", "} fn live");
++        assert!(!rows(&boundary, &HashSet::new()).contains(&6));
++        assert!(!safe_aliases(
++            &HashMap::from([(4, 6)]),
++            &rows(&boundary, &HashSet::new()),
++            &4
++        ));
++
++        assert!(
++            rows(
++                &source.replace("mod disabled", "#[rewrite]\nmod disabled"),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++        assert!(
++            rows(
++                &source.replace(" fn generic", " #[rewrite]\n fn generic"),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++        assert!(
++            rows(
++                &source.replace("mod disabled", "#[cfg_attr(test, rewrite)]\nmod disabled"),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++    }
 +    #[test]
 +    fn logical_aliases_only_allow_wholly_disabled_pairs() {
 +        let candidates = HashSet::from([2, 3]);
@@ -894,10 +994,10 @@ index 6ee356b..653ba8a 100644
                  }
              }
 diff --git a/src/source_analysis/mod.rs b/src/source_analysis/mod.rs
-index 5db252d..9d89c55 100644
+index 5db252d..b0495b9 100644
 --- a/src/source_analysis/mod.rs
 +++ b/src/source_analysis/mod.rs
-@@ -18,11 +18,13 @@ use walkdir::WalkDir;
+@@ -18,11 +18,15 @@ use walkdir::WalkDir;
  
  mod attributes;
  mod expressions;
@@ -908,18 +1008,21 @@ index 5db252d..9d89c55 100644
  #[cfg(test)]
  mod tests;
 +mod unreachable;
++pub(crate) mod unreachable_error_evidence;
++pub(crate) mod unreachable_errors;
  
  pub(crate) mod prelude {
      pub(crate) use super::*;
-@@ -43,6 +45,7 @@ pub enum Lines {
+@@ -43,6 +47,8 @@ pub enum Lines {
  /// in question as this is expected to be maintained by the user.
  #[derive(Clone, Debug, Default)]
  pub struct LineAnalysis {
 +    pub(crate) unreachable_guards: HashMap<usize, String>,
++    pub(crate) unreachable_error_guards: Vec<unreachable_errors::ErrorGuard>,
      /// This represents lines that should be ignored in coverage
      /// but may be identified as coverable in the DWARF tables
      pub ignore: HashSet<Lines>,
-@@ -62,6 +65,7 @@ pub struct LineAnalysis {
+@@ -62,6 +68,7 @@ pub struct LineAnalysis {
  /// Provides context to the source analysis stage including the tarpaulin
  /// config and the source code being analysed.
  pub(crate) struct Context<'a> {
@@ -927,7 +1030,7 @@ index 5db252d..9d89c55 100644
      /// Program config
      config: &'a Config,
      /// Contents of the source file
-@@ -312,6 +316,7 @@ pub struct Function {
+@@ -312,6 +319,7 @@ pub struct Function {
  pub struct SourceAnalysis {
      pub lines: HashMap<PathBuf, LineAnalysis>,
      ignored_modules: Vec<PathBuf>,
@@ -935,7 +1038,7 @@ index 5db252d..9d89c55 100644
  }
  
  impl SourceAnalysis {
-@@ -319,6 +324,28 @@ impl SourceAnalysis {
+@@ -319,6 +327,28 @@ impl SourceAnalysis {
          Default::default()
      }
  
@@ -964,7 +1067,7 @@ index 5db252d..9d89c55 100644
      pub fn create_function_map(&self) -> HashMap<PathBuf, Vec<Function>> {
          self.lines
              .iter()
-@@ -345,13 +372,27 @@ impl SourceAnalysis {
+@@ -345,13 +375,27 @@ impl SourceAnalysis {
      }
  
      pub fn get_analysis(config: &Config) -> Self {
@@ -993,7 +1096,7 @@ index 5db252d..9d89c55 100644
              } else {
                  let mut analysis = LineAnalysis::new();
                  analysis.ignore_all();
-@@ -364,6 +405,7 @@ impl SourceAnalysis {
+@@ -364,6 +408,7 @@ impl SourceAnalysis {
              analysis.ignore_all();
              result.lines.insert(e.clone(), analysis);
          }
@@ -1001,7 +1104,7 @@ index 5db252d..9d89c55 100644
          result.debug_printout(config);
  
          result
-@@ -376,6 +418,7 @@ impl SourceAnalysis {
+@@ -376,6 +421,7 @@ impl SourceAnalysis {
          root: &Path,
          config: &Config,
          filtered_files: &mut HashSet<PathBuf>,
@@ -1009,7 +1112,7 @@ index 5db252d..9d89c55 100644
      ) {
          if let Some(file) = path.to_str() {
              let skip_cause_example = path.starts_with(root.join("examples"))
-@@ -399,6 +442,7 @@ impl SourceAnalysis {
+@@ -399,6 +445,7 @@ impl SourceAnalysis {
                      let file = parse_file(&content);
                      if let Ok(file) = file {
                          let ctx = Context {
@@ -2256,10 +2359,10 @@ index 00de62e..4f455c2 100644
 +}
 diff --git a/src/source_analysis/unreachable.rs b/src/source_analysis/unreachable.rs
 new file mode 100644
-index 0000000..87c0241
+index 0000000..effbb23
 --- /dev/null
 +++ b/src/source_analysis/unreachable.rs
-@@ -0,0 +1,355 @@
+@@ -0,0 +1,362 @@
 +//! Explicit, reviewed guard exclusions. This never changes ordinary source ignores.
 +use super::*;
 +use crate::traces::{CoverageStat, TraceMap};
@@ -2316,7 +2419,7 @@ index 0000000..87c0241
 +            .iter()
 +            .all(|segment| matches!(segment.arguments, PathArguments::None))
 +}
-+fn contains_cfg_macro(tokens: TokenStream) -> bool {
++pub(super) fn contains_cfg_macro(tokens: TokenStream) -> bool {
 +    let tokens: Vec<_> = tokens.into_iter().collect();
 +    tokens.iter().enumerate().any(|(index, token)| match token {
 +        proc_macro2::TokenTree::Group(group) => contains_cfg_macro(group.stream()),
@@ -2473,6 +2576,12 @@ index 0000000..87c0241
 +            let Ok(source) = std::fs::read_to_string(file) else {
 +                continue;
 +            };
++            analysis.unreachable_error_guards = super::unreachable_errors::groups(&source)
++                .into_iter()
++                .filter(|group| {
++                    super::unreachable_errors::unaliased(group, &analysis.logical_lines)
++                })
++                .collect();
 +            analysis.unreachable_guards = guard_rows(&source)
 +                .into_iter()
 +                .filter(|(row, _)| {
@@ -2526,6 +2635,7 @@ index 0000000..87c0241
 +                    || !matches!(trace.stats, CoverageStat::Line(0))
 +            });
 +        }
++        super::unreachable_errors::apply(analysis, traces);
 +    }
 +}
 +
@@ -2616,10 +2726,10 @@ index 0000000..87c0241
 +    }
 +}
 diff --git a/src/statemachine/instrumented.rs b/src/statemachine/instrumented.rs
-index e4d0dda..583060d 100644
+index e4d0dda..c724c6b 100644
 --- a/src/statemachine/instrumented.rs
 +++ b/src/statemachine/instrumented.rs
-@@ -140,30 +140,50 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
+@@ -140,30 +140,82 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
                          })?;
  
                      let root = self.config.root();
@@ -2648,6 +2758,38 @@ index e4d0dda..583060d 100644
 +                            .entry(physical)
 +                            .or_insert_with(Vec::new)
 +                            .push(coverage);
++                    }
++                    crate::source_analysis::unreachable_error_evidence::collect(
++                        &mapping,
++                        &instrumentation,
++                        &profraws,
++                        self.analysis,
++                        self.traces,
++                    );
++                    // Preserve raw group evidence before any ordinary source filter.
++                    // Files with no explicit candidate groups allocate no side data.
++                    for (file, analysis) in self.analysis {
++                        if analysis.unreachable_error_guards.is_empty() {
++                            continue;
++                        }
++                        let physical = file.canonicalize().unwrap_or_else(|_| file.clone());
++                        if let Some(results) = physical_reports.get(&physical) {
++                            for result in results {
++                                for (loc, hits) in &result.hits {
++                                    for group in &analysis.unreachable_error_guards {
++                                        for row in group.start..=group.end {
++                                            if (loc.line_start..=loc.line_end).contains(&row) {
++                                                self.traces.record_error_guard_row(
++                                                    file,
++                                                    row,
++                                                    *hits > 0,
++                                                );
++                                            }
++                                        }
++                                    }
++                                }
++                            }
++                        }
 +                    }
                      if self.traces.is_empty() {
                          for source_file in get_source_walker(self.config) {
@@ -2682,7 +2824,7 @@ index e4d0dda..583060d 100644
                                          }
                                      }
                                  }
-@@ -181,21 +201,25 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
+@@ -181,21 +233,25 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
                      } else {
                          self.traces.dedup();
  
@@ -2720,6 +2862,69 @@ index e4d0dda..583060d 100644
                              }
                          }
                      }
+diff --git a/src/traces.rs b/src/traces.rs
+index c6d85f3..80f95f2 100644
+--- a/src/traces.rs
++++ b/src/traces.rs
+@@ -167,6 +167,10 @@ pub struct TraceMap {
+     traces: BTreeMap<PathBuf, Vec<Trace>>,
+     functions: HashMap<PathBuf, Vec<Function>>,
+     settings: BTreeSet<TraceMapSettings>,
++    #[serde(skip)]
++    raw_error_guard_rows: HashMap<PathBuf, HashMap<usize, bool>>,
++    #[serde(skip)]
++    raw_error_guard_functions: HashMap<PathBuf, HashMap<usize, bool>>,
+ }
+ 
+ impl TraceMap {
+@@ -175,6 +179,30 @@ impl TraceMap {
+         Self::default()
+     }
+ 
++    pub(crate) fn record_error_guard_function(&mut self, file: &Path, start: usize, valid: bool) {
++        *self
++            .raw_error_guard_functions
++            .entry(file.to_path_buf())
++            .or_default()
++            .entry(start)
++            .or_insert(true) &= valid;
++    }
++    pub(crate) fn error_guard_functions(&self, file: &Path) -> Option<&HashMap<usize, bool>> {
++        self.raw_error_guard_functions.get(file)
++    }
++    pub(crate) fn record_error_guard_row(&mut self, file: &Path, row: usize, positive: bool) {
++        let value = self
++            .raw_error_guard_rows
++            .entry(file.to_path_buf())
++            .or_default()
++            .entry(row)
++            .or_default();
++        *value |= positive;
++    }
++    pub(crate) fn error_guard_evidence(&self, file: &Path) -> Option<&HashMap<usize, bool>> {
++        self.raw_error_guard_rows.get(file)
++    }
++
+     pub fn insert_settings(&mut self, tracemap_settings: TraceMapSettings) {
+         self.settings.insert(tracemap_settings);
+     }
+@@ -207,6 +235,16 @@ impl TraceMap {
+     /// This adds records which are missing and adds the statistics gathered to
+     /// existing records
+     pub fn merge(&mut self, other: &TraceMap) {
++        for (file, starts) in &other.raw_error_guard_functions {
++            for (start, valid) in starts {
++                self.record_error_guard_function(file, *start, *valid);
++            }
++        }
++        for (file, rows) in &other.raw_error_guard_rows {
++            for (row, positive) in rows {
++                self.record_error_guard_row(file, *row, *positive);
++            }
++        }
+         self.functions
+             .extend(other.functions.iter().map(|(k, v)| (k.clone(), v.clone())));
+         for (k, values) in other.iter() {
 diff --git a/tests/cfg_input_controls/basic.py b/tests/cfg_input_controls/basic.py
 new file mode 100644
 index 0000000..00f5f16
@@ -3429,3 +3634,1909 @@ index 0000000..b12c305
 + if name=='neighbor-zero':assert counts[7]==0 and 4 not in counts
 + result={'name':name,'expected_exit':expected,'exit_code':r.returncode,'command':cmd};(dest/'result.json').write_text(json.dumps(result,indent=2)+'\n');results.append(result);print(name,r.returncode,flush=True);assert r.returncode==expected,(name,r.returncode)
 +(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(binary.open('rb'),'sha256').hexdigest(),'results':results},indent=2)+'\n')
+diff --git a/ERROR-GUARD-GROUPS.md b/ERROR-GUARD-GROUPS.md
+new file mode 100644
+index 0000000..e4c430d
+--- /dev/null
++++ b/ERROR-GUARD-GROUPS.md
+@@ -0,0 +1,47 @@
++STOPPED DRAFT. Not qualified, not approved for CI, not activated.
++
++# Experimental bounded error guard groups
++
++Inactive source proposal only. No product marker or CI installation has changed.
++Compilation and integration controls are pending an authorized compiler slot.
++
++The existing marker may precede one of two bounded defensive if-block returns:
++
++```rust
++// tarpaulin::unreachable: explanatory independently reviewed source invariant
++return Err(SceneSourceError::Paint(
++    "literal error".into(),
++));
++```
++
++or the single-line `return Err(fail());`, only with one immutable top-level
++`let fail = || { Type::Variant("literal".into()) };` factory before the return.
++The factory audit rejects duplicate/raw bindings, pattern macros, opaque patterns,
++nested items, statement macros, unknown attributes, captures and nonliteral bodies.
++Async/trait methods, closures and const blocks are not eligible. The literal
++constructor has exactly two ordinary uppercase nominal path components and one
++ordinary string literal converted by `.into()` without arguments or generics.
++This shape cannot prove associated-function or Into purity. Each exact marker
++still needs independent semantic/type review. Syntax never proves unreachability.
++
++For the three-line form, only the return and literal rows can be removed. Closing
++punctuation is never removed. Full physical-row layout/token checks reject shared
++code, comments, blank/reordered/wrapped lines or extra statements. Existing reason,
++attribute, cfg macro and logical-alias protections remain conservative.
++
++A group also requires a single nonempty LLVM function map containing zero regions
++for both executable rows and positive execution elsewhere, with no overlapping
++positive group region. Uninstantiated/unexecuted function maps alone cannot qualify.
++
++A group requires actual zero LLVM mapping and zero line-report evidence on every
++executable member, unioned across all binaries and physical aliases for that lane.
++Any raw positive, reported positive/mixed evidence, missing raw member, missing
++report member or logical alias touching any of its three rows retains the whole
++group. Raw side data is collected before ordinary source filtering, is opt-in for
++candidate files/rows, is OR-unioned across binaries and never serialized as added
++coverage. Thus a positive ignored punctuation row cannot be lost before the veto.
++Existing single-lane LLVM-line premerge checks also govern this extension.
++
++Proposed raster eligibility concerns only the independently proved six rows in
++`.evidence/astra-unreachable-review/raster-52dbc46cb.json`. Three unproved overwrite
++guards remain counted. No source annotations are applied by this proposal.
+diff --git a/src/source_analysis/unreachable_error_evidence.rs b/src/source_analysis/unreachable_error_evidence.rs
+new file mode 100644
+index 0000000..9cb1400
+--- /dev/null
++++ b/src/source_analysis/unreachable_error_evidence.rs
+@@ -0,0 +1,542 @@
++//! Fail-closed function provenance for explicit error groups; never edits coverage.
++use super::unreachable_errors::ErrorGuard;
++use super::*;
++use crate::traces::TraceMap;
++use llvm_profparser::CoverageMapping;
++use llvm_profparser::coverage::{Counter, CounterType, ExprKind, FunctionRecordV3, RegionKind};
++use llvm_profparser::instrumentation_profile::types::{
++    InstrumentationProfile, NamedInstrProfRecord,
++};
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++struct Signature {
++    name: String,
++    hash: u64,
++    len: usize,
++}
++type Signatures = HashMap<u64, Option<Signature>>;
++fn signatures(profiles: &[PathBuf]) -> Option<Signatures> {
++    let mut result = HashMap::new();
++    if profiles.is_empty() {
++        return None;
++    }
++    for path in profiles {
++        let profile = llvm_profparser::parse(path).ok()?;
++        for record in profile.records() {
++            let key = record.name_hash?;
++            let value = Signature {
++                name: record.name.as_deref()?.to_owned(),
++                hash: record.hash?,
++                len: record.record.counts.len(),
++            };
++            result
++                .entry(key)
++                .and_modify(|previous: &mut Option<Signature>| {
++                    if previous.as_ref() != Some(&value) {
++                        *previous = None;
++                    }
++                })
++                .or_insert(Some(value));
++        }
++    }
++    Some(result)
++}
++fn count(
++    counter: Counter,
++    func: &FunctionRecordV3,
++    values: &[u64],
++    stack: &mut HashSet<u64>,
++) -> Option<i64> {
++    match counter.kind {
++        CounterType::Zero => (counter.id == 0).then_some(0),
++        CounterType::ProfileInstrumentation => {
++            i64::try_from(*values.get(usize::try_from(counter.id).ok()?)?).ok()
++        }
++        CounterType::Expression(kind) => {
++            if stack.len() >= 128 || !stack.insert(counter.id) {
++                return None;
++            }
++            let expr = func.expressions.get(usize::try_from(counter.id).ok()?)?;
++            if expr.kind != kind {
++                return None;
++            }
++            let left = count(expr.lhs, func, values, stack)?;
++            let right = count(expr.rhs, func, values, stack)?;
++            stack.remove(&counter.id);
++            let value = match kind {
++                ExprKind::Add => left.checked_add(right)?,
++                ExprKind::Subtract => left.checked_sub(right)?,
++            };
++            (value >= 0).then_some(value)
++        }
++    }
++}
++fn qualified(
++    group: &ErrorGuard,
++    alias: usize,
++    func: &FunctionRecordV3,
++    record: Option<&NamedInstrProfRecord>,
++    signatures: &Signatures,
++) -> bool {
++    let Some(record) = record else {
++        return false;
++    };
++    let Some(Some(signature)) = signatures.get(&func.header.name_hash) else {
++        return false;
++    };
++    if func.header.fn_hash == 0
++        || record.name_hash != Some(func.header.name_hash)
++        || record.hash != Some(func.header.fn_hash)
++        || signature.hash != func.header.fn_hash
++        || record.name.as_deref() != Some(signature.name.as_str())
++        || record.record.counts.len() != signature.len
++    {
++        return false;
++    }
++    // A positive unused counter is not execution evidence for this source alias.
++    if !func.regions.iter().any(|region| {
++        region.file_id == alias
++            && region.kind == RegionKind::Code
++            && count(
++                region.count,
++                func,
++                &record.record.counts,
++                &mut HashSet::new(),
++            )
++            .is_some_and(|value| value > 0)
++    }) {
++        return false;
++    }
++    let regions: Vec<_> = func
++        .regions
++        .iter()
++        .filter(|r| {
++            r.file_id == alias && r.loc.line_start <= group.end && r.loc.line_end >= group.start
++        })
++        .collect();
++    for region in &regions {
++        if matches!(
++            region.kind,
++            RegionKind::MCDCDecision | RegionKind::MCDCBranch
++        ) || count(
++            region.count,
++            func,
++            &record.record.counts,
++            &mut HashSet::new(),
++        ) != Some(0)
++            || count(
++                region.false_count,
++                func,
++                &record.record.counts,
++                &mut HashSet::new(),
++            ) != Some(0)
++        {
++            return false;
++        }
++    }
++    group.rows.iter().all(|row| {
++        regions.iter().any(|r| {
++            r.kind == RegionKind::Code && (r.loc.line_start..=r.loc.line_end).contains(row)
++        })
++    })
++}
++fn veto_all(analysis: &HashMap<PathBuf, LineAnalysis>, traces: &mut TraceMap) {
++    for (file, lines) in analysis {
++        for group in &lines.unreachable_error_guards {
++            traces.record_error_guard_function(file, group.start, false);
++        }
++    }
++}
++pub(crate) fn collect(
++    mapping: &CoverageMapping<'_>,
++    profile: &InstrumentationProfile,
++    profiles: &[PathBuf],
++    analysis: &HashMap<PathBuf, LineAnalysis>,
++    traces: &mut TraceMap,
++) {
++    if analysis
++        .values()
++        .all(|lines| lines.unreachable_error_guards.is_empty())
++    {
++        return;
++    }
++    let Some(signatures) = signatures(profiles) else {
++        veto_all(analysis, traces);
++        return;
++    };
++    let candidates: Vec<_> = analysis
++        .iter()
++        .filter(|(_, l)| !l.unreachable_error_guards.is_empty())
++        .map(|(f, l)| (f, f.canonicalize().ok(), l))
++        .collect();
++    for data in mapping.mapping_info_iter() {
++        let Ok(data) = data else {
++            veto_all(analysis, traces);
++            return;
++        };
++        collect_data(&data, profile, &signatures, &candidates, traces);
++    }
++}
++
++fn collect_data(
++    data: &llvm_profparser::coverage::CoverageMappingInfo,
++    profile: &InstrumentationProfile,
++    signatures: &Signatures,
++    candidates: &[(&PathBuf, Option<PathBuf>, &LineAnalysis)],
++    traces: &mut TraceMap,
++) {
++    let mut paths_cache = HashMap::new();
++    for function in &data.cov_fun {
++        let paths = paths_cache
++            .entry(function.header.filenames_ref)
++            .or_insert_with(|| {
++                data.get_files_from_id(function.header.filenames_ref)
++                    .into_iter()
++                    .map(|p| p.canonicalize().ok())
++                    .collect::<Vec<_>>()
++            });
++        for (file, physical, lines) in candidates {
++            let Some(physical) = physical else {
++                for g in &lines.unreachable_error_guards {
++                    traces.record_error_guard_function(file, g.start, false);
++                }
++                continue;
++            };
++            for group in &lines.unreachable_error_guards {
++                let aliases: HashSet<_> = function
++                    .regions
++                    .iter()
++                    .filter(|r| {
++                        r.loc.line_start <= group.end
++                            && r.loc.line_end >= group.start
++                            && paths.get(r.file_id).and_then(Option::as_ref) == Some(physical)
++                    })
++                    .map(|r| r.file_id)
++                    .collect();
++                if aliases.is_empty() {
++                    continue;
++                }
++                let ambiguous = function.regions.iter().any(|r| {
++                    r.loc.line_start <= group.end
++                        && r.loc.line_end >= group.start
++                        && paths.get(r.file_id).and_then(Option::as_ref).is_none()
++                });
++                let valid = !ambiguous
++                    && aliases.into_iter().all(|alias| {
++                        qualified(
++                            group,
++                            alias,
++                            function,
++                            profile.find_record_by_hash(function.header.name_hash),
++                            signatures,
++                        )
++                    });
++                traces.record_error_guard_function(file, group.start, valid);
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use llvm_profparser::coverage::{CounterMappingRegion, FunctionRecordHeader, SourceLocation};
++
++    fn temporary_directory() -> PathBuf {
++        let nonce = std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .unwrap()
++            .as_nanos();
++        let path =
++            std::env::temp_dir().join(format!("err-guard-proof-{}-{nonce}", std::process::id()));
++        std::fs::create_dir(&path).unwrap();
++        path
++    }
++
++    #[test]
++    fn signatures_parse_real_profiles_and_conflicts_never_recover() {
++        let directory = temporary_directory();
++        let write = |name: &str, hash, counts: &[u64]| {
++            let path = directory.join(name);
++            let values = counts.iter().map(|n| format!("{n}\n")).collect::<String>();
++            std::fs::write(
++                &path,
++                format!("checked\n{hash}\n{}\n{values}\n", counts.len()),
++            )
++            .unwrap();
++            path
++        };
++        let base = write("base.proftext", 8, &[1, 0]);
++        let identical = write("identical.proftext", 8, &[4, 0]);
++        let wrong_hash = write("wrong-hash.proftext", 9, &[1, 0]);
++        let wrong_length = write("wrong-length.proftext", 8, &[1]);
++        let raw = llvm_profparser::parse(&base).unwrap();
++        let key = raw.records()[0].name_hash.unwrap();
++        let found = signatures(&[base.clone(), identical.clone()]).unwrap();
++        assert_eq!(
++            found[&key],
++            Some(Signature {
++                name: "checked".into(),
++                hash: 8,
++                len: 2
++            })
++        );
++        for conflict in [wrong_hash, wrong_length] {
++            for paths in [
++                vec![base.clone(), conflict.clone(), identical.clone()],
++                vec![conflict.clone(), base.clone(), identical.clone()],
++            ] {
++                assert_eq!(signatures(&paths).unwrap()[&key], None);
++            }
++        }
++        let combined = directory.join("combined.proftext");
++        std::fs::write(&combined, "checked\n8\n2\n1\n0\n\nchecked\n9\n2\n1\n0\n\n").unwrap();
++        assert_eq!(signatures(&[combined]).unwrap()[&key], None);
++        assert!(signatures(&[]).is_none());
++        assert!(signatures(&[directory.join("missing")]).is_none());
++        std::fs::remove_dir_all(directory).unwrap();
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn collector_canonical_aliases_and_multiple_functions_veto_as_one_group() {
++        use llvm_profparser::coverage::CoverageMappingInfo;
++        let directory = temporary_directory();
++        let file = directory.join("guard.rs");
++        std::fs::write(&file, "test source").unwrap();
++        let alias = directory.join("alias.rs");
++        std::os::unix::fs::symlink(&file, &alias).unwrap();
++        let (group, function, record, signatures) = fixture();
++        let mut profile = InstrumentationProfile::default();
++        profile.symtab.names.insert(7, "checked".into());
++        profile.push_record(record);
++        let mut analysis = LineAnalysis::default();
++        analysis.unreachable_error_guards.push(group);
++        let candidates = [(&file, file.canonicalize().ok(), &analysis)];
++        let make_data = |functions| {
++            let mut data = CoverageMappingInfo {
++                cov_map: Default::default(),
++                cov_fun: functions,
++                prof_counts: None,
++                prof_data: None,
++            };
++            data.cov_map.insert(
++                9,
++                vec![file.clone(), alias.clone(), directory.join("missing.rs")],
++            );
++            data
++        };
++        for mode in 0..4 {
++            let mut aliased = function.clone();
++            let mut second = function.regions.clone();
++            for region in &mut second {
++                region.file_id = 1;
++            }
++            match mode {
++                0 => {}
++                1 => {
++                    second.remove(0);
++                } // no positive Code in alias
++                2 => second[1].count = Counter::instrumentation(0),
++                3 => second[1].file_id = 2, // unresolved path overlapping group
++                _ => unreachable!(),
++            }
++            aliased.regions.extend(second);
++            let mut traces = TraceMap::new();
++            collect_data(
++                &make_data(vec![aliased]),
++                &profile,
++                &signatures,
++                &candidates,
++                &mut traces,
++            );
++            assert_eq!(
++                traces.error_guard_functions(&file).unwrap()[&4],
++                mode == 0,
++                "alias mode {mode}"
++            );
++        }
++        let mut stopped = function.clone();
++        stopped.header.fn_hash = 0;
++        for functions in [
++            vec![function.clone(), stopped.clone()],
++            vec![stopped.clone(), function.clone()],
++        ] {
++            let mut traces = TraceMap::new();
++            collect_data(
++                &make_data(functions),
++                &profile,
++                &signatures,
++                &candidates,
++                &mut traces,
++            );
++            assert_eq!(traces.error_guard_functions(&file).unwrap()[&4], false);
++        }
++        for functions in [
++            vec![function.clone(), stopped.clone()],
++            vec![stopped, function],
++        ] {
++            let mut traces = TraceMap::new();
++            for function in functions {
++                collect_data(
++                    &make_data(vec![function]),
++                    &profile,
++                    &signatures,
++                    &candidates,
++                    &mut traces,
++                );
++            }
++            assert_eq!(traces.error_guard_functions(&file).unwrap()[&4], false);
++        }
++        std::fs::remove_dir_all(directory).unwrap();
++    }
++
++    fn fixture() -> (
++        ErrorGuard,
++        FunctionRecordV3,
++        NamedInstrProfRecord,
++        Signatures,
++    ) {
++        let group = ErrorGuard {
++            rows: vec![4, 5],
++            start: 4,
++            end: 6,
++            reason: "checked immutable input".into(),
++        };
++        let region = |start, end, counter| CounterMappingRegion {
++            kind: RegionKind::Code,
++            count: counter,
++            false_count: Counter::default(),
++            file_id: 0,
++            expanded_file_id: 0,
++            loc: SourceLocation {
++                line_start: start,
++                column_start: 1,
++                line_end: end,
++                column_end: 20,
++            },
++            mcdc_params: None,
++        };
++        let function = FunctionRecordV3 {
++            header: FunctionRecordHeader {
++                name_hash: 7,
++                data_len: 0,
++                fn_hash: 8,
++                filenames_ref: 9,
++            },
++            regions: vec![
++                region(2, 2, Counter::instrumentation(0)),
++                region(4, 6, Counter::instrumentation(1)),
++            ],
++            expressions: vec![],
++        };
++        let mut record = NamedInstrProfRecord {
++            name: Some("checked".into()),
++            name_hash: Some(7),
++            hash: Some(8),
++            ..Default::default()
++        };
++        record.record.counts = vec![1, 0];
++        let signatures = HashMap::from([(
++            7,
++            Some(Signature {
++                name: "checked".into(),
++                hash: 8,
++                len: 2,
++            }),
++        )]);
++        (group, function, record, signatures)
++    }
++
++    #[test]
++    fn execution_must_be_a_positive_code_region_in_same_function_and_alias() {
++        let (group, function, record, signatures) = fixture();
++        assert!(qualified(&group, 0, &function, Some(&record), &signatures));
++        for mode in 0..10 {
++            let mut function = function.clone();
++            let mut record = record.clone();
++            let mut signatures = signatures.clone();
++            match mode {
++                0 => function.header.fn_hash = 0,
++                1 => record.record.counts = vec![0, 0],
++                2 => function.regions[0].count = Counter::default(), // unused positive count
++                3 => function.regions[0].file_id = 1,
++                4 => function.regions[0].kind = RegionKind::Gap,
++                5 => record.name_hash = Some(6),
++                6 => record.hash = Some(9),
++                7 => record.name = Some("other".into()),
++                8 => {
++                    signatures.insert(7, None);
++                }
++                9 => record.record.counts.push(0),
++                _ => unreachable!(),
++            }
++            assert!(
++                !qualified(&group, 0, &function, Some(&record), &signatures),
++                "mode {mode}"
++            );
++        }
++        assert!(!qualified(&group, 0, &function, None, &signatures));
++    }
++
++    #[test]
++    fn every_group_row_and_overlapping_region_requires_zero_evidence() {
++        let (group, function, record, signatures) = fixture();
++        for mode in 0..8 {
++            let mut function = function.clone();
++            let mut record = record.clone();
++            match mode {
++                0 => record.record.counts[1] = 1,
++                1 => function.regions[1].loc.line_end = 4, // missing second row
++                2 => function.regions[1].kind = RegionKind::Gap,
++                3 => function.regions[1].kind = RegionKind::MCDCBranch,
++                4 => function.regions[1].false_count = Counter::instrumentation(0),
++                5 => function.regions[1].count = Counter::instrumentation(4),
++                6 => {
++                    let mut overlapping = function.regions[1].clone();
++                    overlapping.count = Counter::instrumentation(0);
++                    function.regions.push(overlapping);
++                }
++                7 => function.regions.clear(),
++                _ => unreachable!(),
++            }
++            assert!(
++                !qualified(&group, 0, &function, Some(&record), &signatures),
++                "mode {mode}"
++            );
++        }
++    }
++
++    #[test]
++    fn expression_proof_rejects_bad_bounds_cycles_and_negative_counts() {
++        use llvm_profparser::coverage::Expression;
++        let (group, mut function, record, signatures) = fixture();
++        function.expressions.push(Expression {
++            kind: ExprKind::Subtract,
++            lhs: Counter::instrumentation(0),
++            rhs: Counter::instrumentation(1),
++        });
++        function.regions[0].count = Counter {
++            kind: CounterType::Expression(ExprKind::Subtract),
++            id: 0,
++        };
++        assert!(qualified(&group, 0, &function, Some(&record), &signatures));
++        for mode in 0..4 {
++            let mut function = function.clone();
++            match mode {
++                0 => function.expressions[0].lhs = function.regions[0].count,
++                1 => function.expressions[0].lhs = Counter::instrumentation(100),
++                2 => function.expressions[0].kind = ExprKind::Add,
++                3 => {
++                    function.expressions[0].lhs = Counter::instrumentation(1);
++                    function.expressions[0].rhs = Counter::instrumentation(0);
++                }
++                _ => unreachable!(),
++            }
++            assert!(
++                !qualified(&group, 0, &function, Some(&record), &signatures),
++                "mode {mode}"
++            );
++        }
++    }
++}
+diff --git a/src/source_analysis/unreachable_errors.rs b/src/source_analysis/unreachable_errors.rs
+new file mode 100644
+index 0000000..1248189
+--- /dev/null
++++ b/src/source_analysis/unreachable_errors.rs
+@@ -0,0 +1,685 @@
++//! Bounded error-return groups. Syntax is eligibility, never semantic proof.
++use super::*;
++use crate::traces::{CoverageStat, TraceMap};
++use syn::visit::{self, Visit};
++
++#[derive(Clone, Debug)]
++pub(crate) struct ErrorGuard {
++    pub rows: Vec<usize>,
++    pub start: usize,
++    pub end: usize,
++    pub reason: String,
++}
++#[derive(Default)]
++struct Frame {
++    guards: Vec<ErrorGuard>,
++    unsafe_attributes: bool,
++}
++struct Guards<'a> {
++    lines: Vec<&'a str>,
++    frames: Vec<Frame>,
++    guards: Vec<ErrorGuard>,
++    closures: usize,
++    factories: Vec<Option<usize>>,
++}
++fn harmless(attr: &Attribute) -> bool {
++    [
++        "allow", "warn", "deny", "forbid", "expect", "doc", "must_use", "inline", "cold",
++    ]
++    .iter()
++    .any(|name| attr.path().is_ident(name))
++}
++fn reason(lines: &[&str], row: usize) -> Option<String> {
++    if row < 2 {
++        return None;
++    }
++    let value = lines
++        .get(row - 2)?
++        .trim()
++        .strip_prefix("// tarpaulin::unreachable: ")?;
++    if row >= 3
++        && lines[row - 3]
++            .trim()
++            .starts_with("// tarpaulin::unreachable:")
++    {
++        return None;
++    }
++    if value.trim().len() < 12
++        || value
++            .split(|c: char| !c.is_ascii_alphabetic())
++            .filter(|w| w.len() >= 2)
++            .count()
++            < 3
++        || !value
++            .chars()
++            .all(|c| c.is_ascii_alphanumeric() || " .,:;/()=_-".contains(c))
++    {
++        return None;
++    }
++    Some(value.trim().to_owned())
++}
++fn plain(path: &ExprPath, name: &str) -> bool {
++    path.attrs.is_empty() && path.qself.is_none() && path.path.is_ident(name)
++}
++fn literal_error(expr: &Expr) -> Option<&ExprCall> {
++    let Expr::Call(call) = expr else {
++        return None;
++    };
++    let Expr::Path(path) = &*call.func else {
++        return None;
++    };
++    if !call.attrs.is_empty()
++        || !path.attrs.is_empty()
++        || path.qself.is_some()
++        || path.path.leading_colon.is_some()
++        || path.path.segments.len() != 2
++        || path.path.segments.iter().any(|s| {
++            !s.ident
++                .to_string()
++                .chars()
++                .next()
++                .is_some_and(|c| c.is_ascii_uppercase())
++        })
++        || path
++            .path
++            .segments
++            .iter()
++            .any(|s| !matches!(s.arguments, PathArguments::None))
++    {
++        return None;
++    }
++    if call.args.len() != 1 {
++        return None;
++    }
++    let Expr::MethodCall(value) = call.args.first()? else {
++        return None;
++    };
++    if !value.attrs.is_empty()
++        || value.method != "into"
++        || value.turbofish.is_some()
++        || !value.args.is_empty()
++    {
++        return None;
++    }
++    let Expr::Lit(literal) = &*value.receiver else {
++        return None;
++    };
++    let Lit::Str(text) = &literal.lit else {
++        return None;
++    };
++    if !literal.attrs.is_empty()
++        || !text.token().to_string().starts_with('"')
++        || text.value().contains(['\n', '\r'])
++    {
++        return None;
++    }
++    Some(call)
++}
++fn error_value(expr: &Expr) -> Option<&Expr> {
++    let Expr::Return(ret) = expr else {
++        return None;
++    };
++    if !ret.attrs.is_empty() {
++        return None;
++    }
++    let Expr::Call(call) = ret.expr.as_deref()? else {
++        return None;
++    };
++    if !call.attrs.is_empty() {
++        return None;
++    }
++    let Expr::Path(path) = &*call.func else {
++        return None;
++    };
++    if !plain(path, "Err") || call.args.len() != 1 {
++        return None;
++    }
++    call.args.first()
++}
++#[derive(Default)]
++struct FactoryAudit {
++    bindings: usize,
++    opaque: bool,
++}
++impl<'ast> Visit<'ast> for FactoryAudit {
++    fn visit_pat_ident(&mut self, pat: &'ast PatIdent) {
++        if pat.ident.to_string().trim_start_matches("r#") == "fail" {
++            self.bindings += 1;
++        }
++        visit::visit_pat_ident(self, pat);
++    }
++    fn visit_pat(&mut self, pat: &'ast Pat) {
++        if matches!(pat, Pat::Macro(_) | Pat::Verbatim(_)) {
++            self.opaque = true;
++        }
++        visit::visit_pat(self, pat);
++    }
++    fn visit_attribute(&mut self, attr: &'ast Attribute) {
++        if !harmless(attr) {
++            self.opaque = true;
++        }
++    }
++    fn visit_stmt_macro(&mut self, _: &'ast StmtMacro) {
++        self.opaque = true;
++    }
++    fn visit_item(&mut self, _: &'ast Item) {
++        self.opaque = true;
++    }
++}
++fn factory(block: &Block) -> Option<usize> {
++    let mut audit = FactoryAudit::default();
++    audit.visit_block(block);
++    if audit.opaque || audit.bindings != 1 {
++        return None;
++    }
++    for stmt in &block.stmts {
++        let Stmt::Local(local) = stmt else {
++            continue;
++        };
++        let Pat::Ident(binding) = &local.pat else {
++            continue;
++        };
++        if binding.ident.to_string() != "fail"
++            || binding.by_ref.is_some()
++            || binding.mutability.is_some()
++            || binding.subpat.is_some()
++            || !local.attrs.is_empty()
++        {
++            continue;
++        }
++        let init = local.init.as_ref()?;
++        if init.diverge.is_some() {
++            return None;
++        }
++        let Expr::Closure(closure) = &*init.expr else {
++            return None;
++        };
++        if !closure.attrs.is_empty()
++            || !closure.inputs.is_empty()
++            || closure.asyncness.is_some()
++            || closure.capture.is_some()
++        {
++            return None;
++        }
++        let Expr::Block(body) = &*closure.body else {
++            return None;
++        };
++        if !body.attrs.is_empty() || body.label.is_some() {
++            return None;
++        }
++        let [Stmt::Expr(expr, None)] = body.block.stmts.as_slice() else {
++            return None;
++        };
++        literal_error(expr)?;
++        return Some(local.span().end().line);
++    }
++    None
++}
++impl Guards<'_> {
++    fn block(&mut self, block: &Block) {
++        if self.closures != 0 || self.factories.is_empty() {
++            return;
++        }
++        let [Stmt::Expr(expr, Some(semi))] = block.stmts.as_slice() else {
++            return;
++        };
++        let Some(value) = error_value(expr) else {
++            return;
++        };
++        let start = expr.span().start().line;
++        let end = semi.span().end().line;
++        let Some(reason) = reason(&self.lines, start) else {
++            return;
++        };
++        let Some(physical) = self.lines.get(start - 1..end) else {
++            return;
++        };
++        if physical
++            .iter()
++            .any(|s| s.contains("//") || s.contains("/*") || s.trim().is_empty())
++        {
++            return;
++        }
++        let mut tokens = expr.to_token_stream();
++        semi.to_tokens(&mut tokens);
++        if physical
++            .join("\n")
++            .parse::<TokenStream>()
++            .ok()
++            .map(|t| t.to_string())
++            != Some(tokens.to_string())
++        {
++            return;
++        }
++        let rows = if end == start {
++            let Expr::Call(call) = value else {
++                return;
++            };
++            let Expr::Path(path) = &*call.func else {
++                return;
++            };
++            if !call.attrs.is_empty()
++                || !plain(path, "fail")
++                || !call.args.is_empty()
++                || !self
++                    .factories
++                    .last()
++                    .copied()
++                    .flatten()
++                    .is_some_and(|row| row < start)
++            {
++                return;
++            }
++            vec![start]
++        } else if end == start + 2 {
++            let Some(call) = literal_error(value) else {
++                return;
++            };
++            let Expr::Path(path) = &*call.func else {
++                return;
++            };
++            let prefix = format!(
++                "return Err({}(",
++                path.to_token_stream().to_string().replace(" :: ", "::")
++            );
++            if physical[0].trim() != prefix || physical[2].trim() != "));" {
++                return;
++            }
++            let value = call.args.first().unwrap();
++            if value.span().start().line != start + 1 || value.span().end().line != start + 1 {
++                return;
++            }
++            let middle = physical[1]
++                .parse::<TokenStream>()
++                .ok()
++                .map(|t| t.to_string());
++            let mut expected = value.to_token_stream();
++            Token![,](Span::call_site()).to_tokens(&mut expected);
++            if middle != Some(expected.to_string()) {
++                return;
++            }
++            vec![start, start + 1]
++        } else {
++            return;
++        };
++        if let Some(frame) = self.frames.last_mut() {
++            frame.guards.push(ErrorGuard {
++                rows,
++                start,
++                end,
++                reason,
++            });
++        }
++    }
++}
++impl<'ast> Visit<'ast> for Guards<'_> {
++    fn visit_item(&mut self, item: &'ast Item) {
++        self.frames.push(Frame::default());
++        visit::visit_item(self, item);
++        let frame = self.frames.pop().unwrap();
++        if !frame.unsafe_attributes {
++            if let Some(parent) = self.frames.last_mut() {
++                parent.guards.extend(frame.guards);
++            } else {
++                self.guards.extend(frame.guards);
++            }
++        }
++    }
++    fn visit_impl_item(&mut self, item: &'ast ImplItem) {
++        self.frames.push(Frame::default());
++        visit::visit_impl_item(self, item);
++        let frame = self.frames.pop().unwrap();
++        if !frame.unsafe_attributes {
++            if let Some(parent) = self.frames.last_mut() {
++                parent.guards.extend(frame.guards);
++            } else {
++                self.guards.extend(frame.guards);
++            }
++        }
++    }
++    fn visit_attribute(&mut self, attr: &'ast Attribute) {
++        if !harmless(attr) {
++            if let Some(frame) = self.frames.last_mut() {
++                frame.unsafe_attributes = true;
++            }
++        }
++    }
++    fn visit_macro(&mut self, mac: &'ast Macro) {
++        if mac
++            .path
++            .segments
++            .last()
++            .is_some_and(|s| s.ident.to_string().trim_start_matches("r#") == "cfg")
++            || super::unreachable::contains_cfg_macro(mac.tokens.clone())
++        {
++            if let Some(frame) = self.frames.last_mut() {
++                frame.unsafe_attributes = true;
++            }
++        }
++        visit::visit_macro(self, mac);
++    }
++    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
++        if item.sig.asyncness.is_some() {
++            return;
++        }
++        self.factories.push(factory(&item.block));
++        visit::visit_item_fn(self, item);
++        self.factories.pop();
++    }
++    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
++        if item.sig.asyncness.is_some() {
++            return;
++        }
++        self.factories.push(factory(&item.block));
++        visit::visit_impl_item_fn(self, item);
++        self.factories.pop();
++    }
++    fn visit_trait_item_fn(&mut self, _: &'ast TraitItemFn) {}
++    fn visit_expr_const(&mut self, _: &'ast ExprConst) {}
++    fn visit_expr_if(&mut self, expr: &'ast ExprIf) {
++        self.block(&expr.then_branch);
++        if let Some((_, alternate)) = &expr.else_branch {
++            if let Expr::Block(block) = &**alternate {
++                self.block(&block.block);
++            }
++        }
++        visit::visit_expr_if(self, expr);
++    }
++    fn visit_expr_closure(&mut self, expr: &'ast ExprClosure) {
++        self.closures += 1;
++        visit::visit_expr_closure(self, expr);
++        self.closures -= 1;
++    }
++    fn visit_expr_async(&mut self, _: &'ast ExprAsync) {}
++}
++pub(crate) fn groups(source: &str) -> Vec<ErrorGuard> {
++    if !source.contains("// tarpaulin::unreachable: ") {
++        return vec![];
++    }
++    let Ok(file) = parse_file(source) else {
++        return vec![];
++    };
++    if file.attrs.iter().any(|a| !harmless(a)) {
++        return vec![];
++    }
++    let mut visitor = Guards {
++        lines: source.lines().collect(),
++        frames: vec![],
++        guards: vec![],
++        closures: 0,
++        factories: vec![],
++    };
++    visitor.visit_file(&file);
++    visitor.guards
++}
++pub(super) fn unaliased(group: &ErrorGuard, aliases: &HashMap<usize, usize>) -> bool {
++    !aliases.iter().any(|(from, to)| {
++        (group.start..=group.end).contains(from) || (group.start..=group.end).contains(to)
++    })
++}
++pub(crate) fn apply(analysis: &HashMap<PathBuf, LineAnalysis>, traces: &mut TraceMap) {
++    for (file, lines) in analysis {
++        let executed = traces
++            .error_guard_functions(file)
++            .cloned()
++            .unwrap_or_default();
++        let raw = traces
++            .error_guard_evidence(file)
++            .cloned()
++            .unwrap_or_default();
++        let Some(records) = traces.file_traces_mut(file) else {
++            continue;
++        };
++        let mut remove = HashSet::new();
++        for group in &lines.unreachable_error_guards {
++            let raw_complete = group.rows.iter().all(|row| raw.get(row) == Some(&false));
++            let raw_positive = (group.start..=group.end).any(|row| raw.get(&row) == Some(&true));
++            let ambiguous = records.iter().any(|r| {
++                (group.start as u64..=group.end as u64).contains(&r.line)
++                    && !matches!(r.stats, CoverageStat::Line(0))
++            });
++            let complete = group.rows.iter().all(|row| {
++                records
++                    .iter()
++                    .any(|r| r.line == *row as u64 && matches!(r.stats, CoverageStat::Line(0)))
++            });
++            if !ambiguous
++                && complete
++                && raw_complete
++                && !raw_positive
++                && executed.get(&group.start) == Some(&true)
++            {
++                for row in &group.rows {
++                    remove.insert(*row as u64);
++                    tracing::info!(
++                        "unreachable error group excluded: {}:{} reason={}",
++                        file.display(),
++                        row,
++                        group.reason
++                    );
++                }
++            } else {
++                tracing::warn!(
++                    "unreachable error group retained: {}:{} reason={}",
++                    file.display(),
++                    group.start,
++                    group.reason
++                );
++            }
++        }
++        records.retain(|r| !remove.contains(&r.line));
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::traces::{LogicState, Trace};
++    const REASON: &str = "// tarpaulin::unreachable: immutable source was checked above";
++    fn literal() -> String {
++        format!(
++            "fn f() {{\n if bad {{\n {REASON}\n return Err(E::Paint(\n \"bad input\".into(),\n ));\n }}\n}}"
++        )
++    }
++    fn factory_source() -> String {
++        format!(
++            "fn f() {{\n let fail = || {{ E::Paint(\"bad input\".into()) }};\n if bad {{\n {REASON}\n return Err(fail());\n }}\n}}"
++        )
++    }
++    #[test]
++    fn only_exact_literal_and_verified_local_factory_shapes() {
++        let source = literal();
++        let found = groups(&source);
++        assert_eq!(found.len(), 1);
++        assert_eq!(found[0].rows, vec![4, 5]);
++        assert_eq!(found[0].end, 6);
++        assert_eq!(groups(&factory_source())[0].rows, vec![5]);
++        for bad in [
++            source.replace(".into()", ".to_string()"),
++            source.replace(".into()", ".into::<String>()"),
++            source.replace("\"bad input\"", "format!(\"bad input\")"),
++            source.replace("\"bad input\"", "r#\"bad input\"#"),
++            source.replace("\"bad input\"", "b\"bad input\""),
++            source.replace("\"bad input\"", "source_value"),
++            source.replace(" ));", " )); side_effect();"),
++            source.replace(" ));", " )); // comment"),
++            source.replace(" \"bad input\"", "\n \"bad input\""),
++            source.replace("fn f()", "#[cfg(test)] fn f()"),
++            source.replace("fn f()", "#[custom] fn f()"),
++            source.replace("if bad", "if cfg!(test)"),
++            source.replace("if bad", "if ::core::r#cfg!(test)"),
++            source.replace("if bad {", "if bad {\nside_effect();"),
++            source.replace("fn f() {", "fn f() { let x = || {"),
++        ] {
++            assert!(groups(&bad).is_empty(), "{bad}");
++        }
++        let source = factory_source();
++        for bad in [
++            source.replace(
++                "|| { E::Paint(\"bad input\".into()) }",
++                "|| { side_effect() }",
++            ),
++            source.replace("let fail", "let mut fail"),
++            source.replace("let fail", "let other"),
++            source.replace("let fail = ||", "let fail = move ||"),
++            source.replace("if bad", "let fail = other; if bad"),
++            source.replace("if bad", "inject!(); if bad"),
++            source.replace("if bad", "#[custom] static VALUE: u8 = 0; if bad"),
++            source.replace("return Err(fail());", "return Err(other());"),
++            source.replace("return Err(fail());", "return Err(fail(1));"),
++            source.replace("return Err(fail());", "return Err(fail()); side_effect();"),
++            source.replace("fn f()", "#[cfg_attr(test, inline)] fn f()"),
++        ] {
++            assert!(groups(&bad).is_empty(), "{bad}");
++        }
++    }
++    #[test]
++    fn group_requires_complete_zero_evidence_and_never_removes_punctuation() {
++        let file = PathBuf::from("guard.rs");
++        for (first, second, punctuation, expected) in [
++            (
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(0)),
++                None,
++                true,
++            ),
++            (
++                Some(CoverageStat::Line(1)),
++                Some(CoverageStat::Line(0)),
++                None,
++                false,
++            ),
++            (
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(1)),
++                None,
++                false,
++            ),
++            (Some(CoverageStat::Line(0)), None, None, false),
++            (None, Some(CoverageStat::Line(0)), None, false),
++            (
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(1)),
++                false,
++            ),
++            (
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Branch(LogicState::default())),
++                false,
++            ),
++            (
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(0)),
++                Some(CoverageStat::Line(0)),
++                true,
++            ),
++            (
++                Some(CoverageStat::Branch(LogicState::default())),
++                Some(CoverageStat::Line(0)),
++                None,
++                false,
++            ),
++        ] {
++            let mut map = TraceMap::new();
++            let mut present = vec![];
++            for (row, stat) in [(4, first), (5, second), (6, punctuation)] {
++                if let Some(stat) = stat {
++                    let mut t = Trace::new_stub(row);
++                    t.stats = stat;
++                    map.record_error_guard_row(
++                        &file,
++                        row as usize,
++                        !matches!(t.stats, CoverageStat::Line(0)),
++                    );
++                    map.add_trace(&file, t);
++                    present.push(row);
++                }
++            }
++            map.add_trace(&file, Trace::new_stub(7));
++            map.record_error_guard_function(&file, 4, true);
++            let mut lines = LineAnalysis::default();
++            lines.unreachable_error_guards = groups(&literal());
++            apply(&HashMap::from([(file.clone(), lines)]), &mut map);
++            for row in present {
++                assert_eq!(map.contains_location(&file, row), !(expected && row < 6));
++            }
++            assert!(map.contains_location(&file, 7));
++        }
++    }
++    #[test]
++    fn independent_source_cases() {
++        for text in [
++            include_str!("../../tests/data/unreachable-error-cases.json"),
++            include_str!("../../tests/data/unreachable-error-method-cases.json"),
++        ] {
++            let cases: serde_json::Value = serde_json::from_str(text).unwrap();
++            for (name, case) in cases.as_object().unwrap() {
++                let expected: Vec<usize> = case["rows"]
++                    .as_array()
++                    .unwrap()
++                    .iter()
++                    .map(|n| n.as_u64().unwrap() as usize)
++                    .collect();
++                let actual: Vec<_> = groups(case["src"].as_str().unwrap())
++                    .into_iter()
++                    .flat_map(|g| g.rows)
++                    .collect();
++                assert_eq!(actual, expected, "{name}");
++            }
++        }
++    }
++    #[test]
++    fn raw_absence_and_ignored_or_other_binary_hits_retain_entire_group() {
++        let file = PathBuf::from("guard.rs");
++        for mode in 0..5 {
++            let mut map = TraceMap::new();
++            for row in [4, 5] {
++                map.add_trace(&file, Trace::new_stub(row));
++            }
++            if mode != 0 && mode != 4 {
++                map.record_error_guard_function(&file, 4, true);
++            }
++            if mode != 0 {
++                map.record_error_guard_row(&file, 4, false);
++                map.record_error_guard_row(&file, 5, false);
++            }
++            if mode == 1 {
++                map.record_error_guard_row(&file, 6, true);
++            }
++            if mode == 2 {
++                let mut other = TraceMap::new();
++                other.record_error_guard_row(&file, 6, true);
++                map.merge(&other);
++            }
++            if mode == 3 {
++                map.record_error_guard_row(&file, 4, true);
++            }
++            let mut lines = LineAnalysis::default();
++            lines.unreachable_error_guards = groups(&literal());
++            assert!(
++                !serde_json::to_string(&map)
++                    .unwrap()
++                    .contains("raw_error_guard_")
++            );
++            apply(&HashMap::from([(file.clone(), lines)]), &mut map);
++            assert!(map.contains_location(&file, 4));
++            assert!(map.contains_location(&file, 5));
++        }
++    }
++    #[test]
++    fn aliases_touching_any_group_row_keep_every_member() {
++        let group = groups(&literal()).remove(0);
++        assert!(unaliased(&group, &HashMap::new()));
++        for row in 4..=6 {
++            for aliases in [
++                HashMap::from([(row, 9)]),
++                HashMap::from([(9, row)]),
++                HashMap::from([(row, row)]),
++            ] {
++                assert!(!unaliased(&group, &aliases));
++            }
++        }
++    }
++}
+diff --git a/tests/data/unreachable-error-cases.json b/tests/data/unreachable-error-cases.json
+new file mode 100644
+index 0000000..17fd383
+--- /dev/null
++++ b/tests/data/unreachable-error-cases.json
+@@ -0,0 +1,332 @@
++{
++  "literal": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": [
++      5,
++      6
++    ]
++  },
++  "literal_crlf": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\r\n    \r\n    if x {\r\n    // tarpaulin::unreachable: checked immutable input rules out this condition\r\n    return Err(SceneSourceError::Paint(\r\n        \"bad\".into(),\r\n    ));\r\n    }\r\n    Ok(())\r\n}\r\n",
++    "rows": [
++      5,
++      6
++    ]
++  },
++  "literal_duplicate": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n// tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_bad_reason": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: .............\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_guard_side_effect": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x { side_effect();\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_shared_first": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    helper(); return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_cfg_attr": {
++    "src": "#[cfg_attr(test,inline)] fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_cfg": {
++    "src": "#[cfg(any())] fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_cfg_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if matches!(::core::r#cfg!(test),true) {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_async_fn": {
++    "src": "async fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_async_body": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    let f=async { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_closure": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    let f=|| { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_inside_macro": {
++    "src": "m!{fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}",
++    "rows": []
++  },
++  "literal_comment": {
++    "src": "/* /* nested */ fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n*/",
++    "rows": []
++  },
++  "literal_multiline_string": {
++    "src": "const S:&str=r###\"fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n\"###;",
++    "rows": []
++  },
++  "literal_effect_constructor": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(Ops::write_state(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_module_function": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(state::write(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_raw_qualified": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::r#Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_into_turbofish": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into::<String>(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_method_chain": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".trim().into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_concat": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        concat!(\"bad\").into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_expr": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        get_msg().into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_not_guard": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "literal_cfg_module": {
++    "src": "#[cfg(test)] mod test {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}",
++    "rows": []
++  },
++  "factory": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": [
++      5
++    ]
++  },
++  "factory_crlf": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\r\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\r\n    if x {\r\n    // tarpaulin::unreachable: checked immutable input rules out this condition\r\n    return Err(fail());\r\n    }\r\n    Ok(())\r\n}\r\n",
++    "rows": [
++      5
++    ]
++  },
++  "factory_duplicate": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n// tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_bad_reason": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: .............\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_guard_side_effect": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x { side_effect();\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_shared_first": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    helper(); return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_cfg_attr": {
++    "src": "#[cfg_attr(test,inline)] fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_cfg": {
++    "src": "#[cfg(any())] fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_cfg_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if matches!(::core::r#cfg!(test),true) {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_async_fn": {
++    "src": "async fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_async_body": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    let f=async { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_closure": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    let f=|| { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_inside_macro": {
++    "src": "m!{fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}",
++    "rows": []
++  },
++  "factory_comment": {
++    "src": "/* /* nested */ fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n*/",
++    "rows": []
++  },
++  "factory_multiline_string": {
++    "src": "const S:&str=r###\"fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n\"###;",
++    "rows": []
++  },
++  "factory_effect_constructor": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { Ops::write_state(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_module_function": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { state::write(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_raw_qualified": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::r#Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_into_turbofish": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into::<String>()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_method_chain": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".trim().into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_concat": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(concat!(\"bad\").into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_expr": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(get_msg().into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_not_guard": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_cfg_module": {
++    "src": "#[cfg(test)] mod test {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}",
++    "rows": []
++  },
++  "raw_shadow": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let r#fail = other;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "shadow": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let fail = other;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "tuple_shadow": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let (fail,) = (other,);\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "tuple_raw_shadow": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let (r#fail,) = (other,);\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "shadow_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let bind!(fail) = other;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "shadow_macro_typed": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let bind!(fail): fn()->SceneSourceError = other;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "shadow_macro_tuple": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let (bind!(fail),) = (other,);\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "binding_stmt_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; bind!(fail);\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "raw_destructure": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; let Holder { r#fail } = other;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "macro_item": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) }; macro_rules! bind { ($name:ident) => {let $name=other;}; }\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "iflet_raw": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if let Some(r#fail) = Some(other) {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "iflet_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if let Some(bind!(fail)) = Some(other) {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "whilelet_macro": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    while let Some(bind!(fail)) = Some(other) {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "mutable": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let mut fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_alias": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let val = || { SceneSourceError::Paint(\"bad\".into()) }; let fail=val;\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "missing": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_side_effect": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { alter(); SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "inner_factory": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    { let fail = || { SceneSourceError::Paint(\"bad\".into()) }; }\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "closing_extra": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    )); extra();\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "closing_brace": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    )); } else {\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "comment_after": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    )); // hi\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "comment_mid": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    /* hi */ ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "blank": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    \n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "split": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    )\n    );\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "middle_both": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(), other(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "middle_missing_comma": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into()\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "middle_comment": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(), // note\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "middle_long_literal": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"ba\nd\".into(),\n    ));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "one_line_error": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\"bad\".into()));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "arbitrary_call": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(other());\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "arbitrary_arg": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail(1));\n    }\n    Ok(())\n}\n",
++    "rows": []
++  },
++  "late_factory": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    Ok(())\n}\n",
++    "rows": []
++  }
++}
+\ No newline at end of file
+diff --git a/tests/data/unreachable-error-method-cases.json b/tests/data/unreachable-error-method-cases.json
+new file mode 100644
+index 0000000..f059d30
+--- /dev/null
++++ b/tests/data/unreachable-error-method-cases.json
+@@ -0,0 +1,100 @@
++{
++  "literal_sibling_before": {
++    "src": "impl Scene {\nfn other() { #[cfg(test)] observe(); }\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": [
++      7,
++      8
++    ]
++  },
++  "literal_sibling_after": {
++    "src": "impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\nfn other() { #[cfg(test)] observe(); }\n}\n",
++    "rows": [
++      6,
++      7
++    ]
++  },
++  "literal_same_method": {
++    "src": "impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    #[cfg(test)] observe();\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_cfg_method": {
++    "src": "impl Scene {\n#[cfg(test)]\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_cfg_impl": {
++    "src": "#[cfg(test)] impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_cfg_outer": {
++    "src": "#[cfg(test)] mod outer { impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n} }\n",
++    "rows": []
++  },
++  "literal_unsafe_impl_attr": {
++    "src": "#[generate] impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_trait_default": {
++    "src": "trait Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_async_default": {
++    "src": "trait Scene {\nasync fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_async_impl": {
++    "src": "impl Scene {\nasync fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "literal_const_expr": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    \n    let _ = const { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(SceneSourceError::Paint(\n        \"bad\".into(),\n    ));\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  },
++  "factory_sibling_before": {
++    "src": "impl Scene {\nfn other() { #[cfg(test)] observe(); }\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": [
++      7
++    ]
++  },
++  "factory_sibling_after": {
++    "src": "impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\nfn other() { #[cfg(test)] observe(); }\n}\n",
++    "rows": [
++      6
++    ]
++  },
++  "factory_same_method": {
++    "src": "impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    #[cfg(test)] observe();\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_cfg_method": {
++    "src": "impl Scene {\n#[cfg(test)]\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_cfg_impl": {
++    "src": "#[cfg(test)] impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_cfg_outer": {
++    "src": "#[cfg(test)] mod outer { impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n} }\n",
++    "rows": []
++  },
++  "factory_unsafe_impl_attr": {
++    "src": "#[generate] impl Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_trait_default": {
++    "src": "trait Scene {\nfn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_async_default": {
++    "src": "trait Scene {\nasync fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_async_impl": {
++    "src": "impl Scene {\nasync fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(())\n}\n}\n",
++    "rows": []
++  },
++  "factory_const_expr": {
++    "src": "fn paint(x: bool) -> Result<(),SceneSourceError> {\n    let fail = || { SceneSourceError::Paint(\"bad\".into()) };\n    let _ = const { if x {\n    // tarpaulin::unreachable: checked immutable input rules out this condition\n    return Err(fail());\n    }\n    Ok(()) }; Ok(())\n}\n",
++    "rows": []
++  }
++}
+\ No newline at end of file
+diff --git a/tests/nested_cfg_controls.py b/tests/nested_cfg_controls.py
+new file mode 100644
+index 0000000..17bdb77
+--- /dev/null
++++ b/tests/nested_cfg_controls.py
+@@ -0,0 +1,46 @@
++import pathlib,subprocess,os,json,hashlib,argparse,tempfile
++parser=argparse.ArgumentParser();parser.add_argument('--binary',type=pathlib.Path,required=True);parser.add_argument('--root',type=pathlib.Path);parser.add_argument('--out',type=pathlib.Path);args=parser.parse_args()
++base=(args.root or pathlib.Path(tempfile.mkdtemp(prefix='inline-cfg-controls-'))).resolve();base.mkdir(parents=True,exist_ok=True)
++out=(args.out or base/'evidence').resolve();out.mkdir(parents=True,exist_ok=True);binary=args.binary.resolve()
++source='macro_rules! event { ($v:expr) => { std::hint::black_box($v) } }\n#[cfg(all(test, feature="live"))]\npub mod gated {\n pub fn unused<T>() {\n  event!(4);\n }\n}\npub fn hit() -> u8 {4}\n#[test] fn smoke() {assert_eq!(hit(),4);}\n'
++called='macro_rules! event { ($v:expr) => { std::hint::black_box($v) } }\n#[cfg(all(test, feature="live"))]\npub mod gated {\n pub fn called<T>() -> u8 {\n  event!(4);\n  4\n }\n}\npub fn hit() -> u8 {4}\n#[test] fn smoke() {assert_eq!(hit(),4);}\n'
++names=['disabled','enabled-unused','enabled-called','rustflags','config-flags','buildscript','response','wrapper','config-wrapper','shared-row','cross-package','proc-ancestor','live-zero','disabled-with-test']
++results=[]
++for name in names:
++ p=base/name;(p/'src').mkdir(parents=True,exist_ok=True);cargo='[package]\nname="inline-control"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n';body=source;flags=[]
++ env=os.environ.copy()
++ for key in ['RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','RUSTC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER','RUSTC_BOOTSTRAP']:env.pop(key,None)
++ env.update(RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_NET_OFFLINE='true',CARGO_TARGET_DIR=str(p/'target'))
++ expected=1;required_zero=5;required_hit=None
++ if name in ['disabled','disabled-with-test']:body=called;expected=0;required_zero=None
++ if name=='disabled-with-test':body=body.replace('\n}\npub fn hit', '\n #[test] fn internal() { assert_eq!(4,4); }\n}\npub fn hit')
++ if name=='enabled-unused':flags=['--features','live']
++ if name=='enabled-called':body=called.replace('called<T>()','called()').replace('assert_eq!(hit(),4)', 'assert_eq!(gated::called(),4); assert_eq!(hit(),4)');flags=['--features','live'];expected=0;required_zero=None;required_hit=5
++ if name=='rustflags':env['RUSTFLAGS']='--cfg feature="live"'
++ if name=='config-flags':
++  (p/'.cargo').mkdir(exist_ok=True);(p/'.cargo/config.toml').write_text('[build]\nrustflags=["--cfg", \'feature="live"\']\n')
++ if name=='buildscript':(p/'build.rs').write_text('fn main(){println!("cargo:rustc-cfg=feature=\\\"live\\\"");}\n')
++ if name=='response':
++  (p/'args').write_text('--cfg\nfeature="live"\n');env['RUSTFLAGS']='@'+str(p/'args')
++ if name in ['wrapper','config-wrapper']:
++  wrapper=p/'rustc-wrapper';wrapper.write_text('#!/usr/bin/env python3\nimport os,sys\na=sys.argv[1:]\nif "--crate-name" in a:a.extend(["--cfg",\'feature="live"\'])\nos.execvp(a[0],a)\n');wrapper.chmod(0o755)
++  if name=='wrapper':env['RUSTC_WRAPPER']=str(wrapper)
++  else:
++   (p/'.cargo').mkdir(exist_ok=True);(p/'.cargo/config.toml').write_text('[build]\nrustc-wrapper="'+str(wrapper)+'"\n')
++ if name=='shared-row':body=source.replace('}\npub fn hit()', '} pub fn outside<T>() { std::hint::black_box(9); }\npub fn hit()');required_zero=7
++ if name=='cross-package':
++  (p/'dep/src').mkdir(parents=True,exist_ok=True);(p/'dep/Cargo.toml').write_text('[package]\nname="live-dep"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n');(p/'dep/src/lib.rs').write_text('#[path="../../src/shared.rs"] pub mod shared;\npub fn hit()->u8{4}\n');(p/'src/shared.rs').write_text(source);cargo+='[dependencies]\nlive-dep={path="dep",features=["live"]}\n';body='pub mod shared;\n#[test] fn smoke(){assert_eq!(live_dep::hit(),4);}\n'
++ if name=='proc-ancestor':
++  (p/'rewrite/src').mkdir(parents=True,exist_ok=True);(p/'rewrite/Cargo.toml').write_text('[package]\nname="rewrite"\nversion="0.1.0"\nedition="2021"\n[lib]\nproc-macro=true\n');(p/'rewrite/src/lib.rs').write_text('use proc_macro::{TokenStream,TokenTree,Group,Delimiter};\nfn strip(t:TokenStream)->TokenStream{let mut out=TokenStream::new();let mut it=t.into_iter().peekable();while let Some(v)=it.next(){if matches!(&v,TokenTree::Punct(p) if p.as_char()==\'#\') && matches!(it.peek(),Some(TokenTree::Group(g)) if g.delimiter()==Delimiter::Bracket && g.stream().to_string().starts_with("cfg")){it.next();continue;}out.extend([match v{TokenTree::Group(g)=>{let mut n=Group::new(g.delimiter(),strip(g.stream()));n.set_span(g.span());TokenTree::Group(n)},v=>v}]);}out}\n#[proc_macro_attribute] pub fn keep(_:TokenStream,item:TokenStream)->TokenStream{strip(item)}\n');cargo+='[dependencies]\nrewrite={path="rewrite"}\n';body=source.replace('#[cfg(all(test, feature="live"))]', '#[rewrite::keep]\n#[cfg(all(test, feature="live"))]')
++ if name=='live-zero':
++  body='#[cfg(feature="live")]\npub mod gated {\n pub fn choose(value:bool)->u8 {\n  if value {\n   std::hint::black_box(7)\n  } else {\n   4\n  }\n }\n}\n#[test] fn smoke(){assert_eq!(gated::choose(false),4); }\n';flags=['--features','live'];required_zero=5
++ (p/'Cargo.toml').write_text(cargo);(p/'src/lib.rs').write_text(body);dest=out/name;dest.mkdir(exist_ok=True)
++ cmd=[str(binary),'tarpaulin','--engine','llvm','--timeout','120','--include-files','src/*','--out','Json','--output-dir',str(dest),'--fail-under','100',*flags]
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());file=next(f for f in report['files'] if f['path'][-1]==('shared.rs' if name=='cross-package' else 'lib.rs'));counts={t['line']:t['stats']['Line'] for t in file['traces']}
++ assert r.returncode==expected,(name,r.returncode)
++ if required_zero is not None:assert counts[required_zero]==0,(name,counts)
++ if required_hit is not None:assert counts[required_hit]>0,(name,counts)
++ if name in ['disabled','disabled-with-test']:assert all(row not in counts for row in [4,5,6]),counts
++ record={'name':name,'exit_code':r.returncode,'expected_exit':expected,'counts':counts,'covered':report['covered'],'coverable':report['coverable'],'command':cmd};(dest/'result.json').write_text(json.dumps(record,indent=2)+'\n');results.append(record);print(name,r.returncode,flush=True)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(binary.open('rb'),'sha256').hexdigest(),'results':results},indent=2)+'\n')
+diff --git a/tests/unreachable_error_controls.py b/tests/unreachable_error_controls.py
+new file mode 100644
+index 0000000..3b8ee7c
+--- /dev/null
++++ b/tests/unreachable_error_controls.py
+@@ -0,0 +1,52 @@
++"""Experimental paired controls; old/new tools receive identical product bytes."""
++import argparse,pathlib,tempfile,subprocess,os,json,hashlib
++p=argparse.ArgumentParser();p.add_argument('--binary',type=pathlib.Path,required=True);p.add_argument('--baseline',type=pathlib.Path,required=True);p.add_argument('--root',type=pathlib.Path);p.add_argument('--out',type=pathlib.Path);a=p.parse_args()
++root=(a.root or pathlib.Path(tempfile.mkdtemp(prefix='error-guard-controls-'))).resolve();out=(a.out or root/'evidence').resolve();root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
++marker='    // tarpaulin::unreachable: fixture callers never supply this zero value\n'
++results=[]
++for kind in ['literal','factory']:
++ for mode in ['marked-zero','marked-positive','unmarked-zero','neighbor-zero','uninstantiated']:
++  name=kind+'-'+mode;fixture=root/name;(fixture/'src').mkdir(parents=True,exist_ok=True)
++  factory=' let fail = || { Failure::Paint("bad".into()) };\n' if kind=='factory' else ''
++  control='return Err(fail());' if kind=='factory' else 'return Err(Failure::Paint("control".into()));'
++  guarded='    return Err(fail());\n' if kind=='factory' else '    return Err(Failure::Paint(\n        "bad".into(),\n    ));\n'
++  source='pub enum Failure { Paint(String) }\npub fn checked'+('<T>' if mode=='uninstantiated' else '')+'(value:u8)->Result<u8,Failure> {\n'+factory+' if value == 1 { '+control+' }\n if value == 0 {\n'+('' if mode=='unmarked-zero' else marker)+guarded+' }\n'+(' if value == 2 {\n  return Err(Failure::Paint("neighbor".into()));\n }\n' if mode=='neighbor-zero' else '')+' Ok(value)\n}\n'
++  if mode=='uninstantiated':source+='pub fn hit()->u8{4}\n#[test] fn smoke(){assert_eq!(hit(),4);}\n'
++  else:
++   expected='bad' if kind=='factory' else 'control'
++   source+='#[test] fn smoke(){assert!(checked(5).is_ok());match checked(1){Err(Failure::Paint(value))=>assert_eq!(value,"'+expected+'"),_=>panic!("missing error")};'+('assert!(checked(0).is_err());' if mode=='marked-positive' else '')+'}\n'
++  (fixture/'Cargo.toml').write_text('[package]\nname="error-guard-control"\nversion="0.1.0"\nedition="2021"\n');(fixture/'src/lib.rs').write_text(source)
++  rows=[]
++  if mode!='unmarked-zero':
++   start=next(i+2 for i,line in enumerate(source.splitlines()) if 'tarpaulin::unreachable:' in line);rows=[start] if kind=='factory' else [start,start+1]
++  targets=[i+1 for i,line in enumerate(source.splitlines()) if line.strip().startswith('return Err(') and 'neighbor' not in line]
++  if kind=='literal':targets.append(targets[0]+1)
++  neighbor=next((i+1 for i,line in enumerate(source.splitlines()) if line.strip().startswith('return Err(') and 'neighbor' in line),None)
++  source_sha=hashlib.sha256((fixture/'src/lib.rs').read_bytes()).hexdigest();reports={}
++  for tag,binary in [('baseline',a.baseline.resolve()),('candidate',a.binary.resolve())]:
++   dest=out/name/tag;dest.mkdir(parents=True,exist_ok=True);env=os.environ.copy();env.update(CARGO_BUILD_JOBS='2',CARGO_TARGET_DIR=str(fixture/('target-'+tag)),CARGO_NET_OFFLINE='true',RUSTUP_TOOLCHAIN='1.98.0')
++   for key in ['RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','RUSTC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER']:env.pop(key,None)
++   cmd=[str(binary),'tarpaulin','--engine','llvm','--timeout','120','--include-files','src/*','--out','Json','--output-dir',str(dest),'--fail-under','100']
++   with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=fixture,env=env,stdout=log,stderr=subprocess.STDOUT)
++   report=json.loads((dest/'tarpaulin-report.json').read_text());assert len(report['files'])==1,(name,tag,report['files'])
++   file=report['files'][0];assert pathlib.Path(*file['path'])==(fixture/'src/lib.rs'),file['path']
++   traces={}
++   for trace in file['traces']:
++    assert set(trace['stats'])=={'Line'} and trace['line'] not in traces,(name,tag,trace)
++    traces[trace['line']]=trace['stats']['Line']
++   reports[tag]=(r.returncode,traces)
++   assert hashlib.sha256((fixture/'src/lib.rs').read_bytes()).hexdigest()==source_sha
++  before,after=reports['baseline'],reports['candidate'];removed=sorted(set(before[1])-set(after[1]));added=sorted(set(after[1])-set(before[1]));changed=[n for n in before[1].keys()&after[1].keys() if before[1][n]!=after[1][n]]
++  should_remove=mode in ['marked-zero','neighbor-zero'];expected_rows=rows if should_remove else []
++  assert removed==expected_rows,(name,removed,expected_rows,before,after)
++  assert all(before[1][n]==0 for n in removed),(name,before)
++  if mode=='marked-positive':assert all(before[1].get(n,0)>0 and after[1].get(n,0)>0 for n in targets),(name,before,after)
++  if mode=='unmarked-zero':assert all(before[1].get(n)==0 and after[1].get(n)==0 for n in targets),(name,before,after)
++  if mode=='uninstantiated':assert all(n in after[1] and after[1][n]==before[1][n] for n in targets if n in before[1]),(name,before,after)
++  if neighbor is not None:assert before[1].get(neighbor)==0 and after[1].get(neighbor)==0,(name,neighbor,before,after)
++  assert not added and not changed,(name,added,changed)
++  expected_exit=0 if mode in ['marked-zero','marked-positive'] else 1
++  assert after[0]==expected_exit,(name,after)
++  assert before[0]==(0 if mode=='marked-positive' else 1),(name,before)
++  record={'name':name,'source_sha256':source_sha,'removed_only_marked_zero_rows':removed,'added_rows':added,'other_counter_changes':changed,'exit_code':after[0],'expected_exit':expected_exit,'baseline_exit':before[0]};(out/name/'result.json').write_text(json.dumps(record,indent=2)+'\n');results.append(record);print(name,after[0],flush=True)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.sha256(a.binary.read_bytes()).hexdigest(),'baseline_sha256':hashlib.sha256(a.baseline.read_bytes()).hexdigest(),'results':results},indent=2)+'\n')
+diff --git a/tests/unreachable_error_installed_controls.py b/tests/unreachable_error_installed_controls.py
+new file mode 100644
+index 0000000..4763623
+--- /dev/null
++++ b/tests/unreachable_error_installed_controls.py
+@@ -0,0 +1,52 @@
++"""Portable installed-binary controls for exact annotated error groups."""
++import argparse,pathlib,tempfile,subprocess,os,json,hashlib
++p=argparse.ArgumentParser();p.add_argument('--binary',type=pathlib.Path,required=True);p.add_argument('--root',type=pathlib.Path);p.add_argument('--out',type=pathlib.Path);a=p.parse_args()
++root=(a.root or pathlib.Path(tempfile.mkdtemp(prefix='error-guard-controls-'))).resolve();out=(a.out or root/'evidence').resolve();root.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
++marker='    // tarpaulin::unreachable: fixture callers never supply this zero value\n'
++results=[]
++for kind in ['literal','factory']:
++ for mode in ['marked-zero','marked-positive','unmarked-zero','neighbor-zero','uninstantiated']:
++  name=kind+'-'+mode;fixture=root/name;(fixture/'src').mkdir(parents=True,exist_ok=True)
++  factory=' let fail = || { Failure::Paint("bad".into()) };\n' if kind=='factory' else ''
++  control='return Err(fail());' if kind=='factory' else 'return Err(Failure::Paint("control".into()));'
++  guarded='    return Err(fail());\n' if kind=='factory' else '    return Err(Failure::Paint(\n        "bad".into(),\n    ));\n'
++  source='pub enum Failure { Paint(String) }\npub fn checked'+('<T>' if mode=='uninstantiated' else '')+'(value:u8)->Result<u8,Failure> {\n'+factory+' if value == 1 { '+control+' }\n if value == 0 {\n'+('' if mode=='unmarked-zero' else marker)+guarded+' }\n'+(' if value == 2 {\n  return Err(Failure::Paint("neighbor".into()));\n }\n' if mode=='neighbor-zero' else '')+' Ok(value)\n}\n'
++  if mode=='uninstantiated':source+='pub fn hit()->u8{4}\n#[test] fn smoke(){assert_eq!(hit(),4);}\n'
++  else:
++   expected='bad' if kind=='factory' else 'control'
++   source+='#[test] fn smoke(){assert!(checked(5).is_ok());match checked(1){Err(Failure::Paint(value))=>assert_eq!(value,"'+expected+'"),_=>panic!("missing error")};'+('assert!(checked(0).is_err());' if mode=='marked-positive' else '')+'}\n'
++  (fixture/'Cargo.toml').write_text('[package]\nname="error-guard-control"\nversion="0.1.0"\nedition="2021"\n');(fixture/'src/lib.rs').write_text(source)
++  rows=[]
++  if mode!='unmarked-zero':
++   start=next(i+2 for i,line in enumerate(source.splitlines()) if 'tarpaulin::unreachable:' in line);rows=[start] if kind=='factory' else [start,start+1]
++  targets=[i+1 for i,line in enumerate(source.splitlines()) if line.strip().startswith('return Err(') and 'neighbor' not in line]
++  if kind=='literal':targets.append(targets[0]+1)
++  neighbor=next((i+1 for i,line in enumerate(source.splitlines()) if line.strip().startswith('return Err(') and 'neighbor' in line),None)
++  source_sha=hashlib.sha256((fixture/'src/lib.rs').read_bytes()).hexdigest();reports={}
++  for tag,binary in [('candidate',a.binary.resolve())]:
++   dest=out/name/tag;dest.mkdir(parents=True,exist_ok=True);env=os.environ.copy();env.update(CARGO_BUILD_JOBS='2',CARGO_TARGET_DIR=str(fixture/('target-'+tag)),CARGO_NET_OFFLINE='true',RUSTUP_TOOLCHAIN='1.98.0')
++   for key in ['RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','RUSTC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER']:env.pop(key,None)
++   cmd=[str(binary),'tarpaulin','--engine','llvm','--timeout','120','--include-files','src/*','--out','Json','--output-dir',str(dest),'--fail-under','100']
++   with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=fixture,env=env,stdout=log,stderr=subprocess.STDOUT)
++   report=json.loads((dest/'tarpaulin-report.json').read_text());assert len(report['files'])==1,(name,tag,report['files'])
++   file=report['files'][0];assert pathlib.Path(*file['path'])==(fixture/'src/lib.rs'),file['path']
++   traces={}
++   for trace in file['traces']:
++    assert set(trace['stats'])=={'Line'} and trace['line'] not in traces,(name,tag,trace)
++    traces[trace['line']]=trace['stats']['Line']
++   reports[tag]=(r.returncode,traces)
++   assert hashlib.sha256((fixture/'src/lib.rs').read_bytes()).hexdigest()==source_sha
++  after=reports['candidate'];traces=after[1]
++  should_remove=mode in ['marked-zero','neighbor-zero']
++  if should_remove:assert all(row not in traces for row in rows),(name,rows,traces)
++  if mode=='marked-positive':assert all(traces.get(row,0)>0 for row in targets),(name,targets,traces)
++  if mode in ['unmarked-zero','uninstantiated']:assert all(traces.get(row)==0 for row in targets),(name,targets,traces)
++  if neighbor is not None:assert traces.get(neighbor)==0,(name,neighbor,traces)
++  control_row=next(i+1 for i,line in enumerate(source.splitlines()) if 'if value == 1' in line)
++  success_row=next(i+1 for i,line in enumerate(source.splitlines()) if line.strip()=='Ok(value)')
++  expected_count=0 if mode=='uninstantiated' else 1
++  assert all((traces.get(row,0)>0 if expected_count else traces.get(row)==0) for row in [2,control_row,success_row]),(name,traces)
++  expected_exit=0 if mode in ['marked-zero','marked-positive'] else 1
++  assert after[0]==expected_exit,(name,after)
++  record={'name':name,'source_sha256':source_sha,'counts':traces,'annotated_rows':rows,'exit_code':after[0],'expected_exit':expected_exit};(out/name/'result.json').write_text(json.dumps(record,indent=2)+'\n');results.append(record);print(name,after[0],flush=True)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.sha256(a.binary.read_bytes()).hexdigest(),'results':results},indent=2)+'\n')
