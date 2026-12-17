@@ -544,6 +544,7 @@ impl PreparedPaintScene {
             || without.height() != height
             || full.data().len() != without.data().len()
         {
+            // tarpaulin::unreachable: both paints allocate fixed buffers from the same copied page and scale
             return Err(SceneSourceError::Paint(
                 "pixel comparison dimensions differ".into(),
             ));
