@@ -4,7 +4,7 @@
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "collector": {
     "path": "scripts/attribute-qualified-lookup-chrome-control.mjs",
-    "sha256": "1d7482f5a5ef8d463677590b36390849b6e714fe494fc73d1f2aa9500a52d356"
+    "sha256": "02e0fb893cc4d099f086a1dae6344a5d6ade4bb9556f054a484c5b4129604e86"
   },
   "launch": {
     "headless": true,

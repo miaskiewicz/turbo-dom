@@ -379,7 +379,7 @@
       },
       "oracle": {
         "path": "harness/dom-wpt/oracles/attribute-qualified-lookup-chrome-158.json",
-        "sha256": "0b418848db6707a17ea300de4f6d4986a2b2f5946c9766ef6656be90c95bbc39",
+        "sha256": "d3ddb59ebbe9a08f9d3a5abe6f4830649d105a5988fda09e6b0dc4787a5579fa",
         "controlId": "attribute-null-namespace-priority"
       },
       "additionalCode": [
@@ -985,7 +985,7 @@
       },
       "oracle": {
         "path": "harness/dom-wpt/oracles/document-replace-all-chrome-158.json",
-        "sha256": "f9a695e52c9bc52f4c98d865067f2949dbd8032aaa4de6baf6715c9976d9f9c6",
+        "sha256": "aa0559149f9e20bc82cb44770605e4b92e13c314853b3a3dd493f7034705609f",
         "controlId": "replace-all-validity"
       },
       "additionalCode": [
@@ -1033,7 +1033,7 @@
       },
       "oracle": {
         "path": "harness/dom-wpt/oracles/screen-inactive-chrome-158.json",
-        "sha256": "ba04a022b2f34cf90d12900bff9c45ea3a19287ff31298a4b023fee75ec45d6a",
+        "sha256": "6e05be2467fa175cb889311f826cd7116bd4885d2c25eb54b89103e40f24bd37",
         "controlId": "screen-inactive-unlock"
       }
     },

@@ -3,13 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
-const args = process.argv.slice(2);
-const option = (name) => {
-	const index = args.indexOf(name);
-	return index < 0 ? undefined : args[index + 1];
-};
-const executablePath = option("--chrome");
-const out = option("--out");
+import { parseArgs } from "node:util";
+
+const { values } = parseArgs({
+	options: { chrome: { type: "string" }, out: { type: "string" } },
+});
+const executablePath = values.chrome;
+const out = values.out;
 if (!executablePath || !out) throw Error("Pass --chrome PATH --out NEW_FILE");
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const executableSha = sha(readFileSync(executablePath));
@@ -33,13 +33,24 @@ try {
 		throw Error("Chrome version pin mismatch");
 	const page = await browser.newPage();
 	const observed = await page.evaluate(async () => {
-        const frame = document.createElement('iframe'); document.body.append(frame);
-        const orientation = frame.contentWindow.screen.orientation; frame.remove();
-        let lock = null, unlock = null;
-        try { await orientation.lock('any'); } catch (error) { lock = error.name; }
-        try { orientation.unlock(); } catch (error) { unlock = error.name; }
-        return {lock, unlock};
-    });
+		const frame = document.createElement("iframe");
+		document.body.append(frame);
+		const orientation = frame.contentWindow.screen.orientation;
+		frame.remove();
+		let lock = null,
+			unlock = null;
+		try {
+			await orientation.lock("any");
+		} catch (error) {
+			lock = error.name;
+		}
+		try {
+			orientation.unlock();
+		} catch (error) {
+			unlock = error.name;
+		}
+		return { lock, unlock };
+	});
 	const report = {
 		schema: 1,
 		chromeVersion: browser.version(),
@@ -53,7 +64,10 @@ try {
 			{
 				id: "screen-inactive-unlock",
 				test: { kind: "direct", id: "screen-orientation-unlock-activity" },
-				standardExpected: {lock: 'InvalidStateError', unlock: 'InvalidStateError'},
+				standardExpected: {
+					lock: "InvalidStateError",
+					unlock: "InvalidStateError",
+				},
 				chromeObserved: observed,
 			},
 		],

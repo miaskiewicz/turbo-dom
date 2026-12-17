@@ -4,7 +4,7 @@
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
   "collector": {
     "path": "scripts/document-replace-all-chrome-control.mjs",
-    "sha256": "5b2e74f871f630f94a0934db75bb64ed27b589af68c6c20fb580a922c4c696e6"
+    "sha256": "be17a5b641700a2261962483db2365643600d2ce376e64c7df8d6d3868c4dfbe"
   },
   "launch": {
     "headless": true,
