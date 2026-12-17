@@ -251,3 +251,86 @@ impl LayerStackSnapshot {
         })
     }
 }
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+
+    fn capture() -> LayerStackSnapshot {
+        let (_, snapshot, _) = crate::live::testing::layout(
+            "<!doctype html><body><div style='width:10px;height:10px'></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        )
+    }
+
+    #[test]
+    fn clip_chain_rejects_missing_root_and_overlong_acyclic_ancestry() {
+        let mut stack = capture();
+        let mut item = stack.items[0].clone();
+        item.fragment_id = 0;
+        item.paint_parent = Some(0);
+        stack.items = vec![item.clone()];
+        stack.total_items = 1;
+        assert_eq!(
+            stack.native_rect_clip_chain(0),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        stack.items = (0..=MAX_DEPTH)
+            .map(|index| {
+                let mut next = item.clone();
+                next.fragment_id = index;
+                next.paint_parent = index.checked_sub(1);
+                next
+            })
+            .collect();
+        stack.total_items = stack.items.len();
+        assert_eq!(
+            stack.native_rect_clip_chain(MAX_DEPTH),
+            Err(NativeLayerClipChainError::ChainBudget)
+        );
+    }
+
+    #[test]
+    fn clip_push_budget_preserves_the_existing_evidence() {
+        let stack = capture();
+        let owner = &stack.items[0];
+        let clip = LayerClip {
+            rect: [0.0, 0.0, 10.0, 10.0],
+            radii: [[0.0; 2]; 4],
+        };
+        let mut output = Vec::new();
+        for _ in 0..MAX_CLIPS {
+            push_clip(
+                &mut output,
+                owner,
+                &clip,
+                NativeLayerClipKind::SelfClip,
+                NativeLayerClipOrigin::PaintAncestry,
+            )
+            .unwrap();
+        }
+        let before = output.clone();
+        assert_eq!(
+            push_clip(
+                &mut output,
+                owner,
+                &clip,
+                NativeLayerClipKind::SelfClip,
+                NativeLayerClipOrigin::PaintAncestry,
+            ),
+            Err(NativeLayerClipChainError::ChainBudget)
+        );
+        assert_eq!(output, before);
+    }
+}

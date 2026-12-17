@@ -154,6 +154,35 @@ mod tests {
     }
 
     #[test]
+    fn public_capture_rejects_malformed_target_bounds() {
+        let (_, snapshot, _) = testing::layout(
+            "<!doctype html><body><div style='width:10px;height:10px'></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let original = snapshot.capture_layer_stack(identity(), 10_000);
+        for bounds in [
+            [f32::NAN, 0.0, 1.0, 1.0],
+            [0.0, 0.0, -1.0, 1.0],
+            [0.0, 0.0, 1.0, -1.0],
+        ] {
+            let mut stack = original.clone();
+            let target = stack.items[0].fragment_id;
+            stack.items[0].document_bounds = bounds;
+            assert_eq!(
+                stack.native_rect_clip_aabb_observation(
+                    &identity(),
+                    target,
+                    [0.0, 0.0],
+                    LayerNestedScrollEvidence::AllZero,
+                ),
+                Err(NativeLayerClipAabbError::InvalidGeometry)
+            );
+        }
+    }
+
+    #[test]
     fn compares_clipped_and_empty_target_bounds_without_claiming_pixels() {
         let html = "<!doctype html><body style='margin:0'><div id=p style='position:relative;overflow:hidden;width:50px;height:50px'><div id=i style='position:absolute;left:10px;top:10px;width:10px;height:10px'></div><div id=o style='position:absolute;left:60px;top:10px;width:10px;height:10px'></div><div id=e style='position:absolute;left:10px;top:30px;width:0;height:10px'></div></div></body>";
         let (tree, snapshot, _) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
