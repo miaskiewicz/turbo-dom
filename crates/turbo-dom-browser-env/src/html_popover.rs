@@ -1158,4 +1158,37 @@ mod tests {
         })()"#,
         );
     }
+    #[test]
+    fn public_foreign_popover_sources_preserve_event_identity_without_changing_owner() {
+        fixture(
+            r#"(()=>{
+          const source=targetDocument.createElement('button');targetDocument.body.append(source);
+          const popup=document.createElement('div');popup.popover='auto';document.body.append(popup);
+          const rows=[];for(const type of ['beforetoggle','toggle'])popup.addEventListener(type,event=>rows.push([type,event.source===(event.newState==='open'?source:null)]));
+          popup.showPopover({source});drain();
+          if(!popup.matches(':popover-open')||popup.ownerDocument!==document||source.ownerDocument!==targetDocument)throw Error('ownership');
+          popup.hidePopover();drain();
+          if(JSON.stringify(rows)!=='[["beforetoggle",true],["toggle",true],["beforetoggle",true],["toggle",true]]')throw Error(JSON.stringify(rows));
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn public_invoker_ignores_targets_that_have_no_popover_state() {
+        fixture(
+            r#"(()=>{
+          const button=document.createElement('button'),popup=document.createElement('div');document.body.append(button,popup);
+          button.popoverTargetElement=popup;button.popoverTargetAction='show';
+          let changes=0;popup.addEventListener('beforetoggle',()=>changes++);
+          button.click();if(changes!==0||popup.matches(':popover-open'))throw Error('non-popover target');
+          popup.popover='manual';button.click();drain();
+          if(changes!==1||!popup.matches(':popover-open'))throw Error('enabled target');
+          popup.hidePopover();drain();
+          popup.addEventListener('beforetoggle',()=>popup.removeAttribute('popover'),{once:true});
+          button.click();drain();if(popup.matches(':popover-open'))throw Error('stale invocation');
+          return true;
+        })()"#,
+        );
+    }
 }

@@ -501,3 +501,47 @@ fn smil_mutations_do_not_read_patched_promise_species() {
     })()"#);
     assert_eq!(actual, serde_json::json!({"hits":0,"error":""}));
 }
+
+#[test]
+fn sequential_focus_leaves_a_live_child_frame_and_blurs_its_leaf() {
+    with_focus_doc(
+        "<iframe id=f></iframe><button id=after>after</button>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';globalThis.leaf=child.getElementById('leaf');globalThis.events=[];leaf.addEventListener('blur',()=>events.push('blur'));leaf.addEventListener('focusout',()=>events.push('focusout'));leaf.focus();",
+        |scope, doc| {
+            assert_eq!(active_id(scope), "f");
+            assert!(matches!(sequential_focus_navigation(scope, doc, false, SequentialFocusOrigin::ActiveElement), SequentialFocusStep::Focused(_)));
+            assert_eq!(active_id(scope), "after");
+            let code = v8::String::new(scope, "JSON.stringify([events,child.activeElement===child.body])").unwrap();
+            assert_eq!(v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope), r#"[["blur","focusout"],true]"#);
+        },
+    );
+}
+
+#[test]
+fn sequential_child_entry_revalidates_leaf_after_parent_blur_changes_owner() {
+    with_focus_doc(
+        "<input id=first><iframe id=f></iframe>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';globalThis.leaf=child.getElementById('leaf');globalThis.other=document.implementation.createHTMLDocument('');globalThis.focused=0;leaf.addEventListener('focus',()=>focused++);document.getElementById('first').focus();document.getElementById('first').addEventListener('blur',()=>other.body.appendChild(other.adoptNode(leaf)),{once:true});",
+        |scope, _| {
+            let code = v8::String::new(scope, "child").unwrap();
+            let child = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_object(scope).unwrap();
+            assert!(matches!(sequential_focus_navigation(scope, child, false, SequentialFocusOrigin::FrameEntry), SequentialFocusStep::Rejected));
+            let code = v8::String::new(scope, "focused===0&&leaf.ownerDocument===other&&child.activeElement===child.body").unwrap();
+            assert!(v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().is_true());
+        },
+    );
+}
+
+#[test]
+fn sequential_child_entry_yields_to_focus_set_by_parent_blur_listener() {
+    with_focus_doc(
+        "<input id=first><input id=redirect><iframe id=f></iframe>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';document.getElementById('first').focus();document.getElementById('first').addEventListener('blur',()=>document.getElementById('redirect').focus(),{once:true});",
+        |scope, _| {
+            let code = v8::String::new(scope, "child").unwrap();
+            let child = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_object(scope).unwrap();
+            assert!(matches!(sequential_focus_navigation(scope, child, false, SequentialFocusOrigin::FrameEntry), SequentialFocusStep::Rejected));
+            assert_eq!(active_id(scope), "redirect");
+        },
+    );
+}

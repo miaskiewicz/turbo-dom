@@ -740,3 +740,26 @@ fn disabled_presentation_preserves_transitions_timers_raf_and_updated_underlying
         ])
     );
 }
+
+#[test]
+fn public_keyframes_keep_empty_custom_tokens_and_drop_invalid_native_lengths() {
+    let actual = run_probe(
+        "<!doctype html><body><div id=t></div>",
+        r#"(async()=>{
+      const effect=new KeyframeEffect(document.getElementById('t'),[
+        {offset:0,'--empty':'/**/',lineHeight:'-20%',width:'"10px"'},
+        {offset:1,'--empty':'',lineHeight:'100%',width:'2px'}
+      ],100);
+      const frames=effect.getKeyframes();
+      return frames.map(frame=>[frame['--empty'],Object.hasOwn(frame,'lineHeight'),frame.lineHeight??null,Object.hasOwn(frame,'width'),frame.width??null]);
+    })()"#,
+        false,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!([
+            ["", false, null, false, null],
+            ["", true, "100%", true, "2px"]
+        ])
+    );
+}
