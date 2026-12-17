@@ -116,12 +116,18 @@ It returns a typed `UnsupportedNativeGeometry` refusal without recomputation or
 assuming independence. Existing whole-scene legacy convenience behavior remains
 unchanged.
 
-Final default raster coverage executed 532 passing tests and covered 4,217/4,217
-lines (100%, unchanged floor). Final default layout coverage executed 1,310 passing
-tests and covered 20,142/20,182 lines (99.8018%, unchanged 99.8% floor), including
+Coverage counts in this section are historical reported values. They are not
+accepted final coverage after the confirmed LLVM mapper false pass. Final
+corrected-tool layout/raster measurements, including the timed-out AVIF coverage
+lane, remain pending. See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
+The earlier component-scene integration report recorded 532 passing default
+raster tests and 4,217/4,217 covered lines (100%, unchanged floor), plus 1,310
+passing default layout tests and 20,142/20,182 covered lines (99.8018%, unchanged
+99.8% floor), including
 134/134 lines in the new paint-metadata module. All-target strict Clippy, package
-format checks and configured Rust/JS complexity checks passed. The workspace-wide
-format check still reports a pre-existing browser-environment test formatting
+format checks and configured Rust/JS complexity checks passed. At that checkpoint, the workspace-wide
+format check reported a pre-existing browser-environment test formatting
 difference outside these changes. Combined AVIF/JXL feature compilation and all
 31 new scene/alias/Chrome controls also passed on Rust 1.98.0. This bounded gate
 does not run the corrupt-file corpus; full AVIF corpus acceptance remains separate
@@ -173,18 +179,18 @@ capture are independently exercised by the source-hashed Chrome collector and
 The counters implementation is identical to the scoped CI graft
 `05dd8460a7838d4b0d95b046be60d08e3f6f835f`. The
 [partial raster run](https://github.com/miaskiewicz/turbo-dom/actions/runs/46400462256)
-passed Linux strict Clippy/tests for default, AVIF and JXL, with unchanged 100%
-coverage floors: default 4,336/4,336, AVIF 4,476/4,476 and JXL 4,362/4,362 lines.
+reported passing Linux strict Clippy/tests for default, AVIF and JXL, and
+reported these line counts against unchanged 100% coverage floors: default 4,336/4,336, AVIF 4,476/4,476 and JXL 4,362/4,362 lines.
 This is raster-scoped evidence; unrelated workflow jobs were intentionally
 skipped. It does not establish an npm raster API, independent component layout,
 universal browser pixels, or acceptance of a later efficient-window backend.
 
-The release-based acceptance follow-up adds only tests, documentation and the
-composed example. Its 42 focused scene/alias/Chrome/context/work controls pass
-unchanged; the three additional context controls explicitly test inherited CSS
+The earlier release-based acceptance follow-up added only tests, documentation
+and the composed example. Its 42 focused scene/alias/Chrome/context/work controls
+passed at that checkpoint; the three additional context controls explicitly test inherited CSS
 variables, sibling-dependent grid track placement and source removal in a new
 capture while an owned older scene remains usable.
-The final release-based default suite passed 543 tests with no failures or ignores;
+At that checkpoint, the release-based default suite passed 543 tests with no failures or ignores;
 all-target strict Clippy, raster formatting and the configured CC9 check passed.
 Both executable examples ran successfully. These final tests reuse the identical
 covered production implementation above; they introduce no new layout or painter

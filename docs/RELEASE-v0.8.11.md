@@ -1,7 +1,10 @@
 # v0.8.11 release notes
 
 Status: unreleased. These notes describe reviewed release source through
-`bad633ebf`, including the canvas, touch and npm form/attribute fixes. Final
+`7d7e2bba6`, including linked canvas capture, trusted touch, bounded native
+image/video readback, npm parity and traversal fixes, and corrected LLVM source
+mapping. This is a source inventory snapshot; active validation keeps its own
+frozen inputs. Final
 source-matched CI, coverage, platform/artifact and downstream receipts remain
 separate release gates. Earlier local consumer results and WPT packets apply only
 to their recorded inputs. This document does not authorize publication.
@@ -18,10 +21,32 @@ Both strict lanes retain 192 reviewed expected raw failures, zero unexpected
 failures and zero XPASS. These are historical local results with adapter limits,
 not full host certification, final-source validation or release acceptance.
 
+## Coverage closeout status
+
+Final corrected-tool coverage results remain pending. A confirmed LLVM mapper
+false pass invalidated reliance on earlier layout/raster rates. The reviewed
+[source-pinned installer](../scripts/install-tarpaulin-ci.py) now applies the
+compiler-input source-mapping correction; its controls and tool manifest must
+match the actual final run. Earlier core/parser 100% reports remain historical
+results for their recorded source and tool, not a final-candidate pass.
+
+The earlier AVIF coverage run reached its unchanged whole-binary timeout and
+produced no coverage result. Passing ordinary AVIF tests does not complete that
+coverage lane. Preserve the existing floors, feature variants and timeout limits;
+report any repeated timeout or uncovered code as an open gate. Native Rust line
+coverage, changed-code branch controls and npm coverage are separate measurements.
+No whole-release 100% line-and-branch claim is made here.
+
+Final WPT and corrected coverage validation remain open. Completed source-bound
+receipts will supply the counts; this documentation snapshot does not establish
+those results.
+
 ## Changes
 
 ### Latest release additions
 
+- Add native lazy image-pixel resolution and same-size, zero-offset image/video `drawImage` readback for verified source-over pixels. Pending sources are no-ops; unsupported composition withholds exact pixels. Metadata reads do not force decode. See [the canvas host contract](dom-conformance/canvas-capture.md).
+- Recheck native touch compatibility hits against live documents, respect disabled-button and modal inert boundaries, and keep activation/focus policy with the host. See [trusted touch input](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
 - Link canvas offscreen backing stores to their original placeholders; provide paint-driven capture tracks with owned VideoFrames, frame requests, lifecycle and origin-clean checks. Native hosts must drive paint, supply proved pixels and integrate serialization. The npm CPU path is bounded. Worker transfer and arbitrary clone graphs remain unsupported. See [canvas behavior and host limits](dom-conformance/canvas-capture.md).
 - Add trusted native touch ticks through `host_touch`, plus a bounded npm host input path. Hosts own hit testing, frame routing, activation, focus and gesture policy; guest dispatch stays untrusted. Initial shadow-tree hits remain unsupported. Chrome/spec contact batching is an explicit recorded policy. See [touch controls](dom-conformance/touch-contact-batch.md) and [native integration](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
 - Preserve deliberately empty select state, setter conversions and selection reconciliation; compare attached Attr nodes by private owner order; correct range-input decimal grid rounding. These targeted fixes do not close the remaining range precision/serialization issue.
@@ -233,6 +258,8 @@ Final checks must bind the actual release source and package bytes. Earlier cons
 - [ ] Push the release branch only when the owner requests it; do not open a PR or start remote CI during current local preparation.
 
 ## Performance experiments
+
+Wide sibling traversal now uses a guarded numeric cursor instead of repeatedly scanning a whole child list; TreeWalker and NodeIterator share the path. Live mutations, adoption and resets still require valid neighbor identities or the fallback scan. This bounded work change is not a final-candidate whole-suite speed claim.
 
 An 80-sample paired consumer study of the earlier d4 candidate was accepted as a wash. It does not establish a speed change for this later source. The optional experiments below are separate unfinished work; the Text realm microbenchmark above does not complete them:
 

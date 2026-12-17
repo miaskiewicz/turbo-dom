@@ -141,7 +141,7 @@ Modules (`turbo_dom::rtdom::*`):
 
 ## Status
 
-- Line coverage is gated in CI at **100%** (tarpaulin LLVM over `src/`, blocking),
+- Required line coverage is **100%** in CI (tarpaulin LLVM over `src/`, blocking),
   with behaviour-asserting tests: Chrome 156 controls for what a page can observe
   (`tests/rtdom_core_chrome.rs`, `tests/cascade_selectors_chrome.rs`, …) and the html5lib
   tree-construction fixtures through both parsers (upstream html5ever and the UTF-16
@@ -178,6 +178,9 @@ Embedder entry points beyond the browser-facing API:
   ([docs/native-storage-collection.md](../../docs/native-storage-collection.md)).
 
 ## Gates
+
+Earlier core/parser 100% reports are source-and-tool-specific historical results.
+Final corrected-tool measurement is pending; see the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
 
 - Line coverage **100%**, blocking (CI `coverage` job: `cargo tarpaulin --engine llvm -p
   turbo-dom --include-files 'crates/turbo-dom/src/*' --fail-under 100`). Dead defensive lines

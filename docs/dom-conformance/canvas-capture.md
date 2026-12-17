@@ -1,6 +1,6 @@
 # Canvas capture and placeholder sizing
 
-Chrome 158.0.8127.88 passes five of the nine pinned WPT subtests. Both default runtimes reproduce its results and assertion messages. Strict mode passes all nine in both runtimes. The four default failures stay visible.
+The retained focused control records Chrome 158.0.8127.88 passing five of nine pinned WPT subtests, with both default runtimes reproducing its results and assertion messages at the recorded inputs. Both strict lanes pass those nine in that control. The four default failures stay visible. This focused historical receipt does not certify later source or the in-progress final WPT run.
 
 The full upstream document identities, resource hashes and Chrome results are in [harness/dom-wpt/oracles/canvas-capture-chrome-158.json](../../harness/dom-wpt/oracles/canvas-capture-chrome-158.json).
 

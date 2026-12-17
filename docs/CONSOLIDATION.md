@@ -155,6 +155,14 @@ readelf failure and on a binary with no GLIBC_ symbols (self-test
 
 ### Coverage
 
+The table below is historical consolidation measurement history, not current
+0.8.11 coverage. A confirmed LLVM mapper false pass means earlier layout/raster
+rates cannot be used as final release evidence. Final runs must use the reviewed
+[source-pinned corrected tool](../scripts/install-tarpaulin-ci.py), preserve all
+configured floors and record source, tool, feature and timeout identity. Earlier
+core/parser 100% reports also remain tied to their own source/tool. The earlier
+AVIF coverage timeout produced no measurement. See the [current closeout status](RELEASE-v0.8.11.md#coverage-closeout-status).
+
 The gates are the line coverage reached by the coverage phase (tarpaulin 0.37.5, LLVM
 engine, `--include-files 'crates/<crate>/src/*'`; measured on macOS arm64, gated in CI on
 ubuntu), rounded down. They block the workflow (and so `publish.yml`):

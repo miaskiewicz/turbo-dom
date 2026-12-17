@@ -4,6 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Resolve verified image pixels lazily and copy admitted same-size image/video draws into canvas readback. Unsupported composition withholds exact pixel evidence; hosts still own decode, scheduling and source-generation invalidation.
+- Resolve touch compatibility hits from live state and honor disabled-button and modal inert boundaries. Guest dispatch does not become trusted.
+- Keep final source coverage pending under the corrected LLVM mapper. A configured floor or an earlier report does not establish a final-source pass; see the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
 - Add linked offscreen placeholders and paint-driven canvas capture with frame requests, owned VideoFrames, origin-clean and teardown checks. Native render/serializer integration is required; worker transfer and arbitrary clone graphs remain unsupported.
 - Add `host_touch` with bounded live contacts, trusted pointer/touch dispatch, cancellation, compatibility defaults and retirement checks. Hosts retain hit testing, routing, activation/focus and gesture policy; initial shadow-tree hits remain unsupported.
 - Add canonical bare/worker URL and codec installation with private serializer brands; worker installation now returns `WorkerGlobalScopeInstallError`. Add a zero-area virtual Screen without a physical orientation service.

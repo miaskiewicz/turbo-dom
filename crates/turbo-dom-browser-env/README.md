@@ -59,6 +59,12 @@ crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and product
 
 ## Release and upgrade notes
 
+Version 0.8.11 also supports lazy host image-pixel resolution and bounded
+same-size native image/video canvas readback. Only admitted source-over draws
+with verified source and destination pixels yield exact snapshots; scaling,
+offsets, partial alpha and unavailable source bytes do not gain that proof.
+See [native drawImage readback](../../docs/dom-conformance/canvas-capture.md#native-drawimage-readback).
+
 Version 0.8.11 also adds [trusted touch input](#trusted-touch-input), linked
 canvas placeholders and paint-driven capture tracks. Interface presence alone
 is not an integrated browser compositor or input driver. Hosts must implement
@@ -415,8 +421,10 @@ every item that turbo-test and turbo-surf call, from outside the crate.
 ## Gates
 
 - Line coverage **97.6%** floor in the `host-internals,test-support` configuration
-  (blocking). This is the accepted bar since 0.6.0; the remaining lines are on the
-  post-release list. Measurement history is in docs/CONSOLIDATION.md "Coverage".
+  (blocking). This is a configured requirement, not a final-source coverage result.
+  Corrected-tool final measurement remains pending; see the [coverage closeout
+  status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status). Historical measurements
+  are retained in docs/CONSOLIDATION.md "Coverage".
 - CI `v8 + browser-env` job: tests in the default configuration and with
   `host-internals,test-support`, plus clippy with `-D warnings` (new warnings only).
   - Pull requests: linux x64/arm64 and windows x64, each with the default and simdutf V8
