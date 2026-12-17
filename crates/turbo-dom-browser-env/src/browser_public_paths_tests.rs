@@ -518,3 +518,76 @@ fn public_stateful_selector_queries_remain_live_after_large_distinct_workload() 
         );
     });
 }
+
+#[test]
+fn public_selector_argument_object_coercion_preserves_primitive_fast_path() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const element=document.createElement('div');element.className='target';document.body.appendChild(element);
+          const calls=[],argument={[Symbol.toPrimitive](hint){calls.push(hint);return '.target'},toString(){throw Error('wrong coercion')}};
+          const primitive=[document.querySelector('.target')===element,element.matches('.target'),element.closest('.target')===element];
+          const converted=[document.querySelector(argument)===element,element.matches(argument),element.closest(argument)===element];
+          const failure={};let preserved;try{element.matches({[Symbol.toPrimitive](){throw failure}})}catch(error){preserved=error===failure}
+          return JSON.stringify([primitive,converted,calls,preserved]);
+        })()"#
+            ),
+            r#"[[true,true,true],[true,true,true],["string","string","string"],true]"#
+        );
+    });
+}
+
+#[test]
+fn public_split_text_recaptures_document_after_offset_coercion_adopts_receiver() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const text=document.createTextNode('a\ud800b');document.body.appendChild(text);
+          const destination=document.implementation.createHTMLDocument('');let calls=0;
+          const tail=text.splitText({valueOf(){calls++;destination.body.appendChild(destination.adoptNode(text));return 1}});
+          return JSON.stringify([calls,text.data,tail.length,tail.data.charCodeAt(0),text.ownerDocument===destination,tail.ownerDocument===destination,text.nextSibling===tail,tail.parentNode===destination.body]);
+        })()"#
+            ),
+            r#"[1,"a",2,55296,true,true,true,true]"#
+        );
+    });
+}
+
+#[test]
+fn public_contenteditable_reflection_uses_normalized_attribute_names() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const element=document.createElement('div'),result=[];
+          for(const value of ['TrUe','false','plaintext-only']){element.setAttribute('CONTENTEDITABLE',value);result.push(element.contentEditable)}
+          element.removeAttribute('contenteditable');result.push(element.contentEditable);
+          return JSON.stringify(result);
+        })()"#
+            ),
+            r#"["true","false","plaintext-only","inherit"]"#
+        );
+    });
+}
+
+#[test]
+fn public_character_data_rechecks_length_after_offset_coercion() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const text=document.createTextNode('abc');let calls=0,error;
+          try{text.deleteData({valueOf(){calls++;text.data='';return 1}},0)}catch(value){error=value.name}
+          return JSON.stringify([calls,error,text.data]);
+        })()"#
+            ),
+            r#"[1,"IndexSizeError",""]"#
+        );
+    });
+}
