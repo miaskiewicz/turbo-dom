@@ -43,7 +43,7 @@ function radioGroup(el) {
   const root=rootOf(el), owner=formOwner(el);
   return formFilter(withRoot(root),node=>name(node)==='input'&&type(node)==='radio'&&attribute(node,'name')===groupName&&formOwner(node)===owner);
 }
-function disabled(el) {
+export function disabled(el) {
   if (has(el,'disabled')) return true;
   let child=el;
   for(let parent=read.parent(el);parent;child=parent,parent=read.parent(parent)) {

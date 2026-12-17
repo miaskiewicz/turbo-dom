@@ -502,8 +502,8 @@ export function nativeScopedEventTargetPrototype(prototype) {
 export function fireAbortEvent(target) { dispatchTrustedEvent(target, new Event('abort')); }
 
 // Runtime only. Never exposed on window or the public runtime entry.
-export function dispatchTrustedEvent(target, event) {
-  return dispatchEventInternal(target, event, false, true);
+export function dispatchTrustedEvent(target, event, clipPath) {
+  return dispatchEventInternal(target, event, false, true, clipPath);
 }
 
 export function dispatchWindowErrorEvent(window, event) {
@@ -569,7 +569,7 @@ function requireIdleEvent(event) {
 function dispatchDomTarget(target, windowTarget) {
   return !windowTarget && nodeBrand && nodeBrand(target);
 }
-function dispatchEventInternal(target, event, windowTarget, trusted = false) {
+function dispatchEventInternal(target, event, windowTarget, trusted = false, clipPath) {
   if (!(event instanceof Event)) throw new TypeError('dispatchEvent requires an Event');
   requireIdleEvent(event);
   const state = eventState(event);
@@ -583,6 +583,7 @@ function dispatchEventInternal(target, event, windowTarget, trusted = false) {
     setEventTarget(event, target);
     const path = [];
     const {hasListener, useShadow} = prepareDispatchPath(target, event, windowTarget, domTarget, path, state);
+    if (clipPath) clipPath(path);
     const activationTarget = clickActivationTarget(event, path);
     const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target, !!domTarget);
