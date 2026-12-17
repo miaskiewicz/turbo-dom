@@ -606,6 +606,10 @@ fn canvas_mode_probe(code: &str, mode: DomConformance) -> String {
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
         global.set(scope, key.into(), host);
+        let key = v8::String::new(scope, "imageHost").unwrap();
+        let image = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__canvasImageHost").unwrap();
+        global.set(scope, key.into(), image);
         answer = json(scope, code);
         branch_coverage::save(scope);
     });
@@ -4903,6 +4907,7 @@ fn canvas_capture_placeholder_and_frames_match_chrome158_after_paint() {
       off.width=4;
       const resized=[canvas.width,canvas.getAttribute('width'),host.size(canvas)[0],read(canvas)];
       const img=new Image();
+      __canvasImageHost.setState(img,{complete:true,naturalWidth:2,naturalHeight:1,currentSrc:'https://other.example/pixel.png'});
       host.setOriginClean(img,false);
       const c=document.createElement('canvas');
       c.getContext('2d').drawImage(img,0,0);
@@ -5069,6 +5074,7 @@ fn canvas_capture_tainted_offscreen_and_foreign_adoption_fail_closed() {
       const other=f.contentWindow,child=other.document.createElement('canvas');
       const transferred=child.transferControlToOffscreen();
       const image=new other.Image(),ctx=off.getContext('2d');
+      __canvasImageHost.setState(image,{complete:true,naturalWidth:2,naturalHeight:1,currentSrc:'https://other.example/pixel.png'});
       host.setOriginClean(image,false);
       ctx.drawImage(image,0,0);
       const error=f=>{try{f();return null;}catch(e){return e.name}};
@@ -5176,6 +5182,7 @@ fn canvas_capture_dirty_reads_and_adoption_match_chrome158() {
       const err=f=>{try{f();return null;}catch(e){return [e.name,e.message]}};
       const canvas=()=>document.createElement('canvas');
       const img=new Image(),c=canvas(),ctx=c.getContext('2d');
+      __canvasImageHost.setState(img,{complete:true,naturalWidth:2,naturalHeight:1,currentSrc:'https://other.example/pixel.png'});
       host.setOriginClean(img,false);ctx.drawImage(img,0,0);
       const read=canvas().getContext('2d');
       const optionsTaint=err(()=>read.getImageData(0,0,1,1,{get colorSpace(){read.drawImage(img,0,0);return 'srgb'}}));
@@ -5202,6 +5209,7 @@ fn canvas_capture_validates_before_taint_and_reads_after_conversion() {
       const host=__canvasRestoreHost, canvas=document.createElement('canvas'), ctx=canvas.getContext('2d'),img=new Image();
       const err=f=>{try{f();return null;}catch(e){return e.name}};
       const out=[ctx.getImageData(0,0,1,1).data[3],typeof canvas.toDataURL(),err(()=>canvas.toBlob(()=>{}))];
+      __canvasImageHost.setState(img,{complete:true,naturalWidth:2,naturalHeight:1,currentSrc:'https://other.example/pixel.png'});
       host.setOriginClean(img,false);
       out.push(err(()=>ctx.drawImage(img,0,0,0)),err(()=>ctx.drawImage(img,0,{valueOf(){throw RangeError()}})),err(()=>canvas.captureStream()));
       host.setOriginClean(img,true);
@@ -6093,4 +6101,305 @@ fn canvas_lazy_image_bitmap_replacement_revokes_direct_and_nested_format() {
             [9, 8, 7, 255]
         ])
     );
+}
+
+#[test]
+fn canvas_draw_source_loaded_image_and_video_match_chrome158() {
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_draw_source_chrome158.json")).unwrap();
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,surface=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')};
+      const read=async ctx=>{
+        const c=ctx.canvas,frame=new VideoFrame(c,{timestamp:0});
+        const rgba=new Uint8Array(frame.allocationSize({format:'RGBA'}));await frame.copyTo(rgba,{format:'RGBA'});frame.close();
+        const ops=JSON.parse(h.snapshotJSON(ctx));
+        if(ops.length!==1||ops[0][0]!=='putImageData'||ops[0][1][0].data.join()!==rgba.join())throw Error('wrong raster snapshot');
+        return [Array.from(ctx.getImageData(0,0,c.width,c.height).data),Array.from(rgba)];
+      };
+      let guestReads=0,pulls=0;
+      const image=new Image(),ctx=surface(3,2);
+      __sinkImage.setState(image,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'https://localhost/pixel'});
+      h.setImagePixelResolver(()=>{
+        pulls++;
+        const rgba=new Uint8Array(24);
+        for(let i=0;i<24;i+=4){rgba[i]=255;rgba[i+3]=255}
+        return {width:3,height:2,rgba};
+      });
+      const poison={get(){guestReads++;throw Error('guest')}};
+      Object.defineProperty(image,'tagName',poison);Object.defineProperty(image,'nodeName',poison);
+      ctx.drawImage(image,0,0);__sinkImage.setState(image,null);
+      const red=await read(ctx);
+      const overlay=surface(3,2);overlay.fillStyle='blue';overlay.fillRect(0,0,1,1);
+      const bitmap=await createImageBitmap(overlay.canvas);
+      ctx.drawImage(bitmap,0,0);
+      for(const args of [[0,0,0,1],[0,0,1,0],[0,0,0,1,0,0,1,1],[0,0,1,0,0,0,1,1],[0,0,1,1,0,0,0,1],[0,0,1,1,0,0,1,0],[7,2,1,1,0,0,1,1]]){
+        ctx.drawImage(bitmap,...args);
+      }
+      bitmap.close();
+      const mixed=await read(ctx);
+      h.setCanvasCaptureObserver(()=>{});
+      const source=surface(1,1),target=surface(1,1),stream=source.canvas.captureStream(0),[track]=stream.getTracks();
+      const video=document.createElement('video');video.muted=true;video.srcObject=stream;
+      const played=video.play();while(__pngStep()){}
+      const delivery=[];
+      for(const color of ['red','blue']){
+        source.fillStyle=color;track.requestFrame();source.fillRect(0,0,1,1);
+        const frame=h.takeCanvasFrame(track,1000+delivery.length*1000);
+        h.presentCanvasFrame(video,track,frame,delivery.length+1);frame.close();while(__pngStep()){}await played;
+        target.drawImage(video,0,0);delivery.push(await read(target));
+      }
+      track.stop();
+      const cross=new Image();
+      __sinkImage.setState(cross,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'https://other.example/pixel'});
+      h.setOriginClean(cross,false);ctx.drawImage(cross,0,0);
+      if(pulls!==1)throw Error('bad pixel resolver demand');
+      let taint;try{ctx.getImageData(0,0,1,1)}catch(e){taint=e.name}
+      const dest=surface(1,1);
+      const invalid=(image,x=0)=>{try{dest.drawImage(image,x,0);return null}catch(e){return e.name}};
+      const broken=new Image();
+      __sinkImage.setState(broken,{complete:true,naturalWidth:0,naturalHeight:0,currentSrc:'data:invalid'});
+      const closing=await createImageBitmap(overlay.canvas);
+      const cases=[invalid({},{valueOf(){throw RangeError()}}),invalid(closing,{valueOf(){closing.close();return 0}}),
+        invalid(surface(0,1).canvas),invalid(surface(1,0).canvas),invalid(new OffscreenCanvas(0,0)),invalid(broken),invalid(new Image()),
+        invalid(document.createElementNS('http://www.w3.org/2000/svg','image')),invalid(document.createElement('video'))];
+      for(const candidate of [broken,new Image(),cross]){
+        for(const args of [[0,0,0,1],[0,0,0,1,0,0,1,1]]){
+          try{dest.drawImage(candidate,...args);dest.getImageData(0,0,1,1);cases.push(null)}catch(e){cases.push(e.name)}
+        }
+      }
+      const loading=new Image();
+      __sinkImage.setState(loading,{complete:false,currentSrc:'http://other.example/pixel?pending'});
+      for(const candidate of [loading,document.createElement('video')]){
+        h.setOriginClean(candidate,false);
+        try{dest.drawImage(candidate,0,0);dest.getImageData(0,0,1,1);cases.push(null)}catch(e){cases.push(e.name)}
+      }
+      return JSON.stringify({red,mixed,delivery,guestReads,taint,cases});
+    })()"#,
+    );
+    assert_eq!(result, control["result"]);
+}
+
+#[test]
+fn canvas_draw_source_requires_verified_pixels_without_reading_guest_aliases() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),c=document.createElement('canvas');c.width=c.height=1;
+      const ctx=c.getContext('2d'),out=[],fail=f=>{try{f();return null}catch(e){return e.name}};
+      const draw=(s,...a)=>{
+        const error=fail(()=>ctx.drawImage(s,...a));
+        if(error==='NotSupportedError')throw Error('valid draw threw');
+        if(error)return error;
+        const read=fail(()=>ctx.getImageData(0,0,1,1));
+        if(read)c.width=1;
+        return read;
+      };
+      const data=new Uint8Array([0,0,255,255]);
+      const load=()=>__sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      out.push(draw({},0,0),draw(img,0,0),draw(document.createElement('video'),0,0));
+      load();
+      out.push(draw(img,0,0));
+      h.setImagePixelResolver(()=>({width:1,height:1,rgba:data}));
+      out.push(draw(img,.5,0),draw(img,0,.5),draw(img,0,0,2,2));
+      ctx.fillStyle='red';ctx.fillRect(0,0,1,1);load();data[3]=0;
+      ctx.drawImage(img,0,0);out.push(Array.from(ctx.getImageData(0,0,1,1).data));
+      load();data[3]=128;out.push(draw(img,0,0));data[3]=255;load();
+      const other=document.createElement('canvas');other.width=2;other.height=1;
+      out.push(draw(other,0,0));
+      other.width=1;other.height=2;out.push(draw(other,0,0));
+      for(const [key,val] of [['globalAlpha',0.5],['globalCompositeOperation','copy'],['shadowOffsetX',1],['shadowOffsetY',1],['shadowBlur',1],['shadowColor','red'],['filter','blur(1px)']]){
+        const original=ctx[key];ctx[key]=val;out.push(draw(img,0,0));ctx[key]=original;
+      }
+      delete ctx.filter;
+      ctx.scale(2,2);out.push(draw(img,0,0));c.width=1;
+      out.push(draw(img,0,0),Array.from(ctx.getImageData(0,0,1,1).data));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    let no = "NotSupportedError";
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            null,
+            null,
+            no,
+            no,
+            no,
+            no,
+            [255, 0, 0, 255],
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            no,
+            null,
+            [0, 0, 255, 255]
+        ])
+    );
+}
+
+#[test]
+fn canvas_draw_source_mixed_fill_upload_restore_and_unproved_readback() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,c=document.createElement('canvas'),s=document.createElement('canvas');
+      c.width=c.height=s.height=1;s.width=1;
+      const ctx=c.getContext('2d'),src=s.getContext('2d'),out=[];
+      const fail=f=>{try{f();return null}catch(e){return e.name}};
+      src.fillStyle='red';src.fillRect(0,0,1,1);
+      out.push(fail(()=>ctx.drawImage.call({},s,{valueOf(){throw Error('wrong order')}},0)));
+      const frame=new VideoFrame(s,{timestamp:1});frame.close();out.push(fail(()=>ctx.drawImage(frame,0,0)));
+      ctx.drawImage(s,0,0);
+      const read=()=>Array.from(ctx.getImageData(0,0,1,1).data);
+      out.push(read(),h.rasterProofJSON(c));
+      for(const args of [[0,0,0,1],[0,0,1,0],[0,0,0,1,0,0,1,1],[0,0,1,0,0,0,1,1],[0,0,1,1,0,0,0,1],[0,0,1,1,0,0,1,0],[7,2,1,1,0,0,1,1]]){
+        ctx.drawImage(s,...args);
+      }
+      out.push(read());
+      ctx.fillStyle='blue';ctx.fillRect(0,0,1,1);out.push(read(),Array.from(h.snapshotImageSource(c).rgba));
+      ctx.drawImage(s,0,0,2,2);
+      out.push(fail(read),fail(()=>h.snapshotJSON(ctx)),h.snapshotImageSource(c),fail(()=>new VideoFrame(c,{timestamp:0})));
+      ctx.putImageData(new ImageData(1,1),0,0);
+      out.push(read());
+      c.width=1;
+      ctx.filter='none';ctx.drawImage(s,0,0);
+      out.push(read());
+      ctx.drawImage(s,0,0,2,2);c.width=1;out.push(read());
+      return JSON.stringify(out);
+    })()"#,
+    );
+    let no = "NotSupportedError";
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            "InvalidStateError",
+            [255, 0, 0, 255],
+            null,
+            [255, 0, 0, 255],
+            [0, 0, 255, 255],
+            [0, 0, 255, 255],
+            no,
+            no,
+            null,
+            no,
+            [0, 0, 0, 0],
+            [255, 0, 0, 255],
+            [0, 0, 0, 0]
+        ])
+    );
+}
+
+#[test]
+fn canvas_draw_source_frozen_diagnostics_taint_during_decode_and_clipped_draws() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,out=[],surface=()=>{const c=document.createElement('canvas');c.width=c.height=1;return c};
+      const fail=f=>{try{f();return null}catch(e){return e.name}};
+      const c=surface(),source=surface(),ctx=c.getContext('2d'),src=source.getContext('2d');
+      out.push(h.rasterProofJSON({}),h.rasterProofJSON(surface()),h.rasterProofJSON(c));
+      src.fillStyle='red';src.fillRect(0,0,1,1);ctx.drawImage(source,0,0);
+      for(const args of [[0,2,1,1],[0,0,-1,1],[0,0,1,-1]])ctx.drawImage(source,...args,0,0,1,1);
+      const read=()=>Array.from(ctx.getImageData(0,0,1,1).data);
+      out.push(read());
+      Object.freeze(ctx._ops);ctx.drawImage(source,0,0);
+      out.push(h.snapshotImageSource(c),fail(read));
+      c.width=1;out.push(h.snapshotJSON(ctx),read());
+      ctx.drawImage(source,0,0);out.push(read(),JSON.parse(h.snapshotJSON(ctx)).length);
+      const image=new Image(),target=surface(),dest=target.getContext('2d');
+      __sinkImage.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      h.setImagePixelResolver(img=>{h.setOriginClean(img,false);return {width:1,height:1,rgba:new Uint8Array([9,8,7,255])}});
+      dest.drawImage(image,0,0);
+      out.push(fail(()=>dest.getImageData(0,0,1,1)),fail(()=>target.captureStream()),h.snapshotImageSource(target));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            null,
+            null,
+            "[]",
+            [255, 0, 0, 255],
+            null,
+            "NotSupportedError",
+            "[]",
+            [0, 0, 0, 0],
+            [255, 0, 0, 255],
+            1,
+            "SecurityError",
+            "SecurityError",
+            null
+        ])
+    );
+}
+
+#[test]
+fn canvas_draw_source_real_child_video_and_image_require_a_trusted_principal() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.childFrame=document.createElement('iframe');document.body.append(childFrame)");
+        let global = scope.get_current_context().global(scope);
+        let top = scope.get_current_context();
+        let child_doc = object(scope, "childFrame.contentDocument");
+        let child = child_doc.get_creation_context(scope).unwrap();
+        for (expr, name, alias) in [
+            ("document", "canvasHost", "topHost"),
+            ("childFrame.contentDocument", "canvasHost", "childHost"),
+            ("childFrame.contentDocument", "imageHost", "childImages"),
+        ] {
+            let document = object(scope, expr);
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, name).unwrap();
+            let host = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), host);
+        }
+        let before = json(
+            scope,
+            r#"(()=>{
+          const make=tag=>childFrame.contentDocument.createElement(tag),source=make('canvas');
+          source.width=source.height=1;
+          globalThis.fromImage=make('img');globalThis.fromVideo=make('video');
+          childImages.setState(fromImage,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          childHost.setImagePixelResolver(()=>({width:1,height:1,rgba:new Uint8Array([9,8,7,255])}));
+          childHost.setCanvasCaptureObserver(()=>{});
+          const stream=source.captureStream(0),[track]=stream.getTracks(),ctx=source.getContext('2d');
+          fromVideo.srcObject=stream;
+          ctx.fillStyle='red';ctx.fillRect(0,0,1,1);
+          const frame=childHost.takeCanvasFrame(track,1000);
+          if(!childHost.presentCanvasFrame(fromVideo,track,frame,1))throw Error('missing child video');
+          frame.close();
+          globalThis.copyFromChild=source=>{
+            const c=document.createElement('canvas');c.width=c.height=1;
+            const ctx=c.getContext('2d');ctx.drawImage(source,0,0);
+            const pixels=topHost.snapshotImageSource(c);return pixels&&Array.from(pixels.rgba);
+          };
+          return [copyFromChild(fromVideo),copyFromChild(fromImage)];
+        })()"#,
+        );
+        assert_eq!(before, "[null,null]");
+        let token = v8::String::new(scope, "https://same.example").unwrap();
+        top.set_security_token(token.into());
+        child.set_security_token(token.into());
+        eval(scope,"topHost.setDocumentOrigin('https://same.example');childHost.setDocumentOrigin('https://same.example')");
+        let after = json(
+            scope,
+            r#"(()=>{
+          const out=[copyFromChild(fromVideo),copyFromChild(fromImage)];
+          childFrame.remove();out.push(copyFromChild(fromImage));return out;
+        })()"#,
+        );
+        assert_eq!(after, "[[255,0,0,255],[9,8,7,255],null]");
+        branch_coverage::save(scope);
+    });
 }
