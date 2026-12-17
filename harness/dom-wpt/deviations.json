@@ -1107,7 +1107,7 @@
       "rationale": "The simultaneous tick in the touch-events multi-tap WPT expects a grouped touchend. Chrome 158 CDP separates both down and up by contact while grouping move and cancel. The Chrome profile replays that measured transport behavior. Spec mode groups contacts changed in one tick by target.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/touch_device.rs",
-        "line": 691
+        "line": 695
       },
       "additionalCode": [
         {

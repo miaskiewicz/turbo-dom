@@ -830,7 +830,10 @@ synchronously with no native tree or device borrow held.
   `touch_prevented` unchanged. Return `Err(TouchError::Interrupted)` from
   either hook if delivery can no longer continue safely.
 
-The initial hit must exclude inert subtrees. The driver checks live HTML
+The initial hit must exclude inert subtrees. A native modal dialog escapes
+inertness inherited from outside the dialog, but its own inert attribute
+and inert descendants still count. Recheck the top layer and backing hit
+after guest callbacks. The driver checks live HTML
 disabled state before each mouse button event and click. A descendant can
 receive those events up to the disabled control boundary. A release over
 another element clicks the nearest common ancestor of the press and release

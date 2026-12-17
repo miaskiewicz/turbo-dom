@@ -118,6 +118,10 @@ fn inert(tree: &Tree, hit: Handle) -> bool {
         {
             return true;
         }
+        // A modal dialog escapes inherited inertness, never its own.
+        if tree.local_name(el) == Some("dialog") && html_dialog::is_modal(el) {
+            return false;
+        }
         node = tree.parent(el);
     }
     false
