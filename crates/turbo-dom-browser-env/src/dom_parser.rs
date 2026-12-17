@@ -117,3 +117,41 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     bind_method(scope, global, "__domParserNative", parse);
     run_js(scope, include_str!("dom_parser.js"));
 }
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+
+    #[test]
+    fn parser_bridge_rejects_unbranded_or_non_object_receivers_without_parsing() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>unchanged</body>",
+        );
+        let callback = v8::Function::new(scope, parse).unwrap();
+        let global = context.global(scope);
+        let name = v8::String::new(scope, "parserBridge").unwrap();
+        assert_eq!(global.set(scope, name.into(), callback.into()), Some(true));
+        let source = v8::String::new(scope, r#"(()=>{
+          const forged=Object.create(DOMParser.prototype),real=new DOMParser();
+          for(const receiver of [null,undefined,1,'text',forged,{}]) {
+            if(parserBridge('parse',receiver,'<i>bad</i>','text/html')!==undefined)throw Error('unbranded parse accepted');
+          }
+          if(parserBridge('unknown',real)!==undefined)throw Error('unknown operation');
+          if(parserBridge('check',forged)!==false||parserBridge('check',real)!==true)throw Error('brand check');
+          const parsed=parserBridge('parse',real,'<b>kept</b>','text/html');
+          return parsed.body.innerHTML==='<b>kept</b>'&&document.body.textContent==='unchanged';
+        })()"#).unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
+}

@@ -1626,4 +1626,122 @@ mod tests {
         })()"#,
         );
     }
+
+    #[test]
+    fn document_move_rejects_an_element_before_a_doctype_without_mutating_the_tree() {
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.root();
+        let doctype = tree.create_document_type("root", "", "");
+        tree.append_child(root, doctype);
+        assert_eq!(
+            validate_move_into_document(&tree, root, 1, Some(doctype)),
+            Err("HierarchyRequestError")
+        );
+        assert_eq!(tree.children(root), vec![doctype]);
+        assert_eq!(validate_move_into_document(&tree, root, 1, None), Ok(()));
+        assert_eq!(tree.children(root), vec![doctype]);
+    }
+
+    #[test]
+    fn window_name_scan_separates_named_frames_from_id_elements() {
+        let mut tree = Tree::parse("<body><iframe name='target'></iframe><div id='target'></div><form name='target'></form></body>");
+        let rows = scan_window_name(&tree, &"target".encode_utf16().collect::<Vec<_>>());
+        assert_eq!(rows.frames, vec![tree.query_selector("iframe").unwrap()]);
+        assert_eq!(
+            rows.elements,
+            vec![
+                tree.query_selector("div").unwrap(),
+                tree.query_selector("form").unwrap()
+            ]
+        );
+    }
+
+    #[test]
+    fn native_nonce_copy_and_document_adoption_refuse_wrong_host_objects() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><script nonce='secret'></script></body>",
+        );
+        let source = v8::String::new(scope, "document.querySelector('script')").unwrap();
+        let script = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let plain = v8::Object::new(scope);
+        copy_nonces(scope, plain, script, true);
+        copy_nonces(scope, script, plain, true);
+        assert_eq!(nonce(scope, script).as_deref(), Some("secret"));
+        assert!(nonce(scope, plain).is_none());
+        let source = v8::String::new(scope, "document.createTextNode('text')").unwrap();
+        let text = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        assert_eq!(adopt(scope, text, script), Err("Illegal invocation"));
+        assert_eq!(nonce(scope, script).as_deref(), Some("secret"));
+        reset();
+    }
+
+    #[test]
+    fn named_rows_without_an_installed_document_are_empty() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let rows = window_named_rows(scope, &[b'x' as u16]);
+        assert_eq!(rows.length(), 2);
+        for index in 0..2 {
+            let value = rows.get_index(scope, index).unwrap();
+            let value = v8::Local::<v8::Array>::try_from(value).unwrap();
+            assert_eq!(value.length(), 0);
+        }
+        reset();
+    }
+
+    #[test]
+    fn document_bridge_rejects_bad_import_and_name_inputs_without_mutating_owner() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><i id='kept'>ok</i></body>",
+        );
+        let callback = v8::Function::new(scope, dispatch).unwrap();
+        let global = context.global(scope);
+        let name = v8::String::new(scope, "documentBridge").unwrap();
+        assert_eq!(global.set(scope, name.into(), callback.into()), Some(true));
+        let source = v8::String::new(
+            scope,
+            r#"(()=>{
+          const before=document.body.innerHTML,errors=[];
+          for(const call of [
+            ()=>documentBridge('body',null),
+            ()=>documentBridge('import',document,17,false),
+            ()=>documentBridge('windowNamed',document,Symbol('bad'))
+          ]){try{call();errors.push('accepted')}catch(error){errors.push(error.name)}}
+          return errors.every(name=>name==='TypeError')&&errors.length===3&&
+            documentBridge('body',document)===document.body&&document.body.innerHTML===before;
+        })()"#,
+        )
+        .unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
 }
