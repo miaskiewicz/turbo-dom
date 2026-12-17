@@ -6499,3 +6499,100 @@ fn coverage_live_witness_rejects_host_composition_changes_at_budget_boundaries()
         assert!(grid_capture_witness(&after, &capture).is_none());
     }
 }
+
+#[test]
+fn real_image_paint_keeps_its_kind_and_inset_rect_in_layer_capture() {
+    use crate::layout_snapshot::{LayerCaptureIdentity, LayerFragmentKind};
+    let (tree, snapshot, _) = super::testing::layout(
+        "<!doctype html><img id=image src='data:image/png;base64,iVBORw0KGgo' style='display:block;width:8px;height:6px;padding:3px'>",
+        "body{margin:0}",
+        (200.0, 200.0),
+        Some(1.0),
+    );
+    let source = super::testing::id(&tree, "#image");
+    let capture = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        usize::MAX,
+    );
+    let items: Vec<_> = capture
+        .items
+        .iter()
+        .filter(|item| item.source_id == Some(source.0))
+        .collect();
+    assert_eq!(items.len(), 2);
+    let border = items
+        .iter()
+        .find(|item| item.kind == LayerFragmentKind::BorderBox)
+        .unwrap();
+    let paint = items
+        .iter()
+        .find(|item| item.kind == LayerFragmentKind::ImagePaint)
+        .unwrap();
+    assert_eq!(border.border_or_fragment_rect, [0.0, 0.0, 14.0, 12.0]);
+    assert_eq!(paint.border_or_fragment_rect, [3.0, 3.0, 8.0, 6.0]);
+    assert_eq!(paint.layout_node_id, border.layout_node_id);
+    assert_ne!(paint.fragment_id, border.fragment_id);
+}
+
+#[test]
+fn layered_quirks_paragraph_keeps_ua_margin_provenance_after_author_rollback() {
+    use crate::style::{CascadeOrigin, UA_QUIRKY_MARGIN_START};
+    for (doctype, author_css, expected_ua) in [
+        ("", "", true),
+        ("", "margin-top:1em", false),
+        ("", "margin-top:revert", true),
+        ("<!doctype html>", "", false),
+    ] {
+        let tree = Tree::parse(&format!("{doctype}<p id=p>text</p>"));
+        let target = tree.get_element_by_id("p").unwrap();
+        let children = light_children(&tree);
+        let capture = capture_light(&tree, &children);
+        assert_eq!(capture.quirks, doctype.is_empty());
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let rule = |css: &str| PreMatched {
+            depth: 0,
+            declarations: parse_declarations(css),
+            targets: vec![MatchedTarget {
+                source: source_id(DOCUMENT, target),
+                specificity: (0, 0, 1),
+            }],
+        };
+        let ua = rule("display:block;margin-top:1em");
+        let author = rule(author_css);
+        let origins = [
+            OriginRules {
+                origin: CascadeOrigin::UserAgent,
+                rules: vec![Some(&ua)],
+            },
+            OriginRules {
+                origin: CascadeOrigin::Author,
+                rules: vec![Some(&author)],
+            },
+        ];
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let nodes = super::style::style_with_layers(
+            &style,
+            &capture,
+            Some(&[vec![Some(0)], vec![Some(0)]]),
+        )
+        .unwrap();
+        let styles = super::testing::collect(&nodes);
+        let resolved = &styles[&source_id(DOCUMENT, target)].style;
+        assert_eq!(resolved.get("margin-top"), Some("1em"));
+        let mask: u8 = resolved
+            .get(UA_QUIRKY_MARGIN_START)
+            .map_or(0, |value| value.parse().unwrap());
+        assert_eq!(mask & 1 != 0, expected_ua, "{doctype:?}/{author_css}");
+    }
+}
