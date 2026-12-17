@@ -2749,4 +2749,40 @@ mod tests {
             Err(FrameViewportIntersectionError::WorkBudget)
         );
     }
+    #[test]
+    fn gap_frame_join_rejects_missing_replayed_clip_in_complete_capture() {
+        let mut item = root_item();
+        item.replayed_clip_fragments.push(99);
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![item.clone()])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+        item.replayed_clip_fragments.clear();
+        assert!(coordinate_frame_layers(
+            7,
+            vec![frame_with_items(vec![item])],
+            FrameLayerScope::RootWithFrames
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn gap_polygon_clip_rejects_nonfinite_sides_and_crossing_overflow() {
+        let square = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        assert_eq!(
+            frame_polygon_clip(vec![[0.0, f64::INFINITY], [0.0, 0.0]], square),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+        // Finite side products can still yield an overflowing edge delta.
+        let narrow = [[0.0, 0.0], [1e-308, 0.0], [1e-308, 1e308], [0.0, 1e308]];
+        assert_eq!(
+            frame_polygon_clip(vec![[-1e308, -1e308], [1e308, 1e308]], narrow),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+        assert_eq!(frame_polygon_clip(square.to_vec(), square).unwrap(), square);
+    }
 }

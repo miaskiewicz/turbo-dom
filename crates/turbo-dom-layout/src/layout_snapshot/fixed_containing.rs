@@ -4908,4 +4908,50 @@ mod tests {
         set_left(&mut grid, "1E1px");
         assert!(!safe_multi_grid_parent(&grid));
     }
+    #[test]
+    fn gap_row_proof_requires_quantized_parent_axes_and_fitting_auto_minima() {
+        let row = certified_row();
+        assert!(safe_multi_row_parent(&row));
+        for (name, value) in [("width", "160.1px"), ("height", "40.1px")] {
+            let mut unaligned = row.clone();
+            unaligned.style.set(name, value.into());
+            assert!(!safe_multi_row_parent(&unaligned), "{name}");
+        }
+        let mut squeezed = row;
+        let StyledNode::Element(sibling) = &mut squeezed.children[1] else {
+            unreachable!()
+        };
+        let StyledNode::Element(leaf) = &mut sibling.children[0] else {
+            unreachable!()
+        };
+        leaf.style.set("width", "80px".into());
+        squeezed.style.set("width", "80px".into());
+        assert!(safe_multi_row_parent(&squeezed));
+        squeezed.style.set("width", "40px".into());
+        assert!(!safe_multi_row_parent(&squeezed));
+    }
+
+    #[test]
+    fn gap_auto_min_keys_does_not_treat_percentage_gap_as_pixels() {
+        let mut row = certified_row();
+        row.style.set("width", "80px".into());
+        let accepted = std::collections::HashSet::from([
+            (SourceId(4), SourceId(1)),
+            (SourceId(5), SourceId(4)),
+        ]);
+        for (gap, expected) in [("0px", vec![10.0]), ("10%", vec![])] {
+            row.style.set("column-gap", gap.into());
+            let mut nodes = [StyledNode::Element(row.clone())];
+            let identities = identify_sources(&mut nodes);
+            let (sources, _) =
+                super::super::sources::prepare(&nodes, &identities, false, false).unwrap();
+            let mut minima = std::collections::HashMap::new();
+            auto_min_keys(&nodes, &sources, &accepted, &mut minima);
+            assert_eq!(
+                minima.values().copied().collect::<Vec<_>>(),
+                expected,
+                "{gap}"
+            );
+        }
+    }
 }
