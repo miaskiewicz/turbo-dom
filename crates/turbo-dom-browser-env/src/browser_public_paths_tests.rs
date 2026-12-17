@@ -158,3 +158,90 @@ fn public_worker_window_refusal_keeps_page_and_explains_host_contract() {
             r#"[true,9,"function","undefined"]"#);
     });
 }
+
+#[test]
+fn public_host_form_hooks_refuse_uninstalled_realm_then_work_after_install() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let form = v8::Object::new(scope);
+    let undefined = v8::undefined(scope);
+    assert!(!dispatch_formdata_event(scope, form, undefined.into()));
+    assert!(!set_animation_presentation(
+        scope,
+        AnimationPresentation::Disabled
+    ));
+    assert!(form_data_constructor_entries(scope, form.into(), undefined.into()).is_none());
+    assert!(form_submission_base_href(scope, form).is_none());
+    assert!(form_submission_base_target(scope, form).is_none());
+    install_independent_html_checked(
+        scope,
+        "<!doctype html><form id=f><input name=a value=b></form>",
+    );
+    assert!(set_animation_presentation(
+        scope,
+        AnimationPresentation::Disabled
+    ));
+    assert_eq!(json(scope, "JSON.stringify([document.getElementById('f').elements.length,document.getElementById('f').elements[0].value])"), r#"[1,"b"]"#);
+    reset();
+}
+
+#[test]
+fn public_worker_conflicting_host_global_is_atomic_and_diagnostic() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert_eq!(json(scope, "Object.defineProperty(globalThis,'URL',{value:17,configurable:false});JSON.stringify([URL,typeof self])"), r#"[17,"undefined"]"#);
+    let error = install_worker_global_scope(scope, context).unwrap_err();
+    assert_eq!(
+        error,
+        WorkerGlobalScopeInstallError::PlatformGlobals(
+            PlatformGlobalsInstallError::ConflictingGlobal("URL")
+        )
+    );
+    assert_eq!(
+        error.to_string(),
+        "non-configurable host global URL prevents canonical platform installation"
+    );
+    assert_eq!(json(scope, "JSON.stringify([URL,typeof URLSearchParams,typeof TextEncoder,typeof self,typeof document])"), r#"[17,"undefined","undefined","undefined","undefined"]"#);
+    reset();
+}
+
+#[test]
+fn public_platform_install_reports_existing_termination_without_commit() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    {
+        v8::tc_scope!(let scope, scope);
+        let source = v8::String::new(scope, "1").unwrap();
+        let script = v8::Script::compile(scope, source, None).unwrap();
+        scope.terminate_execution();
+        assert!(script.run(scope).is_none());
+        assert!(scope.has_terminated());
+        let error = install_platform_globals(scope).unwrap_err();
+        assert_eq!(error, PlatformGlobalsInstallError::ExecutionTerminated);
+        assert_eq!(
+            error.to_string(),
+            "canonical platform global installation was terminated"
+        );
+        scope.cancel_terminate_execution();
+        scope.reset();
+    }
+    assert_eq!(
+        json(
+            scope,
+            "JSON.stringify([typeof URL,typeof TextEncoder,typeof document])"
+        ),
+        r#"["undefined","undefined","undefined"]"#
+    );
+    install_platform_globals(scope).unwrap();
+    assert_eq!(json(scope, "JSON.stringify([new URL('https://example.test/').hostname,new TextEncoder().encode('ok').length])"), r#"["example.test",2]"#);
+    reset();
+}
