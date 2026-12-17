@@ -2415,6 +2415,61 @@ pub use tree_view::{
 
 #[cfg(test)]
 mod dimension_hint_tests {
+    use super::{pick_winners, push_owned_decls, resolve_all_reverts, Declaration, UA_LEVEL};
+    #[test]
+    fn owned_hints_keep_source_order_below_author_declarations() {
+        let mut candidates = Vec::new();
+        push_owned_decls(
+            super::parse_declarations("width:10px;width:20px"),
+            1,
+            &mut candidates,
+        );
+        assert_eq!(candidates.len(), 2);
+        assert_eq!(candidates[0].key.2, (0, 0));
+        assert_eq!(candidates[0].key.4, 0);
+        assert_eq!(candidates[1].key.5, 1);
+        assert!(candidates
+            .iter()
+            .all(|cand| !cand.layer_aware && cand.flow_scope == 0));
+        assert_eq!(
+            pick_winners(candidates.clone())
+                .get("width")
+                .map(String::as_str),
+            Some("20px")
+        );
+        push_owned_decls(super::parse_declarations("width:30px"), 2, &mut candidates);
+        assert_eq!(
+            pick_winners(candidates).get("width").map(String::as_str),
+            Some("30px")
+        );
+    }
+
+    #[test]
+    fn general_revert_keywords_trim_css_space_and_ignore_ascii_case() {
+        for keyword in ["\tReVeRt\n", "\x0cReVeRt-LaYeR "] {
+            let mut candidates = Vec::new();
+            push_owned_decls(
+                super::parse_declarations("width:11px"),
+                UA_LEVEL,
+                &mut candidates,
+            );
+            push_owned_decls(
+                [Declaration {
+                    property: "width".into(),
+                    value: keyword.into(),
+                    important: false,
+                }],
+                2,
+                &mut candidates,
+            );
+            resolve_all_reverts(&mut candidates);
+            assert_eq!(
+                pick_winners(candidates).get("width").map(String::as_str),
+                Some("11px")
+            );
+        }
+    }
+
     #[test]
     fn presentational_dimensions_ignore_invalid_values_and_preserve_zero_and_percentages() {
         for value in ["-1", "-0.5%", "NaN", "inf", "Infinity%", "*", "2px"] {

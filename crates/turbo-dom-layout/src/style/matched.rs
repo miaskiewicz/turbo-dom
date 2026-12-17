@@ -876,6 +876,52 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn layered_paragraph_keeps_ua_margin_provenance_and_animation_context() {
+        let mut entries: Vec<_> = declarations(CascadeOrigin::UserAgent, "margin-top:1em")
+            .into_iter()
+            .map(|matched| LayeredMatchedDeclaration {
+                matched,
+                layer: Some(0),
+            })
+            .collect();
+        let parent = ComputedStyle::default();
+        let paragraph = resolve_layered_paragraph_style(&parent, &entries);
+        assert_eq!(
+            paragraph.get(crate::style::UA_QUIRKY_MARGIN_START),
+            Some("1")
+        );
+        assert!(!paragraph.has_stacking_context());
+        entries.extend(
+            declarations(CascadeOrigin::Animation, "opacity:1")
+                .into_iter()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: None,
+                }),
+        );
+        let animated = resolve_layered_paragraph_style(&parent, &entries);
+        assert_eq!(animated.get("opacity"), Some("1"));
+        assert!(animated.has_stacking_context());
+        assert_eq!(
+            animated.get(crate::style::UA_QUIRKY_MARGIN_START),
+            Some("1")
+        );
+        entries.extend(
+            declarations(CascadeOrigin::Author, "margin-top:1em")
+                .into_iter()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(1),
+                }),
+        );
+        assert_eq!(
+            resolve_layered_paragraph_style(&parent, &entries)
+                .get(crate::style::UA_QUIRKY_MARGIN_START),
+            None
+        );
+    }
+
+    #[test]
     fn ua_paragraph_margin_provenance_tracks_origin_not_equal_computed_values() {
         use CascadeOrigin::{Author, User, UserAgent};
         assert_provenance(&[(UserAgent, "margin:1em 0")], true);

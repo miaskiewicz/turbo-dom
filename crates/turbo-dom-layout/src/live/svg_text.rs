@@ -200,6 +200,13 @@ mod tests {
     use turbo_dom::Tree;
 
     fn captured(html: &str) -> (Tree, BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)>) {
+        captured_with(html, |_, _| {})
+    }
+
+    fn captured_with(
+        html: &str,
+        edit: impl FnOnce(&mut Vec<StyledNode>, &mut FontRegistry),
+    ) -> (Tree, BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)>) {
         let tree = Tree::parse(html);
         let children = light_children(&tree);
         let capture = capture_light(&tree, &children);
@@ -216,15 +223,123 @@ mod tests {
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
         };
-        let styled = super::super::style::style(&style, &capture).unwrap();
+        let mut styled = super::super::style::style(&style, &capture).unwrap();
         let mut fonts = FontRegistry::new();
         fonts.add(
             crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
                 .unwrap()
                 .with_certified_svg_text_metrics(),
         );
+        edit(&mut styled, &mut fonts);
         let output = collect(&style, &capture, &styled, &fonts, 1.0);
         (tree, output)
+    }
+
+    fn text_element(nodes: &mut [StyledNode]) -> &mut StyledElement {
+        for node in nodes {
+            if let StyledNode::Element(element) = node {
+                if element
+                    .attrs
+                    .iter()
+                    .any(|attr| attr.name == "id" && attr.value == "t")
+                {
+                    return element;
+                }
+                if contains_text_element(&element.children) {
+                    return text_element(&mut element.children);
+                }
+            }
+        }
+        panic!("fixture has text element t");
+    }
+
+    fn contains_text_element(nodes: &[StyledNode]) -> bool {
+        nodes.iter().any(|node| match node {
+            StyledNode::Element(element) => {
+                element
+                    .attrs
+                    .iter()
+                    .any(|attr| attr.name == "id" && attr.value == "t")
+                    || contains_text_element(&element.children)
+            }
+            StyledNode::Text(_) => false,
+        })
+    }
+
+    #[test]
+    fn synthetic_nodes_cannot_claim_live_svg_text_sources() {
+        let (_, runs) = captured_with(
+            "<svg><text id=t style='font-family:Probe'>ABC</text></svg>",
+            |nodes, _| {
+                *nodes = nodes.iter().map(StyledNode::without_sources).collect();
+            },
+        );
+        assert!(runs.is_empty());
+    }
+
+    #[test]
+    fn absent_font_size_uses_the_certified_initial_size() {
+        let markup = "<svg><text id=t style='font-family:Probe;font-size:16px'>ABC</text></svg>";
+        let (_, expected) = captured(markup);
+        let (_, actual) = captured_with(markup, |nodes, _| {
+            text_element(nodes).style.remove("font-size");
+        });
+        assert_eq!(actual, expected);
+        assert_eq!(actual.len(), 1);
+    }
+
+    #[test]
+    fn uncertain_attributes_family_lists_and_faces_omit_geometry() {
+        for markup in [
+            "<svg><text id=t dx=1 style='font-family:Probe'>ABC</text></svg>",
+            "<svg><text id=t style='font-family:Probe,serif'>ABC</text></svg>",
+        ] {
+            assert!(captured(markup).1.is_empty(), "{markup}");
+        }
+        let (_, runs) = captured_with(
+            "<svg><text id=t style='font-family:Probe'>ABC</text></svg>",
+            |_, fonts| {
+                *fonts = FontRegistry::new();
+                fonts.add(
+                    crate::FontFace::from_web_font_bytes(
+                        CERTIFIED_FONT.to_vec(),
+                        "Probe",
+                        400,
+                        false,
+                    )
+                    .unwrap(),
+                );
+            },
+        );
+        assert!(runs.is_empty());
+    }
+
+    #[test]
+    fn run_and_capture_unit_budgets_keep_only_certified_prefixes() {
+        use std::fmt::Write as _;
+        for (units, expected) in [(512, 1), (513, 0)] {
+            let markup = format!(
+                "<svg><text id=t style='font-family:Probe'>{}</text></svg>",
+                "A".repeat(units),
+            );
+            assert_eq!(captured(&markup).1.len(), expected, "{units}");
+        }
+        let mut markup = String::from("<svg>");
+        for index in 0..17 {
+            write!(
+                markup,
+                "<text id=t{index} style='font-family:Probe'>{}</text>",
+                "A".repeat(512),
+            )
+            .unwrap();
+        }
+        markup.push_str("</svg>");
+        let (tree, runs) = captured(&markup);
+        assert_eq!(runs.len(), 16);
+        for index in 0..17 {
+            let handle = tree.get_element_by_id(&format!("t{index}")).unwrap();
+            assert_eq!(runs.contains_key(&source_id(DOCUMENT, handle)), index < 16);
+        }
     }
 
     #[test]

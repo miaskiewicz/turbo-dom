@@ -109,6 +109,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn invalid_paths_and_foreign_parents_leave_order_unchanged() {
+        let mut other = LayerOrder::default();
+        let foreign = other.named(None, &["foreign"]).unwrap();
+        let mut layers = LayerOrder::default();
+        assert_eq!(layers.named(None, &[]), None);
+        assert_eq!(layers.named(None, &["valid", ""]), None);
+        assert_eq!(layers.named(Some(foreign), &["child"]), None);
+        assert_eq!(layers.anonymous(Some(foreign)), None);
+        assert!(layers.positions().is_empty());
+        let valid = layers.named(None, &["valid"]).unwrap();
+        assert_eq!(valid.position(&layers.positions()), Some(0));
+        assert_eq!(foreign.position(&[]), None);
+    }
+
+    #[test]
     fn first_appearance_and_nested_implicit_layer_order() {
         let mut layers = LayerOrder::default();
         let a = layers.named(None, &["a"]).unwrap();
