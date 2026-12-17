@@ -71,3 +71,28 @@ fn host_seeded_fragment_updates_target_matching_and_handler_document_urls() {
     assert!(evaluate(scope, "document.getElementById('selected').matches(':target') && document.URL === 'https://example.test/page#selected'").is_true());
     reset();
 }
+
+#[test]
+fn collected_signal_checks_fail_closed_without_requiring_a_live_wrapper() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_checked(scope);
+    let signal = {
+        v8::scope!(let inner, scope);
+        let signal = evaluate(inner, "new AbortController().signal")
+            .to_object(inner)
+            .unwrap();
+        let weak = v8::Weak::new(inner, signal);
+        assert!(!aborted(inner, &weak));
+        weak
+    };
+    for _ in 0..3 {
+        scope.low_memory_notification();
+    }
+    assert!(signal.to_local(scope).is_none());
+    assert!(aborted(scope, &signal));
+    reset();
+}

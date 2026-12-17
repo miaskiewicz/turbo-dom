@@ -1241,4 +1241,26 @@ mod tests {
         );
         reset();
     }
+    #[test]
+    fn selector_transform_defends_its_identity_and_invalid_syntax_boundaries() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        let root = with_tree(Tree::root).unwrap();
+        assert_eq!(selector(scope, root, "div"), Some("div".into()));
+        {
+            v8::tc_scope!(let scope, scope);
+            assert!(selector(scope, root, ":popover-open@").is_none());
+            assert!(scope.has_caught());
+            let error = scope.exception().unwrap().to_rust_string_lossy(scope);
+            assert!(error.contains("SyntaxError"), "{error}");
+            scope.reset();
+            assert!(selector(scope, root, ":popover-open").is_some());
+            assert!(!scope.has_caught());
+        }
+        reset();
+    }
 }
