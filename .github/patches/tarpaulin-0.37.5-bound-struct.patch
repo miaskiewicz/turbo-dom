@@ -1,8 +1,339 @@
+diff --git a/CFG-INPUT-FALLBACK.md b/CFG-INPUT-FALLBACK.md
+new file mode 100644
+index 0000000..0b444f7
+--- /dev/null
++++ b/CFG-INPUT-FALLBACK.md
+@@ -0,0 +1,51 @@
++# LLVM cfg and compiler-input fallback correction (experimental proposal)
++
++Not installed in product CI. Source review and compiled controls are required;
++final combined tool/installer qualification and product gates remain pending.
++
++V5's handwritten feature parser can misread comma/package-qualified features,
++extra compiler cfg flags, build-script cfgs, and shared source compiled in another
++package or feature variant. It can then ignore real LLVM regions in an enabled
++module directory. Separately, when foo.rs and foo/ both exist, its cfg-rejected
++module resolver can forget foo.rs and fabricate unvisited generic fallback rows.
++
++LLVM source analysis now avoids using guessed cfg predicates to ignore source
++rows/files. Its cfg/cfg_attr attribute tokens and module tokens cannot erase
++executable code sharing the same physical row. The same policy is used at the
++direct local/return/let-expression/trait-attribute ignore sites. Existing explicit
++coverage-off and test inclusion policies remain unchanged. Non-LLVM analysis and
++legacy source-analysis entry points retain their previous feature behavior.
++
++Ordinary top-level external module declarations carrying only standalone cfg
++attributes register their conventional source file and descendant .rs paths as
++fallback candidates. Path/custom/cfg_attr declarations and ambiguous lexical
++scopes are not inferred. Every Cargo CompilerArtifact must supply parseable
++rustc .d input evidence with a canonical matching dep-info target and the actual
++canonical artifact target.src_path. Every dependency path must canonicalize.
++Missing, malformed or ambiguous evidence disables this complete proof. Parse
++errors, doctest builds and custom objects disable it too. Inputs are unioned
++across every Cargo artifact, including dependencies and test variants.
++
++Only a candidate file absent from that complete compiler input union has its
++synthetic cover set cleared. Live aliases/include inputs and uninstantiated live
++generics keep fallback. No ignore entry is added for these candidates. Inline
++cfg-disabled generics in a compiled file may conservatively retain fallback;
++this is not a claim of complete cfg precision or globally unreachable source.
++
++LLVM report filenames also use canonical physical-file lookup. All lexical
++aliases are grouped and their mappings retained, rather than losing ../ aliases
++or replacing one alias with another. Both initial and update paths use this
++lookup. Root inclusion accepts canonical in-root aliases. Ordinary structural
++line filters remain; no new LLVM-counter exclusion is added.
++
++Run the 17 dependency-free, bounded, Rust1.98 end-to-end controls after building:
++
++```sh
++python3 tests/cfg_input_controls/run_all.py --binary target/debug/cargo-tarpaulin
++```
++
++A genuine exercised positive must reach 100. Real unused generic/counter rows,
++missing/malformed input evidence, feature flags, build scripts, cross-package and
++multiple aliases must retain their documented zero/positive rows and fail 100
++where appropriate. The independent cfg_attr regression must keep both a hit row
++and an intentionally unrun zero row; the latter was falsely 100 under V5.
+diff --git a/src/cargo/dep_info.rs b/src/cargo/dep_info.rs
+new file mode 100644
+index 0000000..237b3a3
+--- /dev/null
++++ b/src/cargo/dep_info.rs
+@@ -0,0 +1,133 @@
++//! Compiler input evidence for synthetic fallback rows, never LLVM counters.
++use cargo_metadata::Artifact;
++use std::collections::HashSet;
++use std::path::{Path, PathBuf};
++
++fn words(text: &str) -> Option<Vec<String>> {
++    let mut result = Vec::new();
++    let mut word = String::new();
++    let mut escaped = false;
++    for c in text.chars() {
++        if escaped {
++            word.push(c);
++            escaped = false;
++        } else if c == '\\' {
++            escaped = true;
++        } else if c == '$' || c == '#' {
++            return None;
++        } else if c.is_whitespace() {
++            if !word.is_empty() {
++                result.push(std::mem::take(&mut word));
++            }
++        } else {
++            word.push(c);
++        }
++    }
++    if escaped {
++        return None;
++    }
++    if !word.is_empty() {
++        result.push(word);
++    }
++    Some(result)
++}
++
++fn read_inputs(dep: &Path, root: &Path, source: &Path) -> Option<HashSet<PathBuf>> {
++    let text = std::fs::read_to_string(dep)
++        .ok()?
++        .replace("\\\r\n", " ")
++        .replace("\\\n", " ");
++    let first = text.lines().find(|line| !line.trim().is_empty())?;
++    let (target, dependencies) = first.split_once(": ")?;
++    let resolve = |text: &str| root.join(text).canonicalize().ok();
++    let targets = words(target)?;
++    if targets.len() != 1 || resolve(&targets[0])? != dep.canonicalize().ok()? {
++        return None;
++    }
++    let inputs = words(dependencies)?
++        .into_iter()
++        .map(|name| resolve(&name))
++        .collect::<Option<HashSet<_>>>()?;
++    inputs
++        .contains(&source.canonicalize().ok()?)
++        .then_some(inputs)
++}
++
++pub(super) fn artifact_inputs(artifact: &Artifact, root: &Path) -> Option<HashSet<PathBuf>> {
++    let mut candidates = HashSet::new();
++    for filename in &artifact.filenames {
++        let file = filename.as_std_path();
++        candidates.insert(file.with_extension("d"));
++        if let Some(name) = file
++            .file_stem()
++            .and_then(|name| name.to_str())
++            .and_then(|name| name.strip_prefix("lib"))
++        {
++            candidates.insert(file.with_file_name(format!("{name}.d")));
++        }
++        // Cargo publishes a build-script alias alongside rustc's hashed binary.
++        if artifact.target.is_custom_build() {
++            let parent = file.parent()?;
++            let directory = parent.file_name()?.to_str()?;
++            let (_, hash) = directory.rsplit_once('-')?;
++            if hash.is_empty() || !hash.chars().all(|c| c.is_ascii_hexdigit()) {
++                return None;
++            }
++            candidates.insert(parent.join(format!("build_script_build-{hash}.d")));
++        }
++    }
++    let mut found = false;
++    let mut union = HashSet::new();
++    for candidate in candidates.into_iter().filter(|path| path.is_file()) {
++        union.extend(read_inputs(
++            &candidate,
++            root,
++            artifact.target.src_path.as_std_path(),
++        )?);
++        found = true;
++    }
++    found.then_some(union)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn make_words_keep_escaped_spaces_and_reject_unknown_syntax() {
++        assert_eq!(words("a\\ b c"), Some(vec!["a b".into(), "c".into()]));
++        assert!(words("$(SOURCE)").is_none());
++        assert!(words("a\\").is_none());
++        assert!(words("a #comment").is_none());
++    }
++
++    #[test]
++    fn dep_info_requires_matching_target_and_source_and_all_paths() {
++        let dir = std::env::temp_dir().join(format!(
++            "tarpaulin-dep-info-{}-{}",
++            std::process::id(),
++            std::time::SystemTime::now()
++                .duration_since(std::time::UNIX_EPOCH)
++                .unwrap()
++                .as_nanos()
++        ));
++        std::fs::create_dir(&dir).unwrap();
++        let root = dir.as_path();
++        let source = root.join("live source.rs");
++        let extra = root.join("included.rs");
++        std::fs::write(&source, "").unwrap();
++        std::fs::write(&extra, "").unwrap();
++        let dep = root.join("unit.d");
++        let write = |body| std::fs::write(&dep, body).unwrap();
++        write("unit.d: live\\ source.rs \\\n included.rs\n");
++        let inputs = read_inputs(&dep, root, &source).unwrap();
++        assert!(inputs.contains(&extra.canonicalize().unwrap()));
++        write("other.d: live\\ source.rs\n");
++        assert!(read_inputs(&dep, root, &source).is_none());
++        write("unit.d: included.rs\n");
++        assert!(read_inputs(&dep, root, &source).is_none());
++        write("unit.d: live\\ source.rs missing.rs\n");
++        assert!(read_inputs(&dep, root, &source).is_none());
++        std::fs::remove_dir_all(dir).unwrap();
++    }
++}
+diff --git a/src/cargo/mod.rs b/src/cargo/mod.rs
+index 7d33e2a..23d2235 100644
+--- a/src/cargo/mod.rs
++++ b/src/cargo/mod.rs
+@@ -19,6 +19,8 @@ use std::sync::LazyLock;
+ use tracing::{debug, error, info, trace, warn};
+ use walkdir::{DirEntry, WalkDir};
+ 
++mod dep_info;
++
+ pub use config_file::{CargoConfigFields, CargoTargetRunner, get_cargo_config};
+ 
+ mod config_file;
+@@ -57,6 +59,7 @@ impl CargoVersionInfo {
+ 
+ #[derive(Clone, Debug)]
+ pub struct CargoOutput {
++    pub(crate) compiler_inputs: Option<HashSet<PathBuf>>,
+     /// This contains all binaries we want to run to collect coverage from.
+     pub test_binaries: Vec<TestBinary>,
+     /// This covers binaries we don't want to run explicitly but may be called as part of tracing
+@@ -237,6 +240,7 @@ pub fn get_tests(config: &Config) -> Result<CargoOutput, RunError> {
+         );
+     }
+     let mut result = CargoOutput {
++        compiler_inputs: Some(HashSet::new()),
+         test_binaries: vec![],
+         binaries: vec![],
+         cargo_config: cargo_config.clone(),
+@@ -347,6 +351,15 @@ fn run_cargo(
+         for msg in Message::parse_stream(reader) {
+             match msg {
+                 Ok(Message::CompilerArtifact(art)) => {
++                    if let Some(inputs) = result.compiler_inputs.as_mut() {
++                        if let Some(dependencies) =
++                            dep_info::artifact_inputs(&art, metadata.workspace_root.as_std_path())
++                        {
++                            inputs.extend(dependencies);
++                        } else {
++                            result.compiler_inputs = None;
++                        }
++                    }
+                     if let Some(path) = art.executable.as_ref() {
+                         if !art.profile.test && config.command == Mode::Test {
+                             if art.target.is_bin() {
+@@ -405,6 +418,7 @@ fn run_cargo(
+                     }
+                 }
+                 Err(e) => {
++                    result.compiler_inputs = None;
+                     error!("Error parsing cargo messages {e}");
+                 }
+                 _ => {}
+@@ -445,6 +459,7 @@ fn run_cargo(
+         }
+         child.wait().map_err(|e| RunError::Cargo(e.to_string()))?;
+     } else {
++        result.compiler_inputs = None;
+         // need to wait for compiling to finish before getting doctests
+         // also need to wait with output to ensure the stdout buffer doesn't fill up
+         let out = child
+diff --git a/src/lib.rs b/src/lib.rs
+index ddfac8b..dbadf92 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -260,7 +260,14 @@ pub fn launch_tarpaulin(
+     info!("Building project");
+     let executables = cargo::get_tests(config)?;
+     if !config.no_run {
+-        let project_analysis = SourceAnalysis::get_analysis(config);
++        let mut project_analysis = if config.engine() == TraceEngine::Llvm {
++            SourceAnalysis::get_analysis_llvm(config)
++        } else {
++            SourceAnalysis::get_analysis(config)
++        };
++        if config.engine() == TraceEngine::Llvm && config.objects().is_empty() {
++            project_analysis.remove_inactive_fallbacks(executables.compiler_inputs.as_ref());
++        }
+         result.set_functions(project_analysis.create_function_map());
+         let project_analysis = project_analysis.lines;
+         let mut other_bins = config.objects().to_vec();
+diff --git a/src/source_analysis/attributes.rs b/src/source_analysis/attributes.rs
+index 9a94293..740618f 100644
+--- a/src/source_analysis/attributes.rs
++++ b/src/source_analysis/attributes.rs
+@@ -14,16 +14,25 @@ pub mod predicates {
+     }
+ }
+ 
++pub(crate) fn may_ignore_attribute(attr: &Attribute, ctx: &Context<'_>) -> bool {
++    !ctx.preserve_cfg_llvm || !(attr.path().is_ident("cfg") || attr.path().is_ident("cfg_attr"))
++}
++
+ impl SourceAnalysis {
+     pub(crate) fn check_attr_list(&mut self, attrs: &[Attribute], ctx: &Context) -> bool {
+         let analysis = self.get_line_analysis(ctx.file.to_path_buf());
+         let mut check_cover = true;
+         for attr in attrs {
+-            analysis.ignore_tokens(attr);
++            if may_ignore_attribute(attr, ctx) {
++                analysis.ignore_tokens(attr);
++            }
+             if check_cfg_attr(&attr.meta) {
+                 check_cover = false;
+             } else if attr.meta.path().is_ident("cfg") {
+-                if eval_cfg_attr(&attr.meta, ctx) == Some(false) {
++                // Cargo feature text is not rustc's full cfg environment. Flags,
++                // build scripts and shared-source aliases can differ. For LLVM,
++                // never let this heuristic suppress actual executable regions.
++                if !ctx.preserve_cfg_llvm && eval_cfg_attr(&attr.meta, ctx) == Some(false) {
+                     check_cover = false;
+                 }
+                 let mut skip = false;
 diff --git a/src/source_analysis/expressions.rs b/src/source_analysis/expressions.rs
-index 650793c..4ff1434 100644
+index 650793c..0af346c 100644
 --- a/src/source_analysis/expressions.rs
 +++ b/src/source_analysis/expressions.rs
-@@ -145,6 +145,7 @@ impl SourceAnalysis {
+@@ -46,7 +46,9 @@ impl SourceAnalysis {
+         let mut res = SubResult::Ok;
+         if check_cover {
+             for a in &let_expr.attrs {
+-                analysis.ignore_tokens(a);
++                if may_ignore_attribute(a, ctx) {
++                    analysis.ignore_tokens(a);
++                }
+             }
+             let spn = let_expr.span();
+             let base_line = let_expr.let_token.span().start().line;
+@@ -93,7 +95,9 @@ impl SourceAnalysis {
+         let analysis = self.get_line_analysis(ctx.file.to_path_buf());
+         if check_cover {
+             for a in &ret.attrs {
+-                analysis.ignore_tokens(a);
++                if may_ignore_attribute(a, ctx) {
++                    analysis.ignore_tokens(a);
++                }
+             }
+         } else {
+             analysis.ignore_tokens(ret);
+@@ -145,6 +149,7 @@ impl SourceAnalysis {
                      }
                      result = result.map(|x| x + reachable).or(Some(reachable));
                  }
@@ -10,7 +341,7 @@ index 650793c..4ff1434 100644
                  self.maybe_ignore_inert_match_arm(arm, arm_idx, &mat.arms, ctx);
              } else {
                  let analysis = self.get_line_analysis(ctx.file.to_path_buf());
-@@ -160,6 +161,72 @@ impl SourceAnalysis {
+@@ -160,6 +165,72 @@ impl SourceAnalysis {
          }
      }
  
@@ -83,11 +414,194 @@ index 650793c..4ff1434 100644
      // LLVM doesn't always assign a coverage region to match arm patterns that are
      // inert (i.e., static patterns that don't bind any names).
      // In force-covered functions, this leads them to be reported as uncovered,
+diff --git a/src/source_analysis/items.rs b/src/source_analysis/items.rs
+index 6ee356b..653ba8a 100644
+--- a/src/source_analysis/items.rs
++++ b/src/source_analysis/items.rs
+@@ -78,8 +78,42 @@ impl SourceAnalysis {
+ 
+     fn visit_mod(&mut self, module: &ItemMod, ctx: &Context) {
+         let _guard = ctx.push_to_symbol_stack(module.ident.to_string());
++        if ctx.preserve_cfg_llvm
++            && module.content.is_none()
++            && ctx.symbol_stack.borrow().len() == 1
++            && !module.attrs.is_empty()
++            && module.attrs.iter().all(|attr| attr.path().is_ident("cfg"))
++        {
++            let mut path = ctx
++                .file
++                .parent()
++                .unwrap_or_else(|| Path::new(""))
++                .to_path_buf();
++            if let Some(name) = ctx.file.file_stem().and_then(|name| name.to_str()) {
++                if !["lib", "mod", "main"].contains(&name) {
++                    path.push(name);
++                }
++            }
++            path.push(module.ident.to_string());
++            let sibling = path.with_extension("rs");
++            if sibling.is_file() {
++                self.inactive_file_candidates.insert(sibling);
++            }
++            if path.is_dir() {
++                for entry in WalkDir::new(&path)
++                    .into_iter()
++                    .filter_map(std::result::Result::ok)
++                    .filter(is_source_file)
++                {
++                    self.inactive_file_candidates
++                        .insert(entry.path().to_path_buf());
++                }
++            }
++        }
+         let analysis = self.get_line_analysis(ctx.file.to_path_buf());
+-        analysis.ignore_tokens(&module.mod_token);
++        if !ctx.preserve_cfg_llvm {
++            analysis.ignore_tokens(&module.mod_token);
++        }
+         let should_cover = self.check_attr_list(&module.attrs, ctx);
+         if should_cover {
+             if let Some((_, ref items)) = module.content {
+@@ -118,6 +152,18 @@ impl SourceAnalysis {
+                     p.push(s);
+                 }
+                 p.push(module.ident.to_string());
++                // Keep this fallback correction to unambiguous ordinary modules.
++                // Custom/path attributes and lexical function/inline-module scopes
++                // need a separate resolver, so leave their source fallback intact.
++                if p.is_dir()
++                    && stack.len() == 1
++                    && module.attrs.iter().all(|attr| attr.path().is_ident("cfg"))
++                {
++                    let sibling = p.with_extension("rs");
++                    if sibling.is_file() {
++                        self.inactive_file_candidates.insert(sibling);
++                    }
++                }
+                 if !p.exists() {
+                     p.set_extension("rs");
+                 }
+@@ -227,7 +273,9 @@ impl SourceAnalysis {
+                     }
+                     let analysis = self.get_line_analysis(ctx.file.to_path_buf());
+                     for a in &i.attrs {
+-                        analysis.ignore_tokens(a);
++                        if may_ignore_attribute(a, ctx) {
++                            analysis.ignore_tokens(a);
++                        }
+                     }
+                 }
+             }
+diff --git a/src/source_analysis/mod.rs b/src/source_analysis/mod.rs
+index 5db252d..004e02a 100644
+--- a/src/source_analysis/mod.rs
++++ b/src/source_analysis/mod.rs
+@@ -62,6 +62,7 @@ pub struct LineAnalysis {
+ /// Provides context to the source analysis stage including the tarpaulin
+ /// config and the source code being analysed.
+ pub(crate) struct Context<'a> {
++    preserve_cfg_llvm: bool,
+     /// Program config
+     config: &'a Config,
+     /// Contents of the source file
+@@ -312,6 +313,7 @@ pub struct Function {
+ pub struct SourceAnalysis {
+     pub lines: HashMap<PathBuf, LineAnalysis>,
+     ignored_modules: Vec<PathBuf>,
++    inactive_file_candidates: HashSet<PathBuf>,
+ }
+ 
+ impl SourceAnalysis {
+@@ -319,6 +321,28 @@ impl SourceAnalysis {
+         Default::default()
+     }
+ 
++    pub(crate) fn remove_inactive_fallbacks(&mut self, inputs: Option<&HashSet<PathBuf>>) {
++        let Some(inputs) = inputs.filter(|inputs| !inputs.is_empty()) else {
++            return;
++        };
++        let Some(candidates) = self
++            .inactive_file_candidates
++            .iter()
++            .map(|path| path.canonicalize().ok().map(|canonical| (path, canonical)))
++            .collect::<Option<Vec<_>>>()
++        else {
++            return;
++        };
++        for (candidate, canonical) in candidates {
++            if !inputs.contains(&canonical) {
++                if let Some(lines) = self.lines.get_mut(candidate) {
++                    // LLVM counters are added separately; do not ignore this file.
++                    lines.cover.clear();
++                }
++            }
++        }
++    }
++
+     pub fn create_function_map(&self) -> HashMap<PathBuf, Vec<Function>> {
+         self.lines
+             .iter()
+@@ -345,13 +369,27 @@ impl SourceAnalysis {
+     }
+ 
+     pub fn get_analysis(config: &Config) -> Self {
++        Self::get_analysis_mode(config, false)
++    }
++
++    pub(crate) fn get_analysis_llvm(config: &Config) -> Self {
++        Self::get_analysis_mode(config, true)
++    }
++
++    fn get_analysis_mode(config: &Config, preserve_cfg_llvm: bool) -> Self {
+         let mut result = Self::new();
+         let mut ignored_files: HashSet<PathBuf> = HashSet::new();
+         let root = config.root();
+ 
+         for e in get_source_walker(config) {
+             if !ignored_files.contains(e.path()) {
+-                result.analyse_package(e.path(), &root, config, &mut ignored_files);
++                result.analyse_package(
++                    e.path(),
++                    &root,
++                    config,
++                    &mut ignored_files,
++                    preserve_cfg_llvm,
++                );
+             } else {
+                 let mut analysis = LineAnalysis::new();
+                 analysis.ignore_all();
+@@ -376,6 +414,7 @@ impl SourceAnalysis {
+         root: &Path,
+         config: &Config,
+         filtered_files: &mut HashSet<PathBuf>,
++        preserve_cfg_llvm: bool,
+     ) {
+         if let Some(file) = path.to_str() {
+             let skip_cause_example = path.starts_with(root.join("examples"))
+@@ -399,6 +438,7 @@ impl SourceAnalysis {
+                     let file = parse_file(&content);
+                     if let Ok(file) = file {
+                         let ctx = Context {
++                            preserve_cfg_llvm,
+                             config,
+                             file_contents: &content,
+                             file: path,
 diff --git a/src/source_analysis/statements.rs b/src/source_analysis/statements.rs
-index 88965b1..8000fa6 100644
+index 88965b1..3580234 100644
 --- a/src/source_analysis/statements.rs
 +++ b/src/source_analysis/statements.rs
-@@ -83,8 +83,14 @@ impl SourceAnalysis {
+@@ -63,7 +63,9 @@ impl SourceAnalysis {
+ 
+             if check_cover {
+                 for a in &local.attrs {
+-                    analysis.ignore_tokens(a);
++                    if may_ignore_attribute(a, ctx) {
++                        analysis.ignore_tokens(a);
++                    }
+                 }
+                 let spn = local.span();
+                 let base_line = local.let_token.span().start().line;
+@@ -83,8 +85,14 @@ impl SourceAnalysis {
                              .insert(init.expr.span().start().line, base_line);
                      }
                      result += self.process_expr(&init.expr, ctx);
@@ -103,7 +617,7 @@ index 88965b1..8000fa6 100644
                      }
                  }
              } else {
-@@ -93,4 +99,34 @@ impl SourceAnalysis {
+@@ -93,4 +101,34 @@ impl SourceAnalysis {
          }
          result
      }
@@ -139,10 +653,897 @@ index 88965b1..8000fa6 100644
 +    }
  }
 diff --git a/src/source_analysis/tests.rs b/src/source_analysis/tests.rs
-index 00de62e..942c7c3 100644
+index 00de62e..4f455c2 100644
 --- a/src/source_analysis/tests.rs
 +++ b/src/source_analysis/tests.rs
-@@ -2888,3 +2888,211 @@ fn get_function_names() {
+@@ -7,6 +7,7 @@ fn logical_lines_let_bindings() {
+     let config = Config::default();
+     let mut analysis = SourceAnalysis::new();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo() {
+             let x
+@@ -24,6 +25,7 @@ fn logical_lines_let_bindings() {
+     assert_eq!(lines.logical_lines.get(&4).copied(), Some(2));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo() {
+         let x = (0..15).iter()
+@@ -60,6 +62,7 @@ fn logical_lines_let_bindings() {
+ fn match_pattern_logical_lines() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo(num: i32) -> bool {
+             match num {
+@@ -101,6 +104,7 @@ fn match_pattern_logical_lines() {
+ fn match_arm_block_brace_ignored_literal_pattern() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>() -> bool {
+     match true {
+@@ -135,6 +139,7 @@ fn match_arm_block_brace_ignored_literal_pattern() {
+ fn match_arm_block_brace_ignored_wildcard() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>() -> bool {
+     match true {
+@@ -161,6 +166,7 @@ fn match_arm_block_brace_ignored_wildcard() {
+ fn match_arm_block_brace_ignored_or_pattern_of_literals() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(n: u32) -> u32 {
+     match n {
+@@ -196,6 +202,7 @@ fn match_arm_block_brace_ignored_or_pattern_of_differing_idents() {
+     // without needing type resolution.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "const OP_TEXT: u8 = 1;
+ const OP_BINARY: u8 = 2;
+@@ -228,6 +235,7 @@ fn match_arm_brace_not_ignored_same_name_or_pattern() {
+     // but well-defined; the fix must NOT ignore it.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(x: u32) -> u32 {
+     match x {
+@@ -254,6 +262,7 @@ fn match_arm_block_brace_ignored_tuple_struct_inert() {
+     // StorageLive on a binding, so no region anchored to the brace.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(o: Option<u32>) -> u32 {
+     match o {
+@@ -289,6 +298,7 @@ fn match_arm_block_brace_ignored_screaming_snake_const() {
+     // classifies it as a path (constant), so the arm is inert.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "const OP_TEXT: u8 = 1;
+ fn foo<S>(n: u8) -> bool {
+@@ -318,6 +328,7 @@ fn match_arm_brace_same_line_as_body_not_ignored() {
+     // `fs > brace_line` guard in the fix must prevent ignoring it.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>() -> bool {
+     match true {
+@@ -343,6 +354,7 @@ fn match_arm_brace_not_ignored_with_binding() {
+     // suppress a real signal, so the fix must leave binding arms alone.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(x: bool) -> bool {
+     match x {
+@@ -367,6 +379,7 @@ fn match_arm_brace_not_ignored_with_binding() {
+ fn match_arm_brace_not_ignored_with_binding_in_tuple_struct() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(o: Option<u32>) -> u32 {
+     match o {
+@@ -397,6 +410,7 @@ fn match_arm_brace_not_ignored_with_guard() {
+     // for matching arms; the brace line is part of that execution path.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(x: u32) -> u32 {
+     match x {
+@@ -430,6 +444,7 @@ fn match_arm_brace_not_ignored_shared_row() {
+     // sibling; ignoring it would lose the sibling's coverage signal.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(n: u32) -> u32 {
+     match n {
+@@ -459,6 +474,7 @@ fn match_arm_brace_not_ignored_in_monomorphic_fn() {
+     // on the brace line normally, so the fix must NOT ignore it.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo() -> bool {
+     match true {
+@@ -487,6 +503,7 @@ fn match_arm_header_ignored_when_split_across_lines() {
+     // and must be ignored, not just the brace row.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>() -> bool {
+     match true {
+@@ -525,6 +542,7 @@ fn match_arm_header_ignored_before_split_guard() {
+     // guard.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo<S>(x: u32) -> u32 {
+     match x {
+@@ -561,6 +579,7 @@ fn match_arm_header_ignored_before_split_guard() {
+ fn loop_line_ignored_in_generic_fn() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "pub fn generic_looper<T>() {
+     loop {
+@@ -590,6 +609,7 @@ fn loop_line_ignored_in_generic_fn() {
+ fn loop_line_not_ignored_in_monomorphic_fn() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "pub fn mono_looper() {
+     loop {
+@@ -618,6 +638,7 @@ fn loop_line_ignored_in_generic_impl_method() {
+     // be ignored too.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct Foo<T>(T);
+ impl<T> Foo<T> {
+@@ -648,6 +669,7 @@ fn loop_line_ignored_in_inline_fn() {
+     // Inline fns are also force-covered by tarpaulin.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[inline]
+ pub fn inline_looper() {
+@@ -675,6 +697,7 @@ fn loop_line_not_ignored_when_body_on_same_line() {
+     // statement's coverage. The first-statement-line guard must block this.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "pub fn generic_looper<T>() {
+     loop { return; }
+@@ -699,6 +722,7 @@ fn loop_line_not_ignored_for_while_or_for() {
+     // branch of `visit_*` does not call the force-cover helper.
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "pub fn generic_while<T>() {
+     while true {
+@@ -740,6 +764,7 @@ fn line_analysis_works() {
+ fn filter_str_literals() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test() {
+             writeln!(#\"test
+@@ -758,6 +783,7 @@ fn filter_str_literals() {
+     assert_eq!(lines.logical_lines[&4], 2);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test() {
+             write(\"test
+@@ -778,6 +804,7 @@ fn filter_str_literals() {
+     assert!(lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+ 
+@@ -803,6 +830,7 @@ fn filter_str_literals() {
+ fn filter_struct_members() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[derive(Debug)]\npub struct Struct {\npub i: i32,\nj:String,\n}",
+         file: Path::new(""),
+@@ -820,6 +848,7 @@ fn filter_struct_members() {
+     assert!(lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[derive(Debug)]\npub struct Struct (\n i32\n);",
+         file: Path::new(""),
+@@ -839,6 +868,7 @@ fn filter_struct_members() {
+ fn filter_enum_members() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[derive(Debug)]\npub enum E {\nI1,\nI2(u32),\nI3{\nx:u32,\n},\n}",
+         file: Path::new(""),
+@@ -862,6 +892,7 @@ fn filter_enum_members() {
+ fn filter_struct_consts() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct T{x:String, y:i32}
+             fn test()-> T {
+@@ -886,6 +917,7 @@ fn filter_struct_consts() {
+ fn filter_unreachable_unchecked() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test() {
+                 core::hint::unreachable_unchecked();
+@@ -905,6 +937,7 @@ fn filter_unreachable_unchecked() {
+ fn filter_loop_attr() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test() {
+                 #[allow(clippy::option_unwrap_used)]
+@@ -934,6 +967,7 @@ fn filter_loop_attr() {
+ fn filter_mods() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "mod foo {\nfn double(x:i32)->i32 {\n x*2\n}\n}",
+         file: Path::new(""),
+@@ -947,6 +981,7 @@ fn filter_mods() {
+     assert!(!lines.ignore.contains(&Lines::Line(3)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "mod foo;",
+         file: Path::new(""),
+@@ -960,6 +995,7 @@ fn filter_mods() {
+     assert!(lines.ignore.contains(&Lines::Line(1)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "mod foo{}",
+         file: Path::new(""),
+@@ -977,6 +1013,7 @@ fn filter_mods() {
+ fn filter_macros() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "\n\nfn unused() {\nunimplemented!();\n}",
+         file: Path::new(""),
+@@ -992,6 +1029,7 @@ fn filter_macros() {
+     assert!(!lines.ignore.is_empty());
+     assert!(lines.ignore.contains(&Lines::Line(4)));
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "\n\nfn unused() {\nunreachable!();\n}",
+         file: Path::new(""),
+@@ -1006,6 +1044,7 @@ fn filter_macros() {
+     assert!(lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unreachable_match(x: u32) -> u32 {
+             match x {
+@@ -1025,6 +1064,7 @@ fn filter_macros() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unused() {\nprintln!(\"text\");\n}",
+         file: Path::new(""),
+@@ -1046,6 +1086,7 @@ fn filter_tests() {
+     igconfig.set_include_tests(false);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[cfg(test)]
+             mod tests {
+@@ -1063,6 +1104,7 @@ fn filter_tests() {
+     assert!(!lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[cfg(test)]
+             mod tests {
+@@ -1080,6 +1122,7 @@ fn filter_tests() {
+     assert!(lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[test]\nfn mytest() { \n assert!(true);\n}",
+         file: Path::new(""),
+@@ -1095,6 +1138,7 @@ fn filter_tests() {
+ 
+     tracing::trace!("Starting new analysis");
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[test]\nfn mytest() { \n assert!(true);\n}",
+         file: Path::new(""),
+@@ -1114,6 +1158,7 @@ fn filter_nonstd_tests() {
+     igconfig.set_include_tests(false);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[cfg(test)]
+             mod tests {
+@@ -1133,6 +1178,7 @@ fn filter_nonstd_tests() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[tokio::test(worker_threads = 1)]
+                 fn boo(){
+@@ -1149,6 +1195,7 @@ fn filter_nonstd_tests() {
+     assert!(lines.ignore.contains(&Lines::Line(3)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[some_fancy_crate::test]
+                 fn boo(){
+@@ -1165,6 +1212,7 @@ fn filter_nonstd_tests() {
+     assert!(lines.ignore.contains(&Lines::Line(3)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &igconfig,
+         file_contents: "#[some_fancy_crate::marker_test]
+                 fn boo(){
+@@ -1187,6 +1235,7 @@ fn include_nonstd_tests() {
+     config.set_include_tests(true);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[cfg(test)]
+             mod tests {
+@@ -1206,6 +1255,7 @@ fn include_nonstd_tests() {
+     assert!(!lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[tokio::test(worker_threads = 1)]
+                 fn boo(){
+@@ -1222,6 +1272,7 @@ fn include_nonstd_tests() {
+     assert!(!lines.ignore.contains(&Lines::Line(3)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[some_fancy_crate::test]
+                 fn boo(){
+@@ -1244,6 +1295,7 @@ fn filter_test_utilities() {
+     config.set_include_tests(false);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait Thing {
+             #[cfg(test)]
+@@ -1267,6 +1319,7 @@ fn filter_test_utilities() {
+     config.set_include_tests(true);
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait Thing {
+             #[cfg(test)]
+@@ -1290,6 +1343,7 @@ fn filter_test_utilities() {
+ fn filter_where() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn boop<T>() -> T  where T:Default {
+             T::default()
+@@ -1305,6 +1359,7 @@ fn filter_where() {
+     assert!(!lines.ignore.contains(&Lines::Line(1)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn boop<T>() -> T
+             where T:Default {
+@@ -1321,6 +1376,7 @@ fn filter_where() {
+     assert!(lines.ignore.contains(&Lines::Line(2)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait foof {
+             fn boop<T>() -> T
+@@ -1343,6 +1399,7 @@ fn filter_where() {
+ fn filter_derives() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[derive(Debug)]\nstruct T;",
+         file: Path::new(""),
+@@ -1356,6 +1413,7 @@ fn filter_derives() {
+     assert!(lines.ignore.contains(&Lines::Line(1)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "\n#[derive(Copy, Eq)]\nunion x { x:i32, y:f32}",
+         file: Path::new(""),
+@@ -1373,6 +1431,7 @@ fn filter_derives() {
+ fn filter_unsafe() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unsafe_fn() {\n let x=1;\nunsafe {\nprintln!(\"{}\", x);\n}\n}",
+         file: Path::new(""),
+@@ -1387,6 +1446,7 @@ fn filter_unsafe() {
+     assert!(!lines.ignore.contains(&Lines::Line(4)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unsafe_fn() {\n let x=1;\nunsafe {println!(\"{}\", x);}\n}",
+         file: Path::new(""),
+@@ -1404,6 +1464,7 @@ fn filter_unsafe() {
+ fn cover_generic_impl_methods() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct GenericStruct<T>(T);
+         impl<T> GenericStruct<T> {
+@@ -1423,6 +1484,7 @@ fn cover_generic_impl_methods() {
+     assert!(lines.is_force_covered(4));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct GenericStruct<T>{v:Vec<T>}
+         impl<T> Default for GenericStruct<T> {
+@@ -1447,6 +1509,7 @@ fn cover_generic_impl_methods() {
+ fn cover_default_trait_methods() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait Thing {
+             fn hw(&self) {
+@@ -1482,6 +1545,7 @@ fn accepts_const_trait_syntax() {
+ 
+     fn after_const_impl() {}";
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: source,
+         file: Path::new(""),
+@@ -1546,6 +1610,7 @@ fn accepts_explicitly_safe_foreign_items() {
+ fn cover_impl_trait_generic_fns() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn bloop(t: impl std::io::Read) -> usize {
+                 t.bytes().count()
+@@ -1566,6 +1631,7 @@ fn cover_impl_trait_generic_fns() {
+ fn filter_method_args() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct Thing;
+         impl Thing{
+@@ -1604,6 +1670,7 @@ fn filter_method_args() {
+ fn filter_use_statements() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "use std::collections::HashMap;
+         use std::{ffi::CString, os::raw::c_char};",
+@@ -1623,6 +1690,7 @@ fn filter_use_statements() {
+ fn include_inline_fns() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[inline]
+             fn inline_func() {
+@@ -1653,6 +1721,7 @@ fn include_inline_fns() {
+ fn cover_callable_noargs() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo() {
+                 std::ptr::null::<i32>();
+@@ -1672,6 +1741,7 @@ fn cover_callable_noargs() {
+ fn filter_closure_contents() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn inline_func() {
+                 (0..0).iter().foreach(|x| {
+@@ -1693,6 +1763,7 @@ fn filter_closure_contents() {
+ fn tarpaulin_skip_attr() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[cfg(not(tarpaulin_include))]
+             fn skipped() {
+@@ -1760,6 +1831,7 @@ fn tarpaulin_skip_attr() {
+     assert!(lines.ignore.contains(&Lines::Line(38)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[cfg(not(tarpaulin_include))]
+         mod ignore_all {
+@@ -1791,6 +1863,7 @@ fn tarpaulin_skip_attr() {
+ fn tarpaulin_skip_trait_attrs() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "#[cfg(not(tarpaulin_include))]
+             trait Foo {
+@@ -1818,6 +1891,7 @@ fn tarpaulin_skip_trait_attrs() {
+     assert!(lines.ignore.contains(&Lines::Line(9)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait Foo {
+                 fn bar() {
+@@ -1848,6 +1922,7 @@ fn tarpaulin_skip_trait_attrs() {
+ fn tarpaulin_skip_impl_attrs() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct Foo;
+             #[tarpaulin::skip]
+@@ -1876,6 +1951,7 @@ fn tarpaulin_skip_impl_attrs() {
+     assert!(lines.ignore.contains(&Lines::Line(10)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct Foo;
+             impl Foo {
+@@ -1908,6 +1984,7 @@ fn tarpaulin_skip_impl_attrs() {
+ fn filter_block_contents() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unreachable_match(x: u32) -> u32 {
+             match x {
+@@ -1935,6 +2012,7 @@ fn filter_block_contents() {
+ fn filter_consts() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn boo() {
+         const x: u32 = 3;
+@@ -1954,6 +2032,7 @@ fn filter_consts() {
+ fn optional_panic_ignore() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unreachable_match(x: u32) -> u32 {
+             assert_eq!(x, 0);
+@@ -1979,6 +2058,7 @@ fn optional_panic_ignore() {
+     let mut config = Config::default();
+     config.ignore_panics = true;
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn unreachable_match(x: u32) -> u32 {
+             assert_eq!(x, 0);
+@@ -2007,6 +2087,7 @@ fn optional_panic_ignore() {
+ fn filter_nested_blocks() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn block() {
+             {
+@@ -2040,6 +2121,7 @@ fn filter_nested_blocks() {
+ fn filter_multi_line_decls() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn print_it(x:u32,
+             y:u32,
+@@ -2058,6 +2140,7 @@ fn filter_multi_line_decls() {
+     assert!(lines.ignore.contains(&Lines::Line(3)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct Boo;
+         impl Boo {
+@@ -2079,6 +2162,7 @@ fn filter_multi_line_decls() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "trait Boo {
+             fn print_it(x:u32,
+@@ -2103,6 +2187,7 @@ fn filter_multi_line_decls() {
+ fn unreachable_propagate() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "enum Void {}
+         fn empty_match(x: Void) -> u32 {
+@@ -2123,6 +2208,7 @@ fn unreachable_propagate() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn foo() {
+             if random() {
+@@ -2152,6 +2238,7 @@ fn unreachable_propagate() {
+     assert!(lines.ignore.contains(&Lines::Line(8)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test_unreachable() {
+             let x: u32 = foo();
+@@ -2181,6 +2268,7 @@ fn unreachable_propagate() {
+ fn unreachable_include_returns() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test_not_unreachable() -> Result<(), Box<dyn std::error::Error>> {
+             let x: u32 = foo();
+@@ -2209,6 +2297,7 @@ fn unreachable_include_returns() {
+     assert!(lines.ignore.contains(&Lines::Line(8)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn excluded_from_coverage(option: bool) -> bool {
+             if option {
+@@ -2242,6 +2331,7 @@ fn unreachable_include_returns() {
+ fn unreachable_include_loops() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test_not_unreachable() {
+             loop {
+@@ -2264,6 +2354,7 @@ fn unreachable_include_loops() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test_not_unreachable() {
+             while true {
+@@ -2286,6 +2377,7 @@ fn unreachable_include_loops() {
+     assert!(lines.ignore.contains(&Lines::Line(5)));
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn test_not_unreachable() -> usize {
+             for i in &[1,2,3,4] {
+@@ -2312,6 +2404,7 @@ fn unreachable_include_loops() {
+ fn single_line_callables() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "struct A;
+         impl A {
+@@ -2347,6 +2440,7 @@ fn single_line_callables() {
+ fn visit_generics() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "fn blah<T>(t: T)
+         where
+@@ -2394,6 +2488,7 @@ fn visit_generics() {
+ fn ignore_comment() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "/// I am a doc comment
+         fn foo() -> u32 {
+@@ -2429,6 +2524,7 @@ fn ignore_comment() {
+ fn py_attr() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "use pyo3::prelude::{pyfunction, PyResult};
+ 
+@@ -2466,6 +2562,7 @@ fn py_attr() {
+ fn handle_c_strs() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: r#"fn main() {
+             const some_c_string: &CStr = c"foo";
+@@ -2483,6 +2580,7 @@ fn handle_c_strs() {
+ fn ignore_trait_types() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "pub trait Foo { type X; }
+             struct Bar;
+@@ -2506,6 +2604,7 @@ fn ignore_trait_types() {
+ fn module_nesting_correct() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+         #[cfg(test)]
+@@ -2538,6 +2637,7 @@ fn module_nesting_correct() {
+     );
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+         mod bar {
+@@ -2563,6 +2663,7 @@ fn module_nesting_correct() {
+     // not src/lib/foo.rs. Same for mod.rs and main.rs — all three file stems
+     // are transparent in the module tree.
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+         #[cfg(test)]
+@@ -2582,6 +2683,7 @@ fn module_nesting_correct() {
+     );
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+         #[cfg(test)]
+@@ -2601,6 +2703,7 @@ fn module_nesting_correct() {
+     );
+ 
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: "
+         #[cfg(test)]
+@@ -2658,6 +2761,7 @@ fn ignored_modules_for_feature_cfg(config: &Config) -> HashSet<PathBuf> {
+         mod not_feature_b;
+     "#;
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config,
+         file_contents,
+         file: &file,
+@@ -2671,6 +2775,46 @@ fn ignored_modules_for_feature_cfg(config: &Config) -> HashSet<PathBuf> {
+     ctx.ignore_mods.into_inner()
+ }
+ 
++#[test]
++fn llvm_mode_does_not_prune_cfg_predicates_or_inline_shared_rows() {
++    let config = feature_config(None, true, false);
++    let file = feature_gated_module_root().join("src/lib.rs");
++    let source =
++        "// shared row control\n#[cfg(feature = \"missing\")] mod hidden { pub fn live() {} }\n";
++    let ctx = Context {
++        preserve_cfg_llvm: true,
++        config: &config,
++        file_contents: source,
++        file: &file,
++        ignore_mods: RefCell::new(HashSet::new()),
++        symbol_stack: RefCell::new(Vec::new()),
++    };
++    let mut analysis = SourceAnalysis::new();
++    analysis.process_items(&parse_file(source).unwrap().items, &ctx);
++    assert!(!analysis.lines[&file].should_ignore(2));
++    assert!(ctx.ignore_mods.borrow().is_empty());
++}
++
++#[test]
++fn llvm_mode_keeps_cfg_and_cfg_attr_local_executable_rows() {
++    let config = feature_config(None, true, false);
++    let file = feature_gated_module_root().join("src/lib.rs");
++    let source = "fn f() {\n #[cfg(feature = \"live\")] let x = std::hint::black_box(4);\n #[cfg_attr(feature = \"live\", allow(unused))] let y = std::hint::black_box(8);\n}\n";
++    let ctx = Context {
++        preserve_cfg_llvm: true,
++        config: &config,
++        file_contents: source,
++        file: &file,
++        ignore_mods: RefCell::new(HashSet::new()),
++        symbol_stack: RefCell::new(Vec::new()),
++    };
++    let mut analysis = SourceAnalysis::new();
++    analysis.process_items(&parse_file(source).unwrap().items, &ctx);
++    for row in [2, 3] {
++        assert!(!analysis.lines[&file].should_ignore(row), "lost row {row}");
++    }
++}
++
+ /// Verifies source analysis skips modules gated by inactive explicit features.
+ #[test]
+ fn cfg_feature_modules_ignore_inactive_features() {
+@@ -2747,6 +2891,7 @@ fn cfg_feature_modules_keep_unknown_predicates_unless_definitely_false() {
+ fn get_function_names() {
+     let config = Config::default();
+     let ctx = Context {
++        preserve_cfg_llvm: false,
+         config: &config,
+         file_contents: r#"use std::fmt;
+ 
+@@ -2888,3 +3033,279 @@ fn get_function_names() {
  
      assert_eq!(functions, &expected_fns);
  }
@@ -151,6 +1552,7 @@ index 00de62e..942c7c3 100644
 +fn multiline_bound_struct_pattern_keeps_fields_and_body_coverable() {
 +    let config = Config::default();
 +    let ctx = Context {
++        preserve_cfg_llvm: false,
 +        config: &config,
 +        file_contents: "fn event<T>(event: Event, _: &T) -> usize {
 +    match event {
@@ -203,6 +1605,7 @@ index 00de62e..942c7c3 100644
 +    ] {
 +        let config = Config::default();
 +        let ctx = Context {
++            preserve_cfg_llvm: false,
 +            config: &config,
 +            file_contents: source,
 +            file: Path::new(""),
@@ -230,6 +1633,7 @@ index 00de62e..942c7c3 100644
 +fn struct_pattern_without_bindings_keeps_existing_empty_arm_tracking() {
 +    let config = Config::default();
 +    let ctx = Context {
++        preserve_cfg_llvm: false,
 +        config: &config,
 +        file_contents: "fn f<T>(e: E, _: T) {
 + match e {
@@ -266,6 +1670,7 @@ index 00de62e..942c7c3 100644
 +    ] {
 +        let config = Config::default();
 +        let ctx = Context {
++            preserve_cfg_llvm: false,
 +            config: &config,
 +            file_contents: source,
 +            file: Path::new(""),
@@ -292,6 +1697,7 @@ index 00de62e..942c7c3 100644
 +    ] {
 +        let config = Config::default();
 +        let ctx = Context {
++            preserve_cfg_llvm: false,
 +            config: &config,
 +            file_contents: source,
 +            file: Path::new(""),
@@ -336,6 +1742,7 @@ index 00de62e..942c7c3 100644
 +    ] {
 +        let config = Config::default();
 +        let ctx = Context {
++            preserve_cfg_llvm: false,
 +            config: &config,
 +            file_contents: source,
 +            file: Path::new(""),
@@ -354,3 +1761,362 @@ index 00de62e..942c7c3 100644
 +        }
 +    }
 +}
++
++#[test]
++fn cfg_external_file_with_sibling_directory_requires_complete_compiler_inputs() {
++    let dir = std::env::temp_dir().join(format!(
++        "tarpaulin-cfg-inputs-{}-{}",
++        std::process::id(),
++        std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .unwrap()
++            .as_nanos()
++    ));
++    std::fs::create_dir(&dir).unwrap();
++    std::fs::create_dir(dir.join("foo")).unwrap();
++    let root = dir.join("lib.rs");
++    let module = dir.join("foo.rs");
++    std::fs::write(&root, "#[cfg(any())] mod foo;").unwrap();
++    std::fs::write(&module, "pub fn generic<T>() {\n    side_effect();\n}").unwrap();
++    let config = Config::default();
++    let mut analysis = SourceAnalysis::new();
++    for path in [&module, &root] {
++        let content = std::fs::read_to_string(path).unwrap();
++        let ctx = Context {
++            preserve_cfg_llvm: false,
++            config: &config,
++            file_contents: &content,
++            file: path,
++            ignore_mods: RefCell::new(HashSet::new()),
++            symbol_stack: RefCell::new(Vec::new()),
++        };
++        let parsed = parse_file(&content).unwrap();
++        analysis.process_items(&parsed.items, &ctx);
++    }
++    assert!(analysis.lines[&module].is_force_covered(2));
++    let ignored = analysis.lines[&module].ignore.clone();
++    let mut unknown = SourceAnalysis {
++        lines: analysis.lines.clone(),
++        inactive_file_candidates: analysis.inactive_file_candidates.clone(),
++        ..SourceAnalysis::default()
++    };
++    unknown.remove_inactive_fallbacks(None);
++    assert!(unknown.lines[&module].is_force_covered(2));
++    let mut live = SourceAnalysis {
++        lines: analysis.lines.clone(),
++        inactive_file_candidates: analysis.inactive_file_candidates.clone(),
++        ..SourceAnalysis::default()
++    };
++    live.remove_inactive_fallbacks(Some(&HashSet::from([
++        root.canonicalize().unwrap(),
++        module.canonicalize().unwrap(),
++    ])));
++    assert!(
++        live.lines[&module].is_force_covered(2),
++        "live alias/include generic keeps fallback"
++    );
++    analysis.remove_inactive_fallbacks(Some(&HashSet::from([root.canonicalize().unwrap()])));
++    assert!(!analysis.lines[&module].is_force_covered(2));
++    assert_eq!(
++        analysis.lines[&module].ignore, ignored,
++        "never add ignore rows"
++    );
++    std::fs::remove_dir_all(dir).unwrap();
++}
+diff --git a/src/statemachine/instrumented.rs b/src/statemachine/instrumented.rs
+index e4d0dda..583060d 100644
+--- a/src/statemachine/instrumented.rs
++++ b/src/statemachine/instrumented.rs
+@@ -140,30 +140,50 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
+                         })?;
+ 
+                     let root = self.config.root();
++                    let canonical_root = root.canonicalize().unwrap_or_else(|_| root.clone());
+                     let report = mapping
+                         .generate_subreport(|paths| {
+-                            paths.iter().any(|path| path.starts_with(&root))
++                            paths.iter().any(|path| {
++                                path.starts_with(&root)
++                                    || path
++                                        .canonicalize()
++                                        .is_ok_and(|path| path.starts_with(&canonical_root))
++                            })
+                         })
+                         .map_err(|e| {
+                             error!("Failed to generate report: {}", e);
+                             RunError::TestCoverage(e.to_string())
+                         })?;
+ 
++                    // A shared #[path]/include source can be emitted with multiple
++                    // lexical paths. Retain every mapping for the physical file.
++                    let mut physical_reports = HashMap::new();
++                    for (path, coverage) in &report.files {
++                        let physical = path.canonicalize().unwrap_or_else(|_| path.clone());
++                        physical_reports
++                            .entry(physical)
++                            .or_insert_with(Vec::new)
++                            .push(coverage);
++                    }
+                     if self.traces.is_empty() {
+                         for source_file in get_source_walker(self.config) {
+                             let file = source_file.path();
+                             let analysis = self.analysis.get(file);
+-                            if let Some(result) = report.files.get(file) {
+-                                for (loc, hits) in result.hits.iter() {
+-                                    for line in loc.line_start..(loc.line_end + 1) {
+-                                        let include = match analysis.as_ref() {
+-                                            Some(analysis) => !analysis.should_ignore(line),
+-                                            None => true,
+-                                        };
+-                                        if include {
+-                                            let mut trace = Trace::new_stub(line as u64);
+-                                            trace.stats = CoverageStat::Line(*hits as u64);
+-                                            self.traces.add_trace(file, trace);
++                            let physical =
++                                file.canonicalize().unwrap_or_else(|_| file.to_path_buf());
++                            if let Some(results) = physical_reports.get(&physical) {
++                                for result in results {
++                                    for (loc, hits) in result.hits.iter() {
++                                        for line in loc.line_start..(loc.line_end + 1) {
++                                            let include = match analysis.as_ref() {
++                                                Some(analysis) => !analysis.should_ignore(line),
++                                                None => true,
++                                            };
++                                            if include {
++                                                let mut trace = Trace::new_stub(line as u64);
++                                                trace.stats = CoverageStat::Line(*hits as u64);
++                                                self.traces.add_trace(file, trace);
++                                            }
+                                         }
+                                     }
+                                 }
+@@ -181,21 +201,25 @@ impl<'a> StateData for LlvmInstrumentedData<'a> {
+                     } else {
+                         self.traces.dedup();
+ 
+-                        for (file, result) in report.files.iter() {
+-                            if let Some(traces) = self.traces.file_traces_mut(file) {
+-                                for trace in traces.iter_mut() {
+-                                    if let Some(hits) = result.hits_for_line(trace.line as usize) {
+-                                        if let CoverageStat::Line(ref mut x) = trace.stats {
+-                                            *x = hits as _;
++                        let files: Vec<_> = self.traces.files().into_iter().cloned().collect();
++                        for file in files {
++                            let physical = file.canonicalize().unwrap_or_else(|_| file.clone());
++                            if let Some(results) = physical_reports.get(&physical) {
++                                if let Some(traces) = self.traces.file_traces_mut(&file) {
++                                    for trace in traces {
++                                        let hits = results
++                                            .iter()
++                                            .filter_map(|result| {
++                                                result.hits_for_line(trace.line as usize)
++                                            })
++                                            .reduce(|a, b| a.saturating_add(b));
++                                        if let (Some(hits), CoverageStat::Line(count)) =
++                                            (hits, &mut trace.stats)
++                                        {
++                                            *count = hits as _;
+                                         }
+                                     }
+                                 }
+-                            } else {
+-                                warn!(
+-                                    "Couldn't find {} in {:?}",
+-                                    file.display(),
+-                                    self.traces.files()
+-                                );
+                             }
+                         }
+                     }
+diff --git a/tests/cfg_input_controls/basic.py b/tests/cfg_input_controls/basic.py
+new file mode 100644
+index 0000000..00f5f16
+--- /dev/null
++++ b/tests/cfg_input_controls/basic.py
+@@ -0,0 +1,33 @@
++import pathlib,json,subprocess,hashlib,os
++base=pathlib.Path(os.environ['TARPAULIN_CONTROL_ROOT'])
++out=pathlib.Path(os.environ['TARPAULIN_CONTROL_OUT']);out.mkdir(exist_ok=True)
++binary=pathlib.Path(os.environ['TARPAULIN_CONTROL_BIN'])
++common='''[package]\nname="cfg-input-control"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n'''
++root='''#[cfg(feature="live")]\npub mod foo;\npub fn live() -> u8 { 4 }\n#[test] fn smoke() { assert_eq!(live(), 4); }\n'''
++foo='''pub fn never<T>() {\n    assert!(std::mem::size_of::<T>() > 0);\n}\n'''
++fixtures={
++ 'disabled':(root,foo,[],0),
++ 'enabled-unused-generic':(root,foo,['--features','live'],1),
++ 'live-alias-unused-generic':(root+'#[path="foo.rs"] pub mod alias;\n',foo,[],1),
++ 'live-include-unused-generic':(root+'pub mod alias { include!("foo.rs"); }\n',foo,[],1),
++ 'real-zero':(root+'#[path="foo.rs"] pub mod alias;\n#[test] #[ignore] fn not_run() { alias::never::<u8>(); }\n',foo,[],1),
++ 'shared-live-row':(root+'#[path="foo.rs"] pub mod alias;\n#[test] fn exercised() { alias::yes(); }\n',foo.rstrip()+' pub fn yes() { assert_eq!(3, 3); }\n',[],1),
++ 'dependency-union':(root+'#[path="foo.rs"] pub mod alias;\n',foo,[],1),
++}
++results=[]
++for name,(lib,body,flags,expected) in fixtures.items():
++ p=base/name;(p/'src/foo').mkdir(parents=True,exist_ok=True)
++ (p/'Cargo.toml').write_text(common);(p/'src/lib.rs').write_text(lib);(p/'src/foo.rs').write_text(body)
++ if name=='dependency-union':
++  # The same package is compiled as a dependency for this integration test too.
++  (p/'tests').mkdir(exist_ok=True);(p/'tests/integration.rs').write_text('#[test] fn smoke() { assert_eq!(4,4); }\n')
++ dest=out/name;dest.mkdir(exist_ok=True)
++ cmd=[str(binary),'tarpaulin','--engine','llvm','--include-files','src/*','--timeout','120','--out','Json','--output-dir',str(dest),'--fail-under','100',*flags]
++ env=os.environ.copy();env.update(CARGO_BUILD_JOBS='2',CARGO_TARGET_DIR=str(p/'target'),CARGO_NET_OFFLINE='true',CARGO_INCREMENTAL='0',RUSTUP_TOOLCHAIN='1.98.0')
++ with (dest/'run.log').open('w') as log: run=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text()) if (dest/'tarpaulin-report.json').exists() else None
++ result={'name':name,'expected_exit':expected,'exit_code':run.returncode,'command':cmd,'report':report}
++ (dest/'result.json').write_text(json.dumps(result,indent=2)+'\n');results.append({k:v for k,v in result.items() if k!='report'})
++ print(name,run.returncode,flush=True)
++ assert run.returncode==expected,(name,run.returncode)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(binary.open('rb'),'sha256').hexdigest(),'results':results},indent=2)+'\n')
+diff --git a/tests/cfg_input_controls/features.py b/tests/cfg_input_controls/features.py
+new file mode 100644
+index 0000000..80eaa99
+--- /dev/null
++++ b/tests/cfg_input_controls/features.py
+@@ -0,0 +1,26 @@
++import pathlib,subprocess,os,json
++base=pathlib.Path(os.environ['TARPAULIN_CONTROL_ROOT']);out=pathlib.Path(os.environ['TARPAULIN_CONTROL_OUT'])
++cargo='[package]\nname="cfg-preserve-control"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\nother=[]\n'
++root='#[cfg(feature="live")]\npub mod foo;\n#[cfg(any())]\nmod hidden;\n#[test] fn smoke() { assert_eq!(foo::resources::hit(),4); }\n'
++for name in ['comma-qualified','env-feature-cfg','cargo-config-feature-cfg','buildscript-feature-cfg','cross-package-source','multi-alias-source']:
++ p=base/name;(p/'src/foo').mkdir(parents=True,exist_ok=True);(p/'src/hidden').mkdir(exist_ok=True)
++ (p/'Cargo.toml').write_text(cargo);(p/'src/lib.rs').write_text(root);(p/'src/foo.rs').write_text('#[path="foo/resources.rs"]\npub mod resources;\n');(p/'src/foo/resources.rs').write_text('pub fn hit() -> u8 {4}\npub fn missed<T>() {\n assert!(std::mem::size_of::<T>() > 0);\n}\n');(p/'src/hidden.rs').write_text('pub fn inactive<T>() {\n assert!(std::mem::size_of::<T>() > 0);\n}\n')
++ flags=[];env=os.environ.copy();env.update(RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_NET_OFFLINE='true',CARGO_TARGET_DIR=str(p/'target'))
++ if name=='comma-qualified':flags=['--features','cfg-preserve-control/other,cfg-preserve-control/live']
++ if name=='env-feature-cfg':env['RUSTFLAGS']='--cfg feature="live"'
++ if name=='cargo-config-feature-cfg':
++  (p/'.cargo').mkdir(exist_ok=True);(p/'.cargo/config.toml').write_text('[build]\nrustflags=["--cfg", \'feature="live"\']\n')
++ if name=='buildscript-feature-cfg':(p/'build.rs').write_text('fn main() { println!("cargo:rustc-cfg=feature=\\\"live\\\""); }\n')
++ if name in ['cross-package-source','multi-alias-source']:
++  (p/'dep/src').mkdir(parents=True,exist_ok=True);(p/'dep/Cargo.toml').write_text('[package]\nname="control-dep"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n');(p/'dep/src/lib.rs').write_text('#[cfg(feature="live")]\n#[path="../../src/foo.rs"]\npub mod alias;\n');(p/'Cargo.toml').write_text(cargo+'[dependencies]\ncontrol-dep={path="dep",features=["live"]}\n');(p/'src/lib.rs').write_text(root.replace('foo::resources','control_dep::alias::resources'))
++  if name=='multi-alias-source':
++   flags=['--features','live'];(p/'src/lib.rs').write_text(root.replace('assert_eq!(foo::resources::hit(),4);','assert_eq!(foo::resources::hit(),4); assert_eq!(control_dep::alias::resources::hit(),4);'))
++ dest=out/name;dest.mkdir(exist_ok=True)
++ cmd=[os.environ['TARPAULIN_CONTROL_BIN'],'tarpaulin','--engine','llvm','--include-files','src/*','--timeout','120','--out','Json','--output-dir',str(dest),'--fail-under','100',*flags]
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());assert r.returncode==1,(name,r.returncode)
++ resources=[f for f in report['files'] if '/'.join(f['path']).endswith('/foo/resources.rs')];assert len(resources)==1,(name,report)
++ assert any(t['stats'].get('Line',0)>0 for t in resources[0]['traces']),(name,'lost real hit')
++ assert any(t['stats'].get('Line',-1)==0 for t in resources[0]['traces']),(name,'lost generic fallback')
++ assert not any(f['traces'] for f in report['files'] if '/'.join(f['path']).endswith('/hidden.rs')),(name,'incomplete input proof')
++ (dest/'result.json').write_text(json.dumps({'exit_code':r.returncode,'expected_exit':1,'command':cmd,'positive_rows':[t['line'] for t in resources[0]['traces'] if t['stats'].get('Line',0)>0],'zero_rows':[t['line'] for t in resources[0]['traces'] if t['stats'].get('Line',-1)==0],'inactive_hidden_has_no_synthetic_rows':True,'rustup_toolchain':'1.98.0'},indent=2)+'\n');print(name,r.returncode,flush=True)
+diff --git a/tests/cfg_input_controls/incomplete.py b/tests/cfg_input_controls/incomplete.py
+new file mode 100644
+index 0000000..7f1e6e7
+--- /dev/null
++++ b/tests/cfg_input_controls/incomplete.py
+@@ -0,0 +1,34 @@
++import pathlib,subprocess,os,json,shutil
++base=pathlib.Path(os.environ['TARPAULIN_CONTROL_ROOT']);out=pathlib.Path(os.environ['TARPAULIN_CONTROL_OUT'])
++real_cargo=shutil.which('cargo');assert real_cargo
++for mode in ['missing','malformed']:
++ p=base/(mode+'-dep-info');(p/'src/foo').mkdir(parents=True,exist_ok=True)
++ for name in ['Cargo.toml','src/lib.rs','src/foo.rs']:
++  shutil.copyfile(base/'disabled'/name,p/name)
++ wrapper=p/'wrapper';wrapper.mkdir(exist_ok=True)
++ script='''#!/usr/bin/env python3
++import os,subprocess,sys,json,pathlib
++real=REAL_CARGO
++args=sys.argv[1:]
++if not any('message-format' in arg for arg in args):os.execv(real,[real,*args])
++r=subprocess.run([real,*args],stdout=subprocess.PIPE)
++if r.returncode==0:
++ for line in r.stdout.splitlines():
++  try:item=json.loads(line)
++  except (ValueError,TypeError):continue
++  if item.get('reason')!='compiler-artifact':continue
++  for file in item['filenames']:
++   for dep in pathlib.Path(file).parent.glob('*.d'):
++    if MODE=='missing':dep.unlink(missing_ok=True)
++    else:dep.write_text('broken dep-info\\n')
++sys.stdout.buffer.write(r.stdout)
++sys.exit(r.returncode)
++'''.replace('REAL_CARGO',repr(real_cargo)).replace('MODE',repr(mode))
++ (wrapper/'cargo').write_text(script);(wrapper/'cargo').chmod(0o755)
++ dest=out/(mode+'-dep-info');dest.mkdir(exist_ok=True)
++ env=os.environ.copy();env.update(PATH=str(wrapper)+os.pathsep+env['PATH'],RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_TARGET_DIR=str(p/'target'),CARGO_NET_OFFLINE='true')
++ cmd=[os.environ['TARPAULIN_CONTROL_BIN'],'tarpaulin','--engine','llvm','--include-files','src/*','--timeout','120','--out','Json','--output-dir',str(dest),'--fail-under','100']
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());assert r.returncode==1
++ assert 'Coverage is below' in (dest/'run.log').read_text(), 'must fail coverage, not build'
++ (dest/'result.json').write_text(json.dumps({'exit_code':r.returncode,'expected_exit':1,'command':cmd,'rustup_toolchain':'1.98.0','wrapper':str(wrapper/'cargo')},indent=2)+'\n');print(mode,r.returncode,flush=True)
+diff --git a/tests/cfg_input_controls/localattrs.py b/tests/cfg_input_controls/localattrs.py
+new file mode 100644
+index 0000000..893a408
+--- /dev/null
++++ b/tests/cfg_input_controls/localattrs.py
+@@ -0,0 +1,10 @@
++import pathlib,subprocess,os,json,shutil
++base=pathlib.Path(os.environ['TARPAULIN_CONTROL_ROOT']);out=pathlib.Path(os.environ['TARPAULIN_CONTROL_OUT'])
++for name,expected,row in [('localattrs-positive',0,2),('localattrs-zero',1,3)]:
++ p=base/name;shutil.copytree(pathlib.Path(__file__).resolve().parents[2]/'tests/data/cfg-preserve-controls'/name,p,dirs_exist_ok=True)
++ dest=out/name;dest.mkdir(exist_ok=True)
++ env=os.environ.copy();env.update(RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_NET_OFFLINE='true',CARGO_TARGET_DIR=str(p/'target'))
++ cmd=[os.environ['TARPAULIN_CONTROL_BIN'],'tarpaulin','--engine','llvm','--features','live','--include-files','src/*','--timeout','120','--out','Json','--output-dir',str(dest),'--fail-under','100']
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());traces=next(f['traces'] for f in report['files'] if f['path'][-1]=='lib.rs');trace=next(t for t in traces if t['line']==row);assert (trace['stats']['Line']>0)==(expected==0),(name,trace);assert r.returncode==expected,(name,r.returncode)
++ (dest/'result.json').write_text(json.dumps({'exit_code':r.returncode,'expected_exit':expected,'command':cmd,'required_preserved_row':row,'preserved_count':trace['stats']['Line'],'rustup_toolchain':'1.98.0'},indent=2)+'\n');print(name,r.returncode,flush=True)
+diff --git a/tests/cfg_input_controls/run_all.py b/tests/cfg_input_controls/run_all.py
+new file mode 100644
+index 0000000..58fadc8
+--- /dev/null
++++ b/tests/cfg_input_controls/run_all.py
+@@ -0,0 +1,11 @@
++"""Tiny end-to-end controls; all coverage floors stay at 100."""
++import argparse,hashlib,json,os,pathlib,subprocess,sys,tempfile
++parser=argparse.ArgumentParser();parser.add_argument('--binary',type=pathlib.Path,required=True);parser.add_argument('--root',type=pathlib.Path);parser.add_argument('--out',type=pathlib.Path);args=parser.parse_args()
++root=(args.root or pathlib.Path(tempfile.mkdtemp(prefix='tarpaulin-cfg-controls-'))).resolve();root.mkdir(parents=True,exist_ok=True)
++out=(args.out or root/'evidence').resolve();out.mkdir(parents=True,exist_ok=True)
++env=os.environ.copy();env.update(TARPAULIN_CONTROL_ROOT=str(root),TARPAULIN_CONTROL_OUT=str(out),TARPAULIN_CONTROL_BIN=str(args.binary.resolve()))
++for script in ['basic.py','incomplete.py','features.py','localattrs.py']:
++ subprocess.run([sys.executable,str(pathlib.Path(__file__).parent/script)],env=env,check=True)
++names=['disabled','enabled-unused-generic','live-alias-unused-generic','live-include-unused-generic','real-zero','shared-live-row','dependency-union','missing-dep-info','malformed-dep-info','comma-qualified','env-feature-cfg','cargo-config-feature-cfg','buildscript-feature-cfg','cross-package-source','multi-alias-source','localattrs-positive','localattrs-zero']
++results=[json.loads((out/name/'result.json').read_text())|{'name':name} for name in names]
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(args.binary.open('rb'),'sha256').hexdigest(),'rustup_toolchain':'1.98.0','results':results},indent=2)+'\n')
+diff --git a/tests/data/cfg-preserve-controls/localattrs-positive/Cargo.toml b/tests/data/cfg-preserve-controls/localattrs-positive/Cargo.toml
+new file mode 100644
+index 0000000..86d833c
+--- /dev/null
++++ b/tests/data/cfg-preserve-controls/localattrs-positive/Cargo.toml
+@@ -0,0 +1,6 @@
++[package]
++name="cfg-preserve-review-localattrs"
++version="0.1.0"
++edition="2021"
++[features]
++live=[]
+diff --git a/tests/data/cfg-preserve-controls/localattrs-positive/src/lib.rs b/tests/data/cfg-preserve-controls/localattrs-positive/src/lib.rs
+new file mode 100644
+index 0000000..e1a4a33
+--- /dev/null
++++ b/tests/data/cfg-preserve-controls/localattrs-positive/src/lib.rs
+@@ -0,0 +1,5 @@
++pub fn live() -> u8 {
++    #[cfg_attr(feature="live",allow(unused_variables))] let x=std::hint::black_box(4);
++    x
++}
++#[test] fn smoke() { assert_eq!(live(),4); }
+diff --git a/tests/data/cfg-preserve-controls/localattrs-zero/Cargo.toml b/tests/data/cfg-preserve-controls/localattrs-zero/Cargo.toml
+new file mode 100644
+index 0000000..d2ba95d
+--- /dev/null
++++ b/tests/data/cfg-preserve-controls/localattrs-zero/Cargo.toml
+@@ -0,0 +1,6 @@
++[package]
++name="cfg-preserve-review-localattrs-zero"
++version="0.1.0"
++edition="2021"
++[features]
++live=[]
+diff --git a/tests/data/cfg-preserve-controls/localattrs-zero/src/lib.rs b/tests/data/cfg-preserve-controls/localattrs-zero/src/lib.rs
+new file mode 100644
+index 0000000..86f9bec
+--- /dev/null
++++ b/tests/data/cfg-preserve-controls/localattrs-zero/src/lib.rs
+@@ -0,0 +1,7 @@
++pub fn live(take: bool) -> u8 {
++    if take {
++        #[cfg_attr(feature="live",allow(unused_variables))] let x=std::hint::black_box(4); return x;
++    }
++    0
++}
++#[test] fn smoke() { assert_eq!(live(false),0); }

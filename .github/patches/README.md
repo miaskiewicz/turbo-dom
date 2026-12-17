@@ -2,7 +2,7 @@
 
 `tarpaulin-0.37.5-bound-struct.patch` applies to upstream commit
 `94f7cf7662e4b010009a660a03c4c5bd4a5e3b95`.
-It changes source analysis, not runtime instrumentation or coverage thresholds.
+It changes source analysis and LLVM filename mapping, not runtime counter instrumentation or coverage thresholds.
 The original force-cover fallback fabricates zero-hit records for multiline
 bound struct-pattern headers and closing syntax when LLVM reports no executable
 region there. Actual field bindings and the arm body can already be covered.
@@ -18,7 +18,7 @@ with an outer side effect failed before the match-boundary protection and passes
 after it.
 
 A native LLVM audit found no executable region at the two affected XML rows.
-The reviewed match-boundary correction passed the full macOS ARM64 native core
+The historical V4 match-boundary correction passed the full macOS ARM64 native core
 gate: 16401/16401, with 710 tests passing and 8 existing ignored tests. The cold
 source installer, offline cache hit, and installed-binary controls were also
 validated on macOS. Hosted Linux installation and other feature lanes require
@@ -88,3 +88,49 @@ audits, controls and product comparisons are recorded under
 `.evidence/shadow-else-mapper-f19/`. No threshold, feature, timeout, inclusion,
 or exclusion changes accompany this proposal. Merge remains subject to the
 required product qualification.
+
+## Compiler-input and cfg preservation correction
+
+The current CI patch also includes reviewed tool commit
+`c941ee5f143c743d4cfd778d7b79da9c9e88ea12`, based on V5. LLVM analysis no longer
+uses handwritten feature/cfg guesses to ignore source rows or module trees.
+Comma/package-qualified features, extra cfg flags, build scripts and shared-source
+contexts cannot erase real LLVM rows through that guess. cfg/cfg_attr tokens on
+executable local rows use the same preservation policy.
+
+A complete canonical compiler input union is read from every Cargo artifact's
+validated rustc dep-info. Only conventional cfg-bearing external module source
+candidates absent from that union lose synthetic fallback. Missing/malformed
+proof, custom objects or doctests retain fallback. Live aliases, include inputs
+and unused live generics keep it. Inline cfg-disabled generics in compiled files
+may conservatively retain fallback; this is not complete cfg precision.
+
+LLVM filename lookup groups every canonical alias, including lexical paths with
+parent traversal. All alias mappings are retained in initial and update paths.
+Existing explicit coverage-off/test policies and ordinary structural filters
+remain. No new LLVM counter exclusion or coverage floor change is introduced.
+
+The reviewed debug binary SHA-256 is
+`276a0209fad14125f2807731e88df6f1512ac50b36e52529396e5c77be5791d8`.
+It passed 152 library tests with two existing ignored tests and 17 pinned Rust
+1.98 compiled controls. In particular, an independently found cfg_attr false
+100-percent result now fails 3/4 with its real zero row retained; its positive
+sibling passes 3/3 with the hit row retained. Detailed local receipts are under
+`.evidence/mapper-cfg-input-controls/`. These are tool controls, not final product
+gate passes. Earlier product percentages in this file qualify earlier tools only.
+
+The installer now runs the locked source-analysis and dep-info parser suites and the 17 portable end-to-end
+controls against its actual installed release binary before publishing a cache
+manifest. A cache without the control receipt flag is rejected. Cold/cache and
+product feature lanes still need their own receipts; no historical gate result
+is attributed to the corrected tool. The separate explicit guard-comment
+exclusion proposal is not part of this patch or installer activation.
+
+The source archive has no Git metadata. Upstream coveralls Git-information tests
+therefore require a real Git checkout and are outside the archive installer
+filters; they passed in the reviewed source checkout. A first cold attempt that
+unnecessarily ran all library tests retained its Git-metadata failure. The
+installer keeps the original source-analysis filter, adds the dep-info parser
+suite, and runs all 17 compiled controls against the installed release binary.
+Python assertion optimization is removed from this child environment so the
+control checks cannot silently disappear; the product environment is unchanged.
