@@ -443,6 +443,7 @@ impl PreparedPaintScene {
             self.component_group_solid_opaque_occlusion_samples(selection, page, scale, points)?;
         let mut fragments = Vec::new();
         if !solid_boxes(self.snapshot.galley(), &mut fragments, true, true, true) {
+            // tarpaulin::unreachable: same immutable snapshot already passed identical solid box admission
             return Err(SceneSourceError::Paint(
                 "inner-group source profile changed".into(),
             ));
@@ -537,6 +538,7 @@ impl PreparedPaintScene {
                 let color = rgba(&pixels, sample.device_xy);
                 if color[3] == 255 {
                     if sample.full != sample.without_selected {
+                        // tarpaulin::unreachable: one fully covered opaque fill overwrites all selected effects inside the shared opacity group
                         return Err(SceneSourceError::Paint(
                             "inner-group overwrite disagrees with native counterfactual".into(),
                         ));
@@ -655,6 +657,7 @@ impl PreparedPaintScene {
         }
         let metadata = self.snapshot.paint_metadata().expect("validated metadata");
         if !metadata.shadow_layers().is_empty() {
+            // tarpaulin::unreachable: fresh metadata maps shadows only from fragments already proved shadow free
             return Err(fail());
         }
         let mut vector_clips = Vec::new();
@@ -728,6 +731,7 @@ impl PreparedPaintScene {
         };
         let full = self.paint_context(&trace, page, scale)?;
         if trace.invalid.get() || !trace.active_groups.borrow().is_empty() {
+            // tarpaulin::unreachable: at most 32 unique paint calls and 8 balanced opacity groups fit trace limits
             return Err(fail());
         }
         let order = trace.order.into_inner();
@@ -833,6 +837,7 @@ impl PreparedPaintScene {
                     let color = rgba(&pixels, sample.device_xy);
                     if color[3] == 255 {
                         if sample.full != sample.without_selected {
+                            // tarpaulin::unreachable: one later fully covered opaque fill overwrites all completed selected effects
                             return Err(fail());
                         }
                         sample.opaque_later_cover = Some(SceneOpaqueCover {
