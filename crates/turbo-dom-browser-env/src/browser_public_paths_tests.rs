@@ -1,0 +1,160 @@
+//! Public DOM operations preserve identity and atomicity across rejected inputs.
+use super::*;
+
+fn with_page(body: impl FnOnce(&mut v8::PinScope)) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    body(scope);
+    reset();
+}
+
+fn json(scope: &mut v8::PinScope, source: &str) -> String {
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, source).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    result.to_rust_string_lossy(scope)
+}
+
+#[test]
+fn public_sibling_mutators_reject_wrong_node_kinds_without_conversion() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const attr=document.createAttribute('a'),calls=[];
+          const text={toString(){calls.push('converted');return 'text'}};
+          const outcomes=[];
+          for(const method of ['before','after','replaceWith','remove']) {
+            try { Element.prototype[method].call(attr,text);outcomes.push('accepted'); }
+            catch(error){outcomes.push(error.name)}
+          }
+          try { Element.prototype.insertAdjacentElement.call(attr,'afterbegin',document.createElement('i'));outcomes.push('accepted') }
+          catch(error){outcomes.push(error.name)}
+          return JSON.stringify([outcomes,calls,attr.ownerElement,document.body.childNodes.length]);
+        })()"#
+            ),
+            r#"[["TypeError","TypeError","TypeError","TypeError","TypeError"],[],null,0]"#
+        );
+    });
+}
+
+#[test]
+fn public_character_data_errors_preserve_utf16_and_live_ranges() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const text=document.createTextNode('a\ud800b');document.body.appendChild(text);
+          const range=document.createRange();range.setStart(text,1);range.setEnd(text,3);
+          const outcomes=[];
+          for(const method of ['deleteData','replaceData']) {
+            try{text[method](4,1,'x');outcomes.push('accepted')}catch(error){outcomes.push(error.name)}
+          }
+          try{Text.prototype.splitText.call(document.body,0);outcomes.push('accepted')}catch(error){outcomes.push(error.name)}
+          return JSON.stringify([outcomes,text.length,text.data.charCodeAt(1),range.startOffset,range.endOffset,text.nextSibling]);
+        })()"#
+            ),
+            r#"[["IndexSizeError","IndexSizeError","TypeError"],3,55296,1,3,null]"#
+        );
+    });
+}
+
+#[test]
+fn public_style_attr_value_updates_cascade_and_removal() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const element=document.createElement('div');document.body.appendChild(element);
+          const style=document.createAttribute('style');style.value='color: red';element.setAttributeNode(style);
+          const before=getComputedStyle(element).color;
+          style.value='color: blue';const after=getComputedStyle(element).color;
+          const removed=element.removeAttributeNode(style);
+          return JSON.stringify([before,after,element.hasAttribute('style'),removed===style,style.ownerElement,style.value]);
+        })()"#
+            ),
+            r#"["rgb(255, 0, 0)","rgb(0, 0, 255)",false,true,null,"color: blue"]"#
+        );
+    });
+}
+
+#[test]
+fn public_remove_child_revalidates_after_blur_moves_child() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const parent=document.createElement('div'),destination=document.createElement('div'),input=document.createElement('input');
+          document.body.append(parent,destination);parent.appendChild(input);input.focus();
+          const seen=[];input.addEventListener('blur',()=>{seen.push(input.isConnected);destination.appendChild(input)},{once:true});
+          let error;try{parent.removeChild(input)}catch(value){error=value.name}
+          return JSON.stringify([error,seen,input.parentNode===destination,parent.childNodes.length,destination.firstChild===input]);
+        })()"#
+            ),
+            r#"["NotFoundError",[true],true,0,true]"#
+        );
+    });
+}
+
+#[test]
+fn public_host_import_preserves_cdata_units_and_source_identity() {
+    with_page(|scope| {
+        let source: Vec<u16> = "<root><![CDATA[a & b]]></root>".encode_utf16().collect();
+        let source = parse_xml_document_units(scope, &source, "application/xml");
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "sourceDocument").unwrap();
+        global.set(scope, key.into(), source.document.into());
+        let key = v8::String::new(scope, "firstChild").unwrap();
+        let root_key = v8::String::new(scope, "documentElement").unwrap();
+        let root = source
+            .document
+            .get(scope, root_key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let cdata = root
+            .get(scope, key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let document_key = v8::String::new(scope, "document").unwrap();
+        let destination = global
+            .get(scope, document_key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let clone = import_document_node(scope, destination, cdata, true).unwrap();
+        assert!(!clone.strict_equals(cdata.into()));
+        let key = v8::String::new(scope, "copiedCDATA").unwrap();
+        global.set(scope, key.into(), clone.into());
+        assert_eq!(json(scope, "JSON.stringify([copiedCDATA.nodeType,copiedCDATA.data,copiedCDATA.ownerDocument===document,copiedCDATA.parentNode,sourceDocument.documentElement.firstChild.data])"),
+            r#"[4,"a & b",true,null,"a & b"]"#);
+    });
+}
+
+#[test]
+fn public_worker_window_refusal_keeps_page_and_explains_host_contract() {
+    with_page(|scope| {
+        let context = scope.get_current_context();
+        let error = install_worker_global_scope(scope, context).unwrap_err();
+        assert_eq!(error, WorkerGlobalScopeInstallError::WindowAlreadyInstalled);
+        assert_eq!(error.to_string(), "the context already holds a window: mark a worker context before any install, on a non-snapshot isolate or a snapshot_blob_with isolate's default context");
+        assert_eq!(json(scope, "JSON.stringify([window===globalThis,document.nodeType,typeof document.createElement,typeof importScripts])"),
+            r#"[true,9,"function","undefined"]"#);
+    });
+}

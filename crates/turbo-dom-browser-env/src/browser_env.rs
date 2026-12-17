@@ -16728,3 +16728,7 @@ mod frame_conformance_tests;
 #[cfg(all(test, feature = "host-internals"))]
 #[path = "frame_lifecycle_coverage_tests.rs"]
 mod frame_lifecycle_coverage_tests;
+
+#[cfg(test)]
+#[path = "browser_public_paths_tests.rs"]
+mod browser_public_paths_tests;
