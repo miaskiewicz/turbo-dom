@@ -396,3 +396,66 @@ fn public_host_dispatch_and_task_scope_refuse_pending_watchdog() {
         );
     });
 }
+
+#[test]
+fn public_nested_frame_focus_blurs_leaf_and_clears_ancestor_chain() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const outside=document.createElement('input'),outer=document.createElement('iframe');document.body.append(outside,outer);
+          const child=outer.contentDocument,inner=child.createElement('iframe');child.body.appendChild(inner);
+          const grandchild=inner.contentDocument,leaf=grandchild.createElement('input');grandchild.body.appendChild(leaf);
+          const seen=[];for(const type of ['blur','focusout'])leaf.addEventListener(type,event=>seen.push([type,event.relatedTarget===null]));
+          leaf.focus();const before=[document.activeElement===outer,child.activeElement===inner,grandchild.activeElement===leaf];
+          outside.focus();return JSON.stringify([before,seen,document.activeElement===outside,child.activeElement===child.body,grandchild.activeElement===grandchild.body]);
+        })()"#
+            ),
+            r#"[[true,true,true],[["blur",true],["focusout",true]],true,true,true]"#
+        );
+    });
+}
+
+#[test]
+fn public_child_focus_yields_to_reentrant_parent_blur_focus() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const first=document.createElement('input'),redirect=document.createElement('input'),frame=document.createElement('iframe');document.body.append(first,redirect,frame);
+          const child=frame.contentDocument,leaf=child.createElement('input');child.body.appendChild(leaf);
+          const seen=[];first.focus();first.addEventListener('blur',()=>{seen.push('parent-blur');redirect.focus()},{once:true});
+          leaf.addEventListener('focus',()=>seen.push('leaf-focus'));redirect.addEventListener('focus',()=>seen.push('redirect-focus'));
+          leaf.focus();return JSON.stringify([seen,document.activeElement===redirect,child.activeElement===child.body]);
+        })()"#
+            ),
+            r#"[["parent-blur","redirect-focus"],true,true]"#
+        );
+    });
+}
+
+#[test]
+fn public_child_focus_revalidates_leaf_after_parent_blur_changes_owner_or_connection() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const result=[];
+          for(const change of ['remove','adopt']) {
+            const first=document.createElement('input'),frame=document.createElement('iframe');document.body.append(first,frame);
+            const child=frame.contentDocument,leaf=child.createElement('input'),destination=document.implementation.createHTMLDocument('');child.body.appendChild(leaf);
+            let focused=0;leaf.addEventListener('focus',()=>focused++);first.focus();
+            first.addEventListener('blur',()=>{if(change==='remove')leaf.remove();else destination.body.appendChild(destination.adoptNode(leaf))},{once:true});
+            leaf.focus();result.push([focused,leaf.ownerDocument===(change==='remove'?child:destination),leaf.isConnected,child.activeElement===child.body]);
+            first.remove();frame.remove();
+          }
+          return JSON.stringify(result);
+        })()"#
+            ),
+            "[[0,true,false,true],[0,true,true,true]]"
+        );
+    });
+}
