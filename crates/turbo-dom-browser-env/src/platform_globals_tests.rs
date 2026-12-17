@@ -367,3 +367,49 @@ fn error_event_subclass_from_plain_host_realm_preserves_legacy_arguments() {
     );
     reset();
 }
+
+#[test]
+fn bare_host_realm_listener_error_does_not_skip_other_dom_listeners() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let main = v8::Context::new(scope, Default::default());
+    let foreign = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, main);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    let callback = {
+        let scope = &mut v8::ContextScope::new(scope, foreign);
+        let source = v8::String::new(
+            scope,
+            "(function foreignListener(){throw new Error('bare host callback')})",
+        )
+        .unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+    };
+    let global = main.global(scope);
+    let key = v8::String::new(scope, "foreignListener").unwrap();
+    global.set(scope, key.into(), callback);
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(
+        scope,
+        r#"(() => {
+      const rows=[];window.onerror=()=>{rows.push('wrong realm');return true};
+      document.body.addEventListener('probe',foreignListener);
+      document.body.addEventListener('probe',()=>rows.push('next listener'));
+      const accepted=document.body.dispatchEvent(new Event('probe'));window.onerror=null;
+      return JSON.stringify([accepted,rows]);
+    })()"#,
+    )
+    .unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"[true,["next listener"]]"#
+    );
+    reset();
+}

@@ -319,3 +319,40 @@ fn borrowed_document_metadata_getters_reject_other_native_node_kinds() {
     assert!(actual.is_true());
     reset();
 }
+
+#[test]
+fn template_relocation_reports_host_initializer_failure_and_can_be_retried() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    let source = v8::String::new(scope, "globalThis.failInit=false;(function(){if(failInit)throw new TypeError('host initializer failed')})").unwrap();
+    let initializer = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(set_inert_document_initializer(
+        scope,
+        v8::Local::<v8::Function>::try_from(initializer).unwrap()
+    ));
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const target=document.implementation.createHTMLDocument('target');
+      const template=document.createElement('template');template.innerHTML='<b>keep</b>';
+      const content=template.content,child=content.firstChild;
+      failInit=true;let error;
+      try{target.adoptNode(template)}catch(caught){error=caught.message}
+      failInit=false;target.adoptNode(template);
+      return JSON.stringify([error,template.ownerDocument===target,template.content===content,content.firstChild===child,child.textContent,content.ownerDocument!==document]);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"["host initializer failed",true,true,true,"keep",true]"#
+    );
+    reset();
+}
