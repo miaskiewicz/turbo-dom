@@ -655,6 +655,73 @@ mod lifecycle_tests {
         reset();
     }
     #[test]
+    fn transfer_byte_limit_and_getter_detachment_preserve_other_inputs_and_delivery() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(
+            scope,
+            "globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f)",
+        );
+        capture_popover_scheduler(scope);
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{
+          const channel=new MessageChannel(),received=[];channel.port1.onmessage=e=>received.push(e.data);
+          const large=new ArrayBuffer(4194305),peer=new Uint8Array([7,9]).buffer;let limit;
+          try{channel.port2.postMessage('too large',[large,peer])}catch(e){limit=e.name}
+          if(limit!=='RangeError'||large.byteLength!==4194305||peer.byteLength!==2||tasks.length!==0)throw Error('transfer limit atomicity');
+          const original=new Uint8Array([3,5]).buffer,other=new ArrayBuffer(4);let moved,error,calls=0;
+          try{channel.port2.postMessage({get value(){calls++;moved=original.transfer();return 1}},[original,other])}catch(e){error=e.name}
+          if(error!=='DataCloneError'||calls!==1||original.byteLength!==0||other.byteLength!==4||tasks.length!==0)throw Error('getter detach atomicity');
+          if([...new Uint8Array(moved)].join(',')!=='3,5')throw Error('getter-owned bytes');
+          channel.port2.postMessage('still usable');while(tasks.length)tasks.shift()();
+          return JSON.stringify(received);
+        })()"#
+            ),
+            r#"["still usable"]"#
+        );
+        reset();
+    }
+
+    #[test]
+    fn public_message_port_methods_and_message_events_reject_primitive_receivers() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        assert_eq!(
+            eval(
+                scope,
+                r#"(()=>{
+          const channel=new MessageChannel();
+          for(const value of [null,undefined,1,'port',Symbol('port')]){
+            for(const method of ['start','close','postMessage']){
+              let error;try{Reflect.apply(MessagePort.prototype[method],value,[1])}catch(e){error=e.name}
+              if(error!=='TypeError')throw Error('port receiver validation');
+            }
+            for(const init of [{ports:[value]},{source:value}]){
+              if(value==null&&'source' in init)continue;
+              let error;try{new MessageEvent('message',init)}catch(e){error=e.name}
+              if(error!=='TypeError')throw Error('message port brand validation');
+            }
+          }
+          const event=new MessageEvent('message',{ports:[channel.port1],source:channel.port2});
+          return event.ports[0]===channel.port1&&event.source===channel.port2;
+        })()"#
+            ),
+            "true"
+        );
+        reset();
+    }
+
+    #[test]
     fn queue_budget_rejects_without_detaching_inputs() {
         super::super::tests::init_v8();
         let isolate = &mut super::super::tests::new_isolate();

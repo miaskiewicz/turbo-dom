@@ -1608,4 +1608,22 @@ mod tests {
         })()"#,
         );
     }
+
+    #[test]
+    fn cross_document_adoption_clears_focus_reentered_inside_the_moved_subtree() {
+        check_script(
+            r#"(()=>{
+          const root=document.createElement('div'),first=document.createElement('input'),second=document.createElement('input');
+          root.append(first,second);document.body.append(root);first.focus();
+          let reentered=false;first.addEventListener('blur',()=>{second.focus();reentered=document.activeElement===second},{once:true});
+          const target=document.implementation.createHTMLDocument('');
+          if(target.adoptNode(root)!==root||!reentered)throw Error('reentrant adoption setup');
+          if(root.parentNode!==null||first.ownerDocument!==target||second.ownerDocument!==target)throw Error('adopted identities');
+          if(document.activeElement!==document.body||target.activeElement!==target.body)throw Error('adoption leaked focused subtree');
+          target.body.append(root);
+          if(target.activeElement!==target.body||root.firstChild!==first||root.lastChild!==second)throw Error('adopted focus and topology');
+          return true;
+        })()"#,
+        );
+    }
 }
