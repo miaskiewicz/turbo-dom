@@ -323,3 +323,151 @@ pub(super) fn discover(scope: &mut v8::PinScope, root: v8::Local<v8::Object>) {
     let images = collect(scope, &[handle]);
     start(scope, &images);
 }
+
+#[cfg(test)]
+mod boundary_tests {
+    use super::*;
+
+    fn chunk(bytes: &mut Vec<u8>, kind: &[u8; 4], body: &[u8]) {
+        bytes.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(kind);
+        bytes.extend_from_slice(body);
+        let mut crc = !0u32;
+        for byte in kind.iter().chain(body) {
+            crc ^= u32::from(*byte);
+            for _ in 0..8 {
+                crc = (crc >> 1) ^ (0xedb88320 & 0u32.wrapping_sub(crc & 1));
+            }
+        }
+        bytes.extend_from_slice(&(!crc).to_be_bytes());
+    }
+
+    fn png(width: u32, color: u8, end: bool) -> Vec<u8> {
+        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        let mut header = Vec::new();
+        header.extend_from_slice(&width.to_be_bytes());
+        header.extend_from_slice(&1u32.to_be_bytes());
+        header.extend_from_slice(&[8, color, 0, 0, 0]);
+        chunk(&mut bytes, b"IHDR", &header);
+        if end {
+            chunk(&mut bytes, b"IEND", &[]);
+        }
+        bytes
+    }
+
+    fn url(bytes: &[u8]) -> String {
+        let mut url = String::from("data:image/png,");
+        for byte in bytes {
+            use std::fmt::Write;
+            write!(url, "%{byte:02X}").unwrap();
+        }
+        url
+    }
+
+    #[test]
+    fn png_decoder_bounds_encoded_and_decoded_inputs_independently() {
+        assert_eq!(decode(&"x".repeat(8 * 1024 * 1024 + 1)), Err("unsupported"));
+        assert_eq!(decode("data:image/jpeg,a"), Err("unsupported"));
+        // Percent-encoded non-ASCII signature, then a cheap literal byte payload.
+        let mut large = url(b"\x89PNG\r\n\x1a\n");
+        large.push_str(&"a".repeat(6 * 1024 * 1024));
+        assert!(large.len() < 8 * 1024 * 1024);
+        assert_eq!(decode(&large), Err("unsupported"));
+    }
+
+    #[test]
+    fn png_decoder_rejects_zero_dimensions_unknown_color_and_missing_end() {
+        assert_eq!(decode(&url(&png(0, 6, true))), Err("broken"));
+        assert_eq!(decode(&url(&png(1, 7, true))), Err("unsupported"));
+        assert_eq!(decode(&url(&png(1, 6, false))), Err("broken"));
+        assert_eq!(decode(&url(&png(1, 6, true))), Err("broken"));
+    }
+
+    #[test]
+    fn png_native_bridge_rejects_invalid_calls_without_coercing_objects() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let native = v8::Function::new(scope, native).unwrap();
+        let receiver = v8::undefined(scope);
+        let decode = v8::String::new(scope, "decode").unwrap();
+        let undefined = v8::undefined(scope);
+        assert!(native
+            .call(scope, receiver.into(), &[decode.into(), undefined.into()])
+            .unwrap()
+            .is_undefined());
+        let operation = v8::String::new(scope, "unknown").unwrap();
+        assert!(native
+            .call(
+                scope,
+                receiver.into(),
+                &[operation.into(), undefined.into()]
+            )
+            .unwrap()
+            .is_undefined());
+        let object = v8::Object::new(scope);
+        assert!(native
+            .call(scope, receiver.into(), &[operation.into(), object.into()])
+            .unwrap()
+            .is_undefined());
+        let long = v8::String::new(scope, &"x".repeat(8 * 1024 * 1024 + 1)).unwrap();
+        let result = native
+            .call(scope, receiver.into(), &[decode.into(), long.into()])
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let status = v8::String::new(scope, "status").unwrap();
+        assert_eq!(
+            result
+                .get(scope, status.into())
+                .unwrap()
+                .to_rust_string_lossy(scope),
+            "unsupported"
+        );
+        assert!(result.get_prototype(scope).unwrap().is_null());
+        reset();
+    }
+
+    #[test]
+    fn png_host_discovery_ignores_non_dom_objects_and_unknown_image_operations() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let plain = v8::Object::new(scope);
+        discover(scope, plain);
+        let code = v8::String::new(scope, "new Image()").unwrap();
+        let image = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let callback = v8::Function::new(scope, native).unwrap();
+        let unknown = v8::String::new(scope, "unknown").unwrap();
+        let receiver = v8::undefined(scope);
+        assert!(callback
+            .call(scope, receiver.into(), &[unknown.into(), image.into()])
+            .unwrap()
+            .is_undefined());
+        {
+            v8::tc_scope!(let scope, scope);
+            scope.terminate_execution();
+            start(scope, &[image]);
+            assert!(scope.is_execution_terminating());
+            scope.cancel_terminate_execution();
+            scope.reset();
+        }
+        let key = v8::String::new(scope, "naturalWidth").unwrap();
+        assert_eq!(
+            image.get(scope, key.into()).unwrap().integer_value(scope),
+            Some(0)
+        );
+        reset();
+    }
+}
