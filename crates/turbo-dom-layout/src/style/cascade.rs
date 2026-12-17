@@ -2595,3 +2595,137 @@ mod background_shorthand_tests {
 #[cfg(test)]
 #[path = "computed_style_cow_tests.rs"]
 mod computed_style_cow_tests;
+
+#[cfg(test)]
+mod remaining_coverage_tests {
+    use super::{
+        inherited_logical_value, logical_box_property, resolve_matched_style, CascadeOrigin,
+        ComputedStyle, MatchedDeclaration, NativeTopLayerBackdrop,
+    };
+    use crate::style::parse_declarations;
+
+    fn matched(css: &str, origin: CascadeOrigin, offset: usize) -> Vec<MatchedDeclaration> {
+        parse_declarations(css)
+            .into_iter()
+            .enumerate()
+            .map(|(index, declaration)| MatchedDeclaration {
+                declaration,
+                origin,
+                scope_depth: 0,
+                inline: false,
+                specificity: (0, 0, 1),
+                order: offset + index,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn clearing_top_layer_order_also_revokes_backdrop_and_internal_marker() {
+        let mut style = ComputedStyle::default()
+            .with_native_top_layer_backdrop(3, NativeTopLayerBackdrop::ModalDialog);
+        assert_eq!(style.native_top_layer_order(), Some(3));
+        assert_eq!(
+            style.native_top_layer_backdrop(),
+            Some(NativeTopLayerBackdrop::ModalDialog)
+        );
+        assert_eq!(style.get("-internal-top-layer"), Some("native"));
+        style.clear_native_top_layer_order();
+        assert_eq!(style.native_top_layer_order(), None);
+        assert_eq!(style.native_top_layer_backdrop(), None);
+        assert_eq!(style.get("-internal-top-layer"), None);
+        style.clear_native_top_layer_order();
+        assert_eq!(style.native_top_layer_order(), None);
+    }
+
+    #[test]
+    fn logical_inheritance_keeps_percent_calc_and_initial_semantics() {
+        let parent = ComputedStyle::from_pairs([("height", "calc(10% + 2px)"), ("width", "30%")]);
+        assert_eq!(
+            inherited_logical_value(&parent, "height", "inline-size"),
+            "calc(10% + 2px)"
+        );
+        assert_eq!(
+            inherited_logical_value(&parent, "width", "block-size"),
+            "30%"
+        );
+        let empty = ComputedStyle::default();
+        assert_eq!(
+            inherited_logical_value(&empty, "max-width", "max-inline-size"),
+            "none"
+        );
+        assert_eq!(
+            inherited_logical_value(&empty, "width", "inline-size"),
+            "auto"
+        );
+    }
+
+    #[test]
+    fn sideways_lr_insets_follow_the_opposite_inline_axis() {
+        for (direction, start, end) in [("ltr", "bottom", "top"), ("rtl", "top", "bottom")] {
+            let style = ComputedStyle::from_pairs([
+                ("writing-mode", "sideways-lr"),
+                ("direction", direction),
+            ]);
+            assert_eq!(
+                logical_box_property("inset-inline-start", &style),
+                Some(start)
+            );
+            assert_eq!(logical_box_property("inset-inline-end", &style), Some(end));
+            assert_eq!(
+                logical_box_property("inset-block-start", &style),
+                Some("left")
+            );
+        }
+    }
+
+    #[test]
+    fn custom_revert_fallback_rolls_author_origin_back_to_user_agent() {
+        for value in ["var(--missing,revert)", "ReVeRt", "blue"] {
+            let mut declarations = matched("--tone:red", CascadeOrigin::UserAgent, 0);
+            declarations.extend(matched(
+                &format!("--tone:{value};color:var(--tone)"),
+                CascadeOrigin::Author,
+                10,
+            ));
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert!(!style.has_variable_error());
+            assert_eq!(
+                style.get("color"),
+                Some(if value == "blue" { "blue" } else { "red" })
+            );
+        }
+    }
+
+    #[test]
+    fn variable_output_budget_marks_only_oversized_substitution_as_failed() {
+        for (repetitions, failed) in [(127, false), (129, true)] {
+            let css = format!(
+                "--chunk:'{}';content:{}",
+                "a".repeat(8190),
+                "var(--chunk) ".repeat(repetitions)
+            );
+            let declarations = matched(&css, CascadeOrigin::Author, 0);
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert_eq!(style.has_variable_error(), failed, "{repetitions}");
+            if !failed {
+                assert!(style
+                    .get("content")
+                    .is_some_and(|value| value.len() > 1_000_000));
+            }
+        }
+    }
+
+    #[test]
+    fn aggregate_variable_work_is_bounded_even_when_each_declaration_fits() {
+        for (declarations, failed) in [(512, false), (513, true)] {
+            let css = format!(
+                "--chunk:'{}';{}",
+                "a".repeat(8190),
+                "content:var(--chunk);".repeat(declarations)
+            );
+            let declarations = matched(&css, CascadeOrigin::Author, 0);
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert_eq!(style.has_variable_error(), failed);
+        }
+    }
+}
