@@ -7,6 +7,10 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
+- Add lazy native image-pixel resolution and bounded verified image/video canvas readback; retain explicit unsupported composition and host lifecycle requirements.
+- Respect live touch compatibility targets, disabled-button boundaries and modal inert state. Avoid repeated whole-list scans in wide npm sibling traversal with mutation-checked cursors.
+- Correct LLVM coverage source mapping with a checksum-pinned tool patch. Earlier layout/raster rates are not accepted as final coverage; corrected final runs and AVIF coverage completion remain open gates.
+
 - Link offscreen canvas placeholders and add paint-driven capture tracks; expose trusted host touch ticks with explicit Chrome/spec batch policy. Host rendering, routing, lifecycle and unsupported-path limits remain documented in the [release notes](docs/RELEASE-v0.8.11.md).
 - Fix npm select empty-state/setter semantics, attached Attr ordering and range-input decimal grid rounding. Remaining precision, focus, selection, decoder and iframe gaps are tracked by #684–#689.
 - Add canonical bare/worker platform-global installation and zero-area virtual Screen support. Final source coverage, package and downstream gates remain separate from historical receipts.

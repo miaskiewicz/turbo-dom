@@ -107,6 +107,11 @@ canonical constructors with host shims. Close returned VideoFrames after copying
 Worker transfer and arbitrary transfer graphs remain unsupported. npm iframe hosts
 must register source-document activity changes. See the [canvas contract](dom-conformance/canvas-capture.md).
 
+For native image/video canvas readback, wire the source document's lazy pixel
+resolver and captured-media host. Metadata reads do not force decode. Exact
+readback covers only the documented same-size, zero-offset source-over subset;
+unsupported composition must not reuse stale pixels. See [the draw contract](dom-conformance/canvas-capture.md#native-drawimage-readback).
+
 For trusted input, call `browser_env::host_touch` only after isolate activation
 and frame-context entry, with host-hit-tested light-DOM targets. Retire removed
 or navigated contexts and stop routing contacts to them. Guest `dispatchEvent`

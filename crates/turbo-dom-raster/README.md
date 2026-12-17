@@ -272,8 +272,11 @@ vertical geometry below about 20px is not modelled, so 12–16px text differs mo
 
 ## Gates
 
-- Line coverage **100%** in each CI configuration (default, `--features avif`,
+- Required line coverage: **100%** in each CI configuration (default, `--features avif`,
   `--features jxl`); each is a blocking gate in turbo-dom's `coverage` job.
+  Earlier rates cannot establish a final pass after the confirmed mapper false pass.
+  Corrected final runs remain pending; the earlier AVIF coverage run timed out
+  without a coverage result. See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
   Branches that could not run were restructured or removed as provably dead: a `FontFace`'s
 bytes always re-parse (`glyph::outline_face`), the bundled faces always resolve
 (`measure_text`, canvas text), a clip layer or shadow scratch within its bounds always

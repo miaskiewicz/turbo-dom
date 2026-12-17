@@ -4,6 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+Final coverage remains pending under the corrected LLVM mapper. Configured floors
+and historical reports do not certify the final candidate; see the [coverage
+closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
 The final family scope and later canvas/touch/npm binding changes are summarized
 in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
 validation claims do not extend this crate's documented rendering or DOM contract.
