@@ -103,13 +103,71 @@ fn prepare_word(word: &mut Word, scale: f32) {
     }
 }
 pub(super) fn prepare(words: &mut [Word], scale: f32) {
+    // Short paragraphs avoid cache setup. The 128-pair cap bounds scratch memory.
+    let reuse = words.len() >= 8;
+    let mut last_space = None;
+    let mut pairs = std::collections::HashMap::new();
     for word in words.iter_mut() {
-        prepare_word(word, scale);
+        if !reuse {
+            prepare_word(word, scale);
+            continue;
+        }
+        for seg in &mut word.segs {
+            prepare_segment(seg, scale);
+        }
+        let source = word.spaces.first().or(word.advance_space.as_ref());
+        if let Some(s) = source.filter(|_| word.space_after != 0.0) {
+            let key = (
+                s.face.data().as_ptr(),
+                s.face.index(),
+                s.font_size.to_bits(),
+                s.letter_spacing.to_bits(),
+            );
+            let value = match last_space {
+                Some((old, value)) if key == old => value,
+                _ => {
+                    let width = native_text_advance::measure(
+                        &s.face,
+                        (s.font_size, scale),
+                        s.letter_spacing,
+                        " ",
+                        false,
+                        None,
+                    );
+                    last_space = Some((key, width));
+                    width
+                }
+            };
+            word.native_space = Some((s.node_id, value));
+        }
     }
     for index in 1..words.len() {
         let (head, tail) = words.split_at_mut(index);
         let word = &mut head[index - 1];
-        let Some([before, middle, after]) = space_kerning(word, &tail[0], scale) else {
+        let kern = if reuse {
+            let Some((s, b, a)) = space_kerning_pair(word, &tail[0]) else {
+                continue;
+            };
+            let key = (
+                s.face.data().as_ptr(),
+                s.face.index(),
+                s.font_size.to_bits(),
+                b,
+                a,
+            );
+            if let Some(hit) = pairs.get(&key) {
+                *hit
+            } else {
+                let v = space_kerning(word, &tail[0], scale);
+                if pairs.len() < 128 {
+                    pairs.insert(key, v);
+                }
+                v
+            }
+        } else {
+            space_kerning(word, &tail[0], scale)
+        };
+        let Some([before, middle, after]) = kern else {
             continue;
         };
         if let Some(last) = word.segs.last_mut() {
@@ -312,3 +370,7 @@ mod tests {
         assert_eq!(placed.clusters.len(), 0);
     }
 }
+
+#[cfg(test)]
+#[path = "inline_advance_perf_tests.rs"]
+mod advance_perf_tests;

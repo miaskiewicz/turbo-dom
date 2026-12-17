@@ -481,7 +481,13 @@ pub fn style_input(
 
 /// Style a navigator's roots (each detached root inherits the default style).
 pub(crate) fn style_scope(nav: &Navigator, cascade: &Cascade) -> Vec<StyledNode> {
-    style_siblings(nav, nav.roots(), &ComputedStyle::default(), cascade)
+    style_siblings(
+        nav,
+        nav.roots(),
+        &ComputedStyle::default(),
+        cascade,
+        &mut super::StyleCache::default(),
+    )
 }
 
 fn style_siblings(
@@ -489,6 +495,7 @@ fn style_siblings(
     nodes: &[Handle],
     parent: &ComputedStyle,
     cascade: &Cascade,
+    study: &mut super::StyleCache,
 ) -> Vec<StyledNode> {
     let view = nav.view;
     let mut out = Vec::with_capacity(nodes.len());
@@ -500,7 +507,7 @@ fn style_siblings(
             }));
             continue;
         };
-        let mut style = resolve_style(nav, h, parent, cascade);
+        let mut style = resolve_style(nav, h, parent, cascade, study);
         if view.tree.namespace_uri(h) == Some("http://www.w3.org/1999/xhtml") {
             style.certify_html_clip_reference();
         }
@@ -509,7 +516,7 @@ fn style_siblings(
             .is_document_root(h)
             .then(|| crate::style::root_font_scope(super::computed_font_px(&style)));
         let children = nav.children(h);
-        let styled_children = style_siblings(nav, &children, &style, cascade);
+        let styled_children = style_siblings(nav, &children, &style, cascade, study);
         out.push(StyledNode::Element(StyledElement {
             tag,
             attrs: view.attrs(h),

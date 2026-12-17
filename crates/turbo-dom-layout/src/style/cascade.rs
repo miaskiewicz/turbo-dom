@@ -2077,20 +2077,108 @@ fn resolved_quad<'a>(
     })
 }
 
-/// Resolve the computed style of element `h`, matching through `nav` (its scope).
+// Scope-local index and exact matched styles. The 32-entry bounds cap memory;
+// overflow resolves through the ordinary cascade without changing the result.
+#[derive(Default)]
+struct StyleCache {
+    by_tag: std::collections::HashMap<String, Vec<usize>>,
+    matched: Vec<(usize, Specificity)>,
+    recent: Vec<(
+        bool,
+        u32,
+        ComputedStyle,
+        Vec<(usize, Specificity)>,
+        ComputedStyle,
+    )>,
+}
+
 fn resolve_style(
     nav: &Navigator,
     h: Handle,
     parent: &ComputedStyle,
     cascade: &Cascade,
+    study: &mut StyleCache,
 ) -> ComputedStyle {
+    use turbo_dom::rtdom::query::SubjectSeed;
     let element = nav.subject(h);
     let mut cands = Vec::new();
     collect_presentational(element, &mut cands);
     collect_cellpadding(element, nav, h, &mut cands);
-    collect_rules(cascade, nav, h, &mut cands);
+    let Some(tag) = element.tag.filter(|tag| {
+        tag.is_ascii() && (study.by_tag.len() < 32 || study.by_tag.contains_key(*tag))
+    }) else {
+        collect_rules(cascade, nav, h, &mut cands);
+        collect_tokens(element, cascade, &mut cands);
+        collect_inline(element, &mut cands);
+        return finish_style(element, cands, parent);
+    };
+    if !study.by_tag.contains_key(tag) {
+        let ids = cascade
+            .rules
+            .iter()
+            .enumerate()
+            .filter_map(|(i, lr)| {
+                lr.rule
+                    .selectors
+                    .selectors()
+                    .iter()
+                    .any(|s| match s.subject_seed() {
+                        Some(SubjectSeed::Type(name)) => name.eq_ignore_ascii_case(tag),
+                        _ => true,
+                    })
+                    .then_some(i)
+            })
+            .collect();
+        study.by_tag.insert(tag.to_owned(), ids);
+    }
+    study.matched.clear();
+    for &id in &study.by_tag[tag] {
+        let lr = &cascade.rules[id];
+        if let Some(spec) = lr.rule.selectors.best_match(nav, h) {
+            study.matched.push((id, spec));
+        }
+    }
+    let eligible = cands.is_empty()
+        && element.attrs.get("t:style").is_none()
+        && element.attrs.get("style").is_none();
+    let paragraph = tag == "p";
+    let root = crate::style::root_font_px().to_bits();
+    if eligible {
+        for (is_p, fs, origin, matched, prior) in &study.recent {
+            if *is_p == paragraph && *fs == root && *matched == study.matched && *origin == *parent
+            {
+                return prior.clone();
+            }
+        }
+    }
+    for &(id, spec) in &study.matched {
+        let lr = &cascade.rules[id];
+        push_layered_decls(
+            &lr.rule.declarations,
+            lr.level,
+            spec,
+            lr.order,
+            lr.rule.selectors.layer_position,
+            true,
+            &mut cands,
+        );
+    }
     collect_tokens(element, cascade, &mut cands);
     collect_inline(element, &mut cands);
+    let result = finish_style(element, cands, parent);
+    if eligible && study.recent.len() < 32 {
+        study.recent.push((
+            paragraph,
+            root,
+            parent.clone(),
+            study.matched.clone(),
+            result.clone(),
+        ));
+    }
+    result
+}
+
+fn finish_style(element: Subject, cands: Vec<Cand>, parent: &ComputedStyle) -> ComputedStyle {
     let inset_variable = has_inset_variable(&cands, parent);
     let flex_variable = has_column_flex_variable(&cands, parent);
     let will_change_uncertain = has_uncertain_will_change_owner(&cands, parent);
@@ -2809,3 +2897,7 @@ mod final_custom_revert_tests {
         assert_eq!(style.get("background-color"), Some("green"));
     }
 }
+
+#[cfg(test)]
+#[path = "cascade_perf_tests.rs"]
+mod cascade_perf_tests;
