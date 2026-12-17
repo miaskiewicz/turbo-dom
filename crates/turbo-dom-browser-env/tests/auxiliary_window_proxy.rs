@@ -1039,3 +1039,39 @@ fn window_getter_receivers_match_chrome158_before_and_after_retirement() {
     }
     isolate.remove_slot::<Rc<Host>>();
 }
+
+#[test]
+fn guarded_document_accepts_lexical_window_and_tracks_current_proxy_document() {
+    fixture(|scope, _, source, _| {
+        let global = source.global(scope);
+        let lexical = global.get_prototype(scope).unwrap();
+        set(scope, source, "lexicalWindow", lexical);
+        assert_js(
+            scope,
+            "Object.getOwnPropertyDescriptor(window,'document').get.call(lexicalWindow)===document",
+        );
+        assert_js(scope, "(()=>{const get=Object.getOwnPropertyDescriptor(window,'document').get;for(const value of [{},Object.create(Window.prototype),new Proxy(window,{})]){try{get.call(value);return false}catch(e){if(!(e instanceof TypeError)||e.message!=='Illegal invocation')return false}}return true})()");
+        let token = source.get_security_token(scope);
+        let replacement = navigated_document(
+            scope,
+            source,
+            token,
+            "https://source.example/current",
+            "<!doctype html><body>replacement document</body>",
+        );
+        let scope = &mut v8::ContextScope::new(scope, replacement);
+        assert_js(scope, "document.body.textContent==='replacement document'");
+    });
+}
+
+#[test]
+fn exception_capture_rejects_non_constructor_without_guest_coercion() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    eval(scope, "globalThis.hooks=0;globalThis.DOMException={toString(){hooks++;throw Error('guest coercion')}}");
+    assert!(!capture_auxiliary_window_exception(scope, context));
+    assert_js(scope, "hooks===0");
+}

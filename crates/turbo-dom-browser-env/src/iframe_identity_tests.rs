@@ -231,3 +231,44 @@ fn iframe_setup_uses_captured_basic_intrinsics() {
     assert!(result.is_true());
     reset();
 }
+
+#[test]
+fn frame_identity_fragment_and_nested_retirement_are_independent() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const template = document.createElement('template');
+      template.innerHTML = '<iframe></iframe>';
+      document.body.append(template);
+      const dormant = template.content.firstChild;
+      if (dormant.contentWindow !== null) throw Error('template realm');
+      const fragment = document.createDocumentFragment();
+      fragment.append(dormant);
+      if (dormant.contentDocument !== null) throw Error('fragment realm');
+      document.body.append(fragment);
+      const parent = dormant.contentWindow;
+      const nested = parent.document.createElement('iframe');
+      parent.document.body.append(nested);
+      const child = nested.contentWindow, childDoc = child.document;
+      const sibling = document.createElement('iframe'); document.body.append(sibling);
+      const siblingWindow = sibling.contentWindow;
+      dormant.remove();
+      if (childDoc.defaultView !== null || child.frameElement !== null) throw Error('nested retirement');
+      if (nested.contentWindow !== null || nested.contentDocument !== null) throw Error('retired ancestry');
+      if (sibling.contentWindow !== siblingWindow) throw Error('sibling retirement');
+      document.body.append(dormant);
+      if (dormant.contentWindow === parent) throw Error('parent reuse');
+      if (nested.contentWindow !== null) throw Error('old child revival');
+      return siblingWindow.document.defaultView === siblingWindow;
+    })()"#).unwrap();
+    v8::tc_scope!(let scope, scope);
+    let answer = v8::Script::compile(scope, source, None)
+        .and_then(|code| code.run(scope))
+        .unwrap_or_else(|| panic!("{}", scope.exception().unwrap().to_rust_string_lossy(scope)));
+    assert!(answer.is_true());
+    reset();
+}
