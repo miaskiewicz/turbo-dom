@@ -187,3 +187,39 @@ Internal/crossing alias unit controls also pass. The installer runs the 12 new
 controls on its actual release binary and requires their receipt in cache identity.
 Focused receipts: `.evidence/mapper-inline-cfg-controls/`. Product gate results
 remain separate; no old result is attributed to this tool.
+
+
+## Compiler-proved inactive inline modules
+
+The patch also removes synthetic fallback strictly inside inline modules whose
+standalone cfg attribute has a missing positive feature, directly or within an
+`all` conjunction. The same complete compiler feature union and fail-closed
+provenance checks apply. Boundary rows, crossing aliases, unknown attributes and
+unknown conditions retain fallback. LLVM hit and zero-hit ingestion is unchanged;
+no ignore or coverage floor changes accompany this correction.
+
+The installer requires 14 additional compiled controls on the actual installed
+release binary before publishing its cache manifest. These cover live unused
+and counted code, a real unvisited LLVM branch, active/inactive shared-source
+contexts, live shared boundaries, proc-macro rewriting and injected feature flags
+through configuration, build scripts, response files and wrappers. Cache identity
+requires the new nested-control receipt. Tool qualification is separate from
+product gates; no earlier product result is attributed to the corrected tool.
+
+
+## Exact annotated error-return groups
+
+The combined patch supports narrow, explicitly annotated enum-error returns,
+including a directly proved local zero-argument factory. It requires compatible
+LLVM function/profile identity, an actually executed code region in the same
+function and source alias, and zero evidence over every candidate row. Overlap,
+missing/ambiguous evidence and uninstantiated functions keep the group counted.
+This is explicit marker eligibility, not proof that any product error is unreachable.
+Each product annotation still needs independent invariant review.
+
+The installer requires ten portable error-group controls on its actual installed
+release binary. These pin marked absence, positive hits, unmarked and generic
+zeros, neighboring misses, ordinary executed paths and gate exits. Local paired
+controls against the approved d7 binary additionally prove no other row or count
+changes for those exact fixtures; the portable smoke alone makes no such claim.
+No product annotations or coverage floor changes accompany this tool integration.
