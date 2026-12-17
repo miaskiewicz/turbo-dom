@@ -17,7 +17,7 @@ VERSION = "0.37.5"
 SOURCE_COMMIT = "94f7cf7662e4b010009a660a03c4c5bd4a5e3b95"
 SOURCE_URL = f"https://codeload.github.com/xd009642/tarpaulin/tar.gz/{SOURCE_COMMIT}"
 SOURCE_SHA256 = "580544da47d6d791567bde456a9d121e70c25d6f5384ffb3b8c17382e06da14e"
-PATCH_SHA256 = "a8fdf06760548da5108fe85c5c9c409d18b19966e00732ba201fe4a99334c968"
+PATCH_SHA256 = "bd0dd8f1fe520c6833d997df2bb4d8d98132ea574e9b56cc0e840a4474dcc68b"
 PATCH = Path(__file__).resolve().parents[1] / ".github/patches/tarpaulin-0.37.5-bound-struct.patch"
 
 

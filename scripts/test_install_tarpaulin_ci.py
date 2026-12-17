@@ -34,6 +34,8 @@ class InstallerIntegrityTests(unittest.TestCase):
         patch = INSTALLER.PATCH.read_text()
         self.assertIn("analysis.cover.remove(&line)", patch)
         self.assertIn("actual LLVM regions remain usable", patch)
+        self.assertIn("unforce_let_else_header", patch)
+        self.assertIn("let_else_shared_executable_rows_keep_synthetic_force_coverage", patch)
 
     def test_valid_offline_archive_needs_no_network(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -83,11 +83,66 @@ index 650793c..4ff1434 100644
      // LLVM doesn't always assign a coverage region to match arm patterns that are
      // inert (i.e., static patterns that don't bind any names).
      // In force-covered functions, this leads them to be reported as uncovered,
+diff --git a/src/source_analysis/statements.rs b/src/source_analysis/statements.rs
+index 88965b1..8000fa6 100644
+--- a/src/source_analysis/statements.rs
++++ b/src/source_analysis/statements.rs
+@@ -83,8 +83,14 @@ impl SourceAnalysis {
+                             .insert(init.expr.span().start().line, base_line);
+                     }
+                     result += self.process_expr(&init.expr, ctx);
+-                    if let Some((_, expr)) = &init.diverge {
++                    if let Some((else_token, expr)) = &init.diverge {
+                         self.process_expr(expr, ctx);
++                        self.unforce_let_else_header(
++                            local,
++                            else_token.span().start().line,
++                            expr,
++                            ctx,
++                        );
+                     }
+                 }
+             } else {
+@@ -93,4 +99,34 @@ impl SourceAnalysis {
+         }
+         result
+     }
++
++    // LLVM may emit no region for a standalone let-else keyword and opening
++    // brace. Remove only its synthetic fallback, never an actual LLVM row.
++    fn unforce_let_else_header(
++        &mut self,
++        local: &Local,
++        header: usize,
++        diverge: &Expr,
++        ctx: &Context,
++    ) {
++        let Some(init) = &local.init else { return };
++        let Expr::Block(block) = diverge else { return };
++        let contains =
++            |span: proc_macro2::Span| span.start().line <= header && header <= span.end().line;
++        // Preserve any shared initializer, pattern, body or enclosing statement
++        // boundary, including outer executable code on the same row.
++        if header == local.span().start().line
++            || header == local.span().end().line
++            || contains(local.pat.span())
++            || contains(init.expr.span())
++            || block.block.brace_token.span.open().start().line != header
++            || block.block.stmts.iter().any(|stmt| contains(stmt.span()))
++            || block.attrs.iter().any(|attr| contains(attr.span()))
++        {
++            return;
++        }
++        self.get_line_analysis(ctx.file.to_path_buf())
++            .cover
++            .remove(&header);
++    }
+ }
 diff --git a/src/source_analysis/tests.rs b/src/source_analysis/tests.rs
-index 00de62e..e3b28d7 100644
+index 00de62e..942c7c3 100644
 --- a/src/source_analysis/tests.rs
 +++ b/src/source_analysis/tests.rs
-@@ -2888,3 +2888,140 @@ fn get_function_names() {
+@@ -2888,3 +2888,211 @@ fn get_function_names() {
  
      assert_eq!(functions, &expected_fns);
  }
@@ -226,5 +281,76 @@ index 00de62e..e3b28d7 100644
 +            lines.is_force_covered(row),
 +            "outer effect must remain synthetic-zero eligible: {source}"
 +        );
++    }
++}
++
++#[test]
++fn let_else_standalone_header_is_not_synthetic_force_covered() {
++    for source in [
++        "fn f<T>(value: Option<T>) {\n let Some(value) = value\n else {\n return;\n };\n drop(value);\n}",
++        "fn f<'a>(value: Option<&'a str>) {\n let Some(value) = value\n else {\n return;\n };\n drop(value);\n}",
++    ] {
++        let config = Config::default();
++        let ctx = Context {
++            config: &config,
++            file_contents: source,
++            file: Path::new(""),
++            ignore_mods: RefCell::new(HashSet::new()),
++            symbol_stack: RefCell::new(Vec::new()),
++        };
++        let mut analysis = SourceAnalysis::new();
++        analysis.process_items(&parse_file(source).unwrap().items, &ctx);
++        let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++        assert!(!lines.should_ignore(3));
++        assert!(!lines.is_force_covered(3));
++        for line in [2, 4, 6] {
++            assert!(lines.is_force_covered(line), "lost executable line {line}");
++            assert!(!lines.should_ignore(line));
++        }
++    }
++}
++
++#[test]
++fn let_else_shared_executable_rows_keep_synthetic_force_coverage() {
++    for (source, rows) in [
++        (
++            "fn f<T>(value: Option<T>) {\n let Some(value) = value\n else { side_effect(); return;\n };\n drop(value);\n}",
++            vec![3],
++        ),
++        (
++            "fn f<T>(value: Option<T>) {\n let Some(value) =\n value else {\n return;\n };\n drop(value);\n}",
++            vec![3],
++        ),
++        (
++            "fn f<T>(value: Option<T>) {\n let Some(value) = value\n else {\n return;\n }; side_effect();\n drop(value);\n}",
++            vec![4, 5, 6],
++        ),
++        (
++            "fn f<T>(value: Option<T>) {\n let Some(value) = value else { return; }; side_effect();\n}",
++            vec![2],
++        ),
++        (
++            "fn f<T>(flag: bool) {\n if flag {\n side_effect();\n } else {\n other();\n }\n}",
++            vec![4, 5],
++        ),
++    ] {
++        let config = Config::default();
++        let ctx = Context {
++            config: &config,
++            file_contents: source,
++            file: Path::new(""),
++            ignore_mods: RefCell::new(HashSet::new()),
++            symbol_stack: RefCell::new(Vec::new()),
++        };
++        let mut analysis = SourceAnalysis::new();
++        analysis.process_items(&parse_file(source).unwrap().items, &ctx);
++        let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++        for line in rows {
++            assert!(
++                lines.is_force_covered(line),
++                "lost shared executable row {line}: {source}"
++            );
++            assert!(!lines.should_ignore(line));
++        }
 +    }
 +}

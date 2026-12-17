@@ -53,3 +53,23 @@ Run installer integrity tests with:
 ```sh
 python3 -m unittest discover -s scripts -p 'test_install_tarpaulin_ci.py'
 ```
+
+## Proposed standalone let-else correction
+
+The patch also removes synthetic fallback rows for a standalone multiline
+`let ... else {` header. Initializer expressions, patterns, inline body statements,
+and enclosing local-statement boundaries keep their fallback. Ordinary if/else
+expressions are unchanged. This touches only `analysis.cover`, never the ignore
+set or LLVM ingestion: real LLVM hit and zero-hit rows remain eligible.
+
+A native LLVM audit of frozen browser source f19f1755 checked all 37 archived
+binaries; 34 contain shadow_slots.rs. Neither header row 80 nor 485 has an LLVM
+segment in any binary, while the error/return bodies have real positive hits.
+The generic/lifetime source classifier test fails with v4 and passes with this
+change; shared executable rows remain force-covered before and after.
+
+This addition is experimental pending independent review and fresh product gates.
+Earlier core100 and cold-installer receipts above qualify v4, not this addition.
+Compiled controls and exact tool hashes are recorded separately under
+`.evidence/shadow-else-mapper-f19/`. No threshold, feature, timeout, inclusion,
+or exclusion changes accompany this proposal.
