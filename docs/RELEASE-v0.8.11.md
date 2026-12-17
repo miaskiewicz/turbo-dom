@@ -11,10 +11,12 @@ to their recorded inputs. This document does not authorize publication.
 
 ## Source and validation scope
 
-Feature descriptions include the later release changes listed below. Existing
-controls retain their recorded source and do not certify the final candidate.
-A documentation refresh is not a new test or coverage receipt.
-The [later interim five-lane packet](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
+The completed [451-variant five-lane measurement](../harness/dom-wpt/evidence/v0.8.11-7d7e2bba6/README.md)
+uses frozen source `7d7e2bba6c7aab4c6b144e83e6c9781e193a64d4`. Its raw results,
+conservative host qualification and strict expected failures remain separate.
+See [the exact results below](#completed-451-variant-measurement).
+A documentation refresh is not a new run, build or coverage receipt.
+The [earlier interim five-lane packet](evidence/dom-conformance-v0.8.11/post-guard-08859b401/README.md)
 uses `08859b401`: all 451 sources completed; npm and Rust Chrome-mode raw
 named/status/resource multisets match pinned Chrome (52,218 PASS, 319 FAIL).
 Both strict lanes retain 192 reviewed expected raw failures, zero unexpected
@@ -37,9 +39,10 @@ report any repeated timeout or uncovered code as an open gate. Native Rust line
 coverage, changed-code branch controls and npm coverage are separate measurements.
 No whole-release 100% line-and-branch claim is made here.
 
-Final WPT and corrected coverage validation remain open. Completed source-bound
-receipts will supply the counts; this documentation snapshot does not establish
-those results.
+The five WPT lanes have completed on the frozen source recorded below. Corrected
+final coverage validation remains open; completed source-bound coverage receipts
+will supply those counts. The WPT result does not complete coverage or release
+acceptance.
 
 ## Changes
 
@@ -105,6 +108,45 @@ measurement is the [five-run `1b6451543` archive](evidence/dom-conformance-v0.8.
 Full host validation, the historical mutation sweep rerun, platform/package
 gates and consumer checks remain open. See [the harness](../harness/dom-wpt/README.md)
 and its [assertion-proof scope](../harness/dom-wpt/NATIVE-ASSERTION-DELIVERY.md).
+
+### Completed 451-variant measurement
+
+The [verified five-lane packet](../harness/dom-wpt/evidence/v0.8.11-7d7e2bba6/README.md)
+records source `7d7e2bba6c7aab4c6b144e83e6c9781e193a64d4`, WPT
+`e4262470e942d456c363f674c6b5eec749845aca`, selection SHA-256
+`77d1f6c3432f6dd9c09f9a56cc86ac78398a8f75fba57b18bbd09485ee2ea75b`,
+and 588 identical resource hashes. Chrome is pinned to 158.0.8127.88.
+Each lane completes all 451 variants with zero unsupported outcomes, harness
+errors, incomplete cases or timeouts.
+
+| Run at `7d7e2bba6` | Raw named PASS | Raw named FAIL |
+| --- | ---: | ---: |
+| Chrome oracle | 52,218 | 319 |
+| npm Chrome mode | 52,218 | 319 |
+| Rust Chrome mode | 52,218 | 319 |
+| npm spec mode | 52,345 | 192 |
+| Rust spec mode | 52,345 | 192 |
+
+Both default candidates match Chrome's named status and resource multisets on
+all 451 variants, including 319 shared raw failures. The conservative comparison
+separately matches 436 variants and retains 15 uncomparable variants for each
+engine. Virtual clocks, staged frames, split Window environments and lifecycle
+simulation still limit host fidelity. Raw agreement does not erase those limits
+or establish a normative DOM coverage percentage.
+
+Each strict lane retains 192 reviewed expected failures as raw FAIL, with zero
+unexpected failures, unexpected passes or unverified cases. Chrome's 319 failures
+include 192 reviewed current-standard conflict signatures and 127 other raw WPT
+failures whose per-case standards review remains pending. They are not all
+classified as normative standard conflicts.
+
+The packet binds the exact tracked source and runtime inputs before and after
+the run. It separately verifies that the later release revisions `534c3c84d` and
+`e186baa0c` differ only in 14 Markdown files; the other 6,687 tracked blobs match
+by path, mode, Git ID and SHA-256. Those descendants were not rebuilt or rerun.
+Later documentation or evidence additions do not rename the tested commit or
+establish binary equivalence. Final coverage, full host fidelity, platform/package
+and downstream gates remain separate.
 
 ### Retained guarded 401-variant measurement
 
@@ -231,6 +273,7 @@ it is not a release-wide performance pass or completion of the later experiments
 - [ ] Merge remaining reviewed feature branches; keep held WIP isolated.
 
 - [x] Build an initial DOM WPT measurement harness.
+- [x] Complete and retain the five frozen 451-variant lanes at `7d7e2bba6`, keeping raw results, conservative 436 matched/15 uncomparable default variants and 192 reviewed strict expected failures separate.
 - [x] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [x] Freeze 401 common WPT variants for browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Complete host validation for both adapters against pinned Chrome, including negative controls; keep unproven cases provisional or unsupported.

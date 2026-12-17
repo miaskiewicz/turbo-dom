@@ -7,6 +7,8 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
+- Complete the frozen 451-variant five-lane WPT measurement at `7d7e2bba6`: Chrome and both defaults retain 52,218 PASS/319 FAIL; each strict lane retains 52,345 PASS/192 reviewed expected raw failures, with no unexpected failures or XPASS. Conservative default comparison matches 436 variants and retains 15 uncomparable variants per engine. No lane reports unsupported cases or timeouts. Source/runtime scope and remaining release gates are in [the release notes](docs/RELEASE-v0.8.11.md#completed-451-variant-measurement). Corrected final coverage remains pending.
+
 - Add lazy native image-pixel resolution and bounded verified image/video canvas readback; retain explicit unsupported composition and host lifecycle requirements.
 - Respect live touch compatibility targets, disabled-button boundaries and modal inert state. Avoid repeated whole-list scans in wide npm sibling traversal with mutation-checked cursors.
 - Correct LLVM coverage source mapping with a checksum-pinned tool patch. Earlier layout/raster rates are not accepted as final coverage; corrected final runs and AVIF coverage completion remain open gates.
