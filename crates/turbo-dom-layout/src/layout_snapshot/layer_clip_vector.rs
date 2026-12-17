@@ -527,6 +527,32 @@ mod tests {
             revision: 4,
         }
     }
+    #[test]
+    fn prepared_owner_projection_requires_one_translation_per_shape() {
+        let (_, snapshot, target) = capture(
+            r#"<!doctype html><body style='margin:0'><div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></body>"#,
+            true,
+        );
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let prepared = snapshot
+            .prepare_native_linear_vector_inputs(&layers, target)
+            .unwrap();
+        let translations = vec![[0.0; 2]; prepared.shapes.len()];
+        assert!(prepared
+            .observe(&[[50.0, 50.0]], [0.0; 2], &translations)
+            .is_ok());
+        let too_many = vec![[0.0; 2]; prepared.shapes.len() + 1];
+        assert_eq!(
+            prepared.observe(&[[50.0, 50.0]], [0.0; 2], &too_many),
+            Err(NativeLayerVectorClipPointError::VectorInputUnavailable)
+        );
+        assert!(!translations.is_empty());
+        assert_eq!(
+            prepared.observe(&[[50.0, 50.0]], [0.0; 2], &translations[1..]),
+            Err(NativeLayerVectorClipPointError::VectorInputUnavailable)
+        );
+    }
+
     fn oracle() -> serde_json::Value {
         serde_json::from_str(include_str!(
             "../../tests/fixtures/layer-linear-vector-clips-chrome158.json"

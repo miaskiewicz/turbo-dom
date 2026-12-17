@@ -302,6 +302,36 @@ mod boundary_tests {
     }
 
     #[test]
+    fn public_overlap_and_viewport_joins_reject_capture_metadata_corruption() {
+        let original = capture();
+        let target = original.items[0].fragment_id;
+        let mut stack = original.clone();
+        stack.work_budget_exceeded = true;
+        assert_eq!(
+            stack.box_overlap_candidates(target, 10),
+            Err(super::super::LayerBoxOverlapError::CaptureUnavailable)
+        );
+        let mut stack = original.clone();
+        stack.items.push(stack.items[0].clone());
+        stack.total_items = stack.items.len();
+        assert_eq!(
+            stack.box_overlap_candidates(target, 10),
+            Err(super::super::LayerBoxOverlapError::TargetUnavailable)
+        );
+        let mut stack = original.clone();
+        stack.total_items += 1;
+        assert_eq!(
+            stack.native_viewport_aabb_observations(
+                &stack.identity,
+                [0.0, 0.0],
+                super::super::LayerNestedScrollEvidence::AllZero,
+                10,
+            ),
+            Err(super::super::LayerViewportAabbError::CaptureUnavailable)
+        );
+    }
+
+    #[test]
     fn clip_push_budget_preserves_the_existing_evidence() {
         let stack = capture();
         let owner = &stack.items[0];
