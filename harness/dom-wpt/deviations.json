@@ -1080,7 +1080,7 @@
       "rationale": "Chrome 158 reports the last delivered capture size immediately after a resize. Strict mode follows the tentative WPT and reports the current canvas dimensions. This is a tentative interpretation.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/html_media.js",
-        "line": 280
+        "line": 305
       },
       "additionalCode": [
         {

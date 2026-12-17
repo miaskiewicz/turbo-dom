@@ -38,3 +38,62 @@ node --test test/canvas-capture.test.mjs
 The native canvas host exposes `takeCanvasFrame(track, timestampUs)` to the render loop. Supply a monotonic timestamp in microseconds at each paint. A due frame is an owned VideoFrame. Close it after copying. A null result means no frame. The host decoder must call `setOriginClean(source, false)` on tainted images before use. The serializer must validate the graph before calling `cloneOffscreen(source, transferList)` for a single direct, context-free transfer. A strict layout host applies `layoutSize(canvas)` to intrinsic sizing after cascade. See the opt-in WPT host in `examples/wpt_canvas_host` for direct transfer and layout. The browser host still owns scheduling, input provenance, and serializer integration.
 
 Worker transfer, arbitrary clone graphs and unproved raster sources are outside this adapter. Native snapshots require the existing exact CPU pixel path. The npm frame adapter calls `setCanvasDocumentActivity(document, isActive)` from `src/runtime/canvas.mjs` so tracks retire with their source frame. Ordinary environment resets retire earlier tracks. Hosts without frame ownership need to register that callback for iframe teardown. The npm path supports bounded integer solid fills and same-size canvas or video copies. It rejects external image sources and has no worker compositor. It samples video on ready-state and draw reads and supports intrinsic dimensions with an optional pixel width. It does not claim general CSS layout, Chrome function source identity, or a full media player. Both paths use eager CPU bitmap updates. The independent Chrome control checks visible results after a paint and records the browser’s deferred resize. It does not prove identical presentation timing.
+
+## Native render loop for canvas video
+
+Use the trusted document interface record's `canvasHost` before exposing the
+realm to page code. Install the existing media task scheduler and set each
+document's immutable canvas origin. No guest prototype needs wrapping.
+
+Call `setCanvasCaptureObserver(listener)` once per live document. The
+synchronous trusted listener receives `(kind, item)` and records changes for
+the next render step. It must not throw, enter guest code or present frames
+reentrantly. Keep weak references so the host cannot pin a canvas or video.
+
+| Kind | Item | Host action |
+|---|---|---|
+| `track` | Captured track or live clone | Wake interested subscribers. |
+| `stream` | Stream changed by addTrack or removeTrack | Rescan weak sinks for newly selected tracks. |
+| `stop` | Stopped track | Forget it and recheck sink selection. |
+| `video` | Video element | Recheck after stream assignment, load, playback changes, the first paused frame or loss of the selected source. |
+| `retire` | null | Drop this document's registrations and cancel scheduled work. |
+
+For every sink, use the sink document's `selectedCanvasTrack(video)` to
+choose the first live track from the private stream descriptor. Recheck
+selection on render steps and stream membership changes. A null result
+means no selected live track. Use `isCanvasVideoActive(video)` to distinguish
+playback demand from a retained paused sink. Before its first frame a paused
+sink still needs one metadata frame. A paused sink with data needs no ticks
+until playback resumes. A live track with no sinks or other subscribers
+does not by itself require a render loop.
+
+Resolve the source document with `sinkHost.captureOwner(track)`. Invalid,
+stopped or retired tracks return null. Get its trusted document record and
+use that document’s canvas host. For each selected track, pull one frame with
+`sourceHost.takeCanvasFrame(track, timestampUs)`. A null result means no
+frame is due. Call `sinkHost.presentCanvasFrame(video, track, frame, nowMs)`
+for each interested sink, then close the frame in a finally block. Both
+clocks are monotonic, with frame timestamps in microseconds and presentation
+times in milliseconds. Use a single render time for the step.
+
+A true result means the sink copied the authenticated pixels and queued
+presentation callbacks. A false result means no delivery, including a
+wrong or stopped track, paused sink with data, replay, unproved source,
+closed frame or denied document principal. Invalid recipients or timestamps
+throw TypeError. A source from a child frame needs a source-host pull and
+a sink-host publication. The existing immutable-origin check runs at the
+sink even if the two V8 access tokens have been made equal.
+
+Before retiring a realm call `setCanvasCaptureObserver(null)`. This
+invalidates capture registrations and suppresses queued presentation work.
+Replacing a listener also retires the previous registrations. Old tracks
+and clones made from them stay ended across listener changes. A host must
+not install the listener after its page has created tracks and expect
+historic notifications.
+
+The host still owns its event loop and paint clock. The receiver publishes
+real pixels through `snapshotImageSource(video)` for the image pipeline.
+This adapter does not provide a network decoder, audio clock, worker
+transport or automatic compositor. The npm runtime still uses its bounded
+read-driven video path. Run the independent Chrome video control with
+`node scripts/canvas-media-sink-chrome-control.cjs "$CHROME" "$PLAYWRIGHT_CORE"`.

@@ -5240,3 +5240,441 @@ fn canvas_capture_pattern_respects_dirty_decoder_source() {
     );
     assert_eq!(answer, r#"[true,"NotSupportedError",null]"#);
 }
+
+fn canvas_media_probe(code: &str) -> serde_json::Value {
+    let mut answer = serde_json::Value::Null;
+    with_page("<!doctype html><body></body>", |scope| {
+        install_png_task_driver(scope);
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__sinkHost").unwrap();
+        global.set(scope, key.into(), host);
+        answer = run_png_async(scope, code);
+        branch_coverage::save(scope);
+    });
+    answer
+}
+
+#[test]
+fn canvas_capture_media_publication_matches_chrome158() {
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_media_sink_chrome158.json")).unwrap();
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const host=__sinkHost,make=tag=>document.createElement(tag),drain=()=>{while(__pngStep()){}};
+      const canvas=make('canvas'),v=make('video'),ctx=canvas.getContext('2d');
+      canvas.width=8;canvas.height=4;v.muted=true;
+      const notices=[],events=[],seen=[];
+      host.setCanvasCaptureObserver((kind,item)=>notices.push([kind,item]));
+      const stream=canvas.captureStream(0),[track]=stream.getTracks();
+      document.body.append(v);
+      for(const type of ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','resize','playing','waiting','play','pause','ended','emptied'])v.addEventListener(type,()=>events.push(type));
+      const state=()=>[v.readyState,v.networkState,v.videoWidth,v.videoHeight,v.paused,v.ended,v.duration===Infinity];
+      const draw=(color,nowMs)=>{
+        const id=v.requestVideoFrameCallback(()=>events.push('cancelled'));v.cancelVideoFrameCallback(id);
+        v.requestVideoFrameCallback((now,m)=>seen.push([m.width,m.height,m.presentedFrames,Number.isFinite(now),Number.isFinite(m.mediaTime),Number.isFinite(m.expectedDisplayTime)]));
+        track.requestFrame();ctx.fillStyle=color;ctx.fillRect(0,0,8,4);
+        const frame=host.takeCanvasFrame(track,nowMs*1000);
+        if(!host.presentCanvasFrame(v,track,frame,nowMs))throw Error('rejected');
+        frame.close();drain();
+        return Array.from(host.snapshotImageSource(v).rgba).slice(0,4);
+      };
+      v.srcObject=stream;
+      let played=false;
+      const playing=v.play().then(()=>{played=true});
+      drain();await Promise.resolve();
+      const before=state(),beforePlaying=played;
+      const red=draw('red',100);
+      await playing;
+      const first=state();
+      const blue=draw('blue',220);
+      const shown=state();
+      track.stop();host.selectedCanvasTrack(v);drain();
+      const ended=state();
+      const afterEvents=events.slice();
+      v.srcObject=null;drain();
+      return JSON.stringify({before,beforePlaying,first,red,blue,seen,shown,ended,events:afterEvents,reset:state()});
+    })()"#,
+    );
+    assert_eq!(result, expected["result"]);
+}
+
+#[test]
+fn canvas_capture_media_selection_registration_and_source_reset() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),notices=[],drain=()=>{while(__pngStep()){}};
+      const fail=fn=>{try{fn();return null}catch(e){return e.name}};
+      const c=make('canvas'),v=make('video'),a=make('audio');
+      const events=(kind,item)=>notices.push([kind,item]);
+      const out=[fail(()=>h.setCanvasCaptureObserver({})),h.selectedCanvasTrack(v),fail(()=>h.selectedCanvasTrack(a))];
+      h.setCanvasCaptureObserver(events);h.setCanvasCaptureObserver(events);
+      const s=c.captureStream(),[t]=s.getTracks(),[clone]=s.clone().getTracks(),copy=t.clone();
+      out.push(notices[0][1]===t,notices[1][1]===clone,notices[2][1]===copy);
+      a.srcObject=s;
+      v.srcObject=s;drain();out.push(h.selectedCanvasTrack(v)===t);
+      s.addTrack(copy);s.removeTrack(t);out.push(h.selectedCanvasTrack(v)===copy);
+      t.stop();t.stop();const stopped=t.clone();
+      out.push(stopped.readyState);
+      s.addTrack(clone);copy.stop();out.push(h.selectedCanvasTrack(v)===clone);
+      v.load();drain();v.src='new-source';drain();
+      v.srcObject=null;drain();out.push(h.selectedCanvasTrack(v));
+      v.srcObject=s;drain();out.push(h.selectedCanvasTrack(v)===clone);
+      h.setCanvasCaptureObserver(null);
+      out.push(h.selectedCanvasTrack(v));
+      clone.stop();
+      out.push(notices.map(x=>x[0]));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            null,
+            "TypeError",
+            true,
+            true,
+            true,
+            true,
+            true,
+            "ended",
+            true,
+            null,
+            true,
+            null,
+            [
+                "track", "track", "track", "video", "stream", "stream", "stop", "stream", "stop",
+                "video", "video", "video", "video", "retire"
+            ]
+        ])
+    );
+}
+
+#[test]
+fn canvas_capture_media_rejects_replayed_foreign_or_unproved_frames() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),drain=()=>{while(__pngStep()){}};
+      const c=make('canvas'),ctx=c.getContext('2d'),v=make('video'),other=make('video');
+      c.width=c.height=1;
+      h.setCanvasCaptureObserver(()=>{});
+      const stream=c.captureStream(0),[track]=stream.getTracks(),clone=track.clone();
+      const push=(f,who=track,ts=10)=>h.presentCanvasFrame(v,who,f,ts);
+      const draw=(color,time)=>{ctx.fillStyle=color;ctx.fillRect(0,0,c.width,c.height);track.requestFrame();return h.takeCanvasFrame(track,time)};
+      const invalid=n=>{try{push({},track,n);return null}catch(e){return e.name}};
+      const f=draw('red',10000);
+      const out=[invalid(-1),invalid(Infinity),push(f),push(f,null)];
+      v.srcObject=other.srcObject=stream;v.muted=true;
+      const p=v.play();drain();
+      const fake=new VideoFrame(c,{timestamp:10000});
+      out.push(push({}),push(fake),push(f,clone));
+      const newer=draw('blue',20000);out.push(push(f));f.close();fake.close();
+      h.setOriginClean(c,false);out.push(push(newer));h.setOriginClean(c,true);
+      const id=v.requestVideoFrameCallback(()=>out.push('cancelled'));
+      out.push(push(newer),push(newer),h.presentCanvasFrame(other,track,newer,20));
+      v.cancelVideoFrameCallback(id);newer.close();drain();await p;
+      out.push(v.videoWidth,v.videoHeight,v.currentTime,v.webkitDecodedFrameCount,v.webkitDroppedFrameCount,v.getVideoPlaybackQuality().totalVideoFrames);
+      out.push(Array.from(h.snapshotImageSource(other).rgba));
+      const closed=draw('red',30000);closed.close();out.push(push(closed));
+      c.width=2;const resized=draw('red',40000);out.push(push(resized));resized.close();drain();
+      c.height=2;const tall=draw('blue',50000);out.push(push(tall));tall.close();drain();
+      out.push(v.videoWidth,v.videoHeight,v.getVideoPlaybackQuality().totalVideoFrames);
+      v.pause();drain();const frozen=draw('red',60000);out.push(push(frozen));frozen.close();
+      v.srcObject=null;drain();out.push(h.snapshotImageSource(v),v.readyState,v.videoWidth);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            "TypeError",
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            true,
+            1,
+            1,
+            0.02,
+            1,
+            0,
+            1,
+            [0, 0, 255, 255],
+            false,
+            true,
+            true,
+            2,
+            2,
+            3,
+            false,
+            null,
+            0,
+            0
+        ])
+    );
+}
+
+#[test]
+fn canvas_capture_media_cancels_stale_work_after_load_and_retire() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),out=[],drain=()=>{while(__pngStep()){}};
+      for(const mode of ['reload','retire','pause','twice']){
+        h.setCanvasCaptureObserver(()=>{});
+        const v=make('video'),c=make('canvas'),s=c.captureStream(0),[t]=s.getTracks();
+        v.srcObject=s;v.muted=true;
+        const played=v.play().then(()=>true,e=>e.name);drain();
+        c.width=1;c.height=1;
+        const ctx=c.getContext('2d');ctx.fillRect(0,0,1,1);
+        let called=0;
+        v.requestVideoFrameCallback(()=>called++);
+        const frame=h.takeCanvasFrame(t,100);h.presentCanvasFrame(v,t,frame,10);frame.close();
+        if(mode==='reload')v.load();
+        if(mode==='retire')h.setCanvasCaptureObserver(null);
+        if(mode==='pause')v.pause();
+        if(mode==='twice'){
+          t.requestFrame();ctx.fillRect(0,0,1,1);
+          const f=h.takeCanvasFrame(t,200);h.presentCanvasFrame(v,t,f,20);f.close();
+        }
+        drain();out.push(called);
+        if(mode!=='retire')out.push(await played);
+      }
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([0, "AbortError", 0, 1, "AbortError", 1, true])
+    );
+}
+
+#[test]
+fn canvas_capture_media_foreign_track_requires_same_principal() {
+    for authorized in [true, false] {
+        with_page("<!doctype html><body></body>", |scope| {
+            install_png_task_driver(scope);
+            eval(scope,"globalThis.originFrame=document.createElement('iframe');document.body.append(originFrame)");
+            let top = scope.get_current_context();
+            let global = top.global(scope);
+            let child_document = object(scope, "originFrame.contentDocument");
+            let child = child_document.get_creation_context(scope).unwrap();
+            let principal = v8::String::new(scope, "https://a.example").unwrap();
+            top.set_security_token(principal.into());
+            child.set_security_token(principal.into());
+            for (document, alias) in [
+                (object(scope, "document"), "sinkHost"),
+                (child_document, "sourceHost"),
+            ] {
+                let record = get_interface_record(scope, document)
+                    .unwrap()
+                    .to_object(scope)
+                    .unwrap();
+                let key = v8::String::new(scope, "canvasHost").unwrap();
+                let host = record.get(scope, key.into()).unwrap();
+                let key = v8::String::new(scope, alias).unwrap();
+                global.set(scope, key.into(), host);
+            }
+            eval(scope, "sinkHost.setDocumentOrigin('https://a.example')");
+            let origin = if authorized {
+                "https://a.example"
+            } else {
+                "https://b.example"
+            };
+            let child_token = v8::String::new(scope, origin).unwrap();
+            child.set_security_token(child_token.into());
+            {
+                let scope = &mut v8::ContextScope::new(scope, child);
+                let document = object(scope, "document");
+                let record = get_interface_record(scope, document)
+                    .unwrap()
+                    .to_object(scope)
+                    .unwrap();
+                let key = v8::String::new(scope, "canvasHost").unwrap();
+                let host = record.get(scope, key.into()).unwrap();
+                let key = v8::String::new(scope, "childHost").unwrap();
+                child.global(scope).set(scope, key.into(), host);
+                eval(scope, &format!("childHost.setDocumentOrigin('{origin}')"));
+            }
+            child.set_security_token(principal.into());
+            let actual = json(
+                scope,
+                r#"(() => {
+              const c=originFrame.contentDocument.createElement('canvas'),v=document.createElement('video');
+              c.width=c.height=1;
+              const events=[];
+              sourceHost.setCanvasCaptureObserver(kind=>events.push(kind));
+              sinkHost.setCanvasCaptureObserver(()=>{});
+              v.srcObject=c.captureStream(0);
+              const track=sinkHost.selectedCanvasTrack(v);
+              const ctx=c.getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,1,1);
+              if(sinkHost.captureOwner(track)!==originFrame.contentDocument)throw Error("wrong owner");
+              const frame=sourceHost.takeCanvasFrame(track,1000);
+              const delivered=sinkHost.presentCanvasFrame(v,track,frame,5);
+              frame.close();originFrame.remove();
+              const stopped=sinkHost.captureOwner(track)===null && sinkHost.selectedCanvasTrack(v)===null;
+              return [delivered,v.readyState,stopped,events];
+            })()"#,
+            );
+            assert_eq!(
+                actual,
+                if authorized {
+                    r#"[true,4,true,["track","stop"]]"#
+                } else {
+                    r#"[false,0,true,["track","stop"]]"#
+                }
+            );
+            branch_coverage::save(scope);
+        });
+    }
+}
+
+#[test]
+fn canvas_capture_media_resumes_a_ready_paused_sink_and_retires_tracks() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),out=[],drain=()=>{while(__pngStep()){}};
+      const v=make('video'),c=make('canvas');
+      h.setCanvasCaptureObserver(()=>{});
+      c.width=c.height=1;
+      const ctx=c.getContext('2d'),stream=c.captureStream(0),[t]=stream.getTracks();
+      v.srcObject=stream;v.muted=true;drain();
+      out.push(v.getVideoPlaybackQuality().totalVideoFrames,v.webkitDecodedFrameCount);
+      ctx.fillRect(0,0,1,1);
+      const frame=h.takeCanvasFrame(t,100);
+      out.push(h.presentCanvasFrame(v,t,frame,10),v.paused);
+      frame.close();drain();
+      let played=0;
+      v.play().then(()=>played++);drain();await Promise.resolve();
+      v.play().then(()=>played++);drain();await Promise.resolve();
+      out.push(played);
+      h.setCanvasCaptureObserver(null);
+      t.requestFrame();ctx.fillRect(0,0,1,1);
+      out.push(h.takeCanvasFrame(t,200)===null);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(result, serde_json::json!([0, 0, true, true, 2, true]));
+}
+
+#[test]
+fn canvas_capture_media_host_demand_ignores_guest_hooks() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),out=[],drain=()=>{while(__pngStep()){}};
+      const v=make('video'),c=make('canvas'),notices=[];
+      h.setCanvasCaptureObserver((kind,item)=>{if(kind==='video')notices.push([item===v,h.isCanvasVideoActive(item)])});
+      c.width=c.height=1;
+      const ctx=c.getContext('2d'),stream=c.captureStream(0),[t]=stream.getTracks();
+      v.srcObject=stream;v.muted=true;drain();
+      const fail=()=>{throw Error('guest getter')};
+      for(const key of ['paused','readyState','srcObject'])Object.defineProperty(v,key,{get:fail});
+      Object.defineProperty(stream,'getTracks',{get:fail});
+      Object.defineProperty(t,'readyState',{get:fail});
+      out.push(h.isCanvasVideoActive(v));
+      ctx.fillRect(0,0,1,1);
+      const frame=h.takeCanvasFrame(t,100);h.presentCanvasFrame(v,t,frame,10);frame.close();drain();
+      out.push(h.isCanvasVideoActive(v));
+      const p=v.play();drain();await p;out.push(h.isCanvasVideoActive(v));
+      v.pause();drain();out.push(h.isCanvasVideoActive(v));
+      t.stop();out.push(h.isCanvasVideoActive(v));drain();
+      out.push(notices);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            true,
+            false,
+            true,
+            false,
+            false,
+            [
+                [true, true],
+                [true, false],
+                [true, true],
+                [true, false],
+                [true, false]
+            ]
+        ])
+    );
+}
+
+#[test]
+fn canvas_capture_media_source_owner_and_stream_wakeups() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,make=tag=>document.createElement(tag),out=[],drain=()=>{while(__pngStep()){}};
+      const v=make('video'),c=make('canvas'),s=new MediaStream(),wake=[];
+      h.setCanvasCaptureObserver((kind,item)=>{if(kind==='stream')wake.push([item===s,h.isCanvasVideoActive(v)])});
+      v.muted=true;
+      const play=v.play().catch(e=>e.name);v.pause();drain();
+      out.push(await play);
+      v.srcObject=s;drain();
+      const [track]=c.captureStream().getTracks(),clone=track.clone();
+      Object.defineProperty(track,'canvas',{get(){throw Error('guest canvas')}});
+      out.push(h.captureOwner(null),h.captureOwner({}),h.captureOwner(c),h.captureOwner(Object.create(Object.getPrototypeOf(track))));
+      out.push(h.captureOwner(track)===document,h.captureOwner(clone)===document);
+      s.addTrack(track);s.addTrack(track);s.removeTrack(clone);
+      s.removeTrack(track);s.removeTrack(track);
+      track.stop();out.push(h.captureOwner(track));
+      h.setCanvasCaptureObserver(null);
+      out.push(h.captureOwner(clone),wake);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "AbortError",
+            null,
+            null,
+            null,
+            null,
+            true,
+            true,
+            null,
+            null,
+            [[true, true], [true, false]]
+        ])
+    );
+}
+
+#[test]
+fn canvas_capture_media_old_epoch_track_cannot_register_a_clone() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,seen=[],canvas=document.createElement('canvas');
+      h.setCanvasCaptureObserver(kind=>seen.push(kind));
+      const stream=canvas.captureStream(),[old]=stream.getTracks();
+      h.setCanvasCaptureObserver(kind=>seen.push('new-'+kind));
+      const copy=old.clone(),[other]=stream.clone().getTracks();
+      const [fresh]=canvas.captureStream().getTracks();
+      return JSON.stringify([old.readyState,copy.readyState,other.readyState,h.captureOwner(copy)===null,h.captureOwner(fresh)===document,seen]);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "ended",
+            "ended",
+            "ended",
+            true,
+            true,
+            ["track", "retire", "new-track"]
+        ])
+    );
+}
