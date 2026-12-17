@@ -451,3 +451,30 @@ fn text_decoder_host_guard_invalid_token_or_view_leaves_split_stream_intact() {
         r#"["",[true,true,true,true],"A"]"#
     );
 }
+
+#[test]
+fn text_decoder_fatal_utf16_streams_match_chrome158() {
+    use sha2::Digest;
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html>");
+    v8::tc_scope!(let scope,scope);
+    let probe = include_str!("text_decoder_fatal_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("text_decoder_fatal_chrome158.json")).unwrap();
+    assert_eq!(oracle["version"], "158.0.8127.88");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        oracle["probeSha256"]
+    );
+    let source = v8::String::new(scope, probe).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let rows: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    assert_eq!(rows, oracle["result"]);
+    reset();
+}

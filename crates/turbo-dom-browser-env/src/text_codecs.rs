@@ -152,7 +152,10 @@ pub(super) fn native<'s>(
         out_of_memory(scope);
         return;
     }
-    let ok = if fatal {
+    // Chrome 158 consumes the entire rejected UTF-16 chunk. A final odd
+    // byte or unpaired high surrogate still belongs to the next chunk.
+    let encoding = state.decoder.encoding();
+    let ok = if fatal && encoding != encoding_rs::UTF_16LE && encoding != encoding_rs::UTF_16BE {
         let (result, read) = state
             .decoder
             .decode_to_string_without_replacement(&bytes, &mut out, last);
@@ -185,8 +188,12 @@ pub(super) fn native<'s>(
         }
         matches!(result, DecoderResult::InputEmpty)
     } else {
-        let (result, _, _) = state.decoder.decode_to_string(&bytes, &mut out, last);
-        matches!(result, CoderResult::InputEmpty)
+        let (result, _, malformed) = state.decoder.decode_to_string(&bytes, &mut out, last);
+        if fatal && malformed {
+            false
+        } else {
+            matches!(result, CoderResult::InputEmpty)
+        }
     };
     if ok {
         if let Some(value) = v8::String::new(scope, &out) {
