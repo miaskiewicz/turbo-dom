@@ -62,11 +62,11 @@ export function stepInfo(el, type, attribute) {
 // Keep fractional grid arithmetic exact, including ties toward positive infinity.
 function rangeDecimal(text) {
   const match=formRegexMatch(/^(-?)([0-9]*)(?:\.([0-9]+))?(?:e([+-]?[0-9]+))?$/i,text);
-  const fraction=match[3]||'', digits=(match[2]||'')+fraction;
+  const fraction=match[3]||'', digits=match[2]+fraction;
   let end=digits.length;
   while(end>0&&digits[end-1]==='0') end--;
   if(end===0) return {coefficient:0n,exponent:0};
-  const coefficient=BigIntValue((match[1]||'')+formString('slice',digits,0,end));
+  const coefficient=BigIntValue(match[1]+formString('slice',digits,0,end));
   const exponent=NumberValue(match[4]||0)-fraction.length+digits.length-end;
   return exponent+bigintString(coefficient<0n?-coefficient:coefficient).length-1 < -1023 ? {coefficient:0n,exponent:0} : {coefficient,exponent};
 }
