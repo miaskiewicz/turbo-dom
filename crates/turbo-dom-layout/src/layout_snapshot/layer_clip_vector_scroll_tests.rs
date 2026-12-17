@@ -363,3 +363,61 @@ fn scrolled_vector_samples_and_bounds_match_fresh_pinned_chrome() {
     assert_eq!(count, 23);
     assert!(positive >= 13 && negative >= 10);
 }
+
+#[test]
+fn coverage_linear_scrolled_query_point_boundaries_preserve_valid_controls() {
+    let control = oracle();
+    let (tree, snapshot, styles, layers, scroll, target) = capture(&control["results"][0], true);
+    let valid = snapshot
+        .native_scrolled_linear_vector_clip_point_observations(
+            &layers,
+            &tree,
+            testing::DOCUMENT,
+            &styles,
+            &identity(),
+            4,
+            &scroll,
+            target,
+            &[[55.0, 55.0]; 256],
+        )
+        .unwrap();
+    assert_eq!(valid.samples.len(), 256);
+    assert!(matches!(
+        snapshot.native_scrolled_linear_vector_clip_point_observations(
+            &layers,
+            &tree,
+            testing::DOCUMENT,
+            &styles,
+            &identity(),
+            4,
+            &scroll,
+            target,
+            &[[55.0, 55.0]; 257],
+        ),
+        Err(NativeLayerScrolledVectorClipPointError::Vector(
+            NativeLayerVectorClipPointError::Point(NativeLayerClipPointError::PointBudget)
+        ))
+    ));
+    for point in [
+        [f64::NAN, 0.0],
+        [0.0, f64::INFINITY],
+        [f64::NEG_INFINITY, 0.0],
+    ] {
+        assert!(matches!(
+            snapshot.native_scrolled_linear_vector_clip_point_observations(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                &scroll,
+                target,
+                &[point],
+            ),
+            Err(NativeLayerScrolledVectorClipPointError::Vector(
+                NativeLayerVectorClipPointError::Point(NativeLayerClipPointError::InvalidPoint)
+            ))
+        ));
+    }
+}

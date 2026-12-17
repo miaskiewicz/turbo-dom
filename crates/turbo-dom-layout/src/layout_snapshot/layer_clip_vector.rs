@@ -549,6 +549,149 @@ mod tests {
         (tree, snapshot, target)
     }
     #[test]
+    fn coverage_vector_nonfinite_queries_and_no_vector_inputs_stay_unavailable() {
+        let html = "<!doctype html><body style='margin:0'><div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></body>";
+        let (_, snapshot, target) = capture(html, true);
+        let result = snapshot
+            .native_linear_vector_clip_point_observations(
+                identity(),
+                target,
+                &[[50.0, 50.0]],
+                [0.0; 2],
+                LayerNestedScrollEvidence::AllZero,
+            )
+            .unwrap();
+        assert!(result.samples[0].target_contains_point);
+        assert_eq!(
+            result.samples[0].clip_relation,
+            NativeLayerVectorPointRelation::Inside
+        );
+        for point in [
+            [f64::NAN, 0.0],
+            [0.0, f64::INFINITY],
+            [f64::NEG_INFINITY, 0.0],
+        ] {
+            assert_eq!(
+                snapshot
+                    .native_linear_vector_clip_point_observations(
+                        identity(),
+                        target,
+                        &[point],
+                        [0.0; 2],
+                        LayerNestedScrollEvidence::AllZero,
+                    )
+                    .unwrap_err(),
+                NativeLayerVectorClipPointError::Point(NativeLayerClipPointError::InvalidPoint)
+            );
+        }
+        let plain = html.replace(
+            "clip-path:polygon(0 0,100% 0,100% 100%,0 100%)",
+            "clip-path:none",
+        );
+        let (_, plain, target) = capture(&plain, true);
+        assert_eq!(
+            plain
+                .native_linear_vector_clip_point_observations(
+                    identity(),
+                    target,
+                    &[],
+                    [0.0; 2],
+                    LayerNestedScrollEvidence::AllZero,
+                )
+                .unwrap_err(),
+            NativeLayerVectorClipPointError::NoVectorInputs
+        );
+    }
+
+    #[test]
+    fn coverage_vector_capture_inventory_caps_use_real_large_trees() {
+        for count in [64, 4096, 10_001] {
+            let html = format!("<!doctype html><body style='margin:0'>{}<div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></body>", "<div style='height:1px'></div>".repeat(count));
+            let (_, snapshot, target) = capture(&html, true);
+            let result = snapshot.native_linear_vector_clip_point_observations(
+                identity(),
+                target,
+                &[],
+                [0.0; 2],
+                LayerNestedScrollEvidence::AllZero,
+            );
+            if count == 64 {
+                assert_eq!(result.unwrap().linear_inputs.len(), 1);
+            } else {
+                assert!(snapshot.sources().len() > 4096);
+                if count > 10_000 {
+                    assert!(snapshot.fragments().len() > 10_000);
+                }
+                assert_eq!(
+                    result.unwrap_err(),
+                    NativeLayerVectorClipPointError::CaptureUnavailable
+                );
+                assert_eq!(
+                    snapshot
+                        .native_cubic_vector_clip_point_observations(
+                            identity(),
+                            target,
+                            &[],
+                            [0.0; 2],
+                            LayerNestedScrollEvidence::AllZero,
+                        )
+                        .unwrap_err(),
+                    crate::layout_snapshot::NativeLayerCubicClipPointError::Vector(
+                        NativeLayerVectorClipPointError::CaptureUnavailable
+                    )
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn coverage_vector_unsupported_effect_bytes_have_a_real_budget_boundary() {
+        for repetitions in [3, 7000] {
+            let filters = "blur(1px) ".repeat(repetitions);
+            let html = format!("<!doctype html><body style='margin:0'><div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:{filters}'></div></body>");
+            let (_, snapshot, target) = capture(&html, true);
+            let effects = snapshot.paint_metadata().unwrap().unsupported_effects();
+            let bytes: usize = effects.iter().map(|effect| effect.value.len()).sum();
+            assert_eq!(bytes > 65_536, repetitions == 7000);
+            let expected = if repetitions == 7000 {
+                NativeLayerVectorClipPointError::CaptureUnavailable
+            } else {
+                NativeLayerVectorClipPointError::UnsupportedPaintMetadata
+            };
+            assert_eq!(
+                snapshot
+                    .native_linear_vector_clip_point_observations(
+                        identity(),
+                        target,
+                        &[],
+                        [0.0; 2],
+                        LayerNestedScrollEvidence::AllZero,
+                    )
+                    .unwrap_err(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn coverage_vector_availability_reports_actual_capture_modes() {
+        for (clip, paint, unavailable) in [
+            ("none", false, false),
+            ("polygon(0 0,100% 0,100% 100%,0 100%)", false, true),
+            ("polygon(0 0,100% 0,100% 100%,0 100%)", true, false),
+            ("path('M0 0 A50 50 0 0 1 100 100 Z')", true, true),
+        ] {
+            let html = format!("<!doctype html><body style='margin:0'><div id=t style=\"width:100px;height:100px;clip-path:{clip}\"></div></body>");
+            let (_, snapshot, _) = capture(&html, paint);
+            assert_eq!(
+                snapshot.has_unavailable_vector_clips(),
+                unavailable,
+                "{clip}, paint={paint}"
+            );
+        }
+    }
+
+    #[test]
     fn linear_fill_rules_and_edge_observations_do_not_claim_coverage() {
         let mut input = NativeLayerLinearClipInput {
             clip_index: 0,

@@ -608,6 +608,53 @@ mod tests {
         (tree, snapshot, target)
     }
     #[test]
+    fn coverage_cubic_repeated_vertex_and_nonfinite_queries_use_real_capture() {
+        let html = "<!doctype html><body style='margin:0'><div id=t style=\"width:100px;height:100px;clip-path:path('M0 0 L0 0 L100 0 L100 100 L0 100 C0 75 0 25 0 0 Z')\"></div></body>";
+        let (_, snapshot, target) = capture(html, true);
+        let result = snapshot
+            .native_cubic_vector_clip_point_observations(
+                identity(),
+                target,
+                &[[50.0, 50.0], [0.0, 0.0]],
+                [0.0; 2],
+                LayerNestedScrollEvidence::AllZero,
+            )
+            .unwrap();
+        assert_eq!(
+            result.samples[0].clip_relation,
+            NativeLayerCubicPointRelation::Inside
+        );
+        assert_eq!(
+            result.samples[1].clip_relation,
+            NativeLayerCubicPointRelation::NearVectorEdge
+        );
+        assert!(result
+            .vector_inputs
+            .iter()
+            .any(|input| input.points.windows(2).any(|pair| pair[0] == pair[1])));
+        for point in [
+            [f64::NAN, 0.0],
+            [0.0, f64::INFINITY],
+            [f64::NEG_INFINITY, 0.0],
+        ] {
+            assert_eq!(
+                snapshot
+                    .native_cubic_vector_clip_point_observations(
+                        identity(),
+                        target,
+                        &[point],
+                        [0.0; 2],
+                        LayerNestedScrollEvidence::AllZero,
+                    )
+                    .unwrap_err(),
+                NativeLayerCubicClipPointError::Vector(NativeLayerVectorClipPointError::Point(
+                    NativeLayerClipPointError::InvalidPoint
+                ))
+            );
+        }
+    }
+
+    #[test]
     fn actual_cubic_controls_and_near_edge_uncertainty_are_retained() {
         let control = oracle();
         let html = control["results"][0]["html"].as_str().unwrap();
