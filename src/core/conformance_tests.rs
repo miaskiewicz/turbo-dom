@@ -342,3 +342,46 @@ fn arena_soa_equals_the_rcdom_soa() {
     }
     assert!(compared > 1500, "compared {compared} documents");
 }
+
+#[test]
+fn arena_fragment_soa_equals_rcdom_for_html5lib_contexts() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("vendor/html5lib-tests");
+    let mut compared = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if !path.extension().is_some_and(|ext| ext == "dat") {
+            continue;
+        }
+        for case in parse_dat(&std::fs::read_to_string(path).unwrap()) {
+            let Some(context) = case.context else {
+                continue;
+            };
+            let (namespace, local) = fragment_context_parts(&context);
+            if mentions_selectedcontent(&case.data)
+                || (namespace.is_empty()
+                    && matches!(local, "title" | "textarea")
+                    && case.data.contains('\0'))
+            {
+                continue;
+            }
+            let ns = match namespace {
+                "svg" => ns!(svg),
+                "math" => ns!(mathml),
+                _ => ns!(html),
+            };
+            let ctx = QualName::new(None, ns, LocalName::from(local));
+            let dom = parse_fragment(RcDom::default(), opts(), ctx, vec![], false)
+                .one(case.data.as_str());
+            let mut reference = soa_builder(0);
+            reference.alloc_fragment(&dom.document);
+            assert_eq!(
+                parse_html_soa_fragment(&case.data, &context),
+                reference.soa,
+                "context {context:?}, HTML {:?}",
+                case.data
+            );
+            compared += 1;
+        }
+    }
+    assert!(compared > 100, "compared {compared} fragments");
+}

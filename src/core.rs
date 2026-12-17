@@ -1164,8 +1164,33 @@ impl SoaBuilder {
     /// The arena's document in the same order as [`SoaBuilder::alloc`]: each node, its
     /// children's subtrees, then a template's `content` fragment.
     fn alloc_arena(&mut self, nodes: &[ArenaNode]) {
-        let mut pending = vec![(0_u32, -1_i32, false)];
-        let mut last_child = Vec::with_capacity(nodes.len());
+        self.alloc_arena_pending(
+            nodes,
+            vec![(0_u32, -1_i32, false)],
+            Vec::with_capacity(nodes.len()),
+        );
+    }
+
+    fn alloc_arena_fragment(&mut self, nodes: &[ArenaNode]) {
+        let root = self.push_slots(-1);
+        self.soa.node_type[root] = DOCUMENT_NODE;
+        let html = nodes[0].first;
+        assert_ne!(html, NIL, "a parsed fragment has one <html> root");
+        let mut pending = Vec::new();
+        let mut child = nodes[html as usize].last;
+        while child != NIL {
+            pending.push((child, root as i32, false));
+            child = nodes[child as usize].prev;
+        }
+        self.alloc_arena_pending(nodes, pending, vec![-1]);
+    }
+
+    fn alloc_arena_pending(
+        &mut self,
+        nodes: &[ArenaNode],
+        mut pending: Vec<(u32, i32, bool)>,
+        mut last_child: Vec<i32>,
+    ) {
         while let Some((id, parent, content)) = pending.pop() {
             let node = &nodes[id as usize];
             let (index, template) = self.arena_node(&node.data, parent);
@@ -1288,10 +1313,8 @@ pub fn parse_html_fragment_in(html: &str, context_ns: &str, context_local: &str)
 /// with the same lazy machinery. `context` is the html5lib context string ("" / "td" /
 /// "svg path" / "math ms").
 ///
-/// Fragments always take html5ever's `parse_fragment` (`RcDom`) path, so the
-/// `arena_soa_equals_the_rcdom_soa` invariant (arena vs `RcDom` for documents) does not
-/// apply here; `<selectedcontent>` is still completed by [`fill_selectedcontent`], exactly
-/// as in [`parse_html_fragment_in`].
+/// Fragments use the document parser's arena sink. Inputs mentioning
+/// `<selectedcontent>` keep the `RcDom` completion path.
 #[must_use]
 pub fn parse_html_soa_fragment(html: &str, context: &str) -> Soa {
     let (ns, local) = fragment_context_parts(context);
@@ -1309,6 +1332,13 @@ fn parse_html_soa_fragment_in(html: &str, context_ns: &str, context_local: &str)
         return fragment_text_soa(html, context_ns, context_local);
     }
     let ctx = QualName::new(None, ns, LocalName::from(context_local));
+    if !mentions_selectedcontent(html) {
+        let arena = parse_fragment(Arena::new(), opts(), ctx, vec![], false).one(html);
+        let nodes = arena.nodes.borrow();
+        let mut builder = soa_builder(nodes.len());
+        builder.alloc_arena_fragment(&nodes);
+        return builder.soa;
+    }
     let dom = parse_fragment(RcDom::default(), opts(), ctx, vec![], false)
         .from_utf8()
         .read_from(&mut html.as_bytes())
