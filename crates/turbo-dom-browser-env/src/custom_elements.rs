@@ -270,9 +270,8 @@ pub(super) fn report_message(
     let Some(builder) = context.get_slot::<ErrorHook>() else {
         return;
     };
-    let Some(builder) = builder.0.to_local(scope) else {
-        return;
-    };
+    // The live context's private rehydration store strongly retains this helper.
+    let builder = dom_ownership::local(scope, &builder.0);
     if REPORTING.with(|reporting| reporting.borrow().iter().any(|entry| *entry == context)) {
         return;
     }
@@ -459,7 +458,7 @@ fn react(
     let Some(entry) = entry.filter(|entry| entry.collecting.get()) else {
         return;
     };
-    let (Some(order), Some(callbacks)) = (
+    let (order, callbacks) = (
         entry
             .order
             .borrow()
@@ -470,9 +469,10 @@ fn react(
             .borrow()
             .as_ref()
             .and_then(|value| value.to_local(scope)),
-    ) else {
-        return;
-    };
+    );
+    // collecting is set only while flush holds both arrays as strong Locals.
+    let order = order.expect("collecting frame retains its order array");
+    let callbacks = callbacks.expect("collecting frame retains its callback map");
     let node = args.get(0);
     let existing = callbacks
         .get(scope, node)
@@ -861,15 +861,15 @@ pub(super) fn cloned_with_construction(
     deep: bool,
     construct: bool,
 ) {
-    let Some(context) = source.get_creation_context(scope) else {
-        return;
-    };
+    // Clone sources are admitted native wrappers created in a live context.
+    let context = source
+        .get_creation_context(scope)
+        .expect("native node wrapper retains its creation context");
     let Some(hook) = context.get_slot::<CloneHook>() else {
         return;
     };
-    let Some(function) = hook.0.to_local(scope) else {
-        return;
-    };
+    // A present FnSlot also has a strong entry in this context's private store.
+    let function = dom_ownership::local(scope, &hook.0);
     let receiver = v8::undefined(scope);
     let deep = v8::Boolean::new(scope, deep);
     let construct = v8::Boolean::new(scope, construct);

@@ -499,9 +499,10 @@ pub(super) fn retarget(tree: &Tree, node: Handle, target: Handle) -> Handle {
     let mut node = node;
     loop {
         let root = top(tree, node);
-        if !tree.is_shadow_root(root) {
+        // is_shadow_root and shadow_host read the same native inverse map.
+        let Some(host) = tree.shadow_host(root) else {
             return node;
-        }
+        };
         let mut cursor = Some(target);
         while let Some(current) = cursor {
             if current == root {
@@ -509,9 +510,6 @@ pub(super) fn retarget(tree: &Tree, node: Handle, target: Handle) -> Handle {
             }
             cursor = tree.parent(current).or_else(|| tree.shadow_host(current));
         }
-        let Some(host) = tree.shadow_host(root) else {
-            return node;
-        };
         node = host;
     }
 }
