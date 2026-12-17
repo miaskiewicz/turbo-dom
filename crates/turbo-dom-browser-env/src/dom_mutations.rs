@@ -1193,7 +1193,7 @@ pub(super) fn incoming_node<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: &v8::FunctionCallbackArguments<'s>,
     index: i32,
-) -> Option<Incoming<'s>> {
+) -> Option<v8::Local<'s, v8::Object>> {
     let value = args.get(index);
     let object = if value.is_object() {
         value.to_object(scope)
@@ -1202,7 +1202,7 @@ pub(super) fn incoming_node<'s>(
     };
     if let Some(object) = object {
         if handle_of(scope, object).is_some() {
-            return Some(Incoming::Node(object));
+            return Some(object);
         }
     }
     let message = v8::String::new(scope, "The argument must be a native Node").unwrap();
@@ -1215,9 +1215,7 @@ pub(super) fn reference_argument<'s>(
     args: &v8::FunctionCallbackArguments<'s>,
     index: i32,
 ) -> Option<Handle> {
-    let Incoming::Node(object) = incoming_node(scope, args, index)? else {
-        return None;
-    };
+    let object = incoming_node(scope, args, index)?;
     if dom_id_of(scope, object) != DOM_ID.with(|id| id.get()) {
         throw_dom_error(
             scope,
@@ -1234,19 +1232,14 @@ pub(super) fn insertion_reference_argument<'s>(
     args: &v8::FunctionCallbackArguments<'s>,
     index: i32,
     parent: Handle,
-    incoming: &Incoming<'s>,
+    incoming: v8::Local<'s, v8::Object>,
 ) -> Option<Handle> {
-    let Incoming::Node(reference) = incoming_node(scope, args, index)? else {
-        return None;
-    };
+    let reference = incoming_node(scope, args, index)?;
     if dom_id_of(scope, reference) != DOM_ID.with(|id| id.get()) {
         let parent_invalid =
             with_tree(|tree| !matches!(tree.node_type_id(parent), 1 | 9 | 11)).unwrap_or(true);
-        let cycle = !parent_invalid
-            && match incoming {
-                Incoming::Node(node) => template_contents::host_ancestor(scope, args.this(), *node),
-                Incoming::Text(_) => false,
-            };
+        let cycle =
+            !parent_invalid && template_contents::host_ancestor(scope, args.this(), incoming);
         if parent_invalid || cycle {
             throw_dom_error(
                 scope,

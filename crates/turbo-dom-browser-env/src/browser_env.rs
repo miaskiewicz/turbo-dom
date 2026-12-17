@@ -2482,7 +2482,14 @@ fn el_append_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    if dom_mutations::insert_inputs_node_named(scope, parent, &[child], None, &[], "appendChild") {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[dom_mutations::Incoming::Node(child)],
+        None,
+        &[],
+        "appendChild",
+    ) {
         rv.set(args.get(0));
     }
 }
@@ -2539,7 +2546,7 @@ fn el_replace_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child)
+    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, child)
     else {
         return;
     };
@@ -2547,7 +2554,7 @@ fn el_replace_child<'s>(
     if dom_mutations::insert_inputs_node_named(
         scope,
         parent,
-        &[child],
+        &[dom_mutations::Incoming::Node(child)],
         reference,
         &[old],
         "replaceChild",
@@ -3185,12 +3192,9 @@ fn el_insert_adjacent_element<'s>(
     let Some(element) = dom_mutations::incoming_node(scope, &args, 1) else {
         return;
     };
-    let dom_mutations::Incoming::Node(object) = &element else {
-        return;
-    };
     let kind = {
-        let _source = DomScope::for_object(scope, *object);
-        handle_of(scope, *object).and_then(|node| with_tree(|tree| tree.node_type_id(node)))
+        let _source = DomScope::for_object(scope, element);
+        handle_of(scope, element).and_then(|node| with_tree(|tree| tree.node_type_id(node)))
     };
     if kind != Some(1) {
         let text = v8::String::new(scope, "The argument must be an Element").unwrap();
@@ -3219,7 +3223,13 @@ fn el_insert_adjacent_element<'s>(
         rv.set(v8::null(scope).into());
         return;
     };
-    if dom_mutations::insert_inputs(scope, parent, &[element], reference, &[]) {
+    if dom_mutations::insert_inputs(
+        scope,
+        parent,
+        &[dom_mutations::Incoming::Node(element)],
+        reference,
+        &[],
+    ) {
         rv.set(args.get(1));
     }
 }
@@ -3670,7 +3680,7 @@ fn el_insert_before<'s>(
         None
     } else {
         let Some(reference) =
-            dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child)
+            dom_mutations::insertion_reference_argument(scope, &args, 1, parent, child)
         else {
             return;
         };
@@ -3679,7 +3689,7 @@ fn el_insert_before<'s>(
     if dom_mutations::insert_inputs_node_named(
         scope,
         parent,
-        &[child],
+        &[dom_mutations::Incoming::Node(child)],
         reference,
         &[],
         "insertBefore",
@@ -3997,16 +4007,15 @@ fn el_remove_attribute_node<'s, 'i>(
         attr_type_error(scope, "An Attr node is required");
         return;
     };
-    let is_attr = {
+    let node = {
         let _source = DomScope::for_object(scope, attribute);
         handle_of(scope, attribute)
-            .and_then(|node| with_tree(|tree| tree.node_type_id(node)))
-            .is_some_and(|kind| kind == 2)
+            .filter(|&node| with_tree(|tree| tree.node_type_id(node)) == Some(2))
     };
-    if !is_attr {
+    let Some(node) = node else {
         attr_type_error(scope, "An Attr node is required");
         return;
-    }
+    };
     if dom_id_of(scope, attribute) != dom_id_of(scope, args.this()) {
         throw_dom_error(
             scope,
@@ -4015,10 +4024,6 @@ fn el_remove_attribute_node<'s, 'i>(
         );
         return;
     }
-    let Some(node) = handle_of(scope, attribute) else {
-        attr_type_error(scope, "An Attr node is required");
-        return;
-    };
     if with_tree(|tree| tree.attribute_owner(node) != Some(owner)).unwrap_or(true) {
         throw_dom_error(
             scope,
