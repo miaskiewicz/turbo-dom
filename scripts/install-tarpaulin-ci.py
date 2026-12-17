@@ -17,7 +17,7 @@ VERSION = "0.37.5"
 SOURCE_COMMIT = "94f7cf7662e4b010009a660a03c4c5bd4a5e3b95"
 SOURCE_URL = f"https://codeload.github.com/xd009642/tarpaulin/tar.gz/{SOURCE_COMMIT}"
 SOURCE_SHA256 = "580544da47d6d791567bde456a9d121e70c25d6f5384ffb3b8c17382e06da14e"
-PATCH_SHA256 = "0de6d03ec015ff728237cd529cfcfc3ea180228f007c2c8ed55b4c52f0b5e149"
+PATCH_SHA256 = "a4866aa676d68febf793e774b209d22bdeb78428e3d8577bfb4e116980fd064d"
 PATCH = Path(__file__).resolve().parents[1] / ".github/patches/tarpaulin-0.37.5-bound-struct.patch"
 
 
@@ -62,6 +62,7 @@ def cached(install, identity):
         return (all(metadata.get(key) == value for key, value in identity.items())
                 and metadata.get("source_analysis_tests") == "passed"
                 and metadata.get("compiler_input_controls") == "passed"
+                and metadata.get("unreachable_guard_controls") == "passed"
                 and metadata.get("binary_sha256") == digest(binary))
     except (OSError, ValueError):
         return False
@@ -121,8 +122,24 @@ def install(args):
                     for result in control_summary.get("results", [])):
                 raise RuntimeError("Compiler input controls did not qualify the installed binary")
             (target / "compiler-input-controls.json").write_text(json.dumps(control_summary, indent=2) + "\n")
+            guards = temporary / "unreachable-guard-controls"
+            subprocess.run(["python3", "tests/unreachable_guard_controls.py", "--binary", str(output),
+                            "--root", str(guards), "--out", str(guards / "evidence")],
+                           cwd=checkout, env=environment, check=True)
+            guard_summary = json.loads((guards / "evidence/summary.json").read_text())
+            if guard_summary.get("binary_sha256") != digest(output) or len(guard_summary.get("results", [])) != 4 or any(
+                    result.get("exit_code") != result.get("expected_exit")
+                    for result in guard_summary.get("results", [])):
+                raise RuntimeError("Exact guard controls did not qualify the installed binary")
+            for result in guard_summary["results"]:
+                report = json.loads((guards / "evidence" / result["name"] / "tarpaulin-report.json").read_text())
+                result["covered"] = report["covered"]
+                result["coverable"] = report["coverable"]
+                result["records"] = [dict(path=file["path"], **trace) for file in report["files"] for trace in file["traces"]]
+            (target / "unreachable-guard-controls.json").write_text(json.dumps(guard_summary, indent=2) + "\n")
             metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed",
                             compiler_input_control_count=17, compiler_input_control_toolchain="1.98.0",
+                            unreachable_guard_controls="passed", unreachable_guard_control_count=4,
                             binary_sha256=digest(output))
             manifest = target / "manifest.json.part"
             manifest.write_text(json.dumps(metadata, indent=2) + "\n")

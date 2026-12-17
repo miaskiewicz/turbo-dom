@@ -1187,6 +1187,7 @@ fn inset_clip_region(
     };
     let resolve = |value: LengthPct, basis: f32| {
         match value {
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
             LengthPct::Auto => None,
             LengthPct::Px(px) => Some(px * scale),
             LengthPct::Pct(pct) => Some(pct * basis / 100.0),
@@ -1236,6 +1237,7 @@ fn rounded_shape_radii(
                     LengthPct::Px(px) => px * scale,
                     LengthPct::Pct(pct) => pct * basis / 100.0,
                     LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                    // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
                     LengthPct::Auto => return None,
                 };
                 (result.is_finite() && result >= 0.0).then_some(result)
@@ -1306,6 +1308,7 @@ fn rectangular_shape_clip_region(
             LengthPct::Px(px) => px * scale,
             LengthPct::Pct(pct) => pct * basis / 100.0,
             LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
             LengthPct::Auto => return None,
         };
         (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
@@ -1426,6 +1429,7 @@ impl PolygonSpec {
                 LengthPct::Px(px) => px * scale,
                 LengthPct::Pct(pct) => pct * basis / 100.0,
                 LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                // tarpaulin::unreachable: polygon and path parsers never retain Auto lengths
                 LengthPct::Auto => return None,
             };
             (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
@@ -1636,6 +1640,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         }
         let is_move = matches!(segment, PathSegment::MoveTo { .. });
         if !is_move && !started {
+            // tarpaulin::unreachable: PathParser requires first segment MoveTo and started never resets
             return None;
         }
         if closed && !is_move {
@@ -1886,6 +1891,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
             PathSegment::VerticalLineTo { abs, y } => {
                 [current[0], if abs { y } else { current[1] + y }]
             }
+            // tarpaulin::unreachable: ClosePath already continues before this segment match
             PathSegment::ClosePath { .. } => return None,
         };
         if point
@@ -2094,6 +2100,7 @@ fn ellipse_clip_region(
             LengthPct::Px(px) => px * scale,
             LengthPct::Pct(pct) => pct * basis / 100.0,
             LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
             LengthPct::Auto => return None,
         };
         (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)

@@ -91,13 +91,17 @@ class InstallerIntegrityTests(unittest.TestCase):
             binary.parent.mkdir()
             binary.write_bytes(b"audited binary")
             identity = {"source_commit": INSTALLER.SOURCE_COMMIT, "rustc": "pinned host"}
-            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed", binary_sha256=INSTALLER.digest(binary))
+            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed", unreachable_guard_controls="passed", binary_sha256=INSTALLER.digest(binary))
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertTrue(INSTALLER.cached(install, identity))
             metadata.pop("compiler_input_controls")
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertFalse(INSTALLER.cached(install, identity))
             metadata["compiler_input_controls"] = "passed"
+            metadata.pop("unreachable_guard_controls")
+            (install / "manifest.json").write_text(json.dumps(metadata))
+            self.assertFalse(INSTALLER.cached(install, identity))
+            metadata["unreachable_guard_controls"] = "passed"
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertFalse(INSTALLER.cached(install, dict(identity, rustc="another host")))
             binary.write_bytes(b"different binary")
