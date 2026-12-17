@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6576
+          "line": 6577
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6577
+          "line": 6578
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6578
+          "line": 6579
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6579
+          "line": 6580
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6580
+          "line": 6581
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6581
+          "line": 6582
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6582
+          "line": 6583
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6583
+          "line": 6584
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6584
+          "line": 6585
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6585
+          "line": 6586
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6586
+          "line": 6587
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6587
+          "line": 6588
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6588
+          "line": 6589
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6589
+          "line": 6590
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6864
+          "line": 6865
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6448
+          "line": 6449
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7265
+        "line": 7266
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7237
+        "line": 7238
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"

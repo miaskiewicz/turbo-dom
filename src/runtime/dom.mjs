@@ -4391,7 +4391,8 @@ function containsSelectionOption(nodes) {
 function selectionTreeTarget(target, kind, added, removed) {
   const select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
   if (!select) return null;
-  const changed = containsSelectionOption(recordNodes(added)) || containsSelectionOption(recordNodes(removed));
+  const nodes = recordNodes(added), old = recordNodes(removed);
+  const changed = containsSelectionOption(nodes) || containsSelectionOption(old);
   return changed ? select : null;
 }
 function updateDefaultOptionSelection(option, select) {
