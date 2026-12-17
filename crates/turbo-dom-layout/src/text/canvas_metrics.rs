@@ -563,4 +563,28 @@ mod tests {
             assert_eq!(width("aس", spaced) - width("aس", base), 4.0);
         }
     }
+
+    #[test]
+    fn no_kern_hebrew_keeps_multiple_substitution_glyphs_in_one_cluster() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        // Repo-authored box font: ccmp maps aleph to two 500/1000-em glyphs.
+        let face = FontFace::from_bytes(
+            include_bytes!("../../assets/fonts/ic-fixture/HebrewCluster.ttf").to_vec(),
+            "Hebrew Cluster",
+            400,
+            false,
+        )
+        .unwrap();
+        let glyphs = face.shape_shared("אב");
+        assert_eq!(glyphs.len(), 3);
+        assert_eq!(glyphs.iter().filter(|glyph| glyph.cluster == 0).count(), 2);
+        let options = CanvasTextOptions {
+            letter_spacing: 2.0,
+            shaping: CanvasShaping::NoKerning,
+            ..CanvasTextOptions::default()
+        };
+        let metrics = face.canvas_text_metrics_with("אב", 20.0, options);
+        assert_eq!(metrics.width, 34.0);
+        assert!(metrics.ink_right > 20.0);
+    }
 }
