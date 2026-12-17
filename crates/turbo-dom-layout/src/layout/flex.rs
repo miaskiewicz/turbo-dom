@@ -3190,6 +3190,19 @@ mod coverage_tests {
     }
 
     #[test]
+    fn empty_column_solver_defers_valid_taffy_percentage_gaps() {
+        let mut style = Style {
+            display: Display::Flex,
+            flex_direction: FlexDirection::Column,
+            ..Style::default()
+        };
+        style.gap.height = LengthPercentage::percent(0.1);
+        assert_eq!(empty_column_main_size(&[], &style, 16.0, 200.0), None);
+        style.gap.height = LengthPercentage::length(10.0);
+        assert_eq!(empty_column_main_size(&[], &style, 16.0, 200.0), Some(0.0));
+    }
+
+    #[test]
     fn empty_column_solver_rejects_real_content_edges_and_percent_bounds() {
         let check = |container: &[(&str, &str)], child: StyledNode| {
             let mut pairs = vec![("display", "flex"), ("flex-direction", "column")];
