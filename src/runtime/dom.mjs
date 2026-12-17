@@ -591,9 +591,50 @@ export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas
 const disconnectedTreeOrder = new WeakMap();
 let nextDisconnectedTreeOrder = 0;
 function disconnectedOrder(root) {
-  let order = disconnectedTreeOrder.get(root);
-  if (order === undefined) { order = nextDisconnectedTreeOrder++; disconnectedTreeOrder.set(root, order); }
+  let order = cssOriginApply(controlStateGet, disconnectedTreeOrder, [root]);
+  if (order === undefined) { order = nextDisconnectedTreeOrder++; cssOriginApply(controlStateSet, disconnectedTreeOrder, [root, order]); }
   return order;
+}
+
+// Attributes borrow their owner's position, but are not tree children.
+function documentPositionNode(node) {
+  const attr = attributeState(node);
+  return attr ? attributeOwner(attr) ?? node : node;
+}
+function documentPositionPath(node) {
+  const path = treePrivateArray();
+  for (; node; node = privateParent(node)) treePrivateAppend(path, node);
+  return path;
+}
+function compareAttributeOrder(owner, a, b) {
+  const rows = privateAttributeRows(owner);
+  const first = attributeRowIndex(rows, row => row === a.source);
+  const second = attributeRowIndex(rows, row => row === b.source);
+  return first < second ? 36 : 34;
+}
+function comparePositionBranches(parent, a, b) {
+  const children = internalChildren(parent);
+  for (let i = 0; ; i++) {
+    if (children[i] === a) return 4;
+    if (children[i] === b) return 2;
+  }
+}
+function comparePrivateDocumentPosition(a, b) {
+  const attrA = attributeState(a), attrB = attributeState(b);
+  const nodeA = documentPositionNode(a), nodeB = documentPositionNode(b);
+  if (nodeA === nodeB) {
+    if (attrA && attrB) return compareAttributeOrder(nodeA, attrA, attrB);
+    return attrA ? 10 : 20;
+  }
+  return comparePositionPaths(documentPositionPath(nodeA), documentPositionPath(nodeB), attrA, attrB);
+}
+function comparePositionPaths(pathA, pathB, attrA, attrB) {
+  let i = pathA.length - 1, j = pathB.length - 1;
+  if (pathA[i] !== pathB[j]) return 33 | (disconnectedOrder(pathA[i]) < disconnectedOrder(pathB[j]) ? 4 : 2);
+  while (pathA[i] === pathB[j]) { i--; j--; }
+  if (i < 0) return attrA ? 4 : 20;
+  if (j < 0) return attrB ? 2 : 10;
+  return comparePositionBranches(pathA[i + 1], pathA[i], pathB[j]);
 }
 
 // XML parser instances are built without inheriting author-set prototype setters.
@@ -1006,16 +1047,9 @@ export class Node extends EventTarget {
   }
   // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY
   compareDocumentPosition(other) {
+    if (!cssNativeNodeBrand(this) || !cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
     if (other === this) return 0;
-    if (this.contains(other)) return 16 + 4;
-    if (other.contains(this)) return 8 + 2;
-    // document order via a flat walk from the common root
-    const root = this.getRootNode();
-    const order = [];
-    (function walk(n) { order.push(n); for (const c of (n.__children ? internalChildren(n) : [])) walk(c); })(root);
-    const a = order.indexOf(this), b = order.indexOf(other);
-    if (a === -1 || b === -1) return 33 | (disconnectedOrder(root) < disconnectedOrder(other.getRootNode()) ? 4 : 2);
-    return a < b ? 4 : 2;
+    return comparePrivateDocumentPosition(this, other);
   }
   // cloneNode = DOM "clone a node" into the node's own document; importNode clones into
   // another one. Every node type implements `__clone(document, deep)`.
