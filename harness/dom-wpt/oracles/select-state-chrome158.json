@@ -47,7 +47,7 @@
   ],
   "chromeVersion": "158.0.8127.88",
   "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "probeSha256": "8e1e558ab283b998309f985c97c31754f95029fd9757adc4f39a79aed8b504ce",
+  "probeSha256": "d21af02009ee24ba57e7fc94ddb1508005e86da0b1ac063fad71d593f096a4c6",
   "collectorSha256": "b9000ed7fa6b749017518b395670015f46b23369b5aace2612526f585e313789",
   "surface": {
     "initial": [
@@ -554,6 +554,27 @@
       1,
       false,
       1
+    ],
+    "parentAttribute": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "groupDisabledMutation": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "namespacedSelected": [
+      -1,
+      "",
+      0,
+      true,
+      0
     ]
   }
 }
