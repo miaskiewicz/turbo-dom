@@ -1727,3 +1727,90 @@ fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
         Err(NativeDescendantBoundsError::InvalidAncestry)
     );
 }
+
+#[test]
+fn vector_clip_admission_is_reported_independently_of_component_effects() {
+    let identities = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    for (value, unsupported) in [("none", false), ("polygon(0 0,10px 0,0 10px)", true)] {
+        let snapshot = paint_capture(&[node(&[("clip-path", value)])], &identities);
+        let metadata = snapshot.paint_metadata().unwrap();
+        assert_eq!(
+            metadata.has_unsupported_vector_clips(),
+            unsupported,
+            "{value}"
+        );
+        assert_eq!(
+            metadata.supports_vector_clip_paint(),
+            !unsupported,
+            "{value}"
+        );
+    }
+}
+
+#[test]
+fn fragmented_polygon_owners_cannot_certify_a_unique_reference_box() {
+    use turbo_dom_layout::test_support::literal::{style_nodes, Element, Node};
+    use turbo_dom_layout::{build_cascade, Attr};
+    let styled = style_nodes(
+        &[Node::Element(Element {
+            tag: Tag::Html("div".into()),
+            attrs: vec![Attr {
+                name: "style".into(),
+                value: "display:block;column-count:2;column-gap:20px;width:100px;height:40px"
+                    .into(),
+            }],
+            children: vec![Node::Element(Element {
+                tag: Tag::Html("div".into()),
+                attrs: vec![Attr {
+                    name: "style".into(),
+                    value:
+                        "display:block;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)"
+                            .into(),
+                }],
+                children: vec![],
+            })],
+        })],
+        &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+    );
+    let container = styled[0].as_element().unwrap();
+    let single = paint_capture(
+        &container.children,
+        &[SourceIdentity {
+            id: SourceId(2),
+            path: vec![0],
+        }],
+    );
+    assert!(single
+        .paint_metadata()
+        .unwrap()
+        .polygon_styles()
+        .values()
+        .all(|polygon| polygon.point_count() == 4));
+    assert_eq!(single.paint_metadata().unwrap().polygon_styles().len(), 1);
+    let snapshot = paint_capture(
+        &styled,
+        &[
+            SourceIdentity {
+                id: SourceId(1),
+                path: vec![0],
+            },
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 0],
+            },
+        ],
+    );
+    let metadata = snapshot.paint_metadata().unwrap();
+    assert!(!metadata.has_unsupported_vector_clips());
+    let polygons = metadata.polygon_styles();
+    assert!(
+        snapshot.source(SourceId(2)).unwrap().fragment_indices.len() >= 2,
+        "expected source fragments: {:?}",
+        snapshot.fragments()
+    );
+    assert!(!polygons.is_empty());
+    assert!(polygons.values().all(|polygon| polygon.point_count() == 0));
+}

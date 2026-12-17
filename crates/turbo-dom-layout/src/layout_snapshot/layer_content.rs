@@ -286,6 +286,88 @@ mod tests {
         }
     }
     #[test]
+    fn overflowing_caller_font_size_cannot_publish_native_glyph_content() {
+        use crate::layout_snapshot::{snapshot_styled_tree, SnapshotInputs};
+        use crate::{
+            ComputedStyle, Diagnostics, FontRegistry, ImageCtx, NoImages, StyledElement,
+            StyledNode, Tag,
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let styled = [StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            source: None,
+            attrs: vec![],
+            style: ComputedStyle::from_pairs([("display", "block"), ("font-size", "1e100px")]),
+            children: vec![StyledNode::Text("hello".to_owned().into())],
+        })];
+        let snapshot = snapshot_styled_tree(
+            &styled,
+            &[],
+            &SnapshotInputs {
+                width: 300.0,
+                height: 300.0,
+                fonts: &fonts,
+                images: &images,
+            },
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        let content = snapshot.capture_layer_paint_content(identity(), 10_000, 65_536, 65_536);
+        assert!(content
+            .fragments
+            .iter()
+            .any(|fragment| fragment.content == LayerPaintContentKind::InvalidTextGeometry));
+        assert!(!content
+            .fragments
+            .iter()
+            .any(|fragment| matches!(fragment.content, LayerPaintContentKind::Text(_))));
+        assert_eq!(content.glyphs_retained, 0);
+    }
+
+    #[test]
+    fn joined_glyph_text_is_charged_before_retaining_a_run() {
+        let (_, snapshot, _) = testing::layout_with_fixture_fonts(
+            "<!doctype html><body style='margin:0'>hello</body>",
+            "",
+            (300.0, 300.0),
+            Some(1.0),
+        );
+        let content = snapshot.capture_layer_paint_content(identity(), 10_000, 9, 65_536);
+        assert!(content
+            .fragments
+            .iter()
+            .any(|fragment| fragment.content == LayerPaintContentKind::BudgetExceeded));
+        assert!(!content
+            .fragments
+            .iter()
+            .any(|fragment| matches!(fragment.content, LayerPaintContentKind::Text(_))));
+        assert_eq!(content.glyphs_retained, 0);
+        let exact = snapshot.capture_layer_paint_content(identity(), 10_000, 10, 65_536);
+        assert!(exact.fragments.iter().any(
+            |fragment| matches!(&fragment.content, LayerPaintContentKind::Text(text)
+                if text.shaped_text == "hello" && text.glyph_text.as_deref() == Some("hello"))
+        ));
+        assert_eq!(exact.text_units_retained, 10);
+    }
+
+    #[test]
+    fn column_rule_content_stays_opaque() {
+        let (_, snapshot, _) = testing::layout_with_fixture_fonts(
+            "<body><div style='column-count:2;column-gap:20px;column-rule-style:solid;column-rule-width:2px;column-rule-color:red;width:100px;height:40px'><div>one</div><div>two</div></div></body>",
+            "", (300.0, 300.0), Some(1.0),
+        );
+        let content = snapshot.capture_layer_paint_content(identity(), 10_000, 65_536, 65_536);
+        assert!(content
+            .fragments
+            .iter()
+            .any(|fragment| fragment.content == LayerPaintContentKind::Other));
+    }
+
+    #[test]
     fn joins_transformed_native_text_sources_styles_and_marker_owners() {
         let html="<!doctype html><body style='margin:0'><div id=t style='font-size:20px;color:rgb(17,34,51);text-transform:uppercase'>a  b</div><ol><li id=i>item</li></ol><div style='display:none'>gone</div>";
         let (tree, snapshot, _) =
