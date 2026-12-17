@@ -179,3 +179,91 @@ fn frame_lifecycle_inert_document_does_not_dispatch_host_unload() {
         assert!(eval(scope, "document.body.ownerDocument === document").is_true());
     });
 }
+
+#[test]
+fn frame_lifecycle_host_scans_refuse_a_terminated_isolate_and_allow_retry() {
+    page(|scope| {
+        eval(
+            scope,
+            "document.body.innerHTML='<main><iframe></iframe></main>'",
+        );
+        let root = object(scope, "document.querySelector('main')");
+        let frame = object(scope, "document.querySelector('iframe')");
+        let mut budget = 100;
+        let source = v8::String::new(scope, "0").unwrap();
+        let interrupted = v8::Script::compile(scope, source, None).unwrap();
+        v8::tc_scope!(let scope, scope);
+        scope.terminate_execution();
+        assert!(interrupted.run(scope).is_none());
+        assert_eq!(
+            frame_hosts_in_removal_order(scope, root, true, &mut budget).unwrap_err(),
+            FrameRemovalScanError::Terminated
+        );
+        assert_eq!(
+            frame_host_still_in_removal(scope, root, frame, true, &mut budget).unwrap_err(),
+            FrameRemovalScanError::Terminated
+        );
+        assert_eq!(budget, 100, "termination must not consume scan work");
+        scope.cancel_terminate_execution();
+        scope.reset();
+        assert_eq!(
+            frame_hosts_in_removal_order(scope, root, true, &mut budget).unwrap(),
+            vec![frame]
+        );
+        assert!(frame_host_still_in_removal(scope, root, frame, true, &mut budget).unwrap());
+        assert!(eval(
+            scope,
+            "document.querySelector('iframe').parentNode===document.querySelector('main')"
+        )
+        .is_true());
+    });
+}
+
+fn reject_frame_adoption<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    let message = v8::String::new(scope, "host refuses frame adoption").unwrap();
+    let error = v8::Exception::error(scope, message);
+    scope.throw_exception(error);
+}
+
+fn terminate_focusout(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    scope.terminate_execution();
+}
+
+#[test]
+fn frame_lifecycle_rejected_adoption_stops_when_focusout_terminates_guest() {
+    page(|scope| {
+        let context = scope.get_current_context();
+        let function = v8::Function::new(scope, terminate_focusout).unwrap();
+        let key = v8::String::new(scope, "terminateFocusoutForTest").unwrap();
+        context
+            .global(scope)
+            .set(scope, key.into(), function.into())
+            .unwrap();
+        eval(scope, "document.body.innerHTML='<main><input><iframe></iframe></main>';globalThis.adoptionTarget=document.implementation.createHTMLDocument('');const input=document.querySelector('input');input.focus();input.addEventListener('focusout',terminateFocusoutForTest)");
+        host_internals::set_frame_removal_handler(context, Some(reject_frame_adoption));
+        let source = v8::String::new(
+            scope,
+            "adoptionTarget.adoptNode(document.querySelector('main'))",
+        )
+        .unwrap();
+        let script = v8::Script::compile(scope, source, None).unwrap();
+        {
+            v8::tc_scope!(let scope, scope);
+            assert!(script.run(scope).is_none());
+            assert!(scope.has_terminated());
+            scope.cancel_terminate_execution();
+        }
+        host_internals::set_frame_removal_handler(context, None);
+        assert!(eval(scope, "document.querySelector('main').isConnected && document.querySelector('iframe').ownerDocument===document && adoptionTarget.querySelector('main')===null").is_true());
+        eval(scope, "document.querySelector('input').removeEventListener('focusout',terminateFocusoutForTest);globalThis.adoptedForTest=adoptionTarget.adoptNode(document.querySelector('main'))");
+        assert!(eval(scope, "document.querySelector('main')===null && adoptedForTest.parentNode===null && adoptedForTest.querySelector('iframe').ownerDocument===adoptionTarget").is_true());
+    });
+}
