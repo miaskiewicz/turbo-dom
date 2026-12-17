@@ -875,6 +875,70 @@ mod empty_sample_contracts {
     use super::*;
 
     #[test]
+    fn fragmented_polygon_reference_refuses_retained_and_vector_paint() {
+        let page = crate::Viewport {
+            width: 100,
+            height: 100,
+        };
+        let scene = PreparedPaintScene::from_html(
+            "<body style='margin:0'><div style='column-count:2;column-gap:20px;width:100px;height:40px'><div style='height:100px;background:red;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></div></body>",
+            "", page, &crate::ImageAssets::new(), &crate::ScreenshotOptions::default(),
+        ).unwrap();
+        let polygons = scene.snapshot.paint_metadata().unwrap().polygon_styles();
+        assert!(!polygons.is_empty());
+        assert!(polygons.values().all(|polygon| polygon.point_count() == 0));
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0, 0]).unwrap())
+            .unwrap();
+        assert!(matches!(
+            scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
+            Err(SceneSourceError::Paint(message))
+                if message == "opaque overwrite profile is unsupported or exceeds bounds"
+        ));
+        let error = crate::PreparedScene::new(
+            &crate::SceneOwner::new(),
+            std::rc::Rc::new(scene),
+            crate::CanvasDescriptor {
+                width: 100,
+                height: 100,
+                scale: 1.0,
+                background: Rgba::new(0, 0, 0, 0),
+            },
+        )
+        .err()
+        .expect("fragmented polygon must refuse retained paint");
+        assert!(matches!(error, crate::RenderError::Paint(message)
+            if message == "polygon clip reference unavailable"));
+    }
+
+    #[test]
+    fn excluding_one_source_keeps_neighbor_image_pixels_and_resources() {
+        let page = crate::Viewport {
+            width: 20,
+            height: 10,
+        };
+        let png = crate::DecodedScreenshot::new(1, 1, vec![0, 0, 255, 255])
+            .unwrap()
+            .png()
+            .unwrap();
+        let assets = crate::ImageAssets::from([("neighbor.png".into(), png)]);
+        let scene = PreparedPaintScene::from_html(
+            "<body style='margin:0'><div style='position:absolute;left:0;top:0;width:10px;height:10px;background:red'></div><img src='neighbor.png' style='position:absolute;left:10px;top:0;width:10px;height:10px'></body>",
+            "", page, &assets, &crate::ScreenshotOptions::default(),
+        ).unwrap();
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0]).unwrap())
+            .unwrap();
+        let samples = scene
+            .component_pixel_differences(&selected, page, 1.0, &[[1, 1], [11, 1]])
+            .unwrap();
+        assert_eq!(samples[0].full, [255, 0, 0, 255]);
+        assert_eq!(samples[0].without_selected, [0, 0, 0, 0]);
+        assert_eq!(samples[1].full, [0, 0, 255, 255]);
+        assert_eq!(samples[1].without_selected, [0, 0, 255, 255]);
+    }
+
+    #[test]
     fn empty_difference_query_still_validates_selection_and_viewport() {
         let page = crate::Viewport {
             width: 10,

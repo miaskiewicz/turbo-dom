@@ -6778,6 +6778,11 @@ mod scheduled_polygon_contracts {
         let valid = paint(&polygons);
         assert_eq!(valid.pixel(1, 1).unwrap().alpha(), 255);
         assert_eq!(valid.pixel(8, 8).unwrap().alpha(), 0);
+        polygons.insert(NodeId(1), polygon("path(\"M0 0 M2 2 L8 2 L2 8 Z\")"));
+        let isolated_move = paint(&polygons);
+        assert_eq!(isolated_move.pixel(3, 3).unwrap().alpha(), 255);
+        assert_eq!(isolated_move.pixel(0, 0).unwrap().alpha(), 0);
+        assert_eq!(isolated_move.pixel(8, 8).unwrap().alpha(), 0);
         polygons.insert(
             NodeId(1),
             turbo_dom_layout::layout::value::PolygonSpec::unavailable(),

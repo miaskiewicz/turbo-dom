@@ -3322,6 +3322,10 @@ mod scheduled_polygon_contracts {
         let valid = paint(&polygons);
         assert!(valid.contains(r#"<path clip-rule="nonzero""#));
         assert_eq!(valid.matches("<g ").count(), valid.matches("</g>").count());
+        polygons.insert(NodeId(1), polygon("path(\"M0 0 M2 2 L8 2 L2 8 Z\")"));
+        let isolated_move = paint(&polygons);
+        assert!(isolated_move.contains("M2 2 L8 2 L2 8 Z"));
+        assert!(!isolated_move.contains("M0 0"));
         polygons.insert(
             NodeId(1),
             turbo_dom_layout::layout::value::PolygonSpec::unavailable(),
