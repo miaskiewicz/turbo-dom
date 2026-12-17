@@ -430,6 +430,30 @@ mod tests {
     }
 
     #[test]
+    fn certified_family_does_not_certify_another_loaded_web_face() {
+        let mut fonts = FontRegistry::new();
+        let face = |family| {
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), family, 400, false)
+                .unwrap()
+        };
+        fonts.add(face("Certified").with_certified_svg_text_metrics());
+        fonts.add(face("Uncertified"));
+        let (tree, snapshot, _) = super::super::testing::layout_with_fonts(
+            "<svg><text id=good x=10 y=30 style='font-family:Certified;font-size:20px'>ABC</text>\
+             <text id=bad x=10 y=60 style='font-family:Uncertified;font-size:20px'>ABC</text></svg>",
+            "",
+            (800.0, 600.0),
+            Some(1.0),
+            |_| {},
+            &fonts,
+        );
+        let geometry =
+            |id| snapshot.svg_text_simple(source_id(DOCUMENT, tree.get_element_by_id(id).unwrap()));
+        assert!(geometry("good").is_some());
+        assert!(geometry("bad").is_none());
+    }
+
+    #[test]
     fn omits_uncertified_device_scale() {
         let mut fonts = FontRegistry::new();
         fonts.add(
