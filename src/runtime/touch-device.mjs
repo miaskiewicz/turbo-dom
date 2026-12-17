@@ -11,6 +11,9 @@ import {
 } from './events.mjs';
 import {
   domError,
+  customElementTreeLocalName,
+  customElementTreeNamespace,
+  readPrivateElementPlainAttribute,
   readHostFocus,
   applyHostFocus,
   isRuntimeElement,
@@ -22,6 +25,7 @@ import {
   selectorQueryShadowRoot,
 } from './dom.mjs';
 
+import { disabled as formDisabled } from './form-validity.mjs';
 import { documentUsesStandard } from './conformance.mjs';
 
 const own = Object.hasOwn;
@@ -181,6 +185,7 @@ function prepare(device, document, phase, points) {
   const batch = { __proto__: null };
   return map(points, ({ hit, id, x, y }, index) => {
     checkPoint(document, hit, id, x, y);
+    if (start && inert(hit)) throw new TypeError('Inert touch hit');
     const previous = find(device.contacts, (c) => c.id === id);
     if (batch[id] || start === !!previous) throw new TypeError('Bad contact sequence');
     batch[id] = true;
@@ -224,11 +229,11 @@ function begin(device, point) {
   return point;
 }
 
-function send(win, target, event) {
+function send(win, target, event, clipPath) {
   const document = win.document;
   assertLive(win, document);
   if (target !== document) checkOwner(target, document);
-  const accepted = dispatchTrustedEvent(target, event);
+  const accepted = dispatchTrustedEvent(target, event, clipPath);
   if (target !== document) checkOwner(target, document);
   assertLive(win, document);
   return accepted;
@@ -409,11 +414,90 @@ function focusHit(win, c) {
   focusEvent(win, hit, previous, 'focus', false);
   if (readHostFocus(document) === hit) focusEvent(win, hit, previous, 'focusin', true);
 }
-function compatibility(win, device, c, focus) {
+function inert(hit) {
+  for (let el = hit; isRuntimeElement(el); el = readPrivateTreeParent(el)) {
+    if (customElementTreeNamespace(el) === '' && readPrivateElementPlainAttribute(el, 'inert') !== null)
+      return true;
+  }
+  return false;
+}
+function disabledButton(hit) {
+  if (!isRuntimeElement(hit) || customElementTreeNamespace(hit) !== '') return false;
+  switch (customElementTreeLocalName(hit)) {
+    case 'button':
+    case 'input':
+    case 'textarea':
+    case 'select':
+      return formDisabled(hit);
+    case 'option':
+    case 'optgroup':
+      return readPrivateElementPlainAttribute(hit, 'disabled') !== null;
+    default:
+      return false;
+  }
+}
+// A descendant still receives the trusted event. The disabled control and
+// ancestors above it are absent from this dispatch's path.
+function clipButtons(path) {
+  for (let i = 1; i < path.length; i++)
+    if (disabledButton(path[i])) {
+      path.length = i;
+      return;
+    }
+}
+function mouseHit(win, device, c, hitTest) {
+  const hit = hitTest ? hitTest(c.x, c.y) : c.hit;
+  assertLive(win, c.document);
+  if (!connected(hit, c.document) || privateBaseRoot(hit) !== c.document || inert(hit)) return null;
+  device.hover = new weak(hit);
+  boundary(win, c, hit, 'mouse');
+  return hit;
+}
+function press(win, c, hit, init, focus) {
+  if (
+    !send(
+      win,
+      hit,
+      new MouseEvent('mousedown', { __proto__: null, ...init, detail: 1, buttons: 1 }),
+      clipButtons,
+    )
+  )
+    return;
+  if (focus && connected(hit, c.document) && !disabledButton(hit) && !inert(hit) && focus(hit) === true)
+    focusHit(win, { document: c.document, hit });
+}
+function clickTarget(document, down, up) {
+  // Chrome retains a shared release target through mouseup removal.
+  if (down === up) return up;
+  if (!connected(down, document) || !connected(up, document)) return null;
+  const from = path(down),
+    to = path(up);
+  let common = null;
+  while (from.length && to.length && from[from.length - 1] === to[to.length - 1]) {
+    common = from[--from.length];
+    to.length--;
+  }
+  return common;
+}
+function mouseButtons(win, device, c, init, focus, hitTest) {
+  const down = mouseHit(win, device, c, hitTest);
+  if (!down || disabledButton(down)) return null;
+  press(win, c, down, init, focus);
+  const up = mouseHit(win, device, c, hitTest);
+  if (!up || disabledButton(up)) return null;
+  send(win, up, new MouseEvent('mouseup', { __proto__: null, ...init, detail: 1 }), clipButtons);
+  const target = clickTarget(c.document, down, up);
+  if (target && target !== up) {
+    device.hover = new weak(target);
+    boundary(win, c, target, 'mouse');
+  }
+  return target;
+}
+function compatibility(win, device, c, focus, hitTest) {
   const prior = device.hover && apply(deref, device.hover, []);
   c.over = connected(prior, c.document) ? prior : null;
-  device.hover = new weak(c.hit);
-  boundary(win, c, c.hit, 'mouse');
+  let hit = mouseHit(win, device, c, hitTest);
+  if (!hit) return;
   const init = {
     __proto__: null,
     view: win,
@@ -427,18 +511,13 @@ function compatibility(win, device, c, focus) {
     screenY: c.y,
   };
   if (c.mouse) {
-    send(win, c.hit, new MouseEvent('mousemove', init));
-    if (
-      send(win, c.hit, new MouseEvent('mousedown', { __proto__: null, ...init, detail: 1, buttons: 1 })) &&
-      focus &&
-      focus(c.hit) === true
-    )
-      focusHit(win, c);
-    send(win, c.hit, new MouseEvent('mouseup', { __proto__: null, ...init, detail: 1 }));
+    send(win, hit, new MouseEvent('mousemove', init));
+    hit = mouseButtons(win, device, c, init, focus, hitTest);
   }
+  if (!hit || disabledButton(hit)) return;
   send(
     win,
-    c.hit,
+    hit,
     new PointerEvent('click', {
       __proto__: null,
       ...init,
@@ -446,13 +525,14 @@ function compatibility(win, device, c, focus) {
       pointerId: c.pointer,
       pointerType: 'touch',
     }),
+    clipButtons,
   );
 }
 
 // Each tick contains changed contacts. Host coordinates are CSS pixels on
 // unscrolled fixtures. Movement means the host recognized manipulation.
 // The optional host focus policy returns true for a focusable tap hit.
-export function dispatchHostTouches(win, phase, points, focus) {
+export function dispatchHostTouches(win, phase, points, focus, hitTest) {
   const document = win.document;
   if (!eventWindowOwnsDocument(win, document)) throw new TypeError('Expected a live Window');
   const device = apply(getDevice, devices, [document]) || { __proto__: null, contacts: sequence(), last: 1 };
@@ -466,8 +546,8 @@ export function dispatchHostTouches(win, phase, points, focus) {
       (phase === 'pointerDown' || phase === 'pointerUp') &&
       !documentUsesStandard(document, 'touch-contact-batch')
     ) {
-      for (let i = 0; i < plan.length; i++) dispatchTick(win, device, phase, [plan[i]], focus);
-    } else dispatchTick(win, device, phase, plan, focus);
+      for (let i = 0; i < plan.length; i++) dispatchTick(win, device, phase, [plan[i]], focus, hitTest);
+    } else dispatchTick(win, device, phase, plan, focus, hitTest);
   } catch (error) {
     device.contacts = sequence();
     throw error;
@@ -476,13 +556,12 @@ export function dispatchHostTouches(win, phase, points, focus) {
   }
 }
 
-function dispatchTick(win, device, phase, plan, focus) {
+function dispatchTick(win, device, phase, plan, focus, hitTest) {
   const changed = map(plan, (p) => begin(device, p));
   if (phase === 'pointerDown') device.tap = device.contacts.length === 1;
   for (let i = 0; i < changed.length; i++) dispatchPointer(win, changed[i], phase);
   device.contacts = select(device.contacts, (c) => c.down);
   touch(win, device, changed, phase);
   const c = changed[0];
-  if (phase === 'pointerUp' && device.tap && !c.moved && connected(c.hit, c.document))
-    compatibility(win, device, c, focus);
+  if (phase === 'pointerUp' && device.tap && !c.moved) compatibility(win, device, c, focus, hitTest);
 }

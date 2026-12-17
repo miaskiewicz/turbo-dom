@@ -924,3 +924,327 @@ fn fault_injection_focus_source_failure_interrupts_compatibility() {
         assert!(eval(scope, "!seen").is_true());
     });
 }
+
+#[test]
+fn chrome_touch_gate_disabled() {
+    page(|scope| {
+        let control: Value =
+            serde_json::from_str(include_str!("touch_gate_chrome158.json")).unwrap();
+        let probe = include_str!("touch_gate_probe.js");
+        eval(scope, &format!("({probe})('disabled-before')"));
+        let doc = object(scope, "document");
+        let p = point(object(scope, "document.getElementById('a')"), 7, 50.);
+        host_touch(scope, doc, Start, &[p], notify_user_activation).unwrap();
+        let result = host_touch(scope, doc, End, &[p], notify_user_activation).unwrap();
+        let actual: Value =
+            serde_json::from_str(&eval(scope, "JSON.stringify(gate)").to_rust_string_lossy(scope))
+                .unwrap();
+        assert_eq!(actual, control["results"]["disabled-before"]);
+        assert!(!result.click_dispatched);
+    });
+}
+
+struct GatePolicy {
+    resolve: &'static str,
+    suppress: usize,
+    hits: std::cell::Cell<usize>,
+    pointer: &'static str,
+}
+impl GatePolicy {
+    fn new() -> Self {
+        Self {
+            resolve: "square()",
+            suppress: 0,
+            hits: std::cell::Cell::new(0),
+            pointer: "true",
+        }
+    }
+}
+impl TouchPolicy for GatePolicy {
+    fn compatibility_hit<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        document: v8::Local<'s, v8::Object>,
+        original_hit: v8::Local<'s, v8::Object>,
+        client: [f64; 2],
+    ) -> Result<Option<v8::Local<'s, v8::Object>>, TouchError> {
+        assert_eq!(document, object(scope, "document"));
+        assert_eq!(original_hit, object(scope, "originalHit"));
+        assert_eq!(client, [50., 50.]);
+        let n = self.hits.get() + 1;
+        self.hits.set(n);
+        if n == self.suppress {
+            return Ok(None);
+        }
+        if self.resolve == "abort" {
+            return Err(TouchError::Interrupted);
+        }
+        Ok(Some(object(scope, self.resolve)))
+    }
+    fn pointer_default<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        document: v8::Local<'s, v8::Object>,
+        hit: v8::Local<'s, v8::Object>,
+        client: [f64; 2],
+        event: v8::Local<'s, v8::Object>,
+    ) -> Result<(), TouchError> {
+        assert_eq!(document, object(scope, "document"));
+        assert_eq!(hit, object(scope, "originalHit"));
+        assert_eq!(client, [50., 50.]);
+        assert_eq!(event, object(scope, "lastPointer"));
+        assert!(eval(scope, "lastPointer.isTrusted&&lastPointer.eventPhase===0").is_true());
+        light_dismiss(scope, event, false);
+        if self.pointer == "abort" {
+            return Err(TouchError::Interrupted);
+        }
+        #[cfg(feature = "host-internals")]
+        if self.pointer == "retire" {
+            host_internals::retire_context(scope.get_current_context());
+            return Ok(());
+        }
+        eval(scope, self.pointer);
+        Ok(())
+    }
+}
+
+fn gate_hit<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> TouchPoint<'s> {
+    let probe = include_str!("touch_gate_probe.js");
+    eval(scope, &format!("({probe})('{name}')"));
+    let hit = object(
+        scope,
+        r#"
+        const capturedFocus=HTMLElement.prototype.focus;
+        let lastPointer;
+        for(const name of ["pointerdown","pointerup"])document.addEventListener(name,e=>lastPointer=e,true);
+        function square(){
+          let el=document.getElementById("s")||document.getElementById("a");
+          const sibling=document.getElementById("b");
+          if(sibling&&(!el||el.hasAttribute("inert")))return sibling;
+          for(let parent=el;parent;parent=parent.parentElement)if(parent.namespaceURI==='http://www.w3.org/1999/xhtml'&&parent.hasAttribute('inert'))el=parent.parentElement;
+          return el;
+        }
+        const originalHit=square(); originalHit"#,
+    );
+    let mut point = point(hit, 7, 50.);
+    point.client = [50., 50.];
+    point
+}
+fn gate_focus(scope: &mut v8::PinScope, hit: v8::Local<v8::Object>) {
+    let target = v8::Local::new(scope, hit);
+    let h = handle_of(scope, target).unwrap();
+    if with_tree(|t| t.local_name(h) == Some("button")).unwrap() {
+        let focus = v8::Local::<v8::Function>::try_from(eval(scope, "capturedFocus")).unwrap();
+        focus.call(scope, target.into(), &[]).unwrap();
+    }
+}
+#[test]
+fn chrome_touch_gate_all_controls() {
+    use sha2::{Digest, Sha256};
+    let control: Value = serde_json::from_str(include_str!("touch_gate_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!("touch_gate_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    for (name, expected) in control["results"].as_object().unwrap() {
+        page(|scope| {
+            let doc = object(scope, "document");
+            let p = gate_hit(scope, name);
+            let policy = GatePolicy::new();
+            for phase in [Start, End] {
+                let r = host_touch_with_policy(
+                    scope,
+                    doc,
+                    phase,
+                    &[p],
+                    notify_user_activation,
+                    gate_focus,
+                    &policy,
+                )
+                .unwrap();
+                assert!(!r.touch_prevented);
+                assert_eq!(
+                    r.click_dispatched,
+                    phase == End && expected.as_array().unwrap().iter().any(|e| e[0] == "click"),
+                    "{name}"
+                );
+            }
+            let actual: Value = serde_json::from_str(
+                &eval(scope, "JSON.stringify(gate)").to_rust_string_lossy(scope),
+            )
+            .unwrap();
+            assert_eq!(actual, *expected, "{name}");
+        });
+    }
+}
+#[test]
+fn live_hit_callbacks_fail_closed_without_claiming_touch_prevention() {
+    for phase in [1, 2, 3] {
+        page(|scope| {
+            let doc = object(scope, "document");
+            let p = gate_hit(scope, "disabled-span");
+            let policy = GatePolicy {
+                suppress: phase,
+                ..GatePolicy::new()
+            };
+            host_touch_with_policy(
+                scope,
+                doc,
+                Start,
+                &[p],
+                notify_user_activation,
+                gate_focus,
+                &policy,
+            )
+            .unwrap();
+            let r = host_touch_with_policy(
+                scope,
+                doc,
+                End,
+                &[p],
+                notify_user_activation,
+                gate_focus,
+                &policy,
+            )
+            .unwrap();
+            assert!(!r.click_dispatched && !r.touch_prevented);
+            assert_eq!(policy.hits.get(), phase);
+        });
+    }
+    for resolve in ["document","document.createElement('span')","document.implementation.createHTMLDocument().body","abort","document.body.appendChild(document.createElement('div')).attachShadow({mode:'closed'}).appendChild(document.createElement('span'))"]{
+        page(|scope|{
+            let doc=object(scope,"document");
+            let p=gate_hit(scope,"disabled-span");
+            let policy=GatePolicy{resolve,..GatePolicy::new()};
+            host_touch_with_policy(scope,doc,Start,&[p],notify_user_activation,gate_focus,&policy).unwrap();
+            let r=host_touch_with_policy(scope,doc,End,&[p],notify_user_activation,gate_focus,&policy);
+            if matches!(resolve,"document"|"document.createElement('span')"){
+                let r=r.unwrap();
+                assert!(!r.click_dispatched && !r.touch_prevented);
+            } else {
+                assert_eq!(r.unwrap_err(),TouchError::Interrupted);
+            }
+        });
+    }
+}
+#[test]
+#[cfg(feature = "host-internals")]
+fn pointer_default_allows_dom_reentry_and_interrupts_on_retirement_or_adoption() {
+    for pointer in [
+        "abort",
+        "retire",
+        "document.implementation.createHTMLDocument().adoptNode(originalHit)",
+    ] {
+        page(|scope| {
+            let doc = object(scope, "document");
+            let p = gate_hit(scope, "disabled-span");
+            let policy = GatePolicy {
+                pointer,
+                ..GatePolicy::new()
+            };
+            assert_eq!(
+                host_touch_with_policy(
+                    scope,
+                    doc,
+                    Start,
+                    &[p],
+                    notify_user_activation,
+                    gate_focus,
+                    &policy
+                )
+                .unwrap_err(),
+                TouchError::Interrupted
+            );
+        });
+    }
+}
+#[test]
+fn inert_initial_hit_rejected_and_fallback_checks_stale_hits() {
+    for name in [
+        "inert-before",
+        "inert-touchend",
+        "inert-mousedown",
+        "disabled-click",
+        "disabled-mouseup",
+        "disabled-mousemove",
+    ] {
+        page(|scope| {
+            let doc = object(scope, "document");
+            let mut p = gate_hit(scope, name);
+            p.tap_count = 2;
+            if name == "inert-before" {
+                p.hit = object(scope, "document.getElementById('a')");
+                assert_eq!(
+                    host_touch(scope, doc, Start, &[p], notify_user_activation).unwrap_err(),
+                    TouchError::InvalidTarget
+                );
+                return;
+            }
+            eval(
+                scope,
+                "document.addEventListener('dblclick',e=>gate.push(['dblclick']),true)",
+            );
+            host_touch(scope, doc, Start, &[p], notify_user_activation).unwrap();
+            let result = host_touch(scope, doc, End, &[p], notify_user_activation).unwrap();
+            assert_eq!(result.click_dispatched, name == "disabled-click");
+            assert!(!result.touch_prevented);
+            assert!(eval(scope, "!gate.some(e=>e[0]==='dblclick')").is_true());
+        });
+    }
+}
+
+#[test]
+fn disabled_boundary_is_private_to_the_host_dispatch() {
+    page(|scope| {
+        let doc = object(scope, "document");
+        let p = gate_hit(scope, "disabled-inside");
+        eval(scope,"const log=[];let retained;originalHit.addEventListener('click',e=>{retained=e;log.push(['child',e.isTrusted])});document.addEventListener('click',e=>log.push(['document',e.isTrusted]))");
+        host_touch(scope, doc, Start, &[p], notify_user_activation).unwrap();
+        host_touch(scope, doc, End, &[p], notify_user_activation).unwrap();
+        assert_eq!(
+            eval(
+                scope,
+                "originalHit.dispatchEvent(retained,true);JSON.stringify(log)"
+            )
+            .to_rust_string_lossy(scope),
+            r#"[["child",true],["child",false],["document",false]]"#
+        );
+    });
+}
+
+#[test]
+fn removed_release_target_does_not_click() {
+    page(|scope| {
+        let doc = object(scope, "document");
+        let p = gate_hit(scope, "switch-mousedown");
+        eval(
+            scope,
+            "document.getElementById('b').addEventListener('mouseup',e=>e.target.remove())",
+        );
+        let policy = GatePolicy::new();
+        host_touch_with_policy(
+            scope,
+            doc,
+            Start,
+            &[p],
+            notify_user_activation,
+            gate_focus,
+            &policy,
+        )
+        .unwrap();
+        let r = host_touch_with_policy(
+            scope,
+            doc,
+            End,
+            &[p],
+            notify_user_activation,
+            gate_focus,
+            &policy,
+        )
+        .unwrap();
+        assert!(!r.click_dispatched && !r.touch_prevented);
+    });
+}

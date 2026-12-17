@@ -260,7 +260,10 @@ mod typed_om;
 pub use pointer_events::{host_pointer, PointerLockPolicy};
 #[path = "touch_device.rs"]
 mod touch_device;
-pub use touch_device::{host_touch, TouchError, TouchPhase, TouchPoint, TouchResult};
+pub use touch_device::{
+    host_touch, host_touch_with_policy, TouchError, TouchPhase, TouchPoint, TouchPolicy,
+    TouchResult,
+};
 #[cfg(test)]
 #[path = "canvas_draw_element_tests.rs"]
 mod canvas_draw_element_tests;
@@ -7259,6 +7262,15 @@ pub fn dispatch_host_event_checked(
     event: v8::Local<v8::Object>,
     target: v8::Local<v8::Object>,
 ) -> Option<bool> {
+    dispatch_checked(scope, event, target, false)
+}
+
+fn dispatch_checked(
+    scope: &mut v8::PinScope,
+    event: v8::Local<v8::Object>,
+    target: v8::Local<v8::Object>,
+    touch_button: bool,
+) -> Option<bool> {
     if scope.is_execution_terminating() {
         return None;
     }
@@ -7279,7 +7291,8 @@ pub fn dispatch_host_event_checked(
             .constructor_behavior(v8::ConstructorBehavior::Throw)
             .build(scope)
             .get_function(scope)?;
-        function.call(scope, target.into(), &[event.into()])?;
+        let clip = v8::Boolean::new(scope, touch_button);
+        function.call(scope, target.into(), &[event.into(), clip.into()])?;
     } else {
         let context = target.get_creation_context(scope)?;
         if target != context.global(scope) {
@@ -7985,11 +7998,15 @@ fn el_dispatch_event<'s>(
     let EventPathContext {
         related_value,
         related_node,
-        path_entries,
+        mut path_entries,
         window,
         skip,
         shadow,
     } = build_event_path(scope, record, target, &ty);
+    // Only the native touch dispatcher can request a disabled-control boundary.
+    if args.data().is_true() && args.get(1).is_true() {
+        touch_device::clip_disabled_ancestors(&mut path_entries);
+    }
     let retained = retain_event_path(scope, &path_entries, shadow);
     let set_path = |scope: &mut v8::PinScope<'_, '_>, current: Option<Handle>| {
         let current = path_entries

@@ -50,6 +50,79 @@ pub struct TouchResult {
     pub click_dispatched: bool,
 }
 
+/// Synchronous embedder hooks. Both run in the receiving frame with no DOM
+/// borrow held. Return `Err(TouchError::Interrupted)` to abandon the sequence.
+pub trait TouchPolicy {
+    /// Resolve a live light-DOM hit at frame-local client coordinates before
+    /// hover, press and release. `Ok(None)` suppresses remaining compatibility
+    /// events without marking a touch event canceled.
+    fn compatibility_hit<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        document: v8::Local<'s, v8::Object>,
+        original_hit: v8::Local<'s, v8::Object>,
+        client: [f64; 2],
+    ) -> Result<Option<v8::Local<'s, v8::Object>>, TouchError>;
+
+    /// After pointerdown or pointerup dispatch, before touchstart or touchend.
+    /// Use the actual dispatched event for light dismissal. The physical hit
+    /// can differ from the event target when pointer capture is active.
+    fn pointer_default<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        document: v8::Local<'s, v8::Object>,
+        hit: v8::Local<'s, v8::Object>,
+        client: [f64; 2],
+        event: v8::Local<'s, v8::Object>,
+    ) -> Result<(), TouchError>;
+}
+
+// Only ancestors are clipped. The target's own disabled state is checked
+// before dispatching any trusted compatibility button or click event.
+pub(super) fn clip_disabled_ancestors(path: &mut Vec<EventPathEntry>) {
+    if let Some(index) = path
+        .iter()
+        .skip(1)
+        .position(|entry| entry.node.is_some_and(html_invokers::disabled_control))
+    {
+        path.truncate(index + 1);
+    }
+}
+
+// A release over another element clicks the nearest common ancestor.
+// A shared target still receives its click when removed by mouseup. Different
+// targets must remain in the document to have a shared activation path.
+fn click_target(tree: &Tree, down: Handle, up: Handle) -> Option<Handle> {
+    if down == up {
+        return Some(up);
+    }
+    if !is_connected(tree, down) || !is_connected(tree, up) {
+        return None;
+    }
+    let path = |node| std::iter::successors(Some(node), |&n| tree.parent(n)).collect::<Vec<_>>();
+    path(down)
+        .into_iter()
+        .rev()
+        .zip(path(up).into_iter().rev())
+        .take_while(|(a, b)| a == b)
+        .last()
+        .map(|(node, _)| node)
+}
+
+fn inert(tree: &Tree, hit: Handle) -> bool {
+    let mut node = Some(hit);
+    while let Some(el) = node {
+        if tree.node_type_id(el) == 1
+            && tree.namespace_id(el) == 0
+            && tree.has_attribute(el, "inert")
+        {
+            return true;
+        }
+        node = tree.parent(el);
+    }
+    false
+}
+
 #[derive(Clone, Copy)]
 struct Position {
     client: [f64; 2],
@@ -174,7 +247,9 @@ fn plan(
         }
         let hit = handle_of(scope, p.hit).ok_or(TouchError::InvalidTarget)?;
         if !with_tree(|tree| {
-            tree.node_type_id(hit) == 1 && shadow_html::tree_root(tree, hit) == tree.root()
+            tree.node_type_id(hit) == 1
+                && shadow_html::tree_root(tree, hit) == tree.root()
+                && (phase != Start || !inert(tree, hit))
         })
         .unwrap()
         {
@@ -223,7 +298,8 @@ fn plan(
     Ok(planned)
 }
 
-struct Driver<'s> {
+struct Driver<'s, 'p> {
+    policy: Option<&'p dyn TouchPolicy>,
     document: v8::Local<'s, v8::Object>,
     factory: v8::Local<'s, v8::Function>,
     owner: u64,
@@ -268,7 +344,7 @@ fn coordinates(scope: &mut v8::PinScope, object: v8::Local<v8::Object>, p: Posit
     );
 }
 
-impl<'s> Driver<'s> {
+impl<'s> Driver<'s, '_> {
     fn check(&self, scope: &mut v8::PinScope) -> Step<()> {
         if scope.is_execution_terminating()
             || tagged_owner(scope, self.document) != Some(Some(self.owner))
@@ -323,7 +399,7 @@ impl<'s> Driver<'s> {
         dict: v8::Local<'s, v8::Object>,
         bubbles: bool,
         cancelable: bool,
-    ) -> Step<bool> {
+    ) -> Step<(bool, v8::Local<'s, v8::Object>)> {
         flag(scope, dict, "bubbles", bubbles);
         flag(scope, dict, "composed", bubbles);
         flag(scope, dict, "cancelable", cancelable);
@@ -331,10 +407,11 @@ impl<'s> Driver<'s> {
         set_prop(scope, dict, "view", global.into());
         let event = self.construct(scope, kind, name, dict)?;
         self.check(scope)?;
-        dispatch_host_event_checked(scope, event, target).ok_or(TouchError::Interrupted)?;
+        let button = matches!(name, "mousedown" | "mouseup" | "click" | "dblclick");
+        dispatch_checked(scope, event, target, button).ok_or(TouchError::Interrupted)?;
         self.check(scope)?;
         let record = event_record(scope, event).unwrap();
-        Ok(get_bool_prop(scope, record, "defaultPrevented"))
+        Ok((get_bool_prop(scope, record, "defaultPrevented"), event))
     }
 
     fn pointer(
@@ -405,7 +482,16 @@ impl<'s> Driver<'s> {
             1
         };
         let target = wrap(scope, h);
-        self.send(scope, target, name, kind, dict, bubbles, cancelable)
+        let (prevented, event) = self.send(scope, target, name, kind, dict, bubbles, cancelable)?;
+        if let Some(policy) = self
+            .policy
+            .filter(|_| matches!(name, "pointerdown" | "pointerup"))
+        {
+            let hit = wrap(scope, c.hit);
+            policy.pointer_default(scope, self.document, hit, c.position.client, event)?;
+            self.check(scope)?;
+        }
+        Ok(prevented)
     }
 
     fn boundary(
@@ -584,7 +670,7 @@ impl<'s> Driver<'s> {
                 set_prop(scope, dict, key, list.into());
             }
             let cancelable = self.phase != Cancel && !(self.phase == End && c.moved);
-            result.touch_prevented |= self.send(scope, target, name, 4, dict, true, cancelable)?;
+            result.touch_prevented |= self.send(scope, target, name, 4, dict, true, cancelable)?.0;
         }
         if result.touch_prevented {
             device(|d| {
@@ -596,7 +682,11 @@ impl<'s> Driver<'s> {
         Ok(())
     }
 
-    fn dispatch(&self, scope: &mut v8::PinScope<'s, '_>, changed: &[Contact]) -> Step<TouchResult> {
+    fn dispatch(
+        &mut self,
+        scope: &mut v8::PinScope<'s, '_>,
+        changed: &[Contact],
+    ) -> Step<TouchResult> {
         let mut result = TouchResult::default();
         // DOM-DEVIATION:touch-contact-batch Chrome 158 CDP splits down and up only.
         let batch = if matches!(self.phase, Start | End)
@@ -613,7 +703,7 @@ impl<'s> Driver<'s> {
     }
 
     fn group(
-        &self,
+        &mut self,
         scope: &mut v8::PinScope<'s, '_>,
         changed: &[Contact],
         result: &mut TouchResult,
@@ -643,30 +733,89 @@ impl<'s> Driver<'s> {
         }
         self.touches(scope, changed, result)?;
         let c = &changed[0];
-        if self.phase == End
-            && c.tap
-            && !result.touch_prevented
-            && with_tree(|tree| is_connected(tree, c.hit)).unwrap()
+        if self.phase == End && c.tap && !result.touch_prevented {
+            self.compatibility(scope, c, result)?;
+        }
+        Ok(())
+    }
+
+    fn mouse_hit(&mut self, scope: &mut v8::PinScope<'s, '_>, c: &Contact) -> Step<Option<Handle>> {
+        let hit = if let Some(policy) = self.policy {
+            let original = wrap(scope, c.hit);
+            let resolved =
+                policy.compatibility_hit(scope, self.document, original, c.position.client)?;
+            self.check(scope)?;
+            let Some(target) = resolved else {
+                return Ok(None);
+            };
+            self.tracked.push((target, false));
+            self.check(scope)?;
+            handle_of(scope, target).expect("checked target")
+        } else {
+            c.hit
+        };
+        if !with_tree(|tree| {
+            tree.node_type_id(hit) == 1 && is_connected(tree, hit) && !inert(tree, hit)
+        })
+        .unwrap()
         {
-            let old = device(|d| d.hover.replace(c.hit));
-            self.boundary(scope, c, old, Some(c.hit), true)?;
-            if c.mouse {
-                self.pointer(scope, c, c.hit, "mousemove")?;
-                if !self.pointer(scope, c, c.hit, "mousedown")? {
-                    let dict = init(scope);
-                    let source = self.construct(scope, 5, "", dict)?;
-                    let hit = wrap(scope, c.hit);
-                    device(|d| d.focus_source = Some(v8::Weak::new(scope, source)));
-                    (self.focus)(scope, hit);
-                    self.check(scope)?;
-                    device(|d| d.focus_source = None);
-                }
-                self.pointer(scope, c, c.hit, "mouseup")?;
+            return Ok(None);
+        }
+        let old = device(|d| d.hover.replace(hit));
+        self.boundary(scope, c, old, Some(hit), true)?;
+        Ok(Some(hit))
+    }
+
+    fn compatibility(
+        &mut self,
+        scope: &mut v8::PinScope<'s, '_>,
+        c: &Contact,
+        result: &mut TouchResult,
+    ) -> Step<()> {
+        let Some(mut hit) = self.mouse_hit(scope, c)? else {
+            return Ok(());
+        };
+        if c.mouse {
+            self.pointer(scope, c, hit, "mousemove")?;
+            let Some(down) = self.mouse_hit(scope, c)? else {
+                return Ok(());
+            };
+            if html_invokers::disabled_control(down) {
+                return Ok(());
             }
-            self.pointer(scope, c, c.hit, "click")?;
+            if !self.pointer(scope, c, down, "mousedown")?
+                && !html_invokers::disabled_control(down)
+                && with_tree(|tree| is_connected(tree, down) && !inert(tree, down)).unwrap()
+            {
+                let dict = init(scope);
+                let source = self.construct(scope, 5, "", dict)?;
+                let target = wrap(scope, down);
+                device(|d| d.focus_source = Some(v8::Weak::new(scope, source)));
+                (self.focus)(scope, target);
+                self.check(scope)?;
+                device(|d| d.focus_source = None);
+            }
+            let Some(up) = self.mouse_hit(scope, c)? else {
+                return Ok(());
+            };
+            if html_invokers::disabled_control(up) {
+                return Ok(());
+            }
+            self.pointer(scope, c, up, "mouseup")?;
+            let Some(common) = with_tree(|tree| click_target(tree, down, up)).unwrap() else {
+                return Ok(());
+            };
+            if common != up {
+                let old = device(|d| d.hover.replace(common));
+                self.boundary(scope, c, old, Some(common), true)?;
+            }
+            hit = common;
+        }
+        if !html_invokers::disabled_control(hit) {
+            self.pointer(scope, c, hit, "click")?;
             result.click_dispatched = true;
-            if c.position.tap_count == 2 {
-                self.pointer(scope, c, c.hit, "dblclick")?;
+            if c.position.tap_count == 2 && !html_invokers::disabled_control(hit) {
+                self.pointer(scope, c, hit, "dblclick")?;
             }
         }
         Ok(())
@@ -712,6 +861,39 @@ pub fn host_touch<'s>(
     activate: fn(&mut v8::PinScope, v8::Local<v8::Object>),
     focus: fn(&mut v8::PinScope, v8::Local<v8::Object>),
 ) -> Result<TouchResult, TouchError> {
+    dispatch_contacts(scope, document, phase, points, activate, focus, None)
+}
+
+/// Like [`host_touch`], with live compatibility hit-testing and pointer defaults.
+pub fn host_touch_with_policy<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    phase: TouchPhase,
+    points: &[TouchPoint<'s>],
+    activate: fn(&mut v8::PinScope, v8::Local<v8::Object>),
+    focus: fn(&mut v8::PinScope, v8::Local<v8::Object>),
+    policy: &dyn TouchPolicy,
+) -> Result<TouchResult, TouchError> {
+    dispatch_contacts(
+        scope,
+        document,
+        phase,
+        points,
+        activate,
+        focus,
+        Some(policy),
+    )
+}
+
+fn dispatch_contacts<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    phase: TouchPhase,
+    points: &[TouchPoint<'s>],
+    activate: fn(&mut v8::PinScope, v8::Local<v8::Object>),
+    focus: fn(&mut v8::PinScope, v8::Local<v8::Object>),
+    policy: Option<&dyn TouchPolicy>,
+) -> Result<TouchResult, TouchError> {
     let owner = tagged_owner(scope, document)
         .flatten()
         .ok_or(TouchError::Unavailable)?;
@@ -738,7 +920,8 @@ pub fn host_touch<'s>(
             tracked.push((wrap(scope, h), true));
         }
     }
-    let driver = Driver {
+    let mut driver = Driver {
+        policy,
         document,
         factory,
         owner,

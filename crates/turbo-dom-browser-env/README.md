@@ -813,5 +813,30 @@ when its frame is removed or navigates. Stop routing its input at that point.
 A light-DOM touch may explicitly capture the pointer on a connected shadow
 descendant. Starting or hit-testing a touch directly inside a shadow tree is
 unsupported until TouchLists can be retargeted per listener. The host still
-owns modal and disabled-control policy, cross-frame coordinates, physical
-device routing, tap timing, movement thresholds and UA gesture adjustment.
+owns modal hit testing, cross-frame coordinates, physical device routing,
+tap timing, movement thresholds and UA gesture adjustment.
+
+Use `browser_env::host_touch_with_policy(scope, document, phase, points,
+activate, focus, &policy)` for a live renderer. Implement both methods of
+`browser_env::TouchPolicy` in the active physical frame. The callbacks run
+synchronously with no native tree or device borrow held.
+
+- `pointer_default` receives the actual pointerdown or pointerup event after
+  dispatch. Use the hit and client coordinates to identify a modal backdrop,
+  then call `light_dismiss(scope, event, backdrop)`.
+- `compatibility_hit` resolves the current light-DOM element at the frame's
+  client coordinates before hover, mouse press and mouse release. Return
+  `Ok(None)` to suppress the remaining compatibility events. This leaves
+  `touch_prevented` unchanged. Return `Err(TouchError::Interrupted)` from
+  either hook if delivery can no longer continue safely.
+
+The initial hit must exclude inert subtrees. The driver checks live HTML
+disabled state before each mouse button event and click. A descendant can
+receive those events up to the disabled control boundary. A release over
+another element clicks the nearest common ancestor of the press and release
+targets if both remain connected. As in Chrome, a boundary listener may
+detach the current target without changing the event already being delivered.
+When press and release share a target, removing it in mouseup still sends
+that element a click. Plain `host_touch` uses the supplied hit
+without another layout query. It can drop stale compatibility hits but
+cannot locate a newly exposed element or dismiss a backdrop by itself.
