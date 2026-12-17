@@ -1123,3 +1123,32 @@ fn document_guard_refuses_a_staged_window_without_its_lexical_global() {
     context.detach_global();
     assert!(!install_auxiliary_window_document_guard(scope, context));
 }
+
+#[test]
+fn unregistered_parent_cannot_publish_a_registered_child_from_a_stale_host_list() {
+    fixture(|scope, host, source, target| {
+        let child = nested_child(scope, target, &"Owned".encode_utf16().collect::<Vec<_>>());
+        host.children
+            .borrow_mut()
+            .push(v8::Global::new(scope, child));
+        let unregistered = create_auxiliary_window_context(scope, None);
+        let token = v8::String::new(scope, "https://unregistered.example").unwrap();
+        unregistered.set_security_token(token.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, unregistered);
+            initialize_auxiliary_document(scope, "<!doctype html><body>unregistered</body>");
+        }
+        install_auxiliary_window_hooks(
+            unregistered,
+            AuxiliaryWindowHooks {
+                children: Some(children),
+                ..Default::default()
+            },
+        );
+        let window = unregistered.global(scope);
+        set(scope, source, "unregisteredParent", window.into());
+        assert_js(scope, "(()=>{try{void unregisteredParent.Owned;return false}catch(e){return e.name==='SecurityError'}})()");
+        assert!(auxiliary_context_identity(unregistered).is_none());
+        assert!(!auxiliary_context_identity(child).unwrap().closed);
+    });
+}

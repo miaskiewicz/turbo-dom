@@ -1697,3 +1697,46 @@ fn popup_init_watchdog_does_not_publish_a_partly_initialized_actor() {
     );
     host.windows.borrow_mut().clear();
 }
+
+#[test]
+fn failed_isolated_surface_keeps_the_old_proxy_live_until_host_discards_candidate() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let previous = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        previous,
+        "https://frames.test/old",
+        None
+    ));
+    let identity = auxiliary_context_identity(previous).unwrap();
+    let candidate = coverage_context(scope);
+    {
+        let scope = &mut v8::ContextScope::new(scope, candidate);
+        eval(
+            scope,
+            "Object.defineProperty(window,'name',{value:'locked',configurable:false})",
+        );
+    }
+    assert!(!commit_isolated_auxiliary_navigation(
+        scope,
+        previous,
+        candidate,
+        "https://frames.test/candidate"
+    ));
+    assert_eq!(auxiliary_context_identity(previous), Some(identity));
+    assert_eq!(
+        auxiliary_document_url(previous).as_deref(),
+        Some("https://frames.test/old")
+    );
+    {
+        let scope = &mut v8::ContextScope::new(scope, previous);
+        assert_js(scope, "!closed&&document.body.textContent==='frame'");
+    }
+    // The host discards a failed staging candidate without touching the old actor.
+    assert!(retire_auxiliary_context(scope, candidate));
+    assert_eq!(auxiliary_context_identity(previous), Some(identity));
+}
