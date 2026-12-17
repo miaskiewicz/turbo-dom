@@ -286,3 +286,243 @@ fn rounded_measure_declines_unverified_platforms() {
     )
     .is_none());
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn rounded_measure_requires_the_complete_absolute_command_profile() {
+    let commands = [
+        "M2 0",
+        "H18",
+        "A2 1 0 0 1 20 1",
+        "V11",
+        "A2 1 0 0 1 18 12",
+        "H2",
+        "A2 1 0 0 1 0 11",
+        "V1",
+        "A2 1 0 0 1 2 0",
+        "Z",
+    ];
+    let replacements = [
+        "m2 0", "L18 0", "L20 1", "L20 11", "L18 12", "L2 12", "L0 11", "L0 1", "L2 0", "L2 0",
+    ];
+    assert!(rounded_rect_measure(&commands.join(" "), 3.0).is_some());
+    for (index, replacement) in replacements.into_iter().enumerate() {
+        let mut changed = commands;
+        changed[index] = replacement;
+        let source = changed.join(" ");
+        assert!(svgtypes::PathParser::from(source.as_str()).all(|segment| segment.is_ok()));
+        assert!(
+            rounded_rect_measure(&source, 3.0).is_none(),
+            "command {index}: {source}"
+        );
+    }
+    let extra_contour = format!("{} M0 0", commands.join(" "));
+    assert!(rounded_rect_measure(&extra_contour, 3.0).is_none());
+}
+
+#[test]
+fn normalized_path_output_budget_covers_separators_flags_and_numbers() {
+    let base = format!("M0 0 {}", "L1e-40 1e-40 ".repeat(20_000));
+    let base_output = normalize_path_numbers(&base).unwrap();
+    assert!(base_output.len() < 2_000_000);
+    // All sources remain below the input budget and have valid SVG grammar.
+    let boundary = format!("{base}{}", " ".repeat(2_000_000 - base_output.len()));
+    assert!(boundary.len() < 1_000_000);
+    assert_eq!(normalize_path_numbers(&boundary).unwrap().len(), 2_000_000);
+    assert!(normalize_path_numbers(&format!("{boundary}Z")).is_none());
+    let number = format!("{base}{}L1 1", " ".repeat(1_999_999 - base_output.len()));
+    let flags = format!(
+        "{base}{}A1 1 0 0 1 1 1",
+        " ".repeat(1_999_989 - base_output.len())
+    );
+    for source in [number, flags] {
+        assert!(source.len() < 1_000_000);
+        assert!(svgtypes::PathParser::from(source.as_str()).all(|segment| segment.is_ok()));
+        assert!(normalize_path_numbers(&source).is_none());
+    }
+    assert!(normalize_path_numbers("M0 0 L100000 0").is_some());
+    for source in ["M0 0 L100001 0", "M0 0 L1e6 0", "M0 0 A1 1 0 2 1 1 1"] {
+        assert!(normalize_path_numbers(source).is_none(), "{source}");
+    }
+}
+
+#[test]
+fn certified_cubic_bbox_query_uses_the_float_curve_extrema() {
+    let mut query = stroke_query("");
+    query.is_path = true;
+    query.op = 4;
+    assert_eq!(
+        measure("M0 0 C0 100 100 100 100 0", query),
+        [0.0, 0.0, 100.0, 75.0]
+    );
+    // Invalid authored starts are rejected by the SVG parser before box math.
+    let missing_move = parse("L10 20");
+    assert!(missing_move.elements().is_empty());
+    assert!(float_curve_bounds(&missing_move).is_none());
+    let mut quadratic = BezPath::new();
+    quadratic.move_to((0.0, 0.0));
+    quadratic.quad_to((5.0, 10.0), (10.0, 0.0));
+    // The cubic walker rejects an unconverted quadratic; the public parser has
+    // a separate conversion for the certified cubic measurement path.
+    assert!(cubic_path_walk(&quadratic, None).is_none());
+    assert!(
+        cubic_path_length(&parse_with_float_inputs("M0 0 Q5 10 10 0", true).unwrap()).is_some()
+    );
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn float_arc_measurement_keeps_degenerate_and_extreme_input_finite() {
+    let origin = Point::new(0.0, 0.0);
+    for (start, end, rx, ry) in [
+        (origin, Point::new(10.0, 0.0), 0.0, 1.0),
+        (origin, Point::new(10.0, 0.0), 1.0, 0.0),
+        (origin, origin, 1.0, 1.0),
+    ] {
+        assert!(measurement_arc(start, end, rx, ry, 0.0, false, true)
+            .unwrap()
+            .is_empty());
+    }
+    let curves =
+        measurement_arc(origin, Point::new(100.0, 0.0), 50.0, 50.0, 0.0, false, true).unwrap();
+    assert!(!curves.is_empty());
+    assert!(curves.iter().flatten().all(|point| point.is_finite()));
+    let end = curves.last().unwrap()[2];
+    assert!((end.x - 100.0).abs() < 0.001 && end.y.abs() < 0.001);
+    for source in [
+        "M0 0 A1e40 1 0 0 1 1 0",
+        "M1 0 A3e38 3e38 0 0 1 1.0000001 0",
+    ] {
+        let path = parse_with_float_inputs(source, true).unwrap();
+        assert!(path.is_finite(), "{source}");
+        assert_eq!(path.perimeter(1e-6), 0.0, "{source}");
+    }
+}
+
+fn with_svg_native_bindings(test: impl FnOnce(&mut v8::PinScope)) {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><svg><rect id='rect'/></svg></body>",
+    );
+    let global = context.global(scope);
+    bind_method(scope, global, "__probeSvgTransform", transform_matrix);
+    bind_method(scope, global, "__probeSvgViewport", viewport_provider);
+    bind_method(scope, global, "__probeSvgScreen", screen_ctm_provider);
+    bind_method(scope, global, "__probeSvgText", text_geometry_provider);
+    test(scope);
+    reset();
+}
+
+fn svg_native_json(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
+    let source = v8::String::new(scope, &format!("JSON.stringify({source})")).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap()
+}
+
+#[test]
+fn svg_transform_binding_bounds_work_and_handles_each_affine_component() {
+    with_svg_native_bindings(|scope| {
+        let values = svg_native_json(
+            scope,
+            r#"[
+            __probeSvgTransform('translate(2 3)', false),
+            __probeSvgTransform('scale(2 3)', false),
+            __probeSvgTransform('rotate(90)', false),
+            __probeSvgTransform('skewX(45)', false),
+            __probeSvgTransform('skewY(45)', false)
+        ]"#,
+        );
+        for (index, expected) in [
+            [1.0, 0.0, 0.0, 1.0, 2.0, 3.0],
+            [2.0, 0.0, 0.0, 3.0, 0.0, 0.0],
+            [0.0, 1.0, -1.0, 0.0, 0.0, 0.0],
+            [1.0, 0.0, 1.0, 1.0, 0.0, 0.0],
+            [1.0, 1.0, 0.0, 1.0, 0.0, 0.0],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for (actual, expected) in values[index].as_array().unwrap().iter().zip(expected) {
+                assert!((actual.as_f64().unwrap() - expected).abs() < 1e-12);
+            }
+        }
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"(() => {
+            const rejected = [null, {}, ' '.repeat(1000001), 'é'.repeat(500001), 'translate(0 0) '.repeat(4097)];
+            return rejected.every(value => __probeSvgTransform(value, false) === undefined);
+        })()"#
+            ),
+            true
+        );
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"__probeSvgTransform('translate(0 0) '.repeat(4096), false)"#
+            ),
+            serde_json::json!([1, 0, 0, 1, 0, 0])
+        );
+    });
+}
+
+#[test]
+fn svg_provider_binding_validates_real_window_owners_and_reads_data_descriptors() {
+    with_svg_native_bindings(|scope| {
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"(() => {
+            const detached = document.implementation.createHTMLDocument('detached').documentElement;
+            return [__probeSvgViewport, __probeSvgScreen, __probeSvgText].every(fn =>
+                fn(null) === undefined && fn({}) === undefined && fn(detached) === undefined);
+        })()"#
+            ),
+            true
+        );
+        crate::browser_env::run_engine_script(scope, r#"
+            globalThis.svgProviderReads = 0;
+            globalThis.svgHostProvider = () => { svgProviderReads++; return []; };
+            for (const name of ['layoutUsedSize', 'layoutSVGScreenCTM', 'layoutSVGTextQuery']) {
+                Object.defineProperty(__tsNs, name, {value:svgHostProvider,writable:true,configurable:true});
+            }
+        "#).unwrap();
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"[
+            __probeSvgViewport(document.getElementById('rect')) === svgHostProvider,
+            __probeSvgScreen(document.getElementById('rect')) === svgHostProvider,
+            __probeSvgText(document.getElementById('rect')) === svgHostProvider,
+            svgProviderReads
+        ]"#
+            ),
+            serde_json::json!([true, true, true, 0])
+        );
+        crate::browser_env::run_engine_script(scope, r#"
+            for (const name of ['layoutUsedSize', 'layoutSVGScreenCTM', 'layoutSVGTextQuery']) {
+                Object.defineProperty(__tsNs, name, {get(){svgProviderReads++;return svgHostProvider},configurable:true});
+            }
+        "#).unwrap();
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"[
+            __probeSvgViewport(document.getElementById('rect')) === undefined,
+            __probeSvgScreen(document.getElementById('rect')) === undefined,
+            __probeSvgText(document.getElementById('rect')) === undefined,
+            svgProviderReads
+        ]"#
+            ),
+            serde_json::json!([true, true, true, 0])
+        );
+    });
+}
