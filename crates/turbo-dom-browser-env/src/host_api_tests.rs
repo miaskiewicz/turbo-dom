@@ -589,6 +589,9 @@ fn canvas_host_uses_private_records_without_guest_aliases_or_hooks() {
     });
 }
 
+#[path = "canvas_guard_tests.rs"]
+mod canvas_guard_tests;
+
 fn canvas_host_probe(code: &str) -> String {
     canvas_mode_probe(code, DomConformance::default())
 }

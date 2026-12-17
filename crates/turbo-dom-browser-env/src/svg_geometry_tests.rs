@@ -579,3 +579,144 @@ fn public_svg_degenerate_arc_retains_its_move_point() {
         );
     });
 }
+
+#[test]
+fn canvas_guard_svg_provider_lookup_propagates_host_failure_then_recovers() {
+    with_svg_native_bindings(|scope| {
+        let global = scope.get_current_context().global(scope);
+        let installed = crate_surface::engine_namespace(scope).unwrap();
+        let unavailable = crate_surface::run_engine_script(
+            scope,
+            r#"
+            globalThis.svgRect=document.getElementById('rect');
+            globalThis.lookup=()=>[__probeSvgViewport,__probeSvgScreen,__probeSvgText].map(fn=>{
+                try{return typeof fn(svgRect)} catch(error){return error}
+            });
+            return new Proxy({}, {getOwnPropertyDescriptor(_,key){throw key}});
+        "#,
+        )
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+        crate_surface::share_engine_namespace(scope, global, unavailable);
+        assert_eq!(
+            svg_native_json(scope, "lookup()"),
+            serde_json::json!(["layoutUsedSize", "layoutSVGScreenCTM", "layoutSVGTextQuery"])
+        );
+        crate_surface::share_engine_namespace(scope, global, installed);
+        assert_eq!(
+            svg_native_json(scope, "lookup()"),
+            serde_json::json!(["undefined", "undefined", "undefined"])
+        );
+        crate_surface::run_engine_script(
+            scope,
+            r#"
+            __tsNs.layoutUsedSize=__tsNs.layoutSVGScreenCTM=__tsNs.layoutSVGTextQuery=()=>[];
+        "#,
+        )
+        .unwrap();
+        assert_eq!(
+            svg_native_json(scope, "lookup()"),
+            serde_json::json!(["function", "function", "function"])
+        );
+    });
+}
+
+// Model the embedder watchdog interrupting the lookup on its way into V8.
+#[test]
+fn canvas_guard_svg_provider_lookup_preserves_watchdog_termination() {
+    fn interrupted<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        args: v8::FunctionCallbackArguments<'s>,
+        rv: v8::ReturnValue<'s>,
+    ) {
+        let callback = v8::Local::<v8::Function>::try_from(args.get(1)).unwrap();
+        let operation = args.get(2).int32_value(scope).unwrap();
+        let receiver = v8::undefined(scope);
+        scope.terminate_execution();
+        assert!(callback.call(scope, receiver.into(), &[]).is_none());
+        assert!(scope.is_execution_terminating());
+        match operation {
+            0 => viewport_provider(scope, args, rv),
+            1 => screen_ctm_provider(scope, args, rv),
+            _ => text_geometry_provider(scope, args, rv),
+        }
+    }
+
+    with_svg_native_bindings(|scope| {
+        let global = scope.get_current_context().global(scope);
+        bind_method(scope, global, "__probeSvgInterrupted", interrupted);
+        crate_surface::run_engine_script(
+            scope,
+            r#"
+            globalThis.ran=0;
+            globalThis.svgRect=document.getElementById('rect');
+            __tsNs.layoutUsedSize=__tsNs.layoutSVGScreenCTM=__tsNs.layoutSVGTextQuery=()=>[];
+        "#,
+        )
+        .unwrap();
+        for operation in 0..3 {
+            v8::tc_scope!(let scope,scope);
+            let code = v8::String::new(
+                scope,
+                &format!("__probeSvgInterrupted(svgRect,()=>ran++,{operation});ran++"),
+            )
+            .unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            assert!(script.run(scope).is_none());
+            assert!(scope.has_terminated());
+            scope.cancel_terminate_execution();
+            scope.reset();
+        }
+        assert_eq!(
+            svg_native_json(
+                scope,
+                r#"[ran,typeof __probeSvgViewport(svgRect),typeof __probeSvgScreen(svgRect),typeof __probeSvgText(svgRect)]"#
+            ),
+            serde_json::json!([0, "function", "function", "function"])
+        );
+    });
+}
+
+#[test]
+fn canvas_guard_svg_over_budget_cubic_query_never_returns_a_partial_point() {
+    let source = format!("M0 0 {}", "C0 100 100 100 100 0 ".repeat(2000));
+    let mut query = stroke_query("");
+    query.op = 1;
+    query.is_path = true;
+    query.x = 0.0;
+    assert_eq!(measure(&source, query), [-1.0]);
+    let mut query = stroke_query("");
+    query.op = 1;
+    query.is_path = true;
+    query.x = 0.0;
+    assert_eq!(measure("M0 0 C0 100 100 100 100 0", query), [0.0, 0.0]);
+}
+
+#[test]
+fn canvas_guard_svg_overflowing_conic_and_arc_do_not_return_invalid_coordinates() {
+    // All coordinates are finite. The control point overflows the intermediate
+    // weighted terms, which would otherwise let a NaN enter the length table.
+    let segment = ([0.0, 0.0], [f32::MAX, 0.0], [1.0, 1.0], true);
+    assert!(conic_path_measure(&[segment], 0.5).is_none());
+    let control = ([0.0, 0.0], [1.0, 0.0], [1.0, 1.0], true);
+    let (length, point) = conic_path_measure(&[control], 0.5).unwrap();
+    assert!(length > 1.0 && point.iter().all(|v| v.is_finite()));
+
+    // A very wide, large arc crosses beyond the finite f32 coordinate range.
+    assert!(measurement_arc(
+        Point::ZERO,
+        Point::new(0.0, 1.0),
+        f32::MAX,
+        1.0,
+        0.0,
+        true,
+        true
+    )
+    .is_none());
+    // At the largest supported radius the angle still has to be resolvable.
+    assert!(arc_box([0.0; 2], [0.001, 0.0], 101.0, 101.0, 0.0, false, true).is_none());
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        assert!(arc_box([0.0; 2], [0.01, 0.0], 101.0, 101.0, 0.0, false, true).is_some());
+    }
+}
