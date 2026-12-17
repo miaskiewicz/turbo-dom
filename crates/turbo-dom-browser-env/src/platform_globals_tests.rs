@@ -413,3 +413,41 @@ fn bare_host_realm_listener_error_does_not_skip_other_dom_listeners() {
     );
     reset();
 }
+
+#[test]
+fn text_decoder_host_guard_invalid_token_or_view_leaves_split_stream_intact() {
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let native = v8::Function::new(scope, text_codecs::native).unwrap();
+    let code = v8::String::new(
+        scope,
+        r#"(codec)=>{
+        const token=codec('open','utf-16le'),bytes=Uint8Array.of(65,0);
+        const first=codec('decode',token,bytes.subarray(0,1),false,true);
+        const rejected=[
+            codec('open','replacement')===null,
+            codec('decode',null,bytes,true,true)===undefined,
+            codec('decode',{},bytes,true,true)===undefined,
+            codec('decode',token,bytes.buffer,true,true)===undefined
+        ];
+        const last=codec('decode',token,new DataView(bytes.buffer,1,1),true,true);
+        return JSON.stringify([first,rejected,last]);
+    }"#,
+    )
+    .unwrap();
+    let value = v8::Script::compile(scope, code, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let probe = v8::Local::<v8::Function>::try_from(value).unwrap();
+    let receiver = v8::undefined(scope);
+    let result = probe
+        .call(scope, receiver.into(), &[native.into()])
+        .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"["",[true,true,true,true],"A"]"#
+    );
+}

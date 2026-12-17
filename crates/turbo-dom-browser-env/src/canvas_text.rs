@@ -867,6 +867,51 @@ mod tests {
     }
 
     #[test]
+    fn canvas_guard_space_advance_follows_the_face_that_supplies_the_font_box() {
+        let primary = coverage_web_face("inter/Inter-Regular.otf", "Primary")
+            .with_unicode_range(vec![0x41..=0x5a]);
+        let space = coverage_web_face("liberation-serif/LiberationSerif-Regular.ttf", "Space");
+        let mut registry = FontRegistry::default();
+        registry.add(primary.clone());
+        registry.add(space.clone());
+        let letters = 2.0 * primary.canvas_text_metrics("A", 16.0).width;
+        let space_metrics = space.canvas_text_metrics(" ", 16.0);
+        for direction in ["ltr", "rtl"] {
+            let actual = measure(
+                Some(&registry),
+                "A A",
+                "16px Primary, Space",
+                direction,
+                &TextAttributes::default(),
+            );
+            assert_eq!(actual.width, letters + space_metrics.width);
+            assert_eq!(actual.font_ascent, space_metrics.font_ascent);
+            assert_eq!(actual.font_descent, space_metrics.font_descent);
+        }
+    }
+
+    #[test]
+    fn canvas_guard_bidi_missing_hebrew_base_keeps_the_whole_run_on_one_face() {
+        let primary = coverage_web_face("inter/Inter-Regular.otf", "Primary")
+            .with_unicode_range(vec![0x20..=0x7e]);
+        let mut registry = FontRegistry::default();
+        registry.add(primary.clone());
+        assert!(registry
+            .resolve_glyph(&["Primary"], 400, false, 'ב')
+            .is_none());
+        for text in ["Aב", "בA", "Aבְ"] {
+            let actual = measure(
+                Some(&registry),
+                text,
+                "16px Primary",
+                "rtl",
+                &TextAttributes::default(),
+            );
+            assert_canvas_metrics_close(actual, primary.canvas_text_metrics(text, 16.0));
+        }
+    }
+
+    #[test]
     fn fallback_hebrew_reverses_real_visual_runs_without_losing_font_box() {
         let full = coverage_web_face("liberation-serif/LiberationSerif-Regular.ttf", "HebrewFull");
         let primary = full
