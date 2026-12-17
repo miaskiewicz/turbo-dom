@@ -149,3 +149,49 @@ fn viewbox_ratio(element: &StyledElement) -> Option<f32> {
     let values = super::svg_numbers::viewbox(attribute(element, "viewBox")?)?;
     dimension_ratio(Some(values[2]), Some(values[3]))
 }
+
+#[cfg(test)]
+mod empty_dimension_tests {
+    use super::*;
+    use crate::tag::{Attr, Tag};
+    use crate::ComputedStyle;
+
+    #[test]
+    fn supplied_empty_css_width_does_not_restore_svg_presentation_width() {
+        // Hosts can pass computed styles through the public tree API.
+        let element = StyledElement {
+            tag: Tag::Html("svg".into()),
+            attrs: vec![Attr {
+                name: "width".into(),
+                value: "999".into(),
+            }],
+            style: ComputedStyle::from_pairs([("width", "")]),
+            children: Vec::new(),
+            source: None,
+        };
+        let viewport = SvgViewport::from_element(&element, 1.0);
+        let resolved = super::super::value::resolve_box_style(
+            &element.style,
+            super::super::value::ResolveCtx {
+                parent_font_size: 16.0,
+                cb_width: 200.0,
+            },
+        );
+        assert_eq!(viewport.apply_attributes(resolved).width, LengthPct::Auto);
+        let mut absent = element;
+        absent.style = ComputedStyle::default();
+        let resolved = super::super::value::resolve_box_style(
+            &absent.style,
+            super::super::value::ResolveCtx {
+                parent_font_size: 16.0,
+                cb_width: 200.0,
+            },
+        );
+        assert_eq!(
+            SvgViewport::from_element(&absent, 1.0)
+                .apply_attributes(resolved)
+                .width,
+            LengthPct::Px(999.0)
+        );
+    }
+}

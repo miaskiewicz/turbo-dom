@@ -692,6 +692,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn cyclic_height_minimum_keeps_only_nonnegative_fixed_contribution() {
+        let _scope = super::super::native_tree::CalcScope::new(None);
+        for (minimum, expected) in [(12.5, 12.5), (-4.0, 0.0)] {
+            let original = Style {
+                size: taffy::Size {
+                    height: Dimension::percent(0.5),
+                    ..Style::default().size
+                },
+                max_size: taffy::Size {
+                    height: Dimension::percent(0.8),
+                    ..Style::default().max_size
+                },
+                min_size: taffy::Size {
+                    height: Dimension::calc(super::super::native_tree::calc(25.0, minimum)),
+                    ..Style::default().min_size
+                },
+                ..Style::default()
+            };
+            let intrinsic = intrinsic_style(&original).unwrap();
+            assert!(intrinsic.size.height.is_auto());
+            assert!(intrinsic.max_size.height.is_auto());
+            let token = intrinsic.min_size.height.into_raw().calc_value();
+            assert_eq!(
+                super::super::native_tree::resolve_for_test(token, 1000.0),
+                expected
+            );
+            assert_eq!(original.size.height, Dimension::percent(0.5));
+        }
+        let original = Style {
+            min_size: taffy::Size {
+                height: Dimension::percent(0.2),
+                ..Style::default().min_size
+            },
+            ..Style::default()
+        };
+        let intrinsic = intrinsic_style(&original).unwrap();
+        assert_eq!(intrinsic.min_size.height, Dimension::length(0.0));
+    }
+
+    #[test]
     fn cyclic_edges_keep_fixed_calc_terms_and_restore_original_declarations() {
         let _scope = super::super::native_tree::CalcScope::new(None);
         let token = super::super::native_tree::calc(10.0, 4.1);
