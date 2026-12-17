@@ -18,7 +18,8 @@
   //     duration NaN, empty TimeRanges, no decoded bytes or frames, videoWidth 0, and
   //     requestPictureInPicture() rejecting for missing metadata.
   //   - srcObject: a MediaStream is loaded like a
-  //     src whose fetch never completes; captureStream() returns a new MediaStream;
+  //     src whose fetch never completes until a trusted host supplies captured
+  //     canvas video frames. Network media and generic decoders remain unsupported.
   //   - a <source> inserted under a media element (turbo-dom#339; html_media.rs reports
   //     insertions): with no src attribute it starts resource selection from NETWORK_EMPTY,
   //     or restarts it (NETWORK_LOADING at once, a new loadstart and a rescan of every source)
@@ -220,7 +221,25 @@
 
   // The host pulls a snapshot at a render step. The track owns the canvas, never
   // the reverse: no per-frame callbacks retain stopped or unreachable tracks.
-  const { isStream, newStream, streamOver, streams } = (() => {
+  // A host registers before running page script. It holds weak references to
+  // tracks and sinks. No document-wide JS list keeps either kind of object alive.
+  const sinkHost = ns.canvasBitmapHost, sinkDoc = g.document;
+  const ownerDocument = describe(N,'ownerDocument').get;
+  const keys = Object.keys, U8 = Uint8Array, isFiniteNumber = Number.isFinite;
+  let observer = null, epoch = { current:true };
+  function notify(kind, item) {
+    if (observer) observer(kind,item);
+  }
+  sinkHost.setCanvasCaptureObserver = listener => {
+    if (listener !== null && typeof listener !== 'function') throw new ErrorType('Invalid canvas observer');
+    if (listener === observer) return;
+    const previous = observer;
+    epoch.current = false;
+    epoch = { current:true };
+    observer = listener;
+    if (previous) previous('retire',null);
+  };
+  const { isStream, newStream, streamOver, streams, captureOf, liveCapture } = (() => {
     const host = ns.canvasBitmapHost, active = ns.documentActive, doc = g.document;
     const read = ns.platformGetRecord, write = ns.platformSetRecord, own = Object.hasOwn;
     const ET = g.EventTarget, canvasProto = g.HTMLCanvasElement.prototype;
@@ -237,23 +256,29 @@
       return state;
     };
     const live = state => {
-      if (!active(state.document)) state.ended = true;
+      if (!state.epoch.current || !active(state.document)) state.stop();
       return !state.ended;
     };
-    const makeTrack = (canvas, rate, sourceId) => {
+    const makeTrack = (canvas, rate, sourceId, source) => {
       const size = host.size(canvas);
       if (!size) throw new Exception('Canvas has no live host','NotSupportedError');
       const track = construct(ET, [], Capture);
       const capture = { __proto__:null, canvas, document:doc, rate, enabled:true, ended:false, id:uuid(), sourceId,
         requested:true, version:undefined, next:0, contentHint:'', size, muted:false };
-      capture.clone = () => {
-        const copy = makeTrack(canvas, rate, sourceId), data = brand(copy);
-        data.ended = !live(capture);
-        data.enabled = capture.enabled;
-        data.contentHint = capture.contentHint;
-        return copy;
+      capture.epoch = epoch;
+      capture.stop = () => {
+        if (capture.ended) return;
+        capture.ended = true;
+        if (capture.epoch.current) notify('stop',track);
       };
+      if (source) {
+        capture.ended = !live(source);
+        capture.enabled = source.enabled;
+        capture.contentHint = source.contentHint;
+      }
+      capture.clone = () => makeTrack(canvas,rate,sourceId,capture);
       write(track, { __proto__:null, kind:'CanvasCaptureMediaStreamTrack', capture });
+      if (!capture.ended) notify('track',track);
       return track;
     };
     const P = StreamTrack.prototype;
@@ -262,7 +287,11 @@
     getter(P, 'label', function () { return brand(this).sourceId; });
     getter(P, 'readyState', function () { return live(brand(this)) ? 'live' : 'ended'; });
     getter(P, 'stats', function () { brand(this); return null; });
-    getter(P, 'enabled', function () { return brand(this).enabled; }, function (value) { brand(this).enabled = !!value; });
+    getter(P, 'enabled', function () { return brand(this).enabled; }, function (value) {
+      const state = brand(this);
+      if (state.enabled !== !!value) state.ticket = null;
+      state.enabled = !!value;
+    });
     handlers(P,brand,['mute','unmute','ended','capturehandlechange']);
     getter(P, 'contentHint', function () { return brand(this).contentHint; }, function (value) {
       const state = brand(this), hint = `${value}`;
@@ -282,7 +311,7 @@
       const width = size[0], height = size[1];
       return { aspectRatio:width/height, deviceId:state.sourceId, frameRate:state.rate, height, resizeMode:'none', width };
     }, 0);
-    method(P, 'stop', function () { brand(this).ended = true; }, 0);
+    method(P, 'stop', function () { brand(this).stop(); }, 0);
     method(P, 'getCaptureHandle', function () { brand(this); return null; }, 0);
     method(P, 'applyConstraints', function () {
       if (!trackOf(this)) return rejected(new ErrorType("Failed to execute 'applyConstraints' on 'MediaStreamTrack': Illegal invocation"));
@@ -309,6 +338,10 @@
       if (owner.unclean(this)) throw new Exception(prefix+'Canvas is not origin-clean.','SecurityError');
       return owner.captureStream(this,min(rate,1000));
     },0);
+    host.captureOwner = track => {
+      const state = trackOf(track);
+      return state && live(state) ? state.document : null;
+    };
     host.takeCanvasFrame = (track, timestamp) => {
       const state = brand(track);
       if (!finite(timestamp) || timestamp < 0) throw new ErrorType('Invalid frame timestamp');
@@ -324,6 +357,10 @@
       if (!size || !size[0] || !size[1]) return null;
       const frame = host.captureFrame(canvas,timestamp,state.enabled,size);
       state.size = size;
+      // An opaque, per-paint ticket authenticates a frame without a reverse
+      // reference from a retained VideoFrame to the source track or document.
+      state.ticket = create(null);
+      host.frameRecord(frame).captureTicket = state.ticket;
       state.version = version;
       state.requested = false;
       state.next = timestamp + 1000000 / state.rate;
@@ -408,11 +445,14 @@
       const track = arguments[0];
       if (!trackOf(track)) throw notTrack(name);
       if (name === 'addTrack') {
-        if (!listed(tracks,track)) tracks[tracks.length] = track;
+        if (listed(tracks,track)) return;
+        tracks[tracks.length] = track;
+        notify('stream',this);
       } else {
         for (let i=0;i<tracks.length;i++) if (tracks[i]===track) {
           for (let j=i+1;j<tracks.length;j++) tracks[j-1]=tracks[j];
           tracks.length--;
+          notify('stream',this);
           return;
         }
       }
@@ -435,7 +475,7 @@
       if (name !== 'getAudioTracks') for(let i=0;i<tracks.length;i++) define(result,i,{__proto__:null,value:tracks[i],configurable:true,enumerable:true,writable:true});
       return result;
     },name==='getTrackById'?1:0);
-    return { isStream, newStream, streamOver, streams };
+    return { isStream, newStream, streamOver, streams, captureOf:brand, liveCapture:live };
   })();
 
   // ---- VideoPlaybackQuality ----
@@ -481,7 +521,7 @@
     // waiting: Blink's load state is "waiting for a source"; pointer: a <source> insertion
     // already restarted the pending selection; textVisible: a text track was showing at the
     // last mode change (Blink's text_tracks_visible_).
-    const state = { __proto__: null, element, networkState: 0, readyState: 0, error: null, currentSrc: '', paused: true, start: 0, rate: 1, defaultRate: 1, volume: 1, muted: false, pitch: true, pending: [], selection: 0, tracks: null, sinkId: '', remote: null, frameCallbacks: 0, object: null, waiting: true, pointer: false, running: false, textVisible: false, honoring: false };
+    const state = { __proto__: null, element, networkState: 0, readyState: 0, error: null, currentSrc: '', paused: true, start: 0, rate: 1, defaultRate: 1, volume: 1, muted: false, pitch: true, pending: [], selection: 0, tracks: null, sinkId: '', remote: null, frameCallbacks: 0, callbacks: create(null), presentation: null, observing:false, object: null, waiting: true, pointer: false, running: false, textVisible: false, honoring: false };
     apply(mapSet, states, [element, state]);
     return state;
   }
@@ -544,7 +584,14 @@
   // synchronous steps, then the rest from a task. `live` is false for the
   // catch-up of a parsed element (its events were never observable).
   function selectResource(state, live, skip) {
-    if (live) resetCanvasSource(state.element);
+    if (live) {
+      resetCanvasSource(state.element);
+      state.presentation = null;
+      if (state.observing || (state.object && html(state.element,'video'))) {
+        state.observing = !!state.object;
+        notify('video',state.element);
+      }
+    }
     const generation = ++state.selection;
     state.networkState = 3;
     state.waiting = true;
@@ -730,7 +777,7 @@
     // HAVE_NOTHING: the default playback start position.
     state.start = finite(value, 'currentTime');
   });
-  getter(P, 'duration', function () { media(this); return NaN; });
+  getter(P, 'duration', function () { return media(this).presentation ? Infinity : NaN; });
   getter(P, 'paused', function () { return media(this).paused; });
   // Blink's supported playback rates: 0, or [1/16, 16].
   const supportedRate = (rate) => rate === 0 || (rate >= 0.0625 && rate <= 16);
@@ -756,11 +803,14 @@
     if (state.error && state.error.code === 4) return rejected(new Exception('The element has no supported sources.', 'NotSupportedError'));
     if (state.networkState === 0) selectResource(state, true);
     const promise = new PromiseType((resolve, reject) => { state.pending[state.pending.length] = { resolve, reject }; });
-    if (state.paused) {
+    const paused = state.paused;
+    if (paused) {
       state.paused = false;
       queue(element, 'play');
-      queue(element, 'waiting');
+      if (!state.presentation) queue(element, 'waiting');
+      if (state.observing) notify('video',element);
     }
+    if (state.presentation) sinkPlaying(state,paused);
     return promise;
   }, 0);
   method(P, 'pause', function () {
@@ -768,6 +818,7 @@
     if (state.networkState === 0) selectResource(state, true);
     if (state.paused) return;
     state.paused = true;
+    if (state.observing) notify('video',element);
     task(element, () => {
       fire(element, 'timeupdate', true);
       fire(element, 'pause', true);
@@ -832,28 +883,122 @@
     return resolved();
   }, 1);
 
+  // ---- Trusted MediaStream video sink ----
+  // Select from the private stream descriptor on each render step. The host
+  // need not wrap addTrack/removeTrack or read page-replaceable getters.
+  function selectedCapture(state) {
+    const source = state.object;
+    if (!source || !observer || !ns.documentActive(sinkDoc) ||
+        apply(ownerDocument,state.element,[]) !== sinkDoc) return null;
+    const tracks = source.tracks;
+    for (let i=0;i<tracks.length;i++) {
+      const capture = captureOf(tracks[i]);
+      if (liveCapture(capture)) return tracks[i];
+    }
+    if (state.presentation && state.networkState===2) {
+      state.networkState = 1;
+      notify('video',state.element);
+      sinkTask(state,()=>fire(state.element,'resize',true));
+    }
+    return null;
+  }
+  sinkHost.selectedCanvasTrack = element => selectedCapture(video(element));
+  // A paused video accepts its first frame, then needs no rendering ticks.
+  sinkHost.isCanvasVideoActive = element => {
+    const state = video(element);
+    return selectedCapture(state)!==null && (!state.paused || !state.presentation);
+  };
+  function sinkTask(state,fn) {
+    const generation = state.selection, lease = epoch;
+    task(state.element,()=>{
+      if (lease.current && state.selection===generation && ns.documentActive(sinkDoc)) fn();
+    });
+  }
+  function sinkPlaying(state,announce) {
+    sinkTask(state,()=>{
+      if (state.paused || !state.pending.length) return;
+      if (announce) fire(state.element,'playing',true);
+      settle(state,false);
+    });
+  }
+  const startupEvents = ['loadedmetadata','loadeddata','canplay'];
+  function frameEvents(state,first,resized) {
+    const element = state.element;
+    if (resized) sinkTask(state,()=>fire(element,'resize',true));
+    if (first) for (let i=0;i<startupEvents.length;i++) sinkTask(state,()=>fire(element,startupEvents[i],true));
+    if (!state.paused && state.pending.length) sinkPlaying(state,true);
+    if (first) sinkTask(state,()=>fire(element,'canplaythrough',true));
+  }
+  function frameCallbacks(state,nowMs,info) {
+    const requests = state.callbacks, ids = keys(requests);
+    for (let i=0;i<ids.length;i++) {
+      const id = ids[i];
+      sinkTask(state,()=>{
+        const callback = requests[id];
+        if (!callback) return;
+        delete requests[id];
+        apply(callback,undefined,[nowMs,{
+          presentationTime:nowMs, expectedDisplayTime:nowMs,
+          width:info.width, height:info.height, mediaTime:info.mediaTime,
+          presentedFrames:info.frames
+        }]);
+      });
+    }
+  }
+  sinkHost.presentCanvasFrame = (element,track,frame,nowMs) => {
+    const state = video(element);
+    if (!isFiniteNumber(nowMs) || nowMs<0) throw new ErrorType('Invalid presentation timestamp');
+    if (!track || selectedCapture(state)!==track) return false;
+    const previous = state.presentation;
+    if (previous && state.paused) return false;
+    const capture = captureOf(track), record = sinkHost.frameRecord(frame);
+    if (!record || !record.captureTicket || record.captureTicket!==capture.ticket ||
+        previous?.ticket===record.captureTicket || sinkHost.unclean(capture.canvas)) return false;
+    // The existing private source snapshot enforces the two document principals.
+    const pixels = sinkHost.snapshotImageSource(frame);
+    if (!pixels || pixels!==record.pixelRecord) return false;
+    const width=pixels.width, height=pixels.height;
+    sinkHost.setImageSourceState(element,'video');
+    sinkHost.setImageSourcePixels(element,width,height,new U8(pixels.rgba));
+    const first = !previous;
+    const info = { __proto__:null, width, height, ticket:record.captureTicket,
+      mediaTime:record.timestamp/1000000, frames:first ? 1 : previous.frames+1 };
+    state.presentation = info;
+    state.start = info.mediaTime;
+    state.readyState = 4;
+    state.networkState = 2;
+    frameEvents(state,first,first || previous.width!==width || previous.height!==height);
+    frameCallbacks(state,nowMs,info);
+    if (first && state.paused) notify('video',element);
+    return true;
+  };
+
   // ---- HTMLVideoElement members ----
-  for (const name of ['videoWidth', 'videoHeight', 'webkitDecodedFrameCount', 'webkitDroppedFrameCount']) getter(V, name, function () { video(this); return 0; });
+  for (const [name,key] of [['videoWidth','width'],['videoHeight','height'],['webkitDecodedFrameCount','frames'],['webkitDroppedFrameCount','dropped']]) getter(V, name, function () {
+    return video(this).presentation?.[key] || 0;
+  });
   handlers(V, (element) => video(element), ['enterpictureinpicture', 'leavepictureinpicture']);
   method(V, 'getVideoPlaybackQuality', function () {
-    video(this);
-    return qualities.add(create(Quality.prototype), { creationTime: now(), totalVideoFrames: 0, droppedVideoFrames: 0, corruptedVideoFrames: 0 });
+    const state = video(this);
+    return qualities.add(create(Quality.prototype), { creationTime: now(), totalVideoFrames: state.presentation?.frames || 0, droppedVideoFrames: 0, corruptedVideoFrames: 0 });
   }, 0);
   // Without media data readyState stays HAVE_NOTHING, which Chrome checks first.
   promising(V, 'requestPictureInPicture', function () {
     video(this);
     throw new Exception("Failed to execute 'requestPictureInPicture' on 'HTMLVideoElement': Metadata for the video element are not loaded yet.", 'InvalidStateError');
   }, 0);
-  // Frame callbacks run when a frame is presented: never, without media data.
+  // A presentation consumes each callback once, unless cancelled before delivery.
   method(V, 'requestVideoFrameCallback', function (callback) {
     const state = video(this);
     required('requestVideoFrameCallback', 'HTMLVideoElement', arguments.length, 1);
     if (typeof callback !== 'function') throw new ErrorType("Failed to execute 'requestVideoFrameCallback' on 'HTMLVideoElement': parameter 1 is not of type 'Function'.");
-    return ++state.frameCallbacks;
+    const id = ++state.frameCallbacks;
+    state.callbacks[id] = callback;
+    return id;
   }, 1);
   method(V, 'cancelVideoFrameCallback', function (handle) {
-    video(this);
+    const state = video(this);
     required('cancelVideoFrameCallback', 'HTMLVideoElement', arguments.length, 1);
-    NumberValue(handle);
+    delete state.callbacks[NumberValue(handle) >>> 0];
   }, 1);
 })();

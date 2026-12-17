@@ -6692,6 +6692,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         readCanvas:readCanvas,
         setImageSourceState:__hostSetImageState,
         setImageSourcePixels:setImageSourcePixels,
+        clearImageSourcePixels:function(image){
+          if(isImageSource(image)!=='img'||$apply($N.ownerDocument,image,[])!==d)return false;
+          __hostPixelRecord(image,null);
+          return true;
+        },
         snapshotPatternSource:snapshotPatternSource,
         snapshotImageSource:snapshotImageSource,
         isImageSource:function(source){return !!imageDataRecordNative(source)||!!isImageSource(source)||!!__hostImageBrand(source);},
