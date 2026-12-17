@@ -287,7 +287,11 @@
     getter(P, 'label', function () { return brand(this).sourceId; });
     getter(P, 'readyState', function () { return live(brand(this)) ? 'live' : 'ended'; });
     getter(P, 'stats', function () { brand(this); return null; });
-    getter(P, 'enabled', function () { return brand(this).enabled; }, function (value) { brand(this).enabled = !!value; });
+    getter(P, 'enabled', function () { return brand(this).enabled; }, function (value) {
+      const state = brand(this);
+      if (state.enabled !== !!value) state.ticket = null;
+      state.enabled = !!value;
+    });
     handlers(P,brand,['mute','unmute','ended','capturehandlechange']);
     getter(P, 'contentHint', function () { return brand(this).contentHint; }, function (value) {
       const state = brand(this), hint = `${value}`;

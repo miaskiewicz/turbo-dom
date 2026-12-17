@@ -1,7 +1,7 @@
 {
   "version": "158.0.8127.88",
   "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
-  "collectorSha256": "78e2bf531c271475c1e92f08c2233e1a75ed8c2dff7ced6c36d3f9674fd578c8",
+  "collectorSha256": "b0b10f4c993207630e557d6898c03c3fe04cd97b9d1ad5b28ffd0ad13bf484da",
   "result": {
     "before": [
       0,
@@ -28,6 +28,24 @@
       0,
       255
     ],
+    "disabledWithoutPaint": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "black": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "enabledWithoutPaint": [
+      0,
+      0,
+      0,
+      255
+    ],
     "blue": [
       0,
       0,
@@ -40,6 +58,10 @@
         4,
         1,
         true,
+        false,
+        false,
+        false,
+        true,
         true,
         true
       ],
@@ -47,6 +69,22 @@
         8,
         4,
         2,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      [
+        8,
+        4,
+        3,
+        true,
+        false,
+        false,
+        false,
         true,
         true,
         true

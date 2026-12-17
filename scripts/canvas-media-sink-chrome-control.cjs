@@ -58,11 +58,16 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
         const id = v.requestVideoFrameCallback(() => events.push('cancelled'));
         v.cancelVideoFrameCallback(id);
         const shown = new Promise((resolve) =>
-          v.requestVideoFrameCallback((now, m) => {
+          v.requestVideoFrameCallback(function (now, m) {
+            'use strict';
             seen.push([
               m.width,
               m.height,
               m.presentedFrames,
+              this === undefined,
+              this === null,
+              this === v,
+              this === window,
               Number.isFinite(now),
               Number.isFinite(m.mediaTime),
               Number.isFinite(m.expectedDisplayTime),
@@ -93,6 +98,15 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
       await playing;
       await sleep(75);
       const first = state();
+      const withoutPaint = async (enabled) => {
+        track.enabled = enabled;
+        track.requestFrame();
+        await sleep(220);
+        return sample();
+      };
+      const disabledWithoutPaint = await withoutPaint(false);
+      const black = await draw('red');
+      const enabledWithoutPaint = await withoutPaint(true);
       const blue = await draw('blue');
       const shown = state();
       track.stop();
@@ -106,6 +120,9 @@ const hash = (data) => createHash('sha256').update(data).digest('hex');
         beforePlaying,
         first,
         red,
+        disabledWithoutPaint,
+        black,
+        enabledWithoutPaint,
         blue,
         seen,
         shown,

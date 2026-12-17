@@ -97,3 +97,16 @@ This adapter does not provide a network decoder, audio clock, worker
 transport or automatic compositor. The npm runtime still uses its bounded
 read-driven video path. Run the independent Chrome video control with
 `node scripts/canvas-media-sink-chrome-control.cjs "$CHROME" "$PLAYWRIGHT_CORE"`.
+
+Chrome 158 keeps the prior video pixels when enabled changes without a new
+paint, even after requestFrame. A disabled paint supplies opaque black.
+Enabling again keeps that black frame until the next paint. The host rejects
+presentation of a previously pulled frame after an enabled transition. This
+guard does not alter the pulled frame's pixels. Assigning the same enabled
+value leaves pending presentation valid.
+
+A decoder can call `canvasHost.clearImageSourcePixels(image)` when the
+source changes or a decode cannot supply verified pixels. It returns true
+for an HTML image owned by this document, including a repeated clear, and
+false for other inputs. It does not publish new readiness or reset origin
+state. Existing pattern snapshots retain their own pixels.

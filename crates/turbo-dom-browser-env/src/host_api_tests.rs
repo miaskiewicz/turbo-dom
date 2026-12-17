@@ -5255,6 +5255,10 @@ fn canvas_media_probe(code: &str) -> serde_json::Value {
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "__sinkHost").unwrap();
         global.set(scope, key.into(), host);
+        let key = v8::String::new(scope, "imageHost").unwrap();
+        let image = record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__sinkImage").unwrap();
+        global.set(scope, key.into(), image);
         answer = run_png_async(scope, code);
         branch_coverage::save(scope);
     });
@@ -5278,7 +5282,10 @@ fn canvas_capture_media_publication_matches_chrome158() {
       const state=()=>[v.readyState,v.networkState,v.videoWidth,v.videoHeight,v.paused,v.ended,v.duration===Infinity];
       const draw=(color,nowMs)=>{
         const id=v.requestVideoFrameCallback(()=>events.push('cancelled'));v.cancelVideoFrameCallback(id);
-        v.requestVideoFrameCallback((now,m)=>seen.push([m.width,m.height,m.presentedFrames,Number.isFinite(now),Number.isFinite(m.mediaTime),Number.isFinite(m.expectedDisplayTime)]));
+        v.requestVideoFrameCallback(function(now,m){
+          'use strict';
+          seen.push([m.width,m.height,m.presentedFrames,this===undefined,this===null,this===v,this===window,Number.isFinite(now),Number.isFinite(m.mediaTime),Number.isFinite(m.expectedDisplayTime)]);
+        });
         track.requestFrame();ctx.fillStyle=color;ctx.fillRect(0,0,8,4);
         const frame=host.takeCanvasFrame(track,nowMs*1000);
         if(!host.presentCanvasFrame(v,track,frame,nowMs))throw Error('rejected');
@@ -5293,13 +5300,21 @@ fn canvas_capture_media_publication_matches_chrome158() {
       const red=draw('red',100);
       await playing;
       const first=state();
-      const blue=draw('blue',220);
+      const withoutPaint=(enabled,nowMs)=>{
+        track.enabled=enabled;track.requestFrame();
+        if(host.takeCanvasFrame(track,nowMs*1000))throw Error('unexpected frame without repaint');
+        return Array.from(host.snapshotImageSource(v).rgba).slice(0,4);
+      };
+      const disabledWithoutPaint=withoutPaint(false,320);
+      const black=draw('red',360);
+      const enabledWithoutPaint=withoutPaint(true,580);
+      const blue=draw('blue',620);
       const shown=state();
       track.stop();host.selectedCanvasTrack(v);drain();
       const ended=state();
       const afterEvents=events.slice();
       v.srcObject=null;drain();
-      return JSON.stringify({before,beforePlaying,first,red,blue,seen,shown,ended,events:afterEvents,reset:state()});
+      return JSON.stringify({before,beforePlaying,first,red,disabledWithoutPaint,black,enabledWithoutPaint,blue,seen,shown,ended,events:afterEvents,reset:state()});
     })()"#,
     );
     assert_eq!(result, expected["result"]);
@@ -5675,6 +5690,78 @@ fn canvas_capture_media_old_epoch_track_cannot_register_a_clone() {
             true,
             true,
             ["track", "retire", "new-track"]
+        ])
+    );
+}
+
+#[test]
+fn canvas_capture_media_enabled_change_revokes_presentation_not_frame_bytes() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,c=document.createElement('canvas'),v=document.createElement('video');
+      c.width=c.height=1;
+      h.setCanvasCaptureObserver(()=>{});
+      const s=c.captureStream(0),[t]=s.getTracks(),ctx=c.getContext('2d');
+      v.srcObject=s;
+      const frame=ts=>{t.requestFrame();ctx.fillStyle='red';ctx.fillRect(0,0,1,1);return h.takeCanvasFrame(t,ts)};
+      const out=[];
+      const red=frame(1000);
+      t.enabled=false;
+      out.push(h.presentCanvasFrame(v,t,red,1),Array.from(h.snapshotImageSource(red).rgba));
+      red.close();
+      const black=frame(2000);t.enabled=true;
+      out.push(h.presentCanvasFrame(v,t,black,2),Array.from(h.snapshotImageSource(black).rgba));
+      black.close();
+      const fresh=frame(3000);t.enabled=true;
+      out.push(h.presentCanvasFrame(v,t,fresh,3));fresh.close();
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([false, [255, 0, 0, 255], false, [0, 0, 0, 255], true])
+    );
+}
+
+#[test]
+fn canvas_capture_media_clear_owned_image_keeps_prior_pattern_snapshot() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),frame=document.createElement('iframe');
+      document.body.append(frame);
+      const foreign=frame.contentDocument.createElement('img');
+      const ctx=document.createElement('canvas').getContext('2d');
+      const out=[null,{},Object.create(HTMLImageElement.prototype),ctx.canvas,document.createElement('video'),foreign].map(v=>h.clearImageSourcePixels(v));
+      const fail=()=>{throw Error('guest property')};
+      Object.defineProperty(img,'ownerDocument',{get:fail});Object.defineProperty(img,'localName',{get:fail});
+      __sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      out.push(h.setImageSourcePixels(img,1,1,new Uint8Array([9,8,7,255])));
+      const pattern=ctx.createPattern(img,'repeat');
+      out.push(h.clearImageSourcePixels(img),h.snapshotImageSource(img),h.clearImageSourcePixels(img));
+      ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);
+      out.push(JSON.parse(h.snapshotJSON(ctx))[0][2].__canvasPattern.rgba);
+      out.push(h.setImageSourcePixels(img,1,1,new Uint8Array([1,2,3,255])),Array.from(h.snapshotImageSource(img).rgba));
+      frame.contentDocument.adoptNode(img);out.push(h.clearImageSourcePixels(img));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            null,
+            true,
+            [9, 8, 7, 255],
+            true,
+            [1, 2, 3, 255],
+            false
         ])
     );
 }
