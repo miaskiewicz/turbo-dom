@@ -68,8 +68,23 @@ segment in any binary, while the error/return bodies have real positive hits.
 The generic/lifetime source classifier test fails with v4 and passes with this
 change; shared executable rows remain force-covered before and after.
 
-This addition is experimental pending independent review and fresh product gates.
-Earlier core100 and cold-installer receipts above qualify v4, not this addition.
-Compiled controls and exact tool hashes are recorded separately under
+Independent source review cleared this addition. A fresh macOS source installer
+passed 80 source-analysis tests, the locked release build, an offline cache hit,
+and installed-binary controls. The covered control passes 4/4; a genuine missing
+else-body and a shared executable-header row each still fail 3/4. Uninstantiated
+outer code also remains uncovered. All 313 archive-plus-patch files match the
+tested tool source. Hosted Linux and other V5 product lanes remain unqualified.
+
+The fresh frozen f19 browser workflow ran all 2197 tests across 37 binaries with
+10 existing ignored tests. V5 measured 33927/34889 (97.24268394%), below the
+unchanged 97.6% gate. V4 measured 33926/34934. Exactly 45 zero-hit standalone
+else-header rows disappeared; no previously hit row disappeared or became
+uncovered. The additional real hit at range_live.rs:164 is a runtime GC-path
+variation and is not attributed to this source correction. Both shadow_slots
+body hit counts remained exact. This is a mapping fix, not a coverage gate pass.
+
+Earlier core100 receipts above qualify v4, not V5. Complete provenance, raw LLVM
+audits, controls and product comparisons are recorded under
 `.evidence/shadow-else-mapper-f19/`. No threshold, feature, timeout, inclusion,
-or exclusion changes accompany this proposal.
+or exclusion changes accompany this proposal. Merge remains subject to the
+required product qualification.
