@@ -3271,6 +3271,31 @@ mod scheduled_polygon_contracts {
     }
 
     #[test]
+    fn polygon_scope_without_provenance_keeps_existing_svg_unchanged() {
+        let fragment = Fragment::new(
+            NodeId(1),
+            0.0,
+            0.0,
+            10.0,
+            10.0,
+            FragmentContent::Box {
+                background: Some(Rgba::BLACK),
+                border: BorderEdges::default(),
+                border_radius: BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        );
+        let mut svg = "<g>".to_owned();
+        assert_eq!(
+            scope_polygon(&mut svg, &fragment, &DecodedAssets::default()),
+            Some(false)
+        );
+        assert_eq!(svg, "<g>");
+    }
+
+    #[test]
     fn promoted_polygon_clip_balances_scopes_and_fails_closed() {
         let plain = |id| {
             Fragment::new(
