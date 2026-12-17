@@ -1070,3 +1070,34 @@ fn host_bridge_ignores_unknown_operations_and_invalid_receivers() {
         .unwrap()
         .is_false());
 }
+
+#[test]
+fn host_install_refuses_a_descriptor_locked_during_factory_without_replacing_it() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let [a, b, c] = string_only_test_adapter(scope);
+    let source = v8::String::new(scope, r#"
+      globalThis.originalCreate=Object.create;
+      globalThis.lockCount=0;
+      Object.create=function(...args){
+        if(lockCount++===0)Object.defineProperty(globalThis,'FormData',{value:'host locked',configurable:false,writable:false});
+        return Reflect.apply(originalCreate,Object,args);
+      };
+    "#).unwrap();
+    v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(!install_form_data_host(scope, a, b, c));
+    let source = v8::String::new(scope, "Object.create=originalCreate;FormData==='host locked'&&Object.getOwnPropertyDescriptor(globalThis,'FormData').configurable===false").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    reset();
+}

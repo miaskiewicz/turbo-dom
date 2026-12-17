@@ -1059,4 +1059,94 @@ mod tests {
         );
         browser_env::reset();
     }
+
+    #[test]
+    fn guarded_worker_namespace_errors_preserve_exceptions_without_dispatch() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        for (setup, setter_error, dispatch_error) in [
+            ("Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,get(){throw Error('namespace getter')}})", "namespace getter", "namespace getter"),
+            ("Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{get setPostMessage(){throw Error('setter getter')},get dispatch(){throw Error('dispatch getter')}}})", "setter getter", "dispatch getter"),
+        ] {
+            eval(scope, setup);
+            {
+                v8::tc_scope!(let scope, scope);
+                set_post_message_hook(scope, context, None);
+                assert!(scope.has_caught());
+                assert!(scope.exception().unwrap().to_rust_string_lossy(scope).contains(setter_error));
+                assert!(!scope.has_terminated());
+            }
+            {
+                v8::tc_scope!(let scope, scope);
+                let value = v8::Integer::new(scope, 17);
+                assert!(!dispatch_message(scope, value.into()));
+                assert!(scope.has_caught());
+                assert!(scope.exception().unwrap().to_rust_string_lossy(scope).contains(dispatch_error));
+                assert!(!scope.has_terminated());
+            }
+        }
+        eval(scope, "Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{setPostMessage:7,dispatch:9}})");
+        set_post_message_hook(scope, context, None);
+        let value = v8::Integer::new(scope, 17);
+        assert!(!dispatch_message(scope, value.into()));
+        eval(scope, "Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{dispatch(){throw Error('delivery refused')}}})");
+        {
+            v8::tc_scope!(let scope, scope);
+            let value = v8::Integer::new(scope, 17);
+            assert!(!dispatch_message(scope, value.into()));
+            assert!(scope.has_caught());
+            assert!(scope
+                .exception()
+                .unwrap()
+                .to_rust_string_lossy(scope)
+                .contains("delivery refused"));
+        }
+        assert_eq!(eval(scope, "1+1"), "2");
+        browser_env::reset();
+    }
+
+    fn terminate_worker_bootstrap<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        _args: v8::FunctionCallbackArguments<'s>,
+        mut result: v8::ReturnValue,
+    ) {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "savedSet").unwrap();
+        let constructor = global.get(scope, key.into()).unwrap();
+        result.set(constructor);
+        scope.terminate_execution();
+    }
+
+    #[test]
+    fn worker_bootstrap_reports_termination_before_and_during_execution() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        scope.terminate_execution();
+        assert_eq!(
+            install(scope),
+            Err(browser_env::WorkerGlobalScopeInstallError::ExecutionTerminated)
+        );
+        scope.cancel_terminate_execution();
+        let callback = v8::Function::new(scope, terminate_worker_bootstrap).unwrap();
+        let global = context.global(scope);
+        let name = v8::String::new(scope, "stopBootstrap").unwrap();
+        assert_eq!(global.set(scope, name.into(), callback.into()), Some(true));
+        eval(
+            scope,
+            "globalThis.savedSet=Set;Object.defineProperty(globalThis,'Set',{configurable:true,get:stopBootstrap})",
+        );
+        assert_eq!(
+            install(scope),
+            Err(browser_env::WorkerGlobalScopeInstallError::ExecutionTerminated)
+        );
+        scope.cancel_terminate_execution();
+        assert_eq!(eval(scope, "6*7"), "42");
+        browser_env::reset();
+    }
 }
