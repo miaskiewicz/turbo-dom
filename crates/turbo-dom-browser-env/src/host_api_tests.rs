@@ -4730,3 +4730,101 @@ fn video_frame_plane_generations_and_unproved_large_conversion_fail_closed() {
         assert_eq!(actual[5], true);
     });
 }
+
+/// Refused embedder input must not replace the live page or poison a later install.
+#[test]
+fn coverage_xml_window_rejection_preserves_page_and_allows_retry() {
+    with_page("<!doctype html><p id=original>kept</p>", |scope| {
+        let original = object(scope, "document");
+        for (mime, encoding, expected) in [
+            ("text/html", "utf-8", "unsupported XML MIME type"),
+            (
+                "application/xml",
+                "not-a-real-codec",
+                "unsupported XML encoding",
+            ),
+        ] {
+            let error = install_independent_xml(scope, "<r/>", mime, encoding).unwrap_err();
+            assert_eq!(error.to_string(), expected);
+            let current = object(scope, "document");
+            assert!(current.strict_equals(original.into()));
+            assert_eq!(
+                json(scope, "document.getElementById('original').textContent"),
+                r#""kept""#
+            );
+        }
+        assert!(crate::browser_env::install_independent_xml_checked(
+            scope,
+            "<?task kept?><r/>",
+            "application/xml",
+            "utf-8"
+        )
+        .unwrap());
+        assert_eq!(json(scope, "[document.contentType,document.characterSet,document.firstChild.target,document.firstChild.data,document.documentElement.nodeName]"),
+            r#"["application/xml","UTF-8","task","kept","r"]"#);
+    });
+}
+
+/// Host import copies a genuine XML PI without moving it or evaluating markup.
+#[test]
+fn coverage_host_import_preserves_pi_and_rejects_non_document_destination() {
+    with_page("<!doctype html><p id=unchanged>kept</p>", |scope| {
+        let destination = object(scope, "document");
+        let element = object(scope, "document.getElementById('unchanged')");
+        let source: Vec<u16> = "<r><?work a &amp; b?></r>".encode_utf16().collect();
+        let parsed = parse_xml_document_units(scope, &source, "application/xml");
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "sourceDocument").unwrap();
+        global.set(scope, key.into(), parsed.document.into());
+        let pi = object(scope, "sourceDocument.documentElement.firstChild");
+        assert_eq!(
+            import_document_node(scope, element, pi, true).unwrap_err(),
+            "Illegal invocation"
+        );
+        assert_eq!(
+            json(scope, "document.getElementById('unchanged').innerHTML"),
+            r#""kept""#
+        );
+        let clone = import_document_node(scope, destination, pi, true).unwrap();
+        assert!(!clone.strict_equals(pi.into()));
+        let key = v8::String::new(scope, "importedPI").unwrap();
+        global.set(scope, key.into(), clone.into());
+        assert_eq!(json(scope, "[importedPI.nodeType,importedPI.target,importedPI.data,importedPI.ownerDocument===document,importedPI.parentNode===null,sourceDocument.documentElement.firstChild===sourceDocument.documentElement.lastChild]"),
+            r#"[7,"work","a &amp; b",true,true,true]"#);
+    });
+}
+
+/// A checked host dispatch consumes a fresh event once and reports listener errors.
+#[test]
+fn coverage_checked_host_node_dispatch_reports_throw_and_rejects_reuse() {
+    with_page("<!doctype html><button id=b>go</button>", |scope| {
+        eval(scope, "globalThis.seen=[];globalThis.problem=new Error('listener failure');window.addEventListener('error',e=>{seen.push(['error',e.error===problem,e.isTrusted]);e.preventDefault()});document.getElementById('b').addEventListener('work',e=>{seen.push(['first',e.isTrusted]);throw problem});document.getElementById('b').addEventListener('work',e=>seen.push(['last',e.isTrusted]));");
+        let target = object(scope, "document.getElementById('b')");
+        let event = object(scope, "new Event('work')");
+        assert_eq!(
+            dispatch_host_event_checked(scope, event, target),
+            Some(true)
+        );
+        assert_eq!(
+            json(scope, "seen"),
+            r#"[["first",true],["error",true,true],["last",true]]"#
+        );
+        assert_eq!(dispatch_host_event_checked(scope, event, target), None);
+        let fresh = object(scope, "new Event('unused')");
+        let plain = v8::Object::new(scope);
+        assert_eq!(dispatch_host_event_checked(scope, fresh, plain), None);
+        assert_eq!(json(scope, "seen.length"), "3");
+    });
+}
+
+/// A caught host callback error reaches the Window error channel with its identity.
+#[test]
+fn coverage_report_host_exception_preserves_error_identity() {
+    with_page("<!doctype html>", |scope| {
+        eval(scope, "globalThis.seen=[];globalThis.problem=new TypeError('host failure');window.addEventListener('error',e=>{seen.push([e.error===problem,e.isTrusted,e.cancelable]);e.preventDefault()})");
+        let error = eval(scope, "problem");
+        report_host_exception(scope, error);
+        assert_eq!(json(scope, "seen"), "[[true,true,true]]");
+        assert_eq!(json(scope, "problem.message"), r#""host failure""#);
+    });
+}
