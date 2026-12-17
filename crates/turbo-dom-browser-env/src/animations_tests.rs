@@ -763,3 +763,19 @@ fn public_keyframes_keep_empty_custom_tokens_and_drop_invalid_native_lengths() {
         ])
     );
 }
+
+#[test]
+fn public_keyframes_reject_quoted_length_only_values_and_recover_with_lengths() {
+    let actual = run_probe(
+        "<!doctype html><body><div id=t></div>",
+        r#"(async()=>{
+      const effect=new KeyframeEffect(document.getElementById('t'),[
+        {offset:0,columnWidth:'"10px"',outlineOffset:'[2px]'},
+        {offset:1,columnWidth:'12px',outlineOffset:'-2px'}
+      ],100);
+      return effect.getKeyframes().map(frame=>[frame.columnWidth??null,frame.outlineOffset??null]);
+    })()"#,
+        false,
+    );
+    assert_eq!(actual, serde_json::json!([[null, null], ["12px", "-2px"]]));
+}

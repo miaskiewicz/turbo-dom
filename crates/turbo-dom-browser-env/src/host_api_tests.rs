@@ -4828,3 +4828,21 @@ fn coverage_report_host_exception_preserves_error_identity() {
         assert_eq!(json(scope, "problem.message"), r#""host failure""#);
     });
 }
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn passive_css_effect_index_requires_host_checkpoints_and_live_window_elements() {
+    use crate::host_internals as host;
+    with_page("<!doctype html><div id=d></div>", |scope| {
+        let element = object(scope, "document.getElementById('d')");
+        scope.set_microtasks_policy(v8::MicrotasksPolicy::Auto);
+        assert_eq!(host::css_effect_index_empty(scope, element), None);
+        scope.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(true));
+        let document = object(scope, "document");
+        assert_eq!(host::css_effect_index_empty(scope, document), None);
+        let inert = object(scope, "document.implementation.createHTMLDocument('').body");
+        assert_eq!(host::css_effect_index_empty(scope, inert), None);
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(true));
+    });
+}
