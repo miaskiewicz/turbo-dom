@@ -2202,4 +2202,67 @@ pub(super) mod tests {
         );
         println!("RESULT {result}");
     }
+
+    #[test]
+    fn public_selection_text_handles_empty_inline_gaps_and_table_comments() {
+        // Independent local Chrome 158 control; rendered text, not markup textContent.
+        let actual = run_probe(
+            r#"(() => {
+ const out=[];
+ for(const html of ['<p>hello</p>', '<p>hello</p><span></span>', '<p>hello</p><div></div>', '<div><p>hello</p></div>', '<table><tbody><tr><!--gap--><td>a</td><!--gap--><td>b</td></tr></tbody></table>', '<div style="display:none">hidden</div>']) {
+  document.body.innerHTML=html;
+  const s=getSelection();s.removeAllRanges();const r=document.createRange();r.selectNodeContents(document.body);s.addRange(r);
+  out.push(s.toString());
+ }
+ document.body.innerHTML='<div id="empty"></div>';const e=document.getElementById('empty'),s=getSelection();s.collapse(e,0);s.modify('move','forward','character');out.push([s.anchorNode===e,s.anchorOffset,s.toString()]);
+ return out;
+})()"#,
+            "<!doctype html><body>",
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                "hello",
+                "hello",
+                "hello",
+                "hello",
+                "a\tb",
+                "",
+                [true, 0, ""]
+            ])
+        );
+    }
+
+    #[test]
+    fn public_keyboard_selection_rejects_retained_control_after_host_reset() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><input id=control value=abc>",
+        );
+        let source = v8::String::new(
+            scope,
+            "control.focus();control.setSelectionRange(1,1);control",
+        )
+        .unwrap();
+        let control = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let control = v8::Local::<v8::Object>::try_from(control).unwrap();
+        crate::browser_env::reset();
+        assert_eq!(
+            crate::browser_env::keyboard_control_selection(
+                scope,
+                control,
+                CaretKey::ArrowRight,
+                false
+            ),
+            KeyboardSelectionOutcome::Rejected
+        );
+    }
 }

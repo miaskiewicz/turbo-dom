@@ -459,3 +459,80 @@ fn measure_observer_pending_delivery_work() {
         );
     }
 }
+
+#[test]
+fn public_observer_callback_watchdog_stops_batch_and_later_delivery_recovers() {
+    fn stop(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+        scope.terminate_execution();
+    }
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body>");
+    let global = context.global(scope);
+    bind_method(scope, global, "stopHostObserverExecution", stop);
+    run_js_checked(
+        scope,
+        r#"globalThis.delivered=[];globalThis.stopOnce=true;
+      globalThis.target=document.createElement('div');
+      globalThis.first=new MutationObserver(records=>{delivered.push(['first',records.length]);if(stopOnce){stopOnce=false;stopHostObserverExecution()}});
+      globalThis.second=new MutationObserver(records=>delivered.push(['second',records.length]));
+      first.observe(target,{attributes:true});second.observe(target,{attributes:true});"#,
+    );
+    {
+        v8::tc_scope!(let caught, scope);
+        // Auto microtasks can run as Script::run returns, so guard the mutation too.
+        let source = v8::String::new(caught, "target.setAttribute('first','1')").unwrap();
+        let _ = v8::Script::compile(caught, source, None)
+            .unwrap()
+            .run(caught);
+        caught.perform_microtask_checkpoint();
+        assert!(caught.is_execution_terminating() || caught.has_terminated());
+        caught.cancel_terminate_execution();
+        caught.reset();
+    }
+    run_js_checked(
+        scope,
+        r#"if(JSON.stringify(delivered)!=='[["first",1]]')throw Error('batch continued after watchdog');target.setAttribute('next','2')"#,
+    );
+    scope.perform_microtask_checkpoint();
+    run_js_checked(
+        scope,
+        r#"if(JSON.stringify(delivered)!=='[["first",1],["first",1],["second",2]]')throw Error('observer recovery '+JSON.stringify(delivered));first.disconnect();second.disconnect()"#,
+    );
+    reset();
+}
+
+#[test]
+fn public_consumer_refuses_non_documents_and_inert_owner_without_guest_calls() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><body>");
+    fn value<'s>(scope: &mut v8::PinScope<'s, '_>, text: &str) -> v8::Local<'s, v8::Value> {
+        let source = v8::String::new(scope, text).unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+    }
+    let callback = v8::Local::<v8::Function>::try_from(value(
+        scope,
+        "()=>{throw Error('must not call consumer')}",
+    ))
+    .unwrap();
+    for expression in [
+        "({get nodeType(){throw Error('guest nodeType')}})",
+        "document.body",
+        "document.implementation.createHTMLDocument('inert')",
+    ] {
+        let target = v8::Local::<v8::Object>::try_from(value(scope, expression)).unwrap();
+        assert!(!install_mutation_consumer(scope, target, callback));
+    }
+    run_js_checked(scope,"document.body.append(document.createElement('b'));if(document.body.lastChild.localName!=='b')throw Error('page damaged')");
+    reset();
+}

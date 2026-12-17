@@ -1553,6 +1553,40 @@ mod tests {
             .is_true());
         reset();
     }
+    #[test]
+    fn public_bulk_reaction_watchdog_skips_later_elements_then_recovers() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        bind_terminate(scope);
+        eval(
+            scope,
+            r#"globalThis.bulkRows=[];globalThis.stopBulk=true;
+          customElements.define('x-bulk-watchdog',class extends HTMLElement {
+            connectedCallback(){bulkRows.push(this.id);if(stopBulk){stopBulk=false;nativeTestTerminate()}}
+          })"#,
+        );
+        {
+            v8::tc_scope!(let caught, scope);
+            let code = v8::String::new(caught, "document.body.innerHTML='<x-bulk-watchdog id=first></x-bulk-watchdog><x-bulk-watchdog id=second></x-bulk-watchdog>'").unwrap();
+            assert!(v8::Script::compile(caught, code, None)
+                .unwrap()
+                .run(caught)
+                .is_none());
+            assert!(caught.is_execution_terminating() || caught.has_terminated());
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        assert!(eval(scope, r#"(()=>{
+          if(JSON.stringify(bulkRows)!=='["first"]')throw Error('callbacks after watchdog '+bulkRows);
+          document.body.replaceChildren();const fresh=document.createElement('x-bulk-watchdog');fresh.id='fresh';document.body.append(fresh);
+          return JSON.stringify(bulkRows)==='["first","fresh"]';
+        })()"#).is_true());
+        reset();
+    }
 }
 
 /// Is a custom element definition active on this isolate (so mutations queue reactions)?
