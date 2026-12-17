@@ -1220,3 +1220,166 @@ fn host_location_seed_works_after_snapshot_restore_and_rejects_reinstall() {
     ));
     reset();
 }
+
+#[cfg(feature = "host-internals")]
+fn coverage_frame_response(url: &str) -> Option<crate::host_internals::FrameDocument> {
+    let (source, mime_type) = match url {
+        "https://streams.example/child.html" => (
+            "<!doctype html><p id=loaded>html</p><iframe id=nested src='/child.xml'></iframe>",
+            "text/html",
+        ),
+        "https://streams.example/child.xml" => ("<root><item>xml</item></root>", "application/xml"),
+        "https://streams.example/denied" => ("private response", "text/plain"),
+        _ => return None,
+    };
+    Some(crate::host_internals::FrameDocument {
+        source: source.into(),
+        mime_type: mime_type.into(),
+        encoding: "UTF-8".into(),
+    })
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_frame_loader_preserves_html_xml_urls_and_nested_loader_inheritance() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{
+      const frame=document.createElement('iframe');frame.src='/child.html';document.body.append(frame);
+      const html=frame.contentDocument,nested=html.getElementById('nested'),xml=nested.contentDocument;
+      const blank=document.createElement('iframe');blank.src='about:blank';document.body.append(blank);
+      return [html.contentType,html.getElementById('loaded').textContent,html.URL,xml.contentType,xml.documentElement.localName,xml.querySelector('item').textContent,xml.URL,blank.contentDocument.URL,document.URL];
+    })())"#
+        ),
+        r#"["text/html","html","https://streams.example/child.html","application/xml","root","xml","https://streams.example/child.xml","about:blank","https://streams.example/base/index.html"]"#
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn unsupported_host_frame_response_fails_closed_without_a_child_document() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"String((()=>{
+      const frame=document.createElement('iframe');frame.src='/denied';document.body.append(frame);
+      let denied=false;try{denied=frame.contentDocument===null}catch(_){denied=true}
+      return denied&&document.body.textContent==='parent'&&document.URL==='https://streams.example/base/index.html';
+    })())"#
+        ),
+        "true"
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_location_admission_rejects_foreign_context_and_retired_frame_documents() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let source = v8::String::new(scope, "globalThis.frame=document.createElement('iframe');document.body.append(frame);frame.contentDocument").unwrap();
+    let child = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let child = v8::Local::<v8::Object>::try_from(child).unwrap();
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        child,
+        "https://streams.example/child.html"
+    ));
+    let child_context = child.get_creation_context(scope).unwrap();
+    assert_eq!(
+        evaluate(scope, "frame.remove();document.body.textContent"),
+        "parent"
+    );
+    {
+        let scope = &mut v8::ContextScope::new(scope, child_context);
+        assert!(!crate::host_internals::seed_primary_document_location(
+            scope,
+            child,
+            "https://streams.example/child.html"
+        ));
+    }
+    let source = v8::String::new(scope, "document.body").unwrap();
+    let body = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let body = v8::Local::<v8::Object>::try_from(body).unwrap();
+    assert!(begin_host_parser(scope, body).is_none());
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn standalone_file_host_accepts_blank_frames_and_rejects_loaded_frame_composition() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"String((()=>{
+      const blank=document.createElement('iframe');document.body.append(blank);
+      const child=blank.contentWindow;
+      if(new child.File(['abc'],'child.txt').size!==3||blank.contentDocument.URL!=='about:blank')return false;
+      const loaded=document.createElement('iframe');loaded.src='/child.html';document.body.append(loaded);
+      let denied=false;try{denied=loaded.contentDocument===null}catch(_){denied=true}
+      return denied&&new File(['parent'],'parent.txt').size===6&&document.body.textContent==='parent';
+    })())"#
+        ),
+        "true"
+    );
+    reset();
+}
