@@ -1992,6 +1992,94 @@ mod tests {
 #[cfg(all(test, any(feature = "napi-bind", feature = "wasm-bind")))]
 mod pi_document_tests {
     use super::*;
+    use html5ever::tree_builder::{NodeOrText, TreeSink};
+
+    fn instructions(soa: &Soa) -> Vec<(&str, &str)> {
+        soa.node_type
+            .iter()
+            .enumerate()
+            .filter(|(_, kind)| **kind == PROCESSING_INSTRUCTION_NODE)
+            .map(|(index, _)| {
+                (
+                    soa.tag_names[soa.tag_id[index] as usize].as_str(),
+                    soa.strings[soa.text_id[index] as usize].as_str(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn scalar_pi_buffer_preserves_data_topology_and_document_mode() {
+        let soa = parse_html_pi_soa(
+            "<!doctype html><?front a='x'?><html><body><?inside keep &amp; 😀?><?empty?><!--plain--><p>tail</p></body></html>",
+        );
+        assert_eq!(soa.compat_mode, "CSS1Compat");
+        assert_eq!(
+            instructions(&soa),
+            [
+                ("front", "a='x'"),
+                ("inside", "keep &amp; 😀"),
+                ("empty", "")
+            ]
+        );
+        let positions: Vec<_> = soa
+            .node_type
+            .iter()
+            .enumerate()
+            .filter(|(_, kind)| **kind == PROCESSING_INSTRUCTION_NODE)
+            .map(|(index, _)| index)
+            .collect();
+        let [front, inside, empty] = positions.as_slice() else {
+            panic!("three instructions in document order");
+        };
+        assert_eq!(soa.parent[*front], 0);
+        let body = soa.parent[*inside] as usize;
+        assert_eq!(soa.node_type[body], ELEMENT_NODE);
+        assert_eq!(soa.tag_names[soa.tag_id[body] as usize], "body");
+        assert_eq!(soa.parent[*empty], body as i32);
+        assert_eq!(soa.next_sib[*inside], *empty as i32);
+        let comment = soa.next_sib[*empty] as usize;
+        assert_eq!(soa.node_type[comment], COMMENT_NODE);
+        assert_eq!(soa.strings[soa.text_id[comment] as usize], "plain");
+        let paragraph = soa.next_sib[comment] as usize;
+        assert_eq!(soa.tag_names[soa.tag_id[paragraph] as usize], "p");
+        assert_eq!(soa.parent[paragraph], body as i32);
+        let quirks = parse_html_pi_soa("<?q?><p>x</p>");
+        assert_eq!(quirks.compat_mode, "BackCompat");
+        assert_eq!(instructions(&quirks), [("q", "")]);
+    }
+
+    #[test]
+    fn native_pi_tree_preserves_targets_data_and_sibling_links() {
+        let dom = RcDom::default();
+        for (target, data) in [("xml-stylesheet", "href='😀.css'"), ("é", "")] {
+            let instruction = dom.create_pi(target.into(), data.into());
+            dom.append(&dom.document, NodeOrText::AppendNode(instruction));
+        }
+        let marker_comment = "\u{f0000}\u{f0001}not-pi payload";
+        let comment = dom.create_comment(marker_comment.into());
+        dom.append(&dom.document, NodeOrText::AppendNode(comment));
+        let mut builder = soa_builder(0);
+        builder.alloc(&dom.document, -1);
+        let soa = builder.soa;
+        assert_eq!(
+            soa.node_type,
+            [
+                DOCUMENT_NODE,
+                PROCESSING_INSTRUCTION_NODE,
+                PROCESSING_INSTRUCTION_NODE,
+                COMMENT_NODE
+            ]
+        );
+        assert_eq!(
+            instructions(&soa),
+            [("xml-stylesheet", "href='😀.css'"), ("é", "")]
+        );
+        assert_eq!(soa.parent, [-1, 0, 0, 0]);
+        assert_eq!(soa.first_child, [1, -1, -1, -1]);
+        assert_eq!(soa.next_sib, [-1, 2, 3, -1]);
+        assert_eq!(soa.strings[soa.text_id[3] as usize], marker_comment);
+    }
 
     #[test]
     fn sentinel_numeric_reference_scanner_handles_boundaries() {

@@ -349,7 +349,7 @@ fn arena_fragment_soa_equals_rcdom_for_html5lib_contexts() {
     let mut compared = 0;
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
-        if !path.extension().is_some_and(|ext| ext == "dat") {
+        if path.extension().is_none_or(|ext| ext != "dat") {
             continue;
         }
         for case in parse_dat(&std::fs::read_to_string(path).unwrap()) {
