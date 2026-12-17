@@ -204,7 +204,7 @@ exit 1
         self.assertFalse(self.cargo_marker.exists())
 
     def test_raster_coverage_variants_preserve_ci_timeouts_and_floor(self):
-        for variant, timeout in ((None, "600"), ("avif", "2400"), ("jxl", "600")):
+        for variant, timeout in ((None, "600"), ("avif", "4800"), ("jxl", "600")):
             with self.subTest(variant=variant):
                 args = ["turbo-dom-raster"] + ([] if variant is None else [variant])
                 result = self.run_script("coverage-crate.sh", *args)

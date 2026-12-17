@@ -147,10 +147,10 @@ class RasterSelectionTests(unittest.TestCase):
         self.assertIn("exit 1", guard)
         self.assertNotIn("cargo ", guard)
 
-    def test_exact_three_feature_rows_keep_existing_timeouts(self):
+    def test_exact_three_feature_rows_keep_declared_budgets(self):
         partial = self.jobs["raster-partial"]
         rows = re.findall(r"- \{ label: (\w+), features: '([^']*)', timeout: (\d+) \}", partial)
-        self.assertEqual(rows, [("default", "", "600"), ("avif", "--features avif", "2400"),
+        self.assertEqual(rows, [("default", "", "600"), ("avif", "--features avif", "4800"),
                                 ("jxl", "--features jxl", "600")])
         self.assertIn("fail-fast: false", partial)
         self.assertIn("runs-on: ubuntu-latest", partial)
@@ -178,6 +178,10 @@ class RasterSelectionTests(unittest.TestCase):
             self.assertIn(f"cargo test -p turbo-dom-raster --features {feature}", raster)
         for feature in ("", "--features avif", "--features jxl"):
             self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 100, features: '" + re.escape(feature) + "'")
+
+    def test_full_avif_coverage_matches_partial_headroom(self):
+        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-raster,\s+floor: 100, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800")
+        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97.6, features: '--features host-internals,test-support', timeout: 2400")
 
     def test_parser_coverage_keeps_floor_and_allows_whole_binary(self):
         coverage = self.jobs["coverage"]

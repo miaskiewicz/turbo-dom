@@ -163,6 +163,8 @@ configured floors and record source, tool, feature and timeout identity. Earlier
 core/parser 100% reports also remain tied to their own source/tool. The earlier
 AVIF coverage timeout produced no measurement. See the [current closeout status](RELEASE-v0.8.11.md#coverage-closeout-status).
 
+AVIF coverage now has a 4800-second (80-minute) whole-binary budget in both CI matrices and the local helper. Native validation took about 50-54 minutes; this gives about 50% headroom over the slower run while keeping the full corrupt corpus and the 100% floor. Normal CI uses unfiltered `cargo test -p turbo-dom-raster --features avif` with no explicit command timeout; it does not inherit Tarpaulin’s limit. The earlier 2400-second timeout remains a failed attempt, not a coverage result.
+
 The gates are the line coverage reached by the coverage phase (tarpaulin 0.37.5, LLVM
 engine, `--include-files 'crates/<crate>/src/*'`; measured on macOS arm64, gated in CI on
 ubuntu), rounded down. They block the workflow (and so `publish.yml`):
