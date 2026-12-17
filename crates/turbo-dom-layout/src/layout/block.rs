@@ -4919,3 +4919,92 @@ mod tests {
 #[cfg(all(test, feature = "perf"))]
 #[path = "block_text_resolver_tests.rs"]
 mod text_resolver_tests;
+
+#[cfg(test)]
+mod fixed_descendant_coverage_tests {
+    use super::has_fixed_descendant;
+    use crate::layout::boxgen::{build_box_tree, BoxKind};
+    use crate::tag::{MarkerKind, Tag};
+    use crate::{ComputedStyle, StyledElement, StyledNode};
+
+    fn node(display: &str, position: &str, children: Vec<StyledNode>) -> StyledNode {
+        StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: Vec::new(),
+            style: ComputedStyle::from_pairs([("display", display), ("position", position)]),
+            children,
+            source: None,
+        })
+    }
+
+    #[test]
+    fn fixed_descendants_are_found_in_each_container_flow() {
+        for display in ["block", "flex", "grid", "table"] {
+            for (position, expected) in [(" FiXeD ", true), ("absolute", false)] {
+                let root = build_box_tree(&[node(
+                    display,
+                    "static",
+                    vec![node(
+                        "block",
+                        "relative",
+                        vec![node("block", position, Vec::new())],
+                    )],
+                )]);
+                assert_eq!(
+                    has_fixed_descendant(&root),
+                    expected,
+                    "{display}/{position}"
+                );
+            }
+        }
+        let root = build_box_tree(&[node("block", "fixed", Vec::new())]);
+        let BoxKind::Block(children) = &root.kind else {
+            panic!("document block")
+        };
+        assert!(!has_fixed_descendant(&children[0]));
+    }
+
+    #[test]
+    fn atomic_inline_containers_keep_nested_fixed_descendants() {
+        let root = build_box_tree(&[
+            StyledNode::Text("before".into()),
+            node(
+                "inline-block",
+                "static",
+                vec![node("block", "fixed", Vec::new())],
+            ),
+            StyledNode::Text("after".into()),
+        ]);
+        assert!(has_fixed_descendant(&root));
+        assert!(!has_fixed_descendant(&build_box_tree(&[StyledNode::Text(
+            "plain".into()
+        )])));
+    }
+
+    #[test]
+    fn planar_replay_rejects_a_perspective_ancestor() {
+        let plain = build_box_tree(&[node("block", "static", Vec::new())]);
+        assert!(super::planar_static_tree(&plain));
+        let StyledNode::Element(mut element) = node("block", "static", Vec::new()) else {
+            panic!("element fixture");
+        };
+        element.style.set("perspective", "1px".into());
+        let perspective = build_box_tree(&[StyledNode::Element(element)]);
+        assert!(!super::planar_static_tree(&perspective));
+    }
+
+    #[test]
+    fn opaque_markers_do_not_expose_unlaid_out_children() {
+        let marker = StyledNode::Element(StyledElement {
+            tag: Tag::Marker(MarkerKind {
+                id: 7,
+                inline: false,
+            }),
+            attrs: Vec::new(),
+            style: ComputedStyle::default(),
+            children: vec![node("block", "fixed", Vec::new())],
+            source: None,
+        });
+        assert!(!has_fixed_descendant(&build_box_tree(&[marker])));
+    }
+}

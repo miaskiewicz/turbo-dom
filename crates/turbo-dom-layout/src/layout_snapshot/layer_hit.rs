@@ -1506,4 +1506,309 @@ mod tests {
             .map(|selector| testing::id(&tree, selector).0);
         assert_eq!(hit.source_ids_front_to_back, expected);
     }
+
+    #[test]
+    fn guarded_styles_admit_only_zero_clip_margins_and_supported_vector_shapes() {
+        let certified = |property, value| {
+            let mut style = crate::ComputedStyle::from_pairs([(property, value)]);
+            style.certify_html_clip_reference();
+            style
+        };
+        let hit = CaptureProfile::Hit { scroll: false };
+        for property in [
+            "overflow-clip-margin",
+            "overflow-clip-margin-top",
+            "overflow-clip-margin-inline-end",
+        ] {
+            for value in ["0", "-0", " 0px ", "0.0px"] {
+                assert!(
+                    guarded_style(&certified(property, value), "div", hit),
+                    "{property}: {value}"
+                );
+            }
+            for value in ["1px", "NaN", "inf", "0%", "content-box 0px"] {
+                assert!(
+                    !guarded_style(&certified(property, value), "div", hit),
+                    "{property}: {value}"
+                );
+            }
+        }
+        for value in ["polygon(0 0,100% 0,0 100%)", "path('M0 0L10 10Z')"] {
+            let style = certified("clip-path", value);
+            assert!(guarded_style(&style, "div", CaptureProfile::Vector));
+            assert!(!guarded_style(&style, "div", CaptureProfile::Affine));
+        }
+        assert!(!guarded_style(
+            &certified("clip-path", "circle(50%)"),
+            "div",
+            CaptureProfile::Vector
+        ));
+        assert!(!guarded_style(
+            &certified("transform", "rotate(10deg)"),
+            "div",
+            CaptureProfile::Affine
+        ));
+        assert!(!guarded_style(&crate::ComputedStyle::default(), "div", hit));
+        assert!(!guarded_style(
+            &certified("display", "block").with_stacking_context(),
+            "div",
+            hit
+        ));
+    }
+
+    #[test]
+    fn guarded_scroll_refuses_long_untrusted_overflow_values() {
+        let (tree, _, mut styles) = testing::layout(
+            "<!doctype html><body><div id=s style='overflow:hidden;width:20px;height:20px'></div></body>",
+            "", (100.0, 100.0), Some(1.0),
+        );
+        let mut scroll = LayerNativeHitScroll {
+            identity: identity(),
+            root: testing::id(&tree, "html"),
+            viewport: [0.0, 0.0],
+            element_offsets: styles.keys().map(|id| (*id, [0.0, 0.0])).collect(),
+        };
+        assert!(native_layer_scroll_offsets(&tree, &styles, &identity(), &scroll).is_ok());
+        scroll.identity.revision += 1;
+        assert_eq!(
+            native_layer_scroll_offsets(&tree, &styles, &identity(), &scroll),
+            Err(LayerNativeHitError::IdentityMismatch)
+        );
+        scroll.identity = identity();
+        styles
+            .get_mut(&testing::id(&tree, "#s"))
+            .unwrap()
+            .style
+            .set("overflow-x", " ".repeat(1025));
+        assert_eq!(
+            native_layer_scroll_offsets(&tree, &styles, &identity(), &scroll),
+            Err(LayerNativeHitError::ScrollUnavailable)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_refuse_comments_and_invalid_points_without_partial_results() {
+        let html = "<!doctype html><body><div id=a style='width:20px;height:20px'><!-- unsupported node --></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let call = |point| {
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                point,
+                256,
+            )
+        };
+        assert_eq!(
+            call([10.0, 10.0]),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+        assert_eq!(
+            call([f64::INFINITY, 0.0]),
+            Err(LayerNativeHitError::InvalidPoint)
+        );
+        assert_eq!(
+            call([0.0, f64::NAN]),
+            Err(LayerNativeHitError::InvalidPoint)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_refuse_host_source_metadata_drift_and_fullscreen() {
+        let html = "<!doctype html><body><div id=a style='width:20px;height:20px'></div></body>";
+        let (mut tree, snapshot, mut styles) = testing::layout(html, "", (100.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let id = testing::id(&tree, "#a");
+        let original_tag = styles[&id].tag.clone();
+        let original_parent = styles[&id].parent;
+        let call = |tree: &Tree, styles: &SourceStyles| {
+            snapshot.native_layer_hit_observation(
+                &layers,
+                tree,
+                testing::DOCUMENT,
+                styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256,
+            )
+        };
+        styles.get_mut(&id).unwrap().tag = "span".into();
+        assert_eq!(
+            call(&tree, &styles),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        styles.get_mut(&id).unwrap().tag = original_tag;
+        styles.get_mut(&id).unwrap().zoom = 2.0;
+        assert_eq!(
+            call(&tree, &styles),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        styles.get_mut(&id).unwrap().zoom = 1.0;
+        styles.get_mut(&id).unwrap().parent = None;
+        assert_eq!(
+            call(&tree, &styles),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        styles.get_mut(&id).unwrap().parent = original_parent;
+        assert!(tree.set_fullscreen_stack(&[crate::live::source_handle(id)]));
+        assert_eq!(
+            call(&tree, &styles),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn guarded_matrix_refuses_comment_wrapped_numbers_without_raw_parse_proof() {
+        // CSS tokenization accepts the comment, but this canonical profile does not.
+        for value in ["matrix(1/**/,0,0,1,0,0)", "matrix(1,0,0,1,0,0/**/)"] {
+            let style = crate::ComputedStyle::from_pairs([("transform", value)]);
+            assert!(!guarded_matrix_transform(&style), "{value}");
+        }
+        assert!(guarded_matrix_transform(&crate::ComputedStyle::from_pairs(
+            [("transform", "matrix(1e0,0,0,1,0,0)"),]
+        )));
+    }
+
+    fn guarded_test_call(
+        snapshot: &LayoutSnapshot,
+        tree: &Tree,
+        styles: &SourceStyles,
+    ) -> Result<LayerNativeHitObservation, LayerNativeHitError> {
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        snapshot.native_layer_hit_observation(
+            &layers,
+            tree,
+            testing::DOCUMENT,
+            styles,
+            &identity(),
+            4,
+            [0.0, 0.0],
+            LayerNestedScrollEvidence::AllZero,
+            [10.0, 10.0],
+            256,
+        )
+    }
+
+    #[test]
+    fn guarded_hits_bound_depth_after_host_reparents_captured_elements() {
+        let flat = (0..65)
+            .map(|index| format!("<div id=n{index}></div>"))
+            .collect::<String>();
+        let html = format!("<!doctype html><body>{flat}</body>");
+        let (mut tree, snapshot, mut styles) =
+            testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+        // Keep captured native styles; the host updates its parent metadata after moving nodes.
+        for index in 1..65 {
+            let id = testing::id(&tree, &format!("#n{index}"));
+            let parent_id = testing::id(&tree, &format!("#n{}", index - 1));
+            let node = crate::live::source_handle(id);
+            let old_parent = tree.parent(node).unwrap();
+            tree.remove_child(old_parent, node);
+            tree.append_child(crate::live::source_handle(parent_id), node);
+            styles.get_mut(&id).unwrap().parent = Some(parent_id);
+        }
+        assert_eq!(
+            guarded_test_call(&snapshot, &tree, &styles),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_bound_pending_nonpainting_dom_nodes() {
+        let html = format!(
+            "<!doctype html><body><div>{}</div></body>",
+            "<!-- no layout source -->".repeat(4097)
+        );
+        let (tree, snapshot, styles) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+        assert_eq!(
+            guarded_test_call(&snapshot, &tree, &styles),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_bound_real_custom_property_count_and_value_bytes() {
+        let many = (0..257)
+            .map(|index| format!("--p{index}:x;"))
+            .collect::<String>();
+        let long = format!("--long:{};", "x".repeat(1025));
+        for declarations in [many, long] {
+            let html =
+                format!("<!doctype html><body><div id=a style='{declarations}'></div></body>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (100.0, 100.0), Some(1.0));
+            let style = &styles[&testing::id(&tree, "#a")].style;
+            assert!(
+                style.iter().count() > 256 || style.iter().any(|(_, value)| value.len() > 1024)
+            );
+            assert_eq!(
+                guarded_test_call(&snapshot, &tree, &styles),
+                Err(LayerNativeHitError::UnsupportedStyle)
+            );
+        }
+    }
+
+    #[test]
+    fn guarded_hits_detect_text_removed_after_capture() {
+        let (mut tree, snapshot, styles) = testing::layout(
+            "<!doctype html><body><div id=a>original text</div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        assert!(guarded_test_call(&snapshot, &tree, &styles).is_ok());
+        let element = crate::live::source_handle(testing::id(&tree, "#a"));
+        let text = tree.first_child(element).unwrap();
+        tree.remove_child(element, text);
+        assert_eq!(
+            guarded_test_call(&snapshot, &tree, &styles),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_bound_glyph_work_across_individually_small_text_nodes() {
+        let html = format!(
+            "<!doctype html><body>{}</body>",
+            format!("<div>{}</div>", "x".repeat(3000)).repeat(4)
+        );
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(&html, "", (100_000.0, 100.0), Some(1.0));
+        assert!(
+            snapshot
+                .text_runs()
+                .iter()
+                .map(|run| run.glyphs.len())
+                .sum::<usize>()
+                > 10_000
+        );
+        assert_eq!(
+            guarded_test_call(&snapshot, &tree, &styles),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_bound_long_wrapped_inline_fragment_inventory() {
+        let html = format!(
+            "<!doctype html><body><div style='width:8px'><span id=a>{}</span></div></body>",
+            "x ".repeat(300)
+        );
+        let (tree, snapshot, styles) =
+            testing::layout_with_fixture_fonts(&html, "", (100.0, 100.0), Some(1.0));
+        let source = snapshot.source(testing::id(&tree, "#a")).unwrap();
+        assert!(source.fragment_indices.len() > 256);
+        assert_eq!(
+            guarded_test_call(&snapshot, &tree, &styles),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
 }

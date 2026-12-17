@@ -1458,3 +1458,100 @@ pub fn set_media_viewport_height(viewport_height: f32) {
         VIEWPORT_HEIGHT.set(viewport_height);
     }
 }
+
+#[cfg(test)]
+mod coverage_boundary_tests {
+    use super::{
+        add_leveled, parse_layer_names, parse_stylesheet, screenshot_media_matches,
+        screenshot_supports_matches, MediaEnvironment,
+    };
+
+    #[test]
+    fn layer_comments_preserve_paths_but_incomplete_and_reserved_names_fail() {
+        assert_eq!(
+            parse_layer_names("a/**/.b,c"),
+            Some(vec![vec!["a".into(), "b".into()], vec!["c".into()]])
+        );
+        for invalid in [
+            "",
+            "a.",
+            "a,",
+            "a. b",
+            "initial",
+            "inherit",
+            "unset",
+            "revert",
+            "revert-layer",
+            "default",
+        ] {
+            assert!(parse_layer_names(invalid).is_none(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn invalid_layer_blocks_cannot_publish_declarations_and_paths_are_bounded() {
+        let contributes = |css: &str| {
+            let mut rules = Vec::new();
+            add_leveled(&mut rules, &mut 0, 1, parse_stylesheet(css));
+            rules
+                .iter()
+                .any(|entry| !entry.rule.declarations.is_empty())
+        };
+        assert!(contributes("@layer good { div { color:red } }"));
+        for invalid in [
+            "@layer .bad { div { color:red } }",
+            "@layer a,b { div { color:red } }",
+        ] {
+            assert!(!contributes(invalid), "{invalid}");
+        }
+        let layer = |depth| {
+            format!(
+                "@layer {} {{ div {{ color:red }} }}",
+                vec!["a"; depth].join(".")
+            )
+        };
+        assert!(contributes(&layer(256)));
+        assert!(!contributes(&layer(257)));
+    }
+
+    #[test]
+    fn screenshot_conditions_preserve_supported_and_unknown_outcomes() {
+        assert!(screenshot_supports_matches("(display:grid)"));
+        assert!(!screenshot_supports_matches("not (display:grid)"));
+        let env = MediaEnvironment::default();
+        assert!(screenshot_media_matches(
+            "(max-height:80px)",
+            100.0,
+            80.0,
+            env
+        ));
+        for unknown in [
+            "(unknown-feature:1) or print",
+            "screen and (unknown-feature:1)",
+            "(prefers-color-scheme:sepia)",
+            "(forced-colors:yes)",
+        ] {
+            assert!(
+                !screenshot_media_matches(unknown, 100.0, 80.0, env),
+                "{unknown}"
+            );
+            assert!(
+                !screenshot_media_matches(&format!("not ({unknown})"), 100.0, 80.0, env),
+                "{unknown}"
+            );
+        }
+    }
+
+    #[test]
+    fn screenshot_range_overflow_stays_unknown_under_negation() {
+        let query = format!("(width >= {}px)", "9".repeat(60));
+        let env = MediaEnvironment::default();
+        assert!(!screenshot_media_matches(&query, 100.0, 80.0, env));
+        assert!(!screenshot_media_matches(
+            &format!("not {query}"),
+            100.0,
+            80.0,
+            env
+        ));
+    }
+}

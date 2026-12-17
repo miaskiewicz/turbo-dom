@@ -479,4 +479,88 @@ mod tests {
         let face = crate::test_support::ic_fixture_face();
         assert_eq!(face.ideographic_advance_px(10.0), Some(9.0));
     }
+
+    #[test]
+    fn spacing_follows_logical_hebrew_clusters_and_ignores_marks() {
+        use super::{spacing, CanvasTextOptions};
+        let glyph = |cluster| crate::text::ShapedGlyph {
+            glyph_id: 1,
+            x_advance: 0,
+            x_offset: 0,
+            y_offset: 0,
+            cluster,
+        };
+        let options = CanvasTextOptions {
+            letter_spacing: 2.0,
+            word_spacing: 7.0,
+            ..CanvasTextOptions::default()
+        };
+        // Visual order is reversed; two glyphs share the marked first letter.
+        let glyphs = [glyph(4), glyph(0), glyph(0)];
+        let clusters = [0, 4];
+        assert_eq!(spacing("בְג", &glyphs, 0, Some(&clusters), options), 2.0);
+        assert_eq!(spacing("בְג", &glyphs, 1, Some(&clusters), options), 0.0);
+        assert_eq!(spacing("בְג", &glyphs, 2, Some(&clusters), options), 2.0);
+        let glyphs = [glyph(0), glyph(1)];
+        assert_eq!(spacing("a ", &glyphs, 0, None, options), 2.0);
+        assert_eq!(spacing("a ", &glyphs, 1, None, options), 9.0);
+    }
+
+    #[test]
+    fn hebrew_canvas_spacing_counts_letters_under_all_shaping_modes() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        let face = serif();
+        for shaping in [
+            CanvasShaping::WordByWord,
+            CanvasShaping::WholeRun,
+            CanvasShaping::NoKerning,
+        ] {
+            for text in ["בג", "בְּג"] {
+                let base = CanvasTextOptions {
+                    shaping,
+                    ..CanvasTextOptions::default()
+                };
+                let spaced = CanvasTextOptions {
+                    letter_spacing: 2.0,
+                    ..base
+                };
+                let plain = face.canvas_text_metrics_with(text, 16.0, base);
+                let measured = face.canvas_text_metrics_with(text, 16.0, spaced);
+                assert_eq!(measured.width - plain.width, 4.0, "{text} {shaping:?}");
+                assert_eq!(
+                    (measured.font_ascent, measured.font_descent),
+                    (plain.font_ascent, plain.font_descent)
+                );
+                assert!(measured.ink_right.is_finite());
+            }
+        }
+        assert!(!face.canvas_hebrew_marks_no_kern_safe(&"ב".repeat(4097)));
+        let mut glyphs = face.no_kern_glyphs("בְּג");
+        glyphs.pop();
+        assert_eq!(face.hebrew_marks_visual_order("בְּג", &glyphs), None);
+    }
+
+    #[test]
+    fn arabic_joined_run_ignores_letter_spacing_but_mixed_run_does_not() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        let face = serif();
+        for shaping in [
+            CanvasShaping::WordByWord,
+            CanvasShaping::WholeRun,
+            CanvasShaping::NoKerning,
+        ] {
+            let base = CanvasTextOptions {
+                shaping,
+                ..CanvasTextOptions::default()
+            };
+            let spaced = CanvasTextOptions {
+                letter_spacing: 2.0,
+                ..base
+            };
+            let width = |text, options| face.canvas_text_metrics_with(text, 16.0, options).width;
+            assert_eq!(width("سلام", spaced), width("سلام", base));
+            // Latin first keeps logical clusters increasing for this suppression check.
+            assert_eq!(width("aس", spaced) - width("aس", base), 4.0);
+        }
+    }
 }

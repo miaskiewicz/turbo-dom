@@ -591,3 +591,53 @@ pub fn decode_svg(bytes: &[u8]) -> Option<RasterImage> {
         alpha: Some(alpha),
     })
 }
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+    use std::fmt::Write as _;
+
+    #[test]
+    fn svg_stack_returns_values_and_preserves_panics() {
+        assert_eq!(on_svg_stack(|| Some(42)), Some(42));
+        let panic = std::panic::catch_unwind(|| on_svg_stack(|| std::panic::panic_any(73u32)));
+        assert_eq!(panic.unwrap_err().downcast_ref::<u32>(), Some(&73));
+    }
+
+    #[test]
+    fn svg_job_is_taken_exactly_once_and_poison_is_not_run() {
+        let count = std::sync::atomic::AtomicUsize::new(0);
+        let job = std::sync::Mutex::new(Some(|| {
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        }));
+        assert_eq!(run(&job), Some(0));
+        assert_eq!(run(&job), None);
+        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let poisoned = std::sync::Mutex::new(Some(|| 99));
+        let _ = std::panic::catch_unwind(|| {
+            let _guard = poisoned.lock().unwrap();
+            panic!("poison the job lock");
+        });
+        assert_eq!(run(&poisoned), None);
+    }
+
+    #[test]
+    fn svg_reference_graph_caps_depth_and_accepts_cycles_and_shared_targets() {
+        let shared = format!(
+            r##"<svg xmlns="{SVG_NS}" width="20" height="20"><defs><g id="leaf"/><g id="a" href="#leaf"/><g id="b" style="clip-path:url('#leaf')"/></defs><use href="#a"/><use href="#b"/><g id="cycle" href="#cycle"/></svg>"##
+        );
+        let document = usvg::roxmltree::Document::parse(&shared).unwrap();
+        assert!(within_depth(&document));
+        assert!(parse(shared.as_bytes()).is_some());
+        // Flat XML with a long reference chain must hit the same depth cap as nesting.
+        let mut source =
+            format!(r##"<svg xmlns="{SVG_NS}" width="20" height="20"><use href="#n0"/>"##);
+        for index in 0..=MAX_DEPTH {
+            write!(source, r##"<g id="n{index}" href="#n{}"/>"##, index + 1).unwrap();
+        }
+        source.push_str("</svg>");
+        let document = usvg::roxmltree::Document::parse(&source).unwrap();
+        assert!(!within_depth(&document));
+        assert!(parse(source.as_bytes()).is_none());
+    }
+}

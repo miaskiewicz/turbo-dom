@@ -5230,3 +5230,296 @@ mod direction_tests {
 #[cfg(test)]
 #[path = "value_text_tests.rs"]
 mod text_run_style_tests;
+
+#[cfg(test)]
+mod clip_boundary_tests {
+    use super::{
+        clip_components, clip_radius_halves, clip_region, clip_region_with_inset,
+        ellipse_clip_region, inset_clip_region, path_clip_spec, polygon_spec,
+        rectangular_shape_clip_region, ComputedStyle, PolygonSpec,
+    };
+
+    fn style(value: &str) -> ComputedStyle {
+        ComputedStyle::from_pairs([("clip-path", value)])
+    }
+
+    fn certified(value: &str) -> ComputedStyle {
+        let mut result = style(value);
+        result.certify_html_clip_reference();
+        result
+    }
+
+    fn region(value: &str) -> Option<super::super::fragment::ClipRect> {
+        clip_region_with_inset(&style(value), 100.0, 80.0, 1.0, true)
+    }
+
+    #[test]
+    fn inset_three_edges_and_corner_lists_keep_css_order() {
+        let clip = region("inset(10px 20px 30px round 1px 2px 3px)").unwrap();
+        assert_eq!(
+            (clip.x, clip.y, clip.width, clip.height),
+            (20.0, 10.0, 60.0, 40.0)
+        );
+        let corners = clip.radii.corners().map(|corner| (corner.h, corner.v));
+        assert_eq!(corners, [(1.0, 1.0), (2.0, 2.0), (3.0, 3.0), (2.0, 2.0)]);
+        assert!(region("inset(0 round)").is_none());
+        assert!(region("inset(0 0 0 0 0)").is_none());
+        assert!(region("inset()").is_none());
+    }
+
+    #[test]
+    fn rounded_inset_does_not_replace_an_independent_legacy_mask() {
+        let style = ComputedStyle::from_pairs([
+            ("position", "absolute"),
+            ("clip", "rect(0,80px,60px,10px)"),
+            ("clip-path", "inset(10px round 5px)"),
+        ]);
+        assert_eq!(
+            clip_region_with_inset(&style, 100.0, 80.0, 1.0, true),
+            clip_region(&style, 100.0, 80.0, 1.0)
+        );
+    }
+
+    #[test]
+    fn clip_tokenizers_bound_bytes_depth_and_nested_radius_slashes() {
+        assert!(clip_components(&"0".repeat(1025)).is_none());
+        let deep = format!("{}0{}", "(".repeat(65), ")".repeat(65));
+        for invalid in [deep.as_str(), "((0", "0)", "0\0", "0\u{7f}", "0é"] {
+            assert!(clip_components(invalid).is_none(), "{invalid:?}");
+        }
+        assert_eq!(
+            clip_components("calc(1px + 2px)\t3px"),
+            Some(vec!["calc(1px + 2px)", "3px"])
+        );
+        assert!(clip_radius_halves(&deep).is_none());
+        assert!(clip_radius_halves("(0").is_none());
+        assert!(clip_radius_halves("0)").is_none());
+        assert_eq!(
+            clip_radius_halves("calc(2px / 2) / 1px"),
+            Some(("calc(2px / 2) ", " 1px"))
+        );
+    }
+
+    #[test]
+    fn basic_shapes_reject_oversized_input_and_nonfinite_geometry() {
+        for name in ["inset", "rect", "xywh", "circle", "ellipse"] {
+            assert!(region(&format!("{name}({})", "0".repeat(1025))).is_none());
+        }
+        for value in [
+            "xywh(0 0 -1px 1px)",
+            "xywh(0 0 1px -1px)",
+            "rect(0 0 0 0 0)",
+        ] {
+            assert!(region(value).is_none(), "{value}");
+        }
+        let rect = style("rect(auto auto auto auto)");
+        let full = rectangular_shape_clip_region(&rect, 100.0, 80.0, 1.0).unwrap();
+        assert_eq!(
+            (full.x, full.y, full.width, full.height),
+            (0.0, 0.0, 100.0, 80.0)
+        );
+        for scale in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert!(rectangular_shape_clip_region(&rect, 100.0, 80.0, scale).is_none());
+        }
+        assert!(inset_clip_region(&style("inset(-3e38px)"), 100.0, 80.0, 1.0).is_none());
+        let calculated =
+            region("rect(calc(10% + 1px) calc(100% - 1px) calc(100% - 2px) calc(5% + 2px))")
+                .unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (7.0, 9.0, 92.0, 69.0)
+        );
+    }
+
+    #[test]
+    fn ellipse_positions_and_side_radii_resolve_or_fail_closed() {
+        let corner = region("ellipse(1px 2px at left top)").unwrap();
+        assert_eq!(
+            (corner.x, corner.y, corner.width, corner.height),
+            (-1.0, -2.0, 2.0, 4.0)
+        );
+        let calculated =
+            region("ellipse(calc(10px + 10%) calc(20px + 25%) at center center)").unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (30.0, 0.0, 40.0, 80.0)
+        );
+        let far = region("circle(farthest-side at right bottom)").unwrap();
+        assert_eq!(
+            (far.x, far.y, far.width, far.height),
+            (0.0, -20.0, 200.0, 200.0)
+        );
+        for value in [
+            "circle(1px 2px at left top)",
+            "circle(1px at center)",
+            "ellipse(1px 2px at)",
+            "ellipse(1px 2px 3px)",
+            "circle(1px at left top extra extra)",
+        ] {
+            assert!(region(value).is_none(), "{value}");
+        }
+        for (width, height) in [
+            (f32::NAN, 80.0),
+            (100.0, f32::INFINITY),
+            (-1.0, 80.0),
+            (100.0, -1.0),
+        ] {
+            assert!(ellipse_clip_region(&style("circle(1px)"), width, height, 1.0).is_none());
+        }
+        assert!(ellipse_clip_region(
+            &style("circle(farthest-side at right bottom)"),
+            f32::MAX,
+            80.0,
+            1.0
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn polygons_enforce_vertex_and_nesting_budgets() {
+        let polygon = |count| format!("polygon({})", vec!["0 0"; count].join(","));
+        assert_eq!(
+            polygon_spec(&certified(&polygon(256)))
+                .unwrap()
+                .point_count(),
+            256
+        );
+        for count in [257, 258] {
+            assert!(polygon_spec(&certified(&polygon(count))).is_none());
+        }
+        for value in [
+            "polygon(evenodd)".to_owned(),
+            "polygon(nonzero)".to_owned(),
+            format!("polygon({})", "0".repeat(16_385)),
+            format!("polygon({}0 0{})", "(".repeat(65), ")".repeat(65)),
+            "polygon((0 0,1px 0,0 1px)".to_owned(),
+            "polygon(0) 0,1px 0,0 1px)".to_owned(),
+        ] {
+            assert!(polygon_spec(&certified(&value)).is_none(), "{value}");
+        }
+    }
+
+    #[test]
+    fn polygon_resolution_rejects_unavailable_or_out_of_range_coordinates() {
+        let unavailable = PolygonSpec::unavailable();
+        assert_eq!(
+            (
+                unavailable.point_count(),
+                unavailable.contour_count(),
+                unavailable.curve_slot_count()
+            ),
+            (0, 0, 0)
+        );
+        assert!(unavailable.resolve(100.0, 80.0, 1.0).is_none());
+        let polygon = polygon_spec(&certified("polygon(0 0,100% 0,0 100%)")).unwrap();
+        for (width, height, scale) in [
+            (f32::NAN, 80.0, 1.0),
+            (100.0, f32::INFINITY, 1.0),
+            (100.0, 80.0, 0.0),
+            (100.0, 80.0, -1.0),
+        ] {
+            assert!(polygon.resolve(width, height, scale).is_none());
+        }
+        let calculated =
+            polygon_spec(&certified("polygon(calc(10% + 1px) 0,100% 0,0 100%)")).unwrap();
+        assert_eq!(
+            calculated.resolve(100.0, 80.0, 2.0).unwrap().points[0],
+            [12.0, 0.0]
+        );
+        let far = polygon_spec(&certified("polygon(1e38px 0,0 0,0 1px)")).unwrap();
+        assert!(far.resolve(100.0, 80.0, 1.0).is_none());
+    }
+
+    #[test]
+    fn paths_bound_commands_flattened_vertices_and_control_coordinates() {
+        assert!(path_clip_spec(&format!("\"{}\"", "M0 0".repeat(4097)), 1.0).is_none());
+        let resumed = format!("\"M0 0{}ZL0 1\"", "L1 0".repeat(254));
+        assert!(path_clip_spec(&resumed, 1.0).is_none());
+        let flattened = format!("\"M0 0{}A50 50 0 0 1 50 50Z\"", "L0 0".repeat(200));
+        assert!(path_clip_spec(&flattened, 1.0).is_none());
+        for path in ["\"M1000001 0L0 0L0 1Z\"", "\"M0 0C1000001 0 0 0 0 0Z\""] {
+            assert!(path_clip_spec(path, 1.0).is_none());
+        }
+    }
+
+    #[test]
+    fn lone_move_contours_do_not_expand_curved_fill_bounds() {
+        let path = path_clip_spec("\"M99 99M0 0C0 1 1 1 1 0Z\"", 1.0).unwrap();
+        let clip = path.resolve(100.0, 80.0, 1.0).unwrap();
+        assert!(clip.bounds.width < 2.0 && clip.bounds.height < 2.0);
+        assert_eq!(path.contour_count(), 2);
+    }
+
+    #[test]
+    fn native_zoom_rejects_curves_whose_controls_exceed_geometry_budget() {
+        let value = "path(\"M0 0C100 0 0 100 0 0Z\")";
+        let original = certified(value);
+        let enlarged = style(value).with_native_clip_context_from(&original, 1_000_000.0);
+        let path = polygon_spec(&enlarged).unwrap();
+        assert!(path.resolve(100.0, 80.0, 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod remaining_clip_boundary_tests {
+    use super::{
+        path_clip_spec, rectangular_shape_clip_region, unsupported_path_clip, ComputedStyle,
+    };
+
+    fn native(value: &str) -> ComputedStyle {
+        let style = ComputedStyle::from_pairs([("clip-path", value)]);
+        let mut original = style.clone();
+        original.certify_html_clip_reference();
+        style.with_native_clip_context_from(&original, 1.0)
+    }
+
+    #[test]
+    fn path_support_requires_both_valid_grammar_and_native_reference_proof() {
+        assert!(!unsupported_path_clip(&ComputedStyle::default()));
+        let valid = "path(\"M0 0L1 0L0 1Z\")";
+        let untrusted = ComputedStyle::from_pairs([("clip-path", valid)]);
+        assert!(unsupported_path_clip(&untrusted));
+        assert!(!unsupported_path_clip(&native(valid)));
+        assert!(unsupported_path_clip(&native("path(\"M0 0Q\")")));
+    }
+
+    #[test]
+    fn relative_cubic_controls_resolve_like_the_absolute_path() {
+        let relative = path_clip_spec("\"M1 1c2 0 2 2 4 2z\"", 1.0).unwrap();
+        let absolute = path_clip_spec("\"M1 1C3 1 3 3 5 3Z\"", 1.0).unwrap();
+        assert_eq!(relative, absolute);
+    }
+
+    #[test]
+    fn quoted_paths_reject_escapes_and_negative_arc_radii() {
+        assert!(path_clip_spec("\"M0 0L1 0L0 1Z\"", 1.0).is_some());
+        for invalid in [
+            "\"M0 0\\L1 0Z\"",
+            "\"M0 0\"L1 0Z\"",
+            "\"M0 0A-50 50 0 0 1 50 50Z\"",
+            "\"M0 0A50 -50 0 0 1 50 50Z\"",
+        ] {
+            assert!(path_clip_spec(invalid, 1.0).is_none(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn automatic_rectangle_edges_reject_nonfinite_reference_boxes() {
+        let style = ComputedStyle::from_pairs([("clip-path", "rect(auto auto auto auto)")]);
+        let finite = rectangular_shape_clip_region(&style, 100.0, 80.0, 1.0).unwrap();
+        assert_eq!((finite.width, finite.height), (100.0, 80.0));
+        for (width, height) in [(f32::INFINITY, 80.0), (100.0, f32::INFINITY)] {
+            assert!(rectangular_shape_clip_region(&style, width, height, 1.0).is_none());
+        }
+    }
+}
