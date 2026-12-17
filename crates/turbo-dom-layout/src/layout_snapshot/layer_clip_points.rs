@@ -502,3 +502,42 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod final_numeric_boundary_tests {
+    use super::{NativeLayerClipPointError as Error, Shape};
+
+    #[test]
+    fn rounded_rectangle_rejects_negative_and_nonfinite_radii() {
+        let rect = [0.0, 0.0, 10.0, 10.0];
+        let identity = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        assert!(Shape::new(rect, [[1.0; 2]; 4], identity).is_ok());
+        for invalid in [-1.0, f64::NAN, f64::INFINITY] {
+            let mut radii = [[1.0; 2]; 4];
+            radii[0][0] = invalid;
+            assert!(matches!(
+                Shape::new(rect, radii, identity),
+                Err(Error::InvalidRadii)
+            ));
+        }
+    }
+
+    #[test]
+    fn inverse_query_rejects_overflow_from_finite_coordinates() {
+        let shape = Shape::new(
+            [0.0, 0.0, 1.0, 1.0],
+            [[0.0; 2]; 4],
+            [1e-30, 0.0, 0.0, 1e-30, 0.0, 0.0],
+        )
+        .unwrap();
+        assert!(shape
+            .local_point([1.0, 1.0])
+            .unwrap()
+            .into_iter()
+            .all(f64::is_finite));
+        assert_eq!(
+            shape.local_point([f64::MAX, f64::MAX]),
+            Err(Error::InvalidGeometry)
+        );
+    }
+}
