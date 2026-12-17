@@ -41,6 +41,7 @@ pub(super) fn instrumented(source: &str) -> Option<String> {
         ("visual_viewport.js", include_str!("visual_viewport.js")),
         ("html_media.js", include_str!("html_media.js")),
         ("offscreen_canvas.js", include_str!("offscreen_canvas.js")),
+        ("image_bitmap.js", include_str!("image_bitmap.js")),
         ("video_frame.js", include_str!("video_frame.js")),
         ("screen.js", include_str!("screen.js")),
         ("svg_geometry.js", include_str!("svg_geometry.js")),

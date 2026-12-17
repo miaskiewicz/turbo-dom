@@ -18,6 +18,7 @@ const js = [
 	"screen.js",
 	"html_media.js",
 	"offscreen_canvas.js",
+	"image_bitmap.js",
 	"video_frame.js",
 	"svg_geometry.js",
 	"svg_lengths.js",

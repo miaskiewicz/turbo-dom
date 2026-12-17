@@ -115,7 +115,8 @@
       if(current===5||offscreen&&(!offscreen.hasContext()||!offscreen.width()||!offscreen.height()))throw new Exception('OffscreenCanvas has no usable source state','InvalidStateError');
       if(current===3||current===7)throw new Exception('VideoFrame source is detached or closed','InvalidStateError');
       const snapshot=host.snapshotImageSource(source);if(!snapshot)fail('VideoFrame source pixels or origin are not proved');w=snapshot.width;h=snapshot.height;if(w>32767||h>32767)throw new ErrorType('Invalid VideoFrame dimensions');
-      const bitmap=sourceState===2&&host.colorRecord(source);format=prior&&prior.format||bitmap&&bitmap.bitmapFormat||(offscreen?'RGBA':host.canvasSourceKind(source)==='canvas'?'BGRA':null);if(format!=='RGBA'&&format!=='BGRA')fail('VideoFrame source format is not proved');
+      const decoded=own(snapshot,'bitmapFormat')&&snapshot.bitmapFormat;
+      const bitmap=sourceState===2&&host.colorRecord(source);format=prior&&prior.format||bitmap&&bitmap.bitmapFormat||decoded&&'BGRA'||(offscreen?'RGBA':host.canvasSourceKind(source)==='canvas'?'BGRA':null);if(format!=='RGBA'&&format!=='BGRA')fail('VideoFrame source format is not proved');
       pixels=new U8(snapshot.rgba);
       if(prior){if(snapshot!==prior.pixelRecord)fail('VideoFrame source generation is not proved');planes=prior.planes;}
       else{

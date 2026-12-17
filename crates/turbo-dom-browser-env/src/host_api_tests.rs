@@ -5765,3 +5765,301 @@ fn canvas_capture_media_clear_owned_image_keeps_prior_pattern_snapshot() {
         ])
     );
 }
+
+#[test]
+fn canvas_lazy_image_snapshot_and_pattern_match_chrome158() {
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("canvas_lazy_image_chrome158.json")).unwrap();
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),context=()=>document.createElement('canvas').getContext('2d');
+      const calls=[],red=new Uint8Array([255,0,0,255]),blue=new Uint8ClampedArray([0,0,255,255]);
+      h.setImagePixelResolver((image,url)=>{
+        if(image!==img)throw Error('wrong image');
+        calls.push(url);
+        return {width:1,height:1,rgba:url==='data:red'?red:blue};
+      });
+      const load=async color=>{
+        __sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:'+color});
+        await img.decode();
+        return [img.complete,img.naturalWidth,img.naturalHeight];
+      };
+      const readPattern=pat=>{
+        const ctx=context();ctx.fillStyle=pat;ctx.fillRect(0,0,1,1);
+        return JSON.parse(h.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;
+      };
+      const readBitmap=b=>Array.from(h.snapshotImageSource(b).rgba);
+      const initial=await load('red');
+      if(calls.length)throw Error('eager decode');
+      const redPattern=context().createPattern(img,'repeat');
+      if(calls.length!==1)throw Error('missing pattern decode');
+      red[0]=0;
+      const redBitmap=await createImageBitmap(img);
+      const changed=await load('blue');
+      if(calls.length!==1)throw Error('unexpected decode');
+      const blueBitmap=await createImageBitmap(img);
+      const bluePattern=context().createPattern(img,'repeat');
+      const frameData=async item=>{
+        const f=new VideoFrame(item,{timestamp:1});
+        const rgba=new Uint8Array(f.allocationSize({format:'RGBA'}));await f.copyTo(rgba,{format:'RGBA'});
+        const format=f.format;f.close();return [format,...rgba.slice(0,4)];
+      };
+      const frames=[await frameData(img),await frameData(redBitmap)];
+      const source=context(),video=document.createElement('video');video.muted=true;
+      source.canvas.width=source.canvas.height=1;
+      h.setCanvasCaptureObserver(()=>{});
+      const stream=source.canvas.captureStream(0),[track]=stream.getTracks();
+      video.srcObject=stream;
+      const played=video.play();while(__pngStep()){}
+      source.fillStyle='blue';source.fillRect(0,0,1,1);
+      const frame=h.takeCanvasFrame(track,1000);h.presentCanvasFrame(video,track,frame,1);frame.close();
+      while(__pngStep()){}await played;
+      const videoBitmap=await createImageBitmap(video);
+      frames.push(await frameData(video),await frameData(videoBitmap));
+      track.stop();
+      __sinkImage.setState(img,null);
+      if(calls.join()!=='data:red,data:blue')throw Error('wrong source');
+      return JSON.stringify({initial,changed,frames,pixels:[readPattern(redPattern),readBitmap(redBitmap),readPattern(bluePattern),readBitmap(blueBitmap)]});
+    })()"#,
+    );
+    assert_eq!(result, expected["result"]);
+}
+
+#[test]
+fn canvas_lazy_image_ineligible_sources_and_retired_resolver_stay_idle() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),ctx=document.createElement('canvas').getContext('2d');
+      const state=complete=>__sinkImage.setState(img,{complete,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      const out=[],raw=new Uint8Array([1,2,3,255]);
+      let calls=0;
+      try{h.setImagePixelResolver({})}catch(e){out.push(e.name)}
+      h.setImagePixelResolver(()=>{calls++;return {width:1,height:1,rgba:raw}});
+      state(false);
+      out.push(h.snapshotImageSource(img),ctx.createPattern(img,'repeat'));
+      state(true);
+      try{ctx.createPattern(img,'invalid')}catch(e){out.push(e.name)}
+      h.setOriginClean(img,false);ctx.createPattern(img,'repeat');out.push(h.snapshotImageSource(img));
+      h.setOriginClean(img,true);
+      h.setImageSourcePixels(img,1,1,raw);
+      out.push(Array.from(h.snapshotImageSource(img).rgba),calls);
+      state(true);
+      h.setImagePixelResolver(null);
+      out.push(h.snapshotImageSource(img),calls);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            null,
+            null,
+            "SyntaxError",
+            null,
+            [1, 2, 3, 255],
+            0,
+            null,
+            0
+        ])
+    );
+}
+
+#[test]
+fn canvas_lazy_image_reentrant_source_replacement_and_invalid_output_fail_closed() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,out=[],ctx=document.createElement('canvas').getContext('2d');
+      const value={width:1,height:1,rgba:new Uint8Array([1,2,3,255])};
+      const ready=img=>__sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      for(const mode of ['clear','taint','replace','adopt','retire','exception','bad','unsupported','eager','recursive']){
+        const img=new Image(),frame=document.createElement('iframe');document.body.append(frame);ready(img);
+        let calls=0;
+        h.setImagePixelResolver(source=>{
+          calls++;
+          if(mode==='clear')h.clearImageSourcePixels(source);
+          if(mode==='taint')h.setOriginClean(source,false);
+          if(mode==='replace')ready(source);
+          if(mode==='adopt')frame.contentDocument.adoptNode(source);
+          if(mode==='retire')h.setImagePixelResolver(null);
+          if(mode==='exception')throw Error('decode failure');
+          if(mode==='bad')return {width:2,height:1,rgba:value.rgba};
+          if(mode==='unsupported')return null;
+          if(mode==='eager')h.setImageSourcePixels(source,1,1,new Uint8Array([8,7,6,255]));
+          if(mode==='recursive'){out.push(h.snapshotImageSource(source)===null);ctx.createPattern(source,'repeat')}
+          return value;
+        });
+        const read=h.snapshotImageSource(img);
+        out.push([calls,read?read.rgba[0]:null]);
+        frame.remove();
+      }
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, null],
+            [1, 8],
+            true,
+            [1, 1]
+        ])
+    );
+}
+
+#[test]
+fn canvas_lazy_image_cross_realm_resolution_requires_a_live_authorized_owner() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.frameOwner=document.createElement('iframe');document.body.append(frameOwner)");
+        let global = scope.get_current_context().global(scope);
+        let top = scope.get_current_context();
+        let child_doc = object(scope, "frameOwner.contentDocument");
+        let child = child_doc.get_creation_context(scope).unwrap();
+        for (expr, name, alias) in [
+            ("document", "canvasHost", "topHost"),
+            ("frameOwner.contentDocument", "canvasHost", "childHost"),
+            ("frameOwner.contentDocument", "imageHost", "childImages"),
+        ] {
+            let document = object(scope, expr);
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, name).unwrap();
+            let host = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), host);
+        }
+        let before = json(
+            scope,
+            r#"(()=>{
+          globalThis.ownerImage=frameOwner.contentDocument.createElement('img');
+          childImages.setState(ownerImage,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          globalThis.hits=0;
+          childHost.setImagePixelResolver(()=>{hits++;return {width:1,height:1,rgba:new Uint8Array([9,8,7,255])}});
+          return [topHost.snapshotImageSource(ownerImage),hits];
+        })()"#,
+        );
+        assert_eq!(before, "[null,0]");
+        let token = v8::String::new(scope, "https://same.example").unwrap();
+        top.set_security_token(token.into());
+        child.set_security_token(token.into());
+        eval(scope,"topHost.setDocumentOrigin('https://same.example');childHost.setDocumentOrigin('https://same.example')");
+        let after = json(
+            scope,
+            r#"(()=>{
+          const out=[Array.from(topHost.snapshotImageSource(ownerImage).rgba),hits];
+          childHost.clearImageSourcePixels(ownerImage);
+          childHost.setImagePixelResolver(()=>{hits++;frameOwner.remove();return {width:1,height:1,rgba:new Uint8Array([1,2,3,255])}});
+          out.push(topHost.snapshotImageSource(ownerImage),childHost.snapshotImageSource(ownerImage),hits);
+          return out;
+        })()"#,
+        );
+        assert_eq!(after, "[[9,8,7,255],1,null,null,2]");
+        branch_coverage::save(scope);
+    });
+}
+
+#[test]
+fn canvas_lazy_image_guard_ignores_guest_hooks_and_metadata_only_work() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,out=[];
+      let hits=0,reads=0;
+      const fail=()=>{reads++;throw Error('guest hook')};
+      h.setImagePixelResolver((image,url)=>{
+        hits++;
+        if(url!=='data:99')throw Error('wrong source');
+        return {width:1,height:1,rgba:new Uint8Array([4,3,2,255])};
+      });
+      let img;
+      for(let n=0;n<100;n++){
+        img=new Image();
+        __sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:'+n});
+        if(!img.complete||img.naturalWidth!==1)throw Error('wrong metadata');
+      }
+      out.push(hits);
+      for(const key of ['currentSrc','naturalWidth','naturalHeight','complete','ownerDocument'])Object.defineProperty(img,key,{get:fail});
+      const frame=new VideoFrame(img,{timestamp:1});
+      out.push(Array.from(h.snapshotImageSource(frame).rgba),hits,reads);
+      frame.close();
+      h.clearImageSourcePixels(img);
+      h.setImagePixelResolver(()=>({width:1,height:1,get rgba(){return fail()}}));
+      out.push(h.snapshotImageSource(img),reads);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([0, [4, 3, 2, 255], 1, 0, null, 0])
+    );
+}
+
+#[test]
+fn canvas_lazy_image_unproved_replacement_does_not_inherit_a_format() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),raw=new Uint8Array([9,8,7,255]),out=[];
+      __sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      h.setImagePixelResolver(()=>({width:1,height:1,rgba:raw}));
+      const old=await createImageBitmap(img);
+      h.setImageSourcePixels(img,1,1,raw);
+      const format=item=>{try{return new VideoFrame(item,{timestamp:1}).format}catch(e){return e.name}};
+      Object.prototype.frameFormat=Object.prototype.bitmapFormat='RGBA';
+      try{out.push(format(img),format(await createImageBitmap(img)),format(old))}
+      finally{delete Object.prototype.frameFormat;delete Object.prototype.bitmapFormat}
+      __sinkImage.setState(img,{complete:true,naturalWidth:0,naturalHeight:0,currentSrc:'data:failed'});
+      out.push(h.snapshotImageSource(img));try{await createImageBitmap(img)}catch(e){out.push(e.name)}
+      img.src='data:next';
+      out.push(h.snapshotImageSource(img));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "NotSupportedError",
+            "NotSupportedError",
+            "BGRA",
+            null,
+            "NotSupportedError",
+            null
+        ])
+    );
+}
+
+#[test]
+fn canvas_lazy_image_resolver_never_receives_other_bitmap_sources() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,out=[];
+      let calls=0;
+      h.setImagePixelResolver(()=>{calls++;return null});
+      const c=document.createElement('canvas'),ctx=c.getContext('2d');
+      c.width=c.height=1;
+      const data=new ImageData(new Uint8ClampedArray([8,9,10,255]),1,1);
+      const bitmap=await createImageBitmap(data),nested=await createImageBitmap(bitmap);
+      const off=new OffscreenCanvas(1,1);off.getContext('2d').fillRect(0,0,1,1);
+      const backed=await createImageBitmap(off);
+      const frame=new VideoFrame(off,{timestamp:1}),clone=new VideoFrame(frame,{timestamp:2});
+      out.push(h.colorRecord(bitmap).bitmapFormat,h.colorRecord(nested).bitmapFormat,h.colorRecord(backed).bitmapFormat,clone.format);
+      const flipped=await createImageBitmap(off,{imageOrientation:'flipY'});
+      out.push(h.colorRecord(flipped));
+      for(const source of [c,bitmap,document.createElement('video')])out.push(!!ctx.createPattern(source,'repeat'));
+      frame.close();clone.close();
+      out.push(calls);
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!(["BGRA", "BGRA", "RGBA", "RGBA", null, true, true, true, 0])
+    );
+}
