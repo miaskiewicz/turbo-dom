@@ -106,19 +106,32 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: partial-raster-${{ matrix.label }}
-      - uses: taiki-e/install-action@v2
+      - name: Restore source-pinned coverage tool
+        uses: actions/cache@v4
         with:
-          tool: cargo-tarpaulin@0.37.5
+          path: ~/.cache/turbo-dom-tarpaulin
+          key: tarpaulin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('scripts/install-tarpaulin-ci.py', '.github/patches/tarpaulin-0.37.5-bound-struct.patch') }}
+      - name: Install audited LLVM mapper correction
+        id: install_coverage_tool
+        run: >-
+          python3 scripts/install-tarpaulin-ci.py
+          --install-dir "$HOME/.cache/turbo-dom-tarpaulin"
+          --toolchain "$RUST_TOOLCHAIN"
       - name: Strict complete feature target check
         run: cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings
       - name: Complete native feature tests
         run: cargo test -p turbo-dom-raster ${{ matrix.features }}
       - name: Actual feature line coverage (unchanged 100% floor)
         run: >-
-          cargo tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}
+          "$HOME/.cache/turbo-dom-tarpaulin/bin/cargo-tarpaulin" tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}
           --include-files 'crates/turbo-dom-raster/src/*'
           --timeout ${{ matrix.timeout }} --out Json --out Stdout
           --output-dir coverage/partial-raster-${{ matrix.label }} --fail-under 100
+      - name: Save coverage tool provenance
+        if: ${{ always() && steps.install_coverage_tool.outcome == 'success' }}
+        run: |
+          mkdir -p "coverage/partial-raster-${{ matrix.label }}"
+          cp "$HOME/.cache/turbo-dom-tarpaulin/manifest.json" "coverage/partial-raster-${{ matrix.label }}/tarpaulin-tool-manifest.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -875,12 +888,20 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: llvm-tools-preview
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-tarpaulin@0.37.5
       - uses: Swatinem/rust-cache@v2
         with:
           key: coverage-${{ matrix.label || matrix.crate }}
+      - name: Restore source-pinned coverage tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/turbo-dom-tarpaulin
+          key: tarpaulin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('scripts/install-tarpaulin-ci.py', '.github/patches/tarpaulin-0.37.5-bound-struct.patch') }}
+      - name: Install audited LLVM mapper correction
+        id: install_coverage_tool
+        run: >-
+          python3 scripts/install-tarpaulin-ci.py
+          --install-dir "$HOME/.cache/turbo-dom-tarpaulin"
+          --toolchain "$RUST_TOOLCHAIN"
       - name: Restore permanent checksum-pinned browser-env coverage SDK
         if: matrix.crate == 'turbo-dom-browser-env'
         run: |
@@ -888,10 +909,15 @@ jobs:
             --out "$RUNNER_TEMP/coverage-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
         run: >-
-          cargo tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}
+          "$HOME/.cache/turbo-dom-tarpaulin/bin/cargo-tarpaulin" tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}
           --include-files '${{ matrix.files || format('crates/{0}/src/*', matrix.crate) }}'
           --timeout ${{ matrix.timeout || 600 }} --out Json --out Stdout --output-dir coverage/${{ matrix.label || matrix.crate }}
           --fail-under ${{ matrix.floor }}
+      - name: Save coverage tool provenance
+        if: ${{ always() && steps.install_coverage_tool.outcome == 'success' }}
+        run: |
+          mkdir -p "coverage/${{ matrix.label || matrix.crate }}"
+          cp "$HOME/.cache/turbo-dom-tarpaulin/manifest.json" "coverage/${{ matrix.label || matrix.crate }}/tarpaulin-tool-manifest.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

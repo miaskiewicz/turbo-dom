@@ -157,10 +157,10 @@ class RasterSelectionTests(unittest.TestCase):
 
     def test_complete_commands_strict_dependency_flags_and_100_floor(self):
         partial = self.jobs["raster-partial"]
-        for command in ("RUSTFLAGS: '-D warnings'", "cargo-tarpaulin@0.37.5",
+        for command in ("RUSTFLAGS: '-D warnings'", "python3 scripts/install-tarpaulin-ci.py",
                         "cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings",
                         "cargo test -p turbo-dom-raster ${{ matrix.features }}",
-                        "cargo tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}",
+                        '"$HOME/.cache/turbo-dom-tarpaulin/bin/cargo-tarpaulin" tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}',
                         "--include-files 'crates/turbo-dom-raster/src/*'", "--fail-under 100",
                         "--timeout ${{ matrix.timeout }} --out Json --out Stdout"):
             self.assertIn(command, partial)

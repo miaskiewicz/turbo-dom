@@ -1,0 +1,230 @@
+diff --git a/src/source_analysis/expressions.rs b/src/source_analysis/expressions.rs
+index 650793c..4ff1434 100644
+--- a/src/source_analysis/expressions.rs
++++ b/src/source_analysis/expressions.rs
+@@ -145,6 +145,7 @@ impl SourceAnalysis {
+                     }
+                     result = result.map(|x| x + reachable).or(Some(reachable));
+                 }
++                self.unforce_struct_pattern_syntax(arm, arm_idx, mat, ctx);
+                 self.maybe_ignore_inert_match_arm(arm, arm_idx, &mat.arms, ctx);
+             } else {
+                 let analysis = self.get_line_analysis(ctx.file.to_path_buf());
+@@ -160,6 +161,72 @@ impl SourceAnalysis {
+         }
+     }
+ 
++    // A multiline struct pattern emits regions for its fields, not for the
++    // surrounding variant path and braces. Keep every row carrying a field or
++    // executable expression; only the standalone syntax rows are nonexecuting.
++    fn unforce_struct_pattern_syntax(
++        &mut self,
++        arm: &Arm,
++        arm_idx: usize,
++        mat: &ExprMatch,
++        ctx: &Context,
++    ) {
++        let (pat, guard) = match &arm.pat {
++            Pat::Guard(guard) => (&*guard.pat, Some(&*guard.guard)),
++            pat => (pat, None),
++        };
++        let Pat::Struct(structure) = pat else {
++            return;
++        };
++        // Inert patterns already have conservative handling below; in particular,
++        // do not make an empty arm disappear when no field/body remains to track.
++        if pattern_is_inert(pat) {
++            return;
++        }
++        let contains =
++            |span: proc_macro2::Span, line| span.start().line <= line && line <= span.end().line;
++        let mut syntax_rows = Vec::new();
++        for line in structure.span().start().line..=structure.span().end().line {
++            if structure
++                .fields
++                .iter()
++                .any(|field| contains(field.span(), line))
++                || guard.is_some_and(|guard| contains(guard.span(), line))
++                || contains(mat.expr.span(), line)
++                // The enclosing expression may share its first/last row with
++                // executable code outside the match; preserve those rows.
++                || line == mat.span().start().line
++                || line == mat.span().end().line
++            {
++                continue;
++            }
++            let body_on_row = match &*arm.body {
++                Expr::Block(block) => block
++                    .block
++                    .stmts
++                    .iter()
++                    .any(|stmt| contains(stmt.span(), line)),
++                expr => contains(expr.span(), line),
++            };
++            if body_on_row
++                || mat.arms.iter().enumerate().any(|(index, other)| {
++                    index != arm_idx
++                        && other.pat.span().start().line <= line
++                        && line <= other.body.span().end().line
++                })
++            {
++                continue;
++            }
++            syntax_rows.push(line);
++        }
++        let analysis = self.get_line_analysis(ctx.file.to_path_buf());
++        // Preserve all actual LLVM regions. Only avoid fabricating zero-hit
++        // records when LLVM reports no executable region for syntax-only rows.
++        for line in syntax_rows {
++            analysis.cover.remove(&line);
++        }
++    }
++
+     // LLVM doesn't always assign a coverage region to match arm patterns that are
+     // inert (i.e., static patterns that don't bind any names).
+     // In force-covered functions, this leads them to be reported as uncovered,
+diff --git a/src/source_analysis/tests.rs b/src/source_analysis/tests.rs
+index 00de62e..e3b28d7 100644
+--- a/src/source_analysis/tests.rs
++++ b/src/source_analysis/tests.rs
+@@ -2888,3 +2888,140 @@ fn get_function_names() {
+ 
+     assert_eq!(functions, &expected_fns);
+ }
++
++#[test]
++fn multiline_bound_struct_pattern_keeps_fields_and_body_coverable() {
++    let config = Config::default();
++    let ctx = Context {
++        config: &config,
++        file_contents: "fn event<T>(event: Event, _: &T) -> usize {
++    match event {
++        Event::Start {
++            name,
++            attributes,
++            namespace,
++        } => {
++            name.len() + attributes.len() + namespace.len()
++        }
++        Event::Other => 0,
++    }
++}",
++        file: Path::new(""),
++        ignore_mods: RefCell::new(HashSet::new()),
++        symbol_stack: RefCell::new(Vec::new()),
++    };
++    let parser = parse_file(ctx.file_contents).unwrap();
++    let mut analysis = SourceAnalysis::new();
++    analysis.process_items(&parser.items, &ctx);
++    let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++    for row in [3, 7] {
++        assert!(
++            !lines.should_ignore(row),
++            "actual LLVM regions remain usable"
++        );
++        assert!(!lines.is_force_covered(row));
++    }
++    for row in [4, 5, 6, 8, 10] {
++        assert!(!lines.should_ignore(row), "real field or body row {row}");
++        assert!(lines.is_force_covered(row));
++    }
++}
++
++#[test]
++fn bound_struct_pattern_preserves_shared_executable_rows() {
++    for (source, rows) in [
++        (
++            "fn f<T>(e: E, _: T) {\n match e {\n E::V { x } => { drop(x); }\n }\n}",
++            vec![3],
++        ),
++        (
++            "fn f<T>(e: E, _: T) {\n match e {\n E::V {\n x,\n } if test(&x) => {\n drop(x);\n }\n }\n}",
++            vec![4, 5, 6],
++        ),
++        (
++            "fn f<T>(e: E, _: T) {\n match e {\n E::Other => live(), E::V {\n x,\n } => { live(x); }\n }\n}",
++            vec![3, 4, 5],
++        ),
++    ] {
++        let config = Config::default();
++        let ctx = Context {
++            config: &config,
++            file_contents: source,
++            file: Path::new(""),
++            ignore_mods: RefCell::new(HashSet::new()),
++            symbol_stack: RefCell::new(Vec::new()),
++        };
++        let parser = parse_file(source).unwrap();
++        let mut analysis = SourceAnalysis::new();
++        analysis.process_items(&parser.items, &ctx);
++        let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++        for row in rows {
++            assert!(
++                !lines.should_ignore(row),
++                "shared executable row {row}: {source}"
++            );
++            assert!(
++                lines.is_force_covered(row),
++                "shared executable row {row}: {source}"
++            );
++        }
++    }
++}
++
++#[test]
++fn struct_pattern_without_bindings_keeps_existing_empty_arm_tracking() {
++    let config = Config::default();
++    let ctx = Context {
++        config: &config,
++        file_contents: "fn f<T>(e: E, _: T) {
++ match e {
++  E::Empty {} => {}
++ }
++}",
++        file: Path::new(""),
++        ignore_mods: RefCell::new(HashSet::new()),
++        symbol_stack: RefCell::new(Vec::new()),
++    };
++    let parser = parse_file(ctx.file_contents).unwrap();
++    let mut analysis = SourceAnalysis::new();
++    analysis.process_items(&parser.items, &ctx);
++    let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++    assert!(!lines.should_ignore(3));
++    assert!(lines.is_force_covered(3));
++}
++
++#[test]
++fn struct_pattern_preserves_outer_executable_code_sharing_match_end() {
++    for (source, row) in [
++        (
++            "fn f<T>(e: E, _: T) {\n match e { E::V {\n x,\n } => {} }; side_effect();\n}",
++            4,
++        ),
++        (
++            "fn f<T>(e: E, _: T) {\n let _ = match e { E::V {\n x,\n } => {} }; side_effect();\n}",
++            4,
++        ),
++        (
++            "fn f<T>(e: E, _: T) {\n match e {\n E::V {\n x,\n } => {} }; side_effect();\n}",
++            5,
++        ),
++    ] {
++        let config = Config::default();
++        let ctx = Context {
++            config: &config,
++            file_contents: source,
++            file: Path::new(""),
++            ignore_mods: RefCell::new(HashSet::new()),
++            symbol_stack: RefCell::new(Vec::new()),
++        };
++        let parser = parse_file(source).unwrap();
++        let mut analysis = SourceAnalysis::new();
++        analysis.process_items(&parser.items, &ctx);
++        let lines = analysis.get_line_analysis(ctx.file.to_path_buf());
++        assert!(!lines.should_ignore(row), "outer effect: {source}");
++        assert!(
++            lines.is_force_covered(row),
++            "outer effect must remain synthetic-zero eligible: {source}"
++        );
++    }
++}
