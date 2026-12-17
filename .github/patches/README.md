@@ -167,3 +167,23 @@ Their upstream parser/constructor/control-flow proofs and exact eligibility are
 recorded under `.evidence/astra-unreachable-review/proposed-value-comments-corrected/`.
 Only those seven comments accompany this integration. No runtime statement,
 coverage floor, feature selection or timeout changes.
+
+## Compiler-proved inactive inline macro fallback
+
+Reviewed tool source `ee388dbdd4d3970546ced6019ffd3dde721c7ac1` adds only fallback
+precision for a standalone cfg(feature) attribute followed by a standalone
+semicolon macro. Canonical compiler dep-info supplies every artifact's feature
+context for each physical input, including cross-package aliases. Absence of the
+feature in all complete contexts proves this pair inactive. Shared rows, aliases
+crossing the candidate set, unknown ancestors and incomplete proof keep fallback.
+Custom compilers/wrappers, feature flags, response files and feature-emitting build
+scripts disable inference. LLVM ingestion and existing ignores stay unchanged.
+
+This source passed 158 library tests (two existing ignored), all 17 prior CFG
+controls, four guard controls and 12 new inline controls. The latter cover active
+uninstantiated generics, counted code, flags/config/build scripts/response files,
+wrappers, shared rows, cross-package live contexts and proc-macro ancestors.
+Internal/crossing alias unit controls also pass. The installer runs the 12 new
+controls on its actual release binary and requires their receipt in cache identity.
+Focused receipts: `.evidence/mapper-inline-cfg-controls/`. Product gate results
+remain separate; no old result is attributed to this tool.

@@ -68,6 +68,21 @@ index f203b5f..cb5f68c 100644
  toml = { version = "1.1", default-features = false, features = ["parse", "preserve_order", "std", "serde"] }
  tracing = { version = "0.1", default-features = false }
  tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+diff --git a/INLINE-CFG-FALLBACK.md b/INLINE-CFG-FALLBACK.md
+new file mode 100644
+index 0000000..6373a07
+--- /dev/null
++++ b/INLINE-CFG-FALLBACK.md
+@@ -0,0 +1,9 @@
++# Inline cfg fallback precision
++
++LLVM source mode keeps compiler records eligible. This correction removes only source force-cover entries for a standalone attribute and following standalone semicolon macro statement with exactly `#[cfg(feature = "name")]`, when the feature is absent from every validated Cargo artifact context whose dep-info lists that physical source file.
++
++The union uses canonical compiler inputs, including cross-package aliases. Missing or malformed artifact dep-info, message errors, doctests, missing source contexts, unknown attribute ancestors, shared source rows and logical aliases crossing the candidate set all retain fallback. Internal aliases wholly inside the proved-disabled pair are safe. Inline expressions and compound cfg predicates are out of scope.
++
++Feature inference is disabled with custom compiler/wrappers, bootstrap, effective feature flags, response-file arguments or build scripts emitting feature cfg. This is intentionally conservative. The correction does not change ignored lines, LLVM region ingestion or thresholds.
++
++Tests include disabled precision, active uninstantiated generics, active counted code, ambient/config flags, response files, build scripts, ambient/config wrappers, shared rows, live cross-package aliases, proc-macro ancestors and internal/crossing logical aliases. Existing cfg and unreachable directive controls must also pass.
 diff --git a/UNREACHABLE-GUARDS.md b/UNREACHABLE-GUARDS.md
 new file mode 100644
 index 0000000..96e32f0
@@ -272,7 +287,7 @@ index 0000000..237b3a3
 +    }
 +}
 diff --git a/src/cargo/mod.rs b/src/cargo/mod.rs
-index 7d33e2a..23d2235 100644
+index 7d33e2a..6422e57 100644
 --- a/src/cargo/mod.rs
 +++ b/src/cargo/mod.rs
 @@ -19,6 +19,8 @@ use std::sync::LazyLock;
@@ -284,59 +299,138 @@ index 7d33e2a..23d2235 100644
  pub use config_file::{CargoConfigFields, CargoTargetRunner, get_cargo_config};
  
  mod config_file;
-@@ -57,6 +59,7 @@ impl CargoVersionInfo {
+@@ -55,8 +57,12 @@ impl CargoVersionInfo {
+     }
+ }
  
++pub(crate) type CompilerFileFeatures = HashMap<PathBuf, HashSet<String>>;
++
  #[derive(Clone, Debug)]
  pub struct CargoOutput {
 +    pub(crate) compiler_inputs: Option<HashSet<PathBuf>>,
++    pub(crate) compiler_features: Option<CompilerFileFeatures>,
      /// This contains all binaries we want to run to collect coverage from.
      pub test_binaries: Vec<TestBinary>,
      /// This covers binaries we don't want to run explicitly but may be called as part of tracing
-@@ -237,6 +240,7 @@ pub fn get_tests(config: &Config) -> Result<CargoOutput, RunError> {
+@@ -229,6 +235,43 @@ static CARGO_VERSION_INFO: LazyLock<Option<CargoVersionInfo>> = LazyLock::new(||
+         .unwrap_or(None)
+ });
+ 
++fn cfg_environment_known(config: &Config, cargo: &CargoConfigFields) -> bool {
++    let opaque = [
++        "RUSTC",
++        "RUSTC_WRAPPER",
++        "RUSTC_WORKSPACE_WRAPPER",
++        "RUSTC_BOOTSTRAP",
++        "CARGO_BUILD_RUSTC",
++        "CARGO_BUILD_RUSTC_WRAPPER",
++        "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER",
++    ];
++    if opaque.iter().any(|key| {
++        env::var_os(key).is_some_and(|value| !value.is_empty())
++            || cargo
++                .env_vars
++                .get(*key)
++                .is_some_and(|value| !value.is_empty())
++    }) {
++        return false;
++    }
++    let flags = rust_flags(config, cargo);
++    if flags.contains("feature")
++        || flags.contains('@')
++        || cargo
++            .env_vars
++            .iter()
++            .any(|(key, value)| key.contains("RUSTFLAGS") && value.contains("feature"))
++    {
++        return false;
++    }
++    let Ok(config) = cargo_config2::Config::load_with_cwd(config.root()) else {
++        return false;
++    };
++    config.build.rustc.is_none()
++        && config.build.rustc_wrapper.is_none()
++        && config.build.rustc_workspace_wrapper.is_none()
++}
++
+ pub fn get_tests(config: &Config) -> Result<CargoOutput, RunError> {
+     let cargo_config = Rc::new(get_cargo_config(config));
+     if config.engine() == TraceEngine::Ptrace && cargo_config.target_runner.is_some() {
+@@ -237,6 +280,8 @@ pub fn get_tests(config: &Config) -> Result<CargoOutput, RunError> {
          );
      }
      let mut result = CargoOutput {
 +        compiler_inputs: Some(HashSet::new()),
++        compiler_features: cfg_environment_known(config, &cargo_config).then(HashMap::new),
          test_binaries: vec![],
          binaries: vec![],
          cargo_config: cargo_config.clone(),
-@@ -347,6 +351,15 @@ fn run_cargo(
+@@ -347,6 +392,28 @@ fn run_cargo(
          for msg in Message::parse_stream(reader) {
              match msg {
                  Ok(Message::CompilerArtifact(art)) => {
-+                    if let Some(inputs) = result.compiler_inputs.as_mut() {
++                    if result.compiler_inputs.is_some() {
 +                        if let Some(dependencies) =
 +                            dep_info::artifact_inputs(&art, metadata.workspace_root.as_std_path())
 +                        {
-+                            inputs.extend(dependencies);
++                            if let Some(features) = result.compiler_features.as_mut() {
++                                for path in &dependencies {
++                                    features
++                                        .entry(path.clone())
++                                        .or_default()
++                                        .extend(art.features.iter().cloned());
++                                }
++                            }
++                            result
++                                .compiler_inputs
++                                .as_mut()
++                                .unwrap()
++                                .extend(dependencies);
 +                        } else {
 +                            result.compiler_inputs = None;
++                            result.compiler_features = None;
 +                        }
 +                    }
                      if let Some(path) = art.executable.as_ref() {
                          if !art.profile.test && config.command == Mode::Test {
                              if art.target.is_bin() {
-@@ -405,6 +418,7 @@ fn run_cargo(
+@@ -385,9 +452,10 @@ fn run_cargo(
+                     }
+                     _ => {}
+                 },
+-                Ok(Message::BuildScriptExecuted(bs))
+-                    if !(bs.linked_libs.is_empty() && bs.linked_paths.is_empty()) =>
+-                {
++                Ok(Message::BuildScriptExecuted(bs)) => {
++                    if bs.cfgs.iter().any(|cfg| cfg.contains("feature")) {
++                        result.compiler_features = None;
++                    }
+                     let temp_paths = bs.linked_paths.iter().filter_map(|x| {
+                         if x.as_std_path().exists() {
+                             Some(x.as_std_path().to_path_buf())
+@@ -405,6 +473,8 @@ fn run_cargo(
                      }
                  }
                  Err(e) => {
 +                    result.compiler_inputs = None;
++                    result.compiler_features = None;
                      error!("Error parsing cargo messages {e}");
                  }
                  _ => {}
-@@ -445,6 +459,7 @@ fn run_cargo(
+@@ -445,6 +515,8 @@ fn run_cargo(
          }
          child.wait().map_err(|e| RunError::Cargo(e.to_string()))?;
      } else {
 +        result.compiler_inputs = None;
++        result.compiler_features = None;
          // need to wait for compiling to finish before getting doctests
          // also need to wait with output to ensure the stdout buffer doesn't fill up
          let out = child
 diff --git a/src/lib.rs b/src/lib.rs
-index ddfac8b..a043d4f 100644
+index ddfac8b..f3b2851 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -257,10 +257,18 @@ pub fn launch_tarpaulin(
+@@ -257,10 +257,19 @@ pub fn launch_tarpaulin(
  
      let mut result = TraceMap::new();
      let mut return_code = 0i32;
@@ -352,11 +446,12 @@ index ddfac8b..a043d4f 100644
 +        };
 +        if config.engine() == TraceEngine::Llvm && config.objects().is_empty() {
 +            project_analysis.remove_inactive_fallbacks(executables.compiler_inputs.as_ref());
++            project_analysis.remove_inactive_inline_cfg(executables.compiler_features.as_ref());
 +        }
          result.set_functions(project_analysis.create_function_map());
          let project_analysis = project_analysis.lines;
          let mut other_bins = config.objects().to_vec();
-@@ -292,6 +300,10 @@ pub fn launch_tarpaulin(
+@@ -292,6 +301,10 @@ pub fn launch_tarpaulin(
                  }
              };
              if let Some(res) = coverage {
@@ -367,7 +462,7 @@ index ddfac8b..a043d4f 100644
                  result.merge(&res.0);
                  return_code |= if exe.should_panic() {
                      (res.1 == 0).into()
-@@ -321,6 +333,10 @@ pub fn launch_tarpaulin(
+@@ -321,6 +334,10 @@ pub fn launch_tarpaulin(
                      }
                  };
                  if let Some(res) = coverage {
@@ -378,7 +473,7 @@ index ddfac8b..a043d4f 100644
                      result.merge(&res.0);
                      return_code |= res.1;
                  }
-@@ -331,6 +347,9 @@ pub fn launch_tarpaulin(
+@@ -331,6 +348,9 @@ pub fn launch_tarpaulin(
              }
          }
          result.dedup();
@@ -527,6 +622,199 @@ index 650793c..0af346c 100644
      // LLVM doesn't always assign a coverage region to match arm patterns that are
      // inert (i.e., static patterns that don't bind any names).
      // In force-covered functions, this leads them to be reported as uncovered,
+diff --git a/src/source_analysis/inline_cfg.rs b/src/source_analysis/inline_cfg.rs
+new file mode 100644
+index 0000000..9eb4325
+--- /dev/null
++++ b/src/source_analysis/inline_cfg.rs
+@@ -0,0 +1,187 @@
++//! Narrow compiler-proved inline cfg macro fallback; LLVM records stay eligible.
++use super::*;
++use crate::cargo::CompilerFileFeatures;
++use syn::visit::{self, Visit};
++
++#[derive(Default)]
++struct Frame {
++    rows: HashSet<usize>,
++    unknown: bool,
++}
++struct InlineCfg<'a> {
++    lines: Vec<&'a str>,
++    active: &'a HashSet<String>,
++    frames: Vec<Frame>,
++    rows: HashSet<usize>,
++}
++fn harmless(attr: &Attribute) -> bool {
++    [
++        "cfg", "doc", "inline", "allow", "warn", "deny", "forbid", "expect", "must_use", "cold",
++    ]
++    .iter()
++    .any(|name| attr.path().is_ident(name))
++}
++fn feature(attr: &Attribute) -> Option<String> {
++    if !attr.path().is_ident("cfg") {
++        return None;
++    }
++    let Meta::NameValue(value) = attr.parse_args::<Meta>().ok()? else {
++        return None;
++    };
++    if !value.path.is_ident("feature") {
++        return None;
++    }
++    let Expr::Lit(ExprLit {
++        lit: Lit::Str(value),
++        ..
++    }) = value.value
++    else {
++        return None;
++    };
++    Some(value.value())
++}
++impl InlineCfg<'_> {
++    fn full_row(&self, row: usize, tokens: TokenStream) -> bool {
++        self.lines
++            .get(row.wrapping_sub(1))
++            .and_then(|line| line.parse::<TokenStream>().ok())
++            .is_some_and(|line| line.to_string() == tokens.to_string())
++    }
++}
++impl<'ast> Visit<'ast> for InlineCfg<'_> {
++    fn visit_item(&mut self, item: &'ast Item) {
++        self.frames.push(Frame::default());
++        visit::visit_item(self, item);
++        let frame = self.frames.pop().unwrap();
++        if !frame.unknown {
++            if let Some(parent) = self.frames.last_mut() {
++                parent.rows.extend(frame.rows);
++            } else {
++                self.rows.extend(frame.rows);
++            }
++        }
++    }
++    fn visit_attribute(&mut self, attr: &'ast Attribute) {
++        if !harmless(attr) {
++            if let Some(frame) = self.frames.last_mut() {
++                frame.unknown = true;
++            }
++        }
++    }
++    fn visit_stmt_macro(&mut self, statement: &'ast StmtMacro) {
++        if let ([attr], Some(semi)) = (statement.attrs.as_slice(), &statement.semi_token) {
++            if feature(attr).is_some_and(|name| !self.active.contains(&name)) {
++                let a = attr.span();
++                let b = statement.mac.span();
++                let mut invocation = statement.mac.to_token_stream();
++                semi.to_tokens(&mut invocation);
++                if a.start().line == a.end().line
++                    && b.start().line == b.end().line
++                    && a.end().line + 1 == b.start().line
++                    && self.full_row(a.start().line, attr.to_token_stream())
++                    && self.full_row(b.start().line, invocation)
++                {
++                    if let Some(frame) = self.frames.last_mut() {
++                        frame.rows.extend([a.start().line, b.start().line]);
++                    }
++                }
++            }
++        }
++        visit::visit_stmt_macro(self, statement);
++    }
++}
++fn rows(source: &str, active: &HashSet<String>) -> HashSet<usize> {
++    let Ok(file) = parse_file(source) else {
++        return HashSet::new();
++    };
++    if file.attrs.iter().any(|attr| !harmless(attr)) {
++        return HashSet::new();
++    }
++    let mut visitor = InlineCfg {
++        lines: source.lines().collect(),
++        active,
++        frames: Vec::new(),
++        rows: HashSet::new(),
++    };
++    visitor.visit_file(&file);
++    visitor.rows
++}
++fn safe_aliases(aliases: &HashMap<usize, usize>, candidates: &HashSet<usize>, row: &usize) -> bool {
++    !aliases.iter().any(|(from, to)| {
++        (from == row || to == row) && (!candidates.contains(from) || !candidates.contains(to))
++    })
++}
++impl SourceAnalysis {
++    pub(crate) fn remove_inactive_inline_cfg(&mut self, features: Option<&CompilerFileFeatures>) {
++        let Some(features) = features else { return };
++        for (file, analysis) in &mut self.lines {
++            let Ok(path) = file.canonicalize() else {
++                continue;
++            };
++            let Some(active) = features.get(&path) else {
++                continue;
++            };
++            let Ok(source) = std::fs::read_to_string(file) else {
++                continue;
++            };
++            let candidates = rows(&source, active);
++            for row in &candidates {
++                if safe_aliases(&analysis.logical_lines, &candidates, row) {
++                    analysis.cover.remove(row);
++                }
++            }
++        }
++    }
++}
++#[cfg(test)]
++mod tests {
++    use super::*;
++    const SOURCE: &str =
++        "fn f<T>() {\n #[cfg(feature=\"live\")]\n trace!(\"message\");\n effect();\n}\n";
++    #[test]
++    fn logical_aliases_only_allow_wholly_disabled_pairs() {
++        let candidates = HashSet::from([2, 3]);
++        for (aliases, row, expected) in [
++            (HashMap::from([(3, 2)]), 2, true),
++            (HashMap::from([(3, 2)]), 3, true),
++            (HashMap::from([(3, 4)]), 3, false),
++            (HashMap::from([(4, 2)]), 2, false),
++        ] {
++            assert_eq!(safe_aliases(&aliases, &candidates, &row), expected);
++        }
++    }
++    #[test]
++    fn only_disabled_feature_pairs_lose_fallback() {
++        assert_eq!(rows(SOURCE, &HashSet::new()), HashSet::from([2, 3]));
++        assert!(rows(SOURCE, &HashSet::from(["live".to_owned()])).is_empty());
++        assert!(
++            rows(
++                &SOURCE.replace("trace!(\"message\");", "trace!(\"message\"); effect();"),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++        assert!(
++            rows(
++                &SOURCE.replace("#[cfg(feature=\"live\")]\n", "#[cfg(feature=\"live\")] "),
++                &HashSet::new()
++            )
++            .is_empty()
++        );
++    }
++    #[test]
++    fn transformed_ancestors_and_complex_cfg_keep_fallback() {
++        for source in [
++            format!("#[custom]\n{SOURCE}"),
++            format!("#[custom] static VALUE: fn() = || {{\n{SOURCE}\n}};"),
++            format!("#![custom]\n{SOURCE}"),
++            SOURCE.replace("feature=\"live\"", "not(feature=\"live\")"),
++            SOURCE.replace(
++                "#[cfg(feature=\"live\")]",
++                "#[cfg_attr(feature=\"live\",custom)]",
++            ),
++        ] {
++            assert!(rows(&source, &HashSet::new()).is_empty(), "{source}");
++        }
++    }
++}
 diff --git a/src/source_analysis/items.rs b/src/source_analysis/items.rs
 index 6ee356b..653ba8a 100644
 --- a/src/source_analysis/items.rs
@@ -606,10 +894,16 @@ index 6ee356b..653ba8a 100644
                  }
              }
 diff --git a/src/source_analysis/mod.rs b/src/source_analysis/mod.rs
-index 5db252d..cf835b0 100644
+index 5db252d..9d89c55 100644
 --- a/src/source_analysis/mod.rs
 +++ b/src/source_analysis/mod.rs
-@@ -23,6 +23,7 @@ mod macros;
+@@ -18,11 +18,13 @@ use walkdir::WalkDir;
+ 
+ mod attributes;
+ mod expressions;
++mod inline_cfg;
+ mod items;
+ mod macros;
  mod statements;
  #[cfg(test)]
  mod tests;
@@ -617,7 +911,7 @@ index 5db252d..cf835b0 100644
  
  pub(crate) mod prelude {
      pub(crate) use super::*;
-@@ -43,6 +44,7 @@ pub enum Lines {
+@@ -43,6 +45,7 @@ pub enum Lines {
  /// in question as this is expected to be maintained by the user.
  #[derive(Clone, Debug, Default)]
  pub struct LineAnalysis {
@@ -625,7 +919,7 @@ index 5db252d..cf835b0 100644
      /// This represents lines that should be ignored in coverage
      /// but may be identified as coverable in the DWARF tables
      pub ignore: HashSet<Lines>,
-@@ -62,6 +64,7 @@ pub struct LineAnalysis {
+@@ -62,6 +65,7 @@ pub struct LineAnalysis {
  /// Provides context to the source analysis stage including the tarpaulin
  /// config and the source code being analysed.
  pub(crate) struct Context<'a> {
@@ -633,7 +927,7 @@ index 5db252d..cf835b0 100644
      /// Program config
      config: &'a Config,
      /// Contents of the source file
-@@ -312,6 +315,7 @@ pub struct Function {
+@@ -312,6 +316,7 @@ pub struct Function {
  pub struct SourceAnalysis {
      pub lines: HashMap<PathBuf, LineAnalysis>,
      ignored_modules: Vec<PathBuf>,
@@ -641,7 +935,7 @@ index 5db252d..cf835b0 100644
  }
  
  impl SourceAnalysis {
-@@ -319,6 +323,28 @@ impl SourceAnalysis {
+@@ -319,6 +324,28 @@ impl SourceAnalysis {
          Default::default()
      }
  
@@ -670,7 +964,7 @@ index 5db252d..cf835b0 100644
      pub fn create_function_map(&self) -> HashMap<PathBuf, Vec<Function>> {
          self.lines
              .iter()
-@@ -345,13 +371,27 @@ impl SourceAnalysis {
+@@ -345,13 +372,27 @@ impl SourceAnalysis {
      }
  
      pub fn get_analysis(config: &Config) -> Self {
@@ -699,7 +993,7 @@ index 5db252d..cf835b0 100644
              } else {
                  let mut analysis = LineAnalysis::new();
                  analysis.ignore_all();
-@@ -364,6 +404,7 @@ impl SourceAnalysis {
+@@ -364,6 +405,7 @@ impl SourceAnalysis {
              analysis.ignore_all();
              result.lines.insert(e.clone(), analysis);
          }
@@ -707,7 +1001,7 @@ index 5db252d..cf835b0 100644
          result.debug_printout(config);
  
          result
-@@ -376,6 +417,7 @@ impl SourceAnalysis {
+@@ -376,6 +418,7 @@ impl SourceAnalysis {
          root: &Path,
          config: &Config,
          filtered_files: &mut HashSet<PathBuf>,
@@ -715,7 +1009,7 @@ index 5db252d..cf835b0 100644
      ) {
          if let Some(file) = path.to_str() {
              let skip_cause_example = path.starts_with(root.join("examples"))
-@@ -399,6 +441,7 @@ impl SourceAnalysis {
+@@ -399,6 +442,7 @@ impl SourceAnalysis {
                      let file = parse_file(&content);
                      if let Ok(file) = file {
                          let ctx = Context {
@@ -3035,6 +3329,69 @@ index 0000000..043bd75
 +  }
 +}
 \ No newline at end of file
+diff --git a/tests/inline_cfg_controls.py b/tests/inline_cfg_controls.py
+new file mode 100644
+index 0000000..1388bbd
+--- /dev/null
++++ b/tests/inline_cfg_controls.py
+@@ -0,0 +1,57 @@
++import pathlib,subprocess,os,json,hashlib,argparse,tempfile
++parser=argparse.ArgumentParser();parser.add_argument('--binary',type=pathlib.Path,required=True);parser.add_argument('--root',type=pathlib.Path);parser.add_argument('--out',type=pathlib.Path);args=parser.parse_args()
++base=(args.root or pathlib.Path(tempfile.mkdtemp(prefix='inline-cfg-controls-'))).resolve();base.mkdir(parents=True,exist_ok=True)
++out=(args.out or base/'evidence').resolve();out.mkdir(parents=True,exist_ok=True);binary=args.binary.resolve()
++source='''macro_rules! event { ($v:expr) => { std::hint::black_box($v) } }
++pub fn unused<T>() {
++ #[cfg(feature="live")]
++ event!(4);
++}
++pub fn hit() -> u8 {4}
++#[test] fn smoke() {assert_eq!(hit(),4);}
++'''
++called='''macro_rules! event { ($v:expr) => { std::hint::black_box($v) } }
++pub fn called<T>() -> u8 {
++ #[cfg(feature="live")]
++ event!(4);
++ 4
++}
++#[test] fn smoke() {assert_eq!(called::<u8>(),4);}
++'''
++names=['disabled','enabled-unused','enabled-called','rustflags','config-flags','buildscript','response','wrapper','config-wrapper','shared-row','cross-package','proc-ancestor']
++results=[]
++for name in names:
++ p=base/name;(p/'src').mkdir(parents=True,exist_ok=True);cargo='[package]\nname="inline-control"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n';body=source;flags=[]
++ env=os.environ.copy()
++ for key in ['RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS','RUSTC','RUSTC_WRAPPER','RUSTC_WORKSPACE_WRAPPER','RUSTC_BOOTSTRAP']:env.pop(key,None)
++ env.update(RUSTUP_TOOLCHAIN='1.98.0',CARGO_BUILD_JOBS='2',CARGO_NET_OFFLINE='true',CARGO_TARGET_DIR=str(p/'target'))
++ expected=1;required_zero=4;required_hit=None
++ if name=='disabled':body=called;expected=0;required_zero=None
++ if name=='enabled-unused':flags=['--features','live']
++ if name=='enabled-called':body=called.replace('called<T>()','called()').replace('called::<u8>()','called()');flags=['--features','live'];expected=0;required_zero=None;required_hit=4
++ if name=='rustflags':env['RUSTFLAGS']='--cfg feature="live"'
++ if name=='config-flags':
++  (p/'.cargo').mkdir(exist_ok=True);(p/'.cargo/config.toml').write_text('[build]\nrustflags=["--cfg", \'feature="live"\']\n')
++ if name=='buildscript':(p/'build.rs').write_text('fn main(){println!("cargo:rustc-cfg=feature=\\\"live\\\"");}\n')
++ if name=='response':
++  (p/'args').write_text('--cfg\nfeature="live"\n');env['RUSTFLAGS']='@'+str(p/'args')
++ if name in ['wrapper','config-wrapper']:
++  wrapper=p/'rustc-wrapper';wrapper.write_text('#!/usr/bin/env python3\nimport os,sys\na=sys.argv[1:]\nif "--crate-name" in a:a.extend(["--cfg",\'feature="live"\'])\nos.execvp(a[0],a)\n');wrapper.chmod(0o755)
++  if name=='wrapper':env['RUSTC_WRAPPER']=str(wrapper)
++  else:
++   (p/'.cargo').mkdir(exist_ok=True);(p/'.cargo/config.toml').write_text('[build]\nrustc-wrapper="'+str(wrapper)+'"\n')
++ if name=='shared-row':body=source.replace('event!(4);','event!(4); std::hint::black_box(5);')
++ if name=='cross-package':
++  (p/'dep/src').mkdir(parents=True,exist_ok=True);(p/'dep/Cargo.toml').write_text('[package]\nname="live-dep"\nversion="0.1.0"\nedition="2021"\n[features]\nlive=[]\n');(p/'dep/src/lib.rs').write_text('#[path="../../src/shared.rs"] pub mod shared;\npub fn hit()->u8{4}\n');(p/'src/shared.rs').write_text(source);cargo+='[dependencies]\nlive-dep={path="dep",features=["live"]}\n';body='pub mod shared;\n#[test] fn smoke(){assert_eq!(live_dep::hit(),4);}\n'
++ if name=='proc-ancestor':
++  (p/'rewrite/src').mkdir(parents=True,exist_ok=True);(p/'rewrite/Cargo.toml').write_text('[package]\nname="rewrite"\nversion="0.1.0"\nedition="2021"\n[lib]\nproc-macro=true\n');(p/'rewrite/src/lib.rs').write_text('use proc_macro::{TokenStream,TokenTree,Group,Delimiter};\nfn strip(t:TokenStream)->TokenStream{let mut out=TokenStream::new();let mut it=t.into_iter().peekable();while let Some(v)=it.next(){if matches!(&v,TokenTree::Punct(p) if p.as_char()==\'#\') && matches!(it.peek(),Some(TokenTree::Group(g)) if g.delimiter()==Delimiter::Bracket && g.stream().to_string().starts_with("cfg")){it.next();continue;}out.extend([match v{TokenTree::Group(g)=>{let mut n=Group::new(g.delimiter(),strip(g.stream()));n.set_span(g.span());TokenTree::Group(n)},v=>v}]);}out}\n#[proc_macro_attribute] pub fn keep(_:TokenStream,item:TokenStream)->TokenStream{strip(item)}\n');cargo+='[dependencies]\nrewrite={path="rewrite"}\n';body=source.replace('pub fn unused<T>()','#[rewrite::keep] pub fn unused<T>()')
++ (p/'Cargo.toml').write_text(cargo);(p/'src/lib.rs').write_text(body);dest=out/name;dest.mkdir(exist_ok=True)
++ cmd=[str(binary),'tarpaulin','--engine','llvm','--timeout','120','--include-files','src/*','--out','Json','--output-dir',str(dest),'--fail-under','100',*flags]
++ with (dest/'run.log').open('w') as log:r=subprocess.run(cmd,cwd=p,env=env,stdout=log,stderr=subprocess.STDOUT)
++ report=json.loads((dest/'tarpaulin-report.json').read_text());file=next(f for f in report['files'] if f['path'][-1]==('shared.rs' if name=='cross-package' else 'lib.rs'));counts={t['line']:t['stats']['Line'] for t in file['traces']}
++ assert r.returncode==expected,(name,r.returncode)
++ if required_zero is not None:assert counts[required_zero]==0,(name,counts)
++ if required_hit is not None:assert counts[required_hit]>0,(name,counts)
++ if name=='disabled':assert 3 not in counts and 4 not in counts,counts
++ record={'name':name,'exit_code':r.returncode,'expected_exit':expected,'counts':counts,'covered':report['covered'],'coverable':report['coverable'],'command':cmd};(dest/'result.json').write_text(json.dumps(record,indent=2)+'\n');results.append(record);print(name,r.returncode,flush=True)
++(out/'summary.json').write_text(json.dumps({'binary_sha256':hashlib.file_digest(binary.open('rb'),'sha256').hexdigest(),'results':results},indent=2)+'\n')
 diff --git a/tests/unreachable_guard_controls.py b/tests/unreachable_guard_controls.py
 new file mode 100644
 index 0000000..b12c305

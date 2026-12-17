@@ -17,7 +17,7 @@ VERSION = "0.37.5"
 SOURCE_COMMIT = "94f7cf7662e4b010009a660a03c4c5bd4a5e3b95"
 SOURCE_URL = f"https://codeload.github.com/xd009642/tarpaulin/tar.gz/{SOURCE_COMMIT}"
 SOURCE_SHA256 = "580544da47d6d791567bde456a9d121e70c25d6f5384ffb3b8c17382e06da14e"
-PATCH_SHA256 = "a4866aa676d68febf793e774b209d22bdeb78428e3d8577bfb4e116980fd064d"
+PATCH_SHA256 = "c0b800876b3f226a856d448765c53d6b2bb32ccee5d69331b65a73077697e205"
 PATCH = Path(__file__).resolve().parents[1] / ".github/patches/tarpaulin-0.37.5-bound-struct.patch"
 
 
@@ -63,6 +63,7 @@ def cached(install, identity):
                 and metadata.get("source_analysis_tests") == "passed"
                 and metadata.get("compiler_input_controls") == "passed"
                 and metadata.get("unreachable_guard_controls") == "passed"
+                and metadata.get("inline_cfg_controls") == "passed"
                 and metadata.get("binary_sha256") == digest(binary))
     except (OSError, ValueError):
         return False
@@ -137,8 +138,19 @@ def install(args):
                 result["coverable"] = report["coverable"]
                 result["records"] = [dict(path=file["path"], **trace) for file in report["files"] for trace in file["traces"]]
             (target / "unreachable-guard-controls.json").write_text(json.dumps(guard_summary, indent=2) + "\n")
+            inline = temporary / "inline-cfg-controls"
+            subprocess.run(["python3", "tests/inline_cfg_controls.py", "--binary", str(output),
+                            "--root", str(inline), "--out", str(inline / "evidence")],
+                           cwd=checkout, env=environment, check=True)
+            inline_summary = json.loads((inline / "evidence/summary.json").read_text())
+            if inline_summary.get("binary_sha256") != digest(output) or len(inline_summary.get("results", [])) != 12 or any(
+                    result.get("exit_code") != result.get("expected_exit")
+                    for result in inline_summary.get("results", [])):
+                raise RuntimeError("Inline cfg controls did not qualify the installed binary")
+            (target / "inline-cfg-controls.json").write_text(json.dumps(inline_summary, indent=2) + "\n")
             metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed",
                             compiler_input_control_count=17, compiler_input_control_toolchain="1.98.0",
+                            inline_cfg_controls="passed", inline_cfg_control_count=12,
                             unreachable_guard_controls="passed", unreachable_guard_control_count=4,
                             binary_sha256=digest(output))
             manifest = target / "manifest.json.part"
