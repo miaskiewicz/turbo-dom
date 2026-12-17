@@ -272,3 +272,85 @@ fn frame_identity_fragment_and_nested_retirement_are_independent() {
     assert!(answer.is_true());
     reset();
 }
+
+#[test]
+fn host_frame_bridge_rejects_non_html_iframe_sources_without_guest_hooks() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body><iframe></iframe>");
+    let answer = crate::browser_env::run_engine_script(scope, r#"
+      const frame=document.querySelector('iframe');
+      let hooks=0;
+      const hostile=new Proxy(frame,{get(){hooks++;throw Error('host source getter')}});
+      const invalid=[1,{},hostile,document.createElement('div'),document.createTextNode('text'),document.createElementNS('urn:foreign','iframe')];
+      for(const source of invalid) {
+        if(__tsNs.makeFrameRealm(source,globalThis)!==null)throw Error('non-frame host source');
+      }
+      if(hooks!==0)throw Error('host source reached guest getter');
+      const failure=new Error('supplied host factory failed');
+      for(const source of [1,{},hostile]) {
+        let factories=0,caught;
+        try { __tsNs.makeFrameRealm(source,globalThis,()=>{factories++;throw failure}); }
+        catch(error) { caught=error; }
+        if(caught!==failure||factories!==1)throw Error('host factory error replaced');
+      }
+      if(hooks!==0)throw Error('host factory preflight reached guest getter');
+      const child=__tsNs.makeFrameRealm(frame,globalThis);
+      return child!==null&&child.document===frame.contentDocument&&child.frameElement===frame;
+    "#).unwrap();
+    assert!(answer.is_true());
+    reset();
+}
+
+#[test]
+fn host_factory_failures_still_bound_total_live_frame_ancestry_work() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let branch = format!(
+        "{}<iframe></iframe>{}",
+        "<section>".repeat(30),
+        "</section>".repeat(30)
+    );
+    let html = format!(
+        "<!doctype html><body><div id=trigger></div>{}<iframe id=over-quota></iframe>",
+        branch.repeat(4096)
+    );
+    install_independent_html_checked(scope, &html);
+    let answer = crate::browser_env::run_engine_script(
+        scope,
+        r#"
+      const failure=new Error('supplied host factory failed');
+      const frames=document.querySelectorAll('iframe');
+      if(frames.length!==4097)throw Error('real frame inventory');
+      let failures=0;
+      for(let index=0;index<4096;index++) {
+        const frame=frames[index];
+        try { __tsNs.makeFrameRealm(frame,globalThis,()=>{throw failure}); }
+        catch(error) { if(error!==failure)throw error;failures++; }
+      }
+      if(failures!==4096)throw Error('host factory error count');
+      let extraFactories=0,quota;
+      try { __tsNs.makeFrameRealm(frames[4096],globalThis,()=>{extraFactories++;throw failure}); }
+      catch(error) { quota=error.name; }
+      if(quota!=='NotSupportedError'||extraFactories!==0)throw Error('real live frame quota');
+      try { __tsNs.makeFrameRealm(frames[0],globalThis,()=>{throw failure}); }
+      catch(error) { if(error!==failure)throw Error('quota invalidated existing frame'); }
+      document.getElementById('trigger').remove();
+      let bounded=0;
+      for(const frame of [frames[0],frames[4095]]) {
+        try { void frame.contentWindow; }
+        catch(error) { if(error.name==='NotSupportedError')bounded++;else throw error; }
+      }
+      return bounded===2&&document.getElementById('trigger')===null;
+    "#,
+    )
+    .unwrap();
+    assert!(answer.is_true());
+    reset();
+}

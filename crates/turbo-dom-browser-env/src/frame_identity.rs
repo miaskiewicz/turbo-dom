@@ -426,6 +426,110 @@ mod tests {
     use super::*;
 
     #[test]
+    fn failed_host_factory_frame_is_collected_and_its_tracking_entry_is_swept() {
+        fn failed_frame(scope: &mut v8::PinScope) -> v8::Weak<v8::Object> {
+            v8::scope!(let scope, scope);
+            v8::tc_scope!(let scope, scope);
+            let value = crate::browser_env::run_engine_script(
+                scope,
+                r#"
+              const frame=document.createElement('iframe');document.body.append(frame);
+              const failure=new Error('supplied host factory failed');
+              let caught;
+              try { __tsNs.makeFrameRealm(frame,globalThis,()=>{throw failure}); }
+              catch(error) { caught=error; }
+              if(caught!==failure)throw Error('host factory error replaced');
+              frame.remove();return frame;
+            "#,
+            )
+            .unwrap();
+            v8::Weak::new(scope, v8::Local::<v8::Object>::try_from(value).unwrap())
+        }
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body><div></div>");
+        let _document = host_internals::enter_context_document(context).unwrap();
+        let frame = failed_frame(scope);
+        assert_eq!(
+            DOM.with(|state| state.borrow().as_ref().unwrap().frame_identity.frames.len()),
+            1
+        );
+        scope.perform_microtask_checkpoint();
+        flush_ownership(scope);
+        for _ in 0..3 {
+            scope.low_memory_notification();
+            flush_ownership(scope);
+        }
+        assert!(
+            frame.is_empty(),
+            "failed factory must not root the detached frame"
+        );
+        crate::browser_env::run_engine_script(scope, "document.querySelector('div').remove()")
+            .unwrap();
+        assert!(DOM.with(|state| state
+            .borrow()
+            .as_ref()
+            .unwrap()
+            .frame_identity
+            .frames
+            .is_empty()));
+        reset();
+    }
+
+    #[test]
+    fn host_rewrap_of_a_collected_frame_preserves_retired_child_generation() {
+        fn detached(scope: &mut v8::PinScope) -> (Handle, v8::Weak<v8::Object>) {
+            v8::scope!(let scope, scope);
+            let value = crate::browser_env::run_engine_script(scope, r#"
+              const frame=document.createElement('iframe');document.body.append(frame);
+              const child=frame.contentWindow;globalThis.retainedChildForTest=child;
+              // A host may replace the configurable viewport adapter after native setup.
+              for(const name of ['innerWidth','innerHeight','outerWidth','outerHeight'])delete child[name];
+              frame.remove();return frame;
+            "#).unwrap();
+            let frame = v8::Local::<v8::Object>::try_from(value).unwrap();
+            (
+                handle_of(scope, frame).unwrap(),
+                v8::Weak::new(scope, frame),
+            )
+        }
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let _document = host_internals::enter_context_document(context).unwrap();
+        let (handle, old_wrapper) = detached(scope);
+        scope.perform_microtask_checkpoint();
+        flush_ownership(scope);
+        for _ in 0..3 {
+            scope.low_memory_notification();
+            flush_ownership(scope);
+        }
+        assert!(
+            old_wrapper.is_empty(),
+            "replaced viewport adapter must not root the removed frame"
+        );
+        let frame = host_internals::wrap(scope, handle);
+        let name = v8::String::new(scope, "restoredFrameForTest").unwrap();
+        context
+            .global(scope)
+            .set(scope, name.into(), frame.into())
+            .unwrap();
+        let answer=crate::browser_env::run_engine_script(scope,r#"
+          document.body.append(restoredFrameForTest);
+          const child=restoredFrameForTest.contentWindow;
+          return child!==retainedChildForTest&&child.frameElement===restoredFrameForTest&&retainedChildForTest.document.defaultView===null&&retainedChildForTest.frameElement===null;
+        "#).unwrap();
+        assert!(answer.is_true());
+        reset();
+    }
+
+    #[test]
     fn caps_and_generation_exhaustion_fail_closed() {
         crate::browser_env::tests::init_v8();
         let isolate = &mut crate::browser_env::tests::new_isolate();
