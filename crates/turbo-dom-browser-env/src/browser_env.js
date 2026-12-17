@@ -6666,6 +6666,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
         if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
         var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
+        // A replaced bitmap no longer proves the previous generation's format.
+        var color=state===2&&__hostColorRecord(source);
+        if (color && __cvHasOwn(color,'bitmapFormat')) __hostColorRecord(source,{__proto__:null});
         __hostPixelRecord(source,{__proto__:null,width:width,height:height,rgba:rgba,owner:d,bitmapFormat:bitmapFormat});
         return true;
       };

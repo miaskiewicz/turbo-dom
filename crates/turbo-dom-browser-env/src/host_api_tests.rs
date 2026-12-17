@@ -6063,3 +6063,34 @@ fn canvas_lazy_image_resolver_never_receives_other_bitmap_sources() {
         serde_json::json!(["BGRA", "BGRA", "RGBA", "RGBA", null, true, true, true, 0])
     );
 }
+
+#[test]
+fn canvas_lazy_image_bitmap_replacement_revokes_direct_and_nested_format() {
+    let result = canvas_media_probe(
+        r#"(async()=>{
+      const h=__sinkHost,img=new Image(),raw=new Uint8Array([9,8,7,255]),out=[];
+      __sinkImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+      h.setImagePixelResolver(()=>({width:1,height:1,rgba:raw}));
+      const old=await createImageBitmap(img),saved=await createImageBitmap(old);
+      const format=item=>{try{return new VideoFrame(item,{timestamp:1}).format}catch(e){return e.name}};
+      try{h.setImageSourcePixels(old,1,1,new Uint8Array(0))}catch(e){out.push(e.name)}
+      out.push(format(old),h.setImageSourcePixels(old,1,1,new Uint8Array([1,2,3,255])));
+      out.push(format(old),format(await createImageBitmap(old)),format(saved));
+      out.push(Array.from(h.snapshotImageSource(old).rgba),Array.from(h.snapshotImageSource(saved).rgba));
+      return JSON.stringify(out);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!([
+            "TypeError",
+            "BGRA",
+            true,
+            "NotSupportedError",
+            "NotSupportedError",
+            "BGRA",
+            [1, 2, 3, 255],
+            [9, 8, 7, 255]
+        ])
+    );
+}
