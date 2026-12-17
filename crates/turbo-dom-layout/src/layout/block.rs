@@ -5008,3 +5008,7 @@ mod fixed_descendant_coverage_tests {
         assert!(!has_fixed_descendant(&build_box_tree(&[marker])));
     }
 }
+
+#[cfg(test)]
+#[path = "block_gap_tests.rs"]
+mod gap_tests;
