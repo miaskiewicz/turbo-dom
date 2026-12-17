@@ -17,7 +17,7 @@ VERSION = "0.37.5"
 SOURCE_COMMIT = "94f7cf7662e4b010009a660a03c4c5bd4a5e3b95"
 SOURCE_URL = f"https://codeload.github.com/xd009642/tarpaulin/tar.gz/{SOURCE_COMMIT}"
 SOURCE_SHA256 = "580544da47d6d791567bde456a9d121e70c25d6f5384ffb3b8c17382e06da14e"
-PATCH_SHA256 = "bd0dd8f1fe520c6833d997df2bb4d8d98132ea574e9b56cc0e840a4474dcc68b"
+PATCH_SHA256 = "0de6d03ec015ff728237cd529cfcfc3ea180228f007c2c8ed55b4c52f0b5e149"
 PATCH = Path(__file__).resolve().parents[1] / ".github/patches/tarpaulin-0.37.5-bound-struct.patch"
 
 
@@ -61,6 +61,7 @@ def cached(install, identity):
         metadata = json.loads((install / "manifest.json").read_text())
         return (all(metadata.get(key) == value for key, value in identity.items())
                 and metadata.get("source_analysis_tests") == "passed"
+                and metadata.get("compiler_input_controls") == "passed"
                 and metadata.get("binary_sha256") == digest(binary))
     except (OSError, ValueError):
         return False
@@ -69,7 +70,7 @@ def cached(install, identity):
 def tool_environment(jobs, target):
     environment = os.environ.copy()
     # Product warning/instrumentation flags must not alter this external tool.
-    for key in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTDOCFLAGS"):
+    for key in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTDOCFLAGS", "PYTHONOPTIMIZE"):
         environment.pop(key, None)
     environment.update(CARGO_BUILD_JOBS=str(jobs), CARGO_INCREMENTAL="0",
                        CARGO_TARGET_DIR=str(target))
@@ -99,16 +100,30 @@ def install(args):
             subprocess.run(["git", "apply", str(PATCH)], cwd=checkout, check=True)
             environment = tool_environment(args.jobs, temporary / "target")
             cargo = ["cargo", f"+{args.toolchain}"]
-            # Upstream test modules require coveralls even for source-analysis tests.
-            subprocess.run(cargo + ["test", "--locked", "--no-default-features",
-                           "--features", "coveralls", "--lib", "source_analysis"],
-                           cwd=checkout, env=environment, check=True)
+            # The pinned archive has no .git metadata for upstream coveralls Git tests.
+            # Run both relevant suites; actual Cargo/LLVM behavior is checked below.
+            for suite in ("source_analysis", "cargo::dep_info"):
+                subprocess.run(cargo + ["test", "--locked", "--no-default-features",
+                               "--features", "coveralls", "--lib", suite],
+                               cwd=checkout, env=environment, check=True)
             subprocess.run(cargo + ["build", "--release", "--locked", "--no-default-features"],
                            cwd=checkout, env=environment, check=True)
             output = target / "bin/cargo-tarpaulin"
             output.parent.mkdir(exist_ok=True)
             shutil.copy2(temporary / "target/release/cargo-tarpaulin", output)
-            metadata = dict(identity, source_analysis_tests="passed", binary_sha256=digest(output))
+            controls = temporary / "compiler-input-controls"
+            subprocess.run(["python3", "tests/cfg_input_controls/run_all.py", "--binary", str(output),
+                            "--root", str(controls), "--out", str(controls / "evidence")],
+                           cwd=checkout, env=environment, check=True)
+            control_summary = json.loads((controls / "evidence/summary.json").read_text())
+            if control_summary.get("binary_sha256") != digest(output) or len(control_summary.get("results", [])) != 17 or any(
+                    result.get("exit_code") != result.get("expected_exit")
+                    for result in control_summary.get("results", [])):
+                raise RuntimeError("Compiler input controls did not qualify the installed binary")
+            (target / "compiler-input-controls.json").write_text(json.dumps(control_summary, indent=2) + "\n")
+            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed",
+                            compiler_input_control_count=17, compiler_input_control_toolchain="1.98.0",
+                            binary_sha256=digest(output))
             manifest = target / "manifest.json.part"
             manifest.write_text(json.dumps(metadata, indent=2) + "\n")
             manifest.replace(target / "manifest.json")

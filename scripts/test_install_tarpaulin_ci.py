@@ -17,7 +17,7 @@ SPEC.loader.exec_module(INSTALLER)
 class InstallerIntegrityTests(unittest.TestCase):
     def test_external_tool_flags_do_not_change_strict_product_environment(self):
         flags = {"RUSTFLAGS": "-D warnings", "CARGO_ENCODED_RUSTFLAGS": "product-flags",
-                 "RUSTDOCFLAGS": "-D warnings", "CARGO_ENCODED_RUSTDOCFLAGS": "doc-flags"}
+                 "RUSTDOCFLAGS": "-D warnings", "CARGO_ENCODED_RUSTDOCFLAGS": "doc-flags", "PYTHONOPTIMIZE": "2"}
         with mock.patch.dict(os.environ, flags):
             child = INSTALLER.tool_environment(2, Path("isolated-target"))
             for key, value in flags.items():
@@ -91,9 +91,14 @@ class InstallerIntegrityTests(unittest.TestCase):
             binary.parent.mkdir()
             binary.write_bytes(b"audited binary")
             identity = {"source_commit": INSTALLER.SOURCE_COMMIT, "rustc": "pinned host"}
-            metadata = dict(identity, source_analysis_tests="passed", binary_sha256=INSTALLER.digest(binary))
+            metadata = dict(identity, source_analysis_tests="passed", compiler_input_controls="passed", binary_sha256=INSTALLER.digest(binary))
             (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertTrue(INSTALLER.cached(install, identity))
+            metadata.pop("compiler_input_controls")
+            (install / "manifest.json").write_text(json.dumps(metadata))
+            self.assertFalse(INSTALLER.cached(install, identity))
+            metadata["compiler_input_controls"] = "passed"
+            (install / "manifest.json").write_text(json.dumps(metadata))
             self.assertFalse(INSTALLER.cached(install, dict(identity, rustc="another host")))
             binary.write_bytes(b"different binary")
             self.assertFalse(INSTALLER.cached(install, identity))
