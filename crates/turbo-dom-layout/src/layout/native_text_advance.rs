@@ -23,7 +23,11 @@ pub(super) fn measure(
         || face.shape_in_shared(text, rtl),
         |units| face.shape_original_utf16(units),
     );
-    advances(face, size, &glyphs, letter_spacing).iter().sum()
+    face.blink_advances(&glyphs, size.0, size.1)
+        .into_iter()
+        .zip(crate::text::cluster_ends(&glyphs))
+        .map(|(advance, end)| advance + if end { f64::from(letter_spacing) } else { 0.0 })
+        .sum()
 }
 
 /// Each shaped glyph's advance ([`FontFace::blink_advances`]) plus `letter_spacing` after

@@ -1029,12 +1029,33 @@ fn build_words(
             .get(i)
             .filter(|c| breakable(c) && !forced_newline(c, runs))
             .map_or(0.0, |c| space_width(c, runs));
-        let items = chars[start..i]
-            .iter()
-            .cloned()
-            .map(SourceItem::Character)
-            .collect();
-        words.extend(breakable_words(items, runs, space_after));
+        let group = &chars[start..i];
+        let first = &group[0];
+        let policy = runs[first.run].word_breaking;
+        if !policy.break_all
+            && !policy.emergency
+            && policy.auto.is_none()
+            && group
+                .iter()
+                .all(|c| c.ch.is_ascii() && seg_key(c) == seg_key(first))
+        {
+            let seg = make_seg(group, runs);
+            let mut word = break_word();
+            word.break_after = false;
+            // Preserve the two sums and final addition of marked_word, including signed zero.
+            word.width =
+                std::iter::once(seg.width).sum::<f32>() + std::iter::empty::<f32>().sum::<f32>();
+            word.segs = vec![seg];
+            word.space_after = space_after;
+            words.push(word);
+        } else {
+            let items = chars[start..i]
+                .iter()
+                .cloned()
+                .map(SourceItem::Character)
+                .collect();
+            words.extend(breakable_words(items, runs, space_after));
+        }
         let spaces = native_word_spaces(&chars[i..], runs, native_advances);
         let last = words.last_mut().expect("a word was pushed");
         last.spaces = spaces;
@@ -4246,3 +4267,7 @@ mod tests {
 #[cfg(test)]
 #[path = "intrinsic_width_tests.rs"]
 mod intrinsic_width_tests;
+
+#[cfg(test)]
+#[path = "inline_perf_tests.rs"]
+mod inline_perf_tests;
