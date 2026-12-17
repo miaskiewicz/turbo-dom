@@ -5514,16 +5514,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if ($call(computedStyleNativeNamespace, el) !== 'http://www.w3.org/1999/xhtml') return;
         var t = String($call(createdLocalName, el) || '');
         if (CTRL[t]) {
-          Object.setPrototypeOf(el, protoFor[CTRL[t]]);
+          $O.setPrototypeOf(el, protoFor[CTRL[t]]);
           // value uses a spec internal dirty-value slot (valDesc, distinct from the content attribute);
           // attach the DOM value-change tracker so framework change-detection works (per-char + dedup).
           if (t === 'input' || t === 'textarea') { attachValueTracker(el, 'value', valDesc); Object.defineProperty(el, 'checked', checkedDesc); }
           // drop the own native click on input/textarea/button so it resolves to the patchable proto
           // click (tests spy on HTMLInputElement.prototype.click for file pickers etc.).
-          if ((t === 'input' || t === 'textarea' || t === 'button') && Object.prototype.hasOwnProperty.call(el, 'click')) delete el.click;
+          if ((t === 'input' || t === 'textarea' || t === 'button') && $O.hasOwn(el, 'click')) delete el.click;
         } else if (t === 'a') {
-          Object.setPrototypeOf(el, anchorProto);
-          if (Object.prototype.hasOwnProperty.call(el, 'click')) delete el.click; // resolve to the patchable proto click
+          $O.setPrototypeOf(el, anchorProto);
+          if ($O.hasOwn(el, 'click')) delete el.click; // resolve to the patchable proto click
         }
       } catch(e){}
     };
@@ -6731,7 +6731,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       applyControlProto(el);
       // canvas: drop the own native getBoundingClientRect so it resolves to the (mockable)
       // HTMLCanvasElement.prototype version; getContext/toDataURL/toBlob are on the proto too.
-      if (t === 'canvas' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml') { try { if (Object.prototype.hasOwnProperty.call(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
+      if (t === 'canvas' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml') { try { if ($O.hasOwn(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
       return el;
     } }).createElement;
     // NOTE: cloneNode re-applies the control prototype natively (el_clone_node copies the source's

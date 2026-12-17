@@ -448,6 +448,27 @@ fn every_member_avoids_page_patched_builtins() {
     );
 }
 
+#[test]
+fn offscreen_transfer_creates_backing_canvas_without_page_object_hooks() {
+    let actual = run(r#"(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 7; canvas.height = 9;
+      const hasOwn = Object.prototype.hasOwnProperty;
+      const setPrototype = Object.setPrototypeOf;
+      let calls = 0;
+      try {
+        Object.prototype.hasOwnProperty = function(){ calls++; throw new Error('page hasOwnProperty'); };
+        Object.setPrototypeOf = function(){ calls++; throw new Error('page setPrototypeOf'); };
+        const offscreen = canvas.transferControlToOffscreen();
+        return [calls, offscreen.width, offscreen.height, offscreen instanceof OffscreenCanvas];
+      } finally {
+        Object.prototype.hasOwnProperty = hasOwn;
+        Object.setPrototypeOf = setPrototype;
+      }
+    })()"#);
+    assert_eq!(actual, serde_json::json!([0, 7, 9, true]));
+}
+
 /// The FrozenArray<Element> reflection setters convert a non-object to a sequence by throwing,
 /// like Chrome 156 (measured headless on localhost): a string is never iterated, so `''` no
 /// longer clears the references and `'x'` reports the sequence conversion, not an element check.
