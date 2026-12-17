@@ -293,3 +293,29 @@ fn webidl_required_nullable_node_arguments_and_interface_shapes() {
         reset();
     }
 }
+
+#[test]
+fn borrowed_document_metadata_getters_reject_other_native_node_kinds() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body><p>keep</p>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const nodes=[document.body,document.createTextNode('text'),document.createComment('comment'),document.createAttribute('attr'),document.createDocumentFragment()];
+      let errors=0;
+      for(const name of ['implementation','contentType','URL','documentURI','defaultView','characterSet','charset','inputEncoding']) {
+        const getter=Object.getOwnPropertyDescriptor(Document.prototype,name).get;
+        for(const node of nodes){try{getter.call(node);throw Error('accepted wrong node')}catch(error){if(error.name!=='TypeError')throw error;errors++}}
+      }
+      const inert=document.implementation.createHTMLDocument('good');
+      return errors===40&&inert.title==='good'&&inert.contentType==='text/html'&&inert.defaultView===null&&document.body.textContent==='keep';
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert!(actual.is_true());
+    reset();
+}
