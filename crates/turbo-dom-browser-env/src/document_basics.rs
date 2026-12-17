@@ -1555,4 +1555,57 @@ mod tests {
         })()"#,
         );
     }
+
+    #[test]
+    fn public_move_and_adopt_validate_real_node_arguments_without_mutation() {
+        check_script(
+            r#"(()=>{
+          const moved=document.createElement('span');document.body.append(moved);
+          for(const reference of [1,{},Symbol('reference')]){
+            let error;try{document.body.moveBefore(moved,reference)}catch(caught){error=caught.name}
+            if(error!=='TypeError'||moved.parentNode!==document.body)throw Error('move reference validation');
+          }
+          for(const value of [null,1,Symbol('node')]){
+            let error;try{document.adoptNode(value)}catch(caught){error=caught.name}
+            if(error!=='TypeError')throw Error('adopt argument validation');
+          }
+          const xml=document.implementation.createDocument(null,'');
+          const doctype=document.implementation.createDocumentType('root','','');xml.append(doctype);
+          let error;try{xml.moveBefore(doctype,null)}catch(caught){error=caught.name}
+          if(error!=='HierarchyRequestError'||xml.firstChild!==doctype||xml.childNodes.length!==1)throw Error('doctype move validation');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn same_document_adoption_blurs_before_detaching_the_focused_control() {
+        check_script(
+            r#"(()=>{
+          const input=document.createElement('input');document.body.append(input);input.focus();
+          if(document.activeElement!==input)throw Error('focus setup');
+          const events=[];input.addEventListener('blur',()=>events.push('blur'));input.addEventListener('focusout',()=>events.push('focusout'));
+          const adopted=document.adoptNode(input);
+          if(adopted!==input||input.ownerDocument!==document||input.parentNode!==null)throw Error('same-document adoption identity');
+          if(document.activeElement!==document.body||events.join(',')!=='blur,focusout')throw Error('adoption focus cleanup');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn window_named_lookup_keeps_element_identity_after_unit_budget_overflow() {
+        check_script(
+            r#"(()=>{
+          const first=document.createElement('div'),second=document.createElement('form'),frame=document.createElement('iframe');
+          const firstKey='x'.repeat(140000),secondKey='y'.repeat(140000);
+          first.id=firstKey;second.name=secondKey;frame.id='covered-frame';document.body.append(first,second,frame);
+          if(window[firstKey]!==first||window[secondKey]!==second)throw Error('overflow element lookup');
+          if(window['covered-frame']!==frame)throw Error('overflow id-named frame element');
+          if(window['']!==undefined)throw Error('empty named lookup');
+          second.remove();if(window[secondKey]!==undefined||window[firstKey]!==first)throw Error('overflow index invalidation');
+          return true;
+        })()"#,
+        );
+    }
 }
