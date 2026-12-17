@@ -1075,3 +1075,51 @@ fn exception_capture_rejects_non_constructor_without_guest_coercion() {
     assert!(!capture_auxiliary_window_exception(scope, context));
     assert_js(scope, "hooks===0");
 }
+
+#[test]
+fn saved_cross_origin_capabilities_do_not_call_hosts_after_proxy_detachment() {
+    fixture(|scope, host, _, target| {
+        install_auxiliary_window_hooks(
+            target,
+            AuxiliaryWindowHooks {
+                location: Some(location),
+                navigate: Some(navigate),
+                focus: Some(focus),
+                ..Default::default()
+            },
+        );
+        eval(scope, "globalThis.savedFocus=target.focus;globalThis.savedLocation=Object.getOwnPropertyDescriptor(target,'location')");
+        target.detach_global();
+        assert_js(scope, "savedFocus()===undefined && savedLocation.get.call(target)===undefined && savedLocation.set.call(target,'/detached')===undefined");
+        assert!(host.actions.borrow().is_empty());
+        assert!(host.navigations.borrow().is_empty());
+    });
+}
+
+#[test]
+fn exception_capture_requires_a_live_lexical_window() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    eval(scope, "globalThis.DOMException=Error");
+    let global = context.global(scope);
+    let null = v8::null(scope);
+    assert_eq!(global.set_prototype(scope, null.into()), Some(true));
+    assert!(!capture_auxiliary_window_exception(scope, context));
+}
+
+#[test]
+fn document_guard_refuses_a_staged_window_without_its_lexical_global() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let context = create_auxiliary_window_context(scope, None);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    initialize_auxiliary_document(scope, "<!doctype html><body>staged</body>");
+    context.detach_global();
+    assert!(!install_auxiliary_window_document_guard(scope, context));
+}
