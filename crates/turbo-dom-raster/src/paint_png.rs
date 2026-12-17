@@ -6790,5 +6790,8 @@ mod scheduled_polygon_contracts {
         assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
         polygons.insert(NodeId(1), polygon("polygon(0 0,0 0,0 0)"));
         assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+        // Move-only contours enclose nothing, even with nonempty combined bounds.
+        polygons.insert(NodeId(1), polygon("path(\"M0 0 M2 2\")"));
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
     }
 }
