@@ -16732,3 +16732,7 @@ mod frame_lifecycle_coverage_tests;
 #[cfg(test)]
 #[path = "browser_public_paths_tests.rs"]
 mod browser_public_paths_tests;
+
+#[cfg(test)]
+#[path = "incoming_node_contract_tests.rs"]
+mod incoming_node_contract_tests;
