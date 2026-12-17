@@ -236,6 +236,11 @@ Images decode once. PNG and SVG go through turbo-dom-layout's shared image layer
 (`image::decode_png_rgba`, `svg::rasterize` at 1x). JPEG, GIF, WebP, BMP and ICO/CUR use the
 `image` crate. AVIF (`avif`) and JPEG XL (`jxl`) have their own decoders.
 
+Hosts can use `turbo_dom_raster::decode_image` for the same decoding path. A
+successful result can contain only intrinsic size and no pixels, so check the
+pixel dimensions and `rgba` before using it as a pixel source. The `placeholder`
+flag marks formats without a decoder in the current build.
+
 Images follow Blink's load decision:
 - A body cut short before its size point is broken.
 - An image whose pixels fail to decode is laid out at its size and paints nothing.

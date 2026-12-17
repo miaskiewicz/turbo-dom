@@ -64,6 +64,11 @@ mod selection;
 pub use image_paint::{
     AssetResolver as PaintImageResolver, DecodedAssets as PaintImages, DecodedImage as PaintImage,
 };
+/// Decode an image for painting. Pixel data is straight-alpha RGBA8. Some
+/// recognized images produce a size-only result with no pixels, including
+/// unsupported formats and images over the decoder's allocation budget.
+/// Returns `None` when no image or intrinsic size can be recovered.
+pub use image_paint::decode as decode_image;
 pub use scene::{
     PaintSceneResources, PreparedPaintScene, SceneAlphaCoverage, ScenePixelDifference,
     ScenePixelDifferenceSummary,
