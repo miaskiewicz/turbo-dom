@@ -529,6 +529,7 @@ fn no_decoder_for_format(format: Option<Format>) -> bool {
         || (matches!(format, Some(Format::Jxl)) && !cfg!(feature = "jxl"))
 }
 
+#[must_use]
 pub fn decode(bytes: &[u8]) -> Option<DecodedImage> {
     if is_svg(bytes) {
         return decode_svg(bytes);
