@@ -2784,3 +2784,28 @@ mod remaining_coverage_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod final_custom_revert_tests {
+    use super::{resolve_matched_style, CascadeOrigin, ComputedStyle, MatchedDeclaration};
+    use crate::style::parse_declarations;
+
+    #[test]
+    fn mixed_case_custom_revert_survives_another_variable_declaration() {
+        let declarations: Vec<_> = [
+            (CascadeOrigin::UserAgent, "--tone:red"),
+            (CascadeOrigin::Author, "--tone:ReVeRt;--probe:var(--missing,green);color:var(--tone);background-color:var(--probe)"),
+        ]
+        .into_iter()
+        .flat_map(|(origin, css)| parse_declarations(css).into_iter().map(move |declaration| (origin, declaration)))
+        .enumerate()
+        .map(|(order, (origin, declaration))| MatchedDeclaration {
+            declaration, origin, scope_depth: 0, inline: false, specificity: (0, 0, 1), order,
+        })
+        .collect();
+        let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+        assert!(!style.has_variable_error());
+        assert_eq!(style.get("color"), Some("red"));
+        assert_eq!(style.get("background-color"), Some("green"));
+    }
+}

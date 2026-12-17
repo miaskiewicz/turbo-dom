@@ -419,3 +419,58 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod final_numeric_boundary_tests {
+    use super::{area, intersect, quad, NativeLayerClipRegionError as Error, MAX_VERTICES};
+
+    #[test]
+    fn finite_affine_inputs_reject_projected_overflow() {
+        let twice = [2.0, 0.0, 0.0, 2.0, 0.0, 0.0];
+        assert!(quad([1e100, 0.0, 1.0, 1.0], twice).is_ok());
+        assert_eq!(
+            quad([f64::MAX, 0.0, 1.0, 1.0], twice),
+            Err(Error::InvalidGeometry)
+        );
+    }
+
+    #[test]
+    fn finite_polygon_inputs_reject_overflowing_side_and_intersection_math() {
+        let diamond = [[-1.0, 0.0], [0.0, -1.0], [1.0, 0.0], [0.0, 1.0]];
+        assert_eq!(
+            intersect(
+                vec![[f64::MAX, f64::MAX], [f64::MAX, 0.0], [0.0, f64::MAX]],
+                &diamond
+            ),
+            Err(Error::InvalidGeometry)
+        );
+        let unit = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        let clipped = intersect(vec![[0.0, 2.0], [1.0, 2.0], [0.0, -2.0]], &unit).unwrap();
+        assert!(area(&clipped) > 0.0);
+        assert_eq!(
+            intersect(vec![[0.0, 1e308], [1.0, 1e308], [0.0, -1e308]], &unit),
+            Err(Error::InvalidGeometry)
+        );
+    }
+
+    #[test]
+    fn polygon_clipping_keeps_its_exact_vertex_limit() {
+        let clip = [[-2.0, -2.0], [2.0, -2.0], [2.0, 2.0], [-2.0, 2.0]];
+        let polygon = |count: usize| {
+            (0..count)
+                .map(|i| {
+                    let angle = std::f64::consts::TAU * i as f64 / count as f64;
+                    [angle.cos(), angle.sin()]
+                })
+                .collect()
+        };
+        assert_eq!(
+            intersect(polygon(MAX_VERTICES), &clip).unwrap().len(),
+            MAX_VERTICES
+        );
+        assert_eq!(
+            intersect(polygon(MAX_VERTICES + 1), &clip),
+            Err(Error::VertexBudget)
+        );
+    }
+}

@@ -5529,3 +5529,24 @@ mod remaining_clip_boundary_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod final_path_work_budget_tests {
+    use super::path_clip_spec;
+
+    #[test]
+    fn repeated_close_commands_stop_at_the_path_work_budget() {
+        let triangle = "M0 0L10 0L0 10Z";
+        assert!(path_clip_spec(&format!("\"{triangle}{}\"", "Z".repeat(20)), 1.0).is_some());
+        assert!(path_clip_spec(&format!("\"{triangle}{}\"", "Z".repeat(513)), 1.0).is_none());
+    }
+
+    #[test]
+    fn arc_expansion_obeys_the_shared_polygon_vertex_budget() {
+        let path = |lines: usize| format!("\"M1 0{}A50 50 0 0 1 101 0Z\"", "L1 0".repeat(lines));
+        let small = path_clip_spec(&path(100), 1.0).expect("bounded arc remains supported");
+        assert!(small.has_approximate_arc());
+        assert!(small.resolve(200.0, 100.0, 1.0).is_some());
+        assert!(path_clip_spec(&path(200), 1.0).is_none());
+    }
+}
