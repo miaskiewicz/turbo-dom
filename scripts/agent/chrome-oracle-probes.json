@@ -135,5 +135,8 @@
   "scripts/layer-vector-occlusion-chrome-control.mjs": "a232717b7193ab0ef308f789037efa2db23da043d8b8674ac1db770ab946a301",
   "scripts/layer-translucent-occlusion-chrome-control.mjs": "c56675b0ff4f819abb4708286c1735cfcae80ec5bdeb1a3db56464c4c6a0be0d",
   "scripts/layer-group-occlusion-chrome-control.mjs": "4b6864e66e3e29e8c03c446c67676f3cd9e3ee0fda3a85f0b9f268502a9c0fda",
-  "scripts/layer-inner-group-occlusion-chrome-control.mjs": "b11aa6059268219858f80ba34ee9e84ca88f150901bb201f438f97ff4d7ef0e5"
+  "scripts/layer-inner-group-occlusion-chrome-control.mjs": "b11aa6059268219858f80ba34ee9e84ca88f150901bb201f438f97ff4d7ef0e5",
+  "scripts/screen-chrome-control.mjs": "924a1a0d61729312563dadabf34d8bdd58d05ed1494b3b3750222b098108e885",
+  "scripts/screen-inactive-chrome-control.mjs": "c2f3abfba999294babc4ac8d1a23116c10cb1529dfc5bc3c86127f6c57904b0a",
+  "scripts/screen-realms-chrome-control.mjs": "c992a091828222862d47b4cf3b037bf9b280f1d326b74460fa36665785cf842c"
 }

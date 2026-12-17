@@ -165,7 +165,7 @@
   var inlineHandlerAdd=g.__inlineHandlerAdd;delete g.__inlineHandlerAdd;
   var collectionGet=g.__getCollectionRecord,collectionSet=g.__setCollectionRecord;
   __tsNs.observableGetRecord=collectionGet;__tsNs.observableSetRecord=collectionSet;
-  __tsNs.platformSetRecord=collectionSet;
+  __tsNs.platformSetRecord=collectionSet;__tsNs.platformGetRecord=collectionGet;
   var appliedInlineRead=g.__readAppliedInlineStyle,appliedInlineWrite=g.__writeAppliedInlineStyle,inlineSheetAllowed=g.__isInlineSheetAllowed;
   delete g.__readAppliedInlineStyle;delete g.__writeAppliedInlineStyle;delete g.__isInlineSheetAllowed;
   function cssMap(family){return {get:function(object){var shared=collectionGet(object);return shared&&shared.css&&shared.css[family];},set:function(object,value){var shared=collectionGet(object);if(!shared){shared={kind:'CSS'};collectionSet(object,shared);}if(!shared.css)shared.css=$create(null);shared.css[family]=value;},delete:function(object){var shared=collectionGet(object);if(shared&&shared.css)delete shared.css[family];}};}

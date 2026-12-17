@@ -1,0 +1,231 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "a003b5dbc7e48aab6fb078149f1116eed64c36d13aede4fa1e783cde4b77749b",
+  "result": {
+    "types": {
+      "Screen": "function",
+      "ScreenOrientation": "function",
+      "screen": "object"
+    },
+    "shape": {
+      "screenKeys": [],
+      "orientationKeys": [],
+      "screenPrototype": [
+        "availWidth",
+        "availHeight",
+        "width",
+        "height",
+        "colorDepth",
+        "pixelDepth",
+        "availLeft",
+        "availTop",
+        "orientation",
+        "constructor",
+        "Symbol(Symbol.toStringTag)"
+      ],
+      "orientationPrototype": [
+        "angle",
+        "type",
+        "onchange",
+        "lock",
+        "unlock",
+        "constructor",
+        "Symbol(Symbol.toStringTag)"
+      ],
+      "screenTag": "[object Screen]",
+      "orientationTag": "[object ScreenOrientation]",
+      "screenEventTarget": true,
+      "orientationEventTarget": true,
+      "screenParent": true,
+      "orientationParent": true,
+      "sameScreen": true,
+      "sameOrientation": true,
+      "windowDescriptor": {
+        "get": true,
+        "set": true,
+        "writable": null,
+        "enumerable": true,
+        "configurable": true
+      },
+      "screenGetter": {
+        "get": true,
+        "set": false,
+        "writable": null,
+        "enumerable": true,
+        "configurable": true
+      },
+      "width": {
+        "get": true,
+        "set": false,
+        "writable": null,
+        "enumerable": true,
+        "configurable": true
+      },
+      "angle": {
+        "get": true,
+        "set": false,
+        "writable": null,
+        "enumerable": true,
+        "configurable": true
+      },
+      "handler": {
+        "get": true,
+        "set": true,
+        "writable": null,
+        "enumerable": true,
+        "configurable": true
+      },
+      "constructors": [
+        [
+          "Screen",
+          0,
+          {
+            "get": false,
+            "set": false,
+            "writable": false,
+            "enumerable": false,
+            "configurable": false
+          },
+          "TypeError",
+          true
+        ],
+        [
+          "ScreenOrientation",
+          0,
+          {
+            "get": false,
+            "set": false,
+            "writable": false,
+            "enumerable": false,
+            "configurable": false
+          },
+          "TypeError",
+          true
+        ]
+      ],
+      "methods": [
+        [
+          "lock",
+          1,
+          {
+            "get": false,
+            "set": false,
+            "writable": true,
+            "enumerable": true,
+            "configurable": true
+          },
+          true
+        ],
+        [
+          "unlock",
+          0,
+          {
+            "get": false,
+            "set": false,
+            "writable": true,
+            "enumerable": true,
+            "configurable": true
+          },
+          true
+        ]
+      ]
+    },
+    "metrics": {
+      "finiteNonnegative": true,
+      "availableWithin": true,
+      "depth": [
+        24,
+        24
+      ]
+    },
+    "orientation": [
+      "landscape-primary",
+      0
+    ],
+    "brands": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "eventResult": true,
+    "handlerCleared": true,
+    "events": [
+      [
+        "listener",
+        true,
+        true,
+        false
+      ],
+      [
+        "handler",
+        true,
+        true,
+        false
+      ],
+      [
+        "listener",
+        true,
+        true,
+        false
+      ]
+    ],
+    "windowBrands": [
+      "TypeError",
+      "TypeError"
+    ],
+    "lock": [
+      [
+        "rejected",
+        "NotSupportedError"
+      ],
+      [
+        "rejected",
+        "NotSupportedError"
+      ],
+      [
+        "rejected",
+        "NotSupportedError"
+      ],
+      [
+        "rejected",
+        "NotSupportedError"
+      ],
+      [
+        "rejected",
+        "TypeError"
+      ],
+      [
+        "rejected",
+        "TypeError"
+      ]
+    ],
+    "lockMissing": [
+      "rejected",
+      "TypeError"
+    ],
+    "lockForged": [
+      "rejected",
+      "TypeError"
+    ],
+    "unlock": [
+      "returned",
+      "undefined"
+    ],
+    "unlockForged": [
+      "thrown",
+      "TypeError"
+    ],
+    "replaceable": [
+      true,
+      {
+        "get": false,
+        "set": false,
+        "writable": true,
+        "enumerable": true,
+        "configurable": true
+      }
+    ]
+  }
+}

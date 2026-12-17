@@ -43,6 +43,7 @@ pub enum DomDecision {
     LegacyDocumentXmlProperties,
     EventListenerNoncallableOperation,
     DocumentReplaceAllValidity,
+    ScreenOrientationUnlockActivity,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -79,6 +80,7 @@ impl DomDecision {
         Self::LegacyDocumentXmlProperties,
         Self::EventListenerNoncallableOperation,
         Self::DocumentReplaceAllValidity,
+        Self::ScreenOrientationUnlockActivity,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -116,6 +118,7 @@ impl DomDecision {
             Self::LegacyDocumentXmlProperties => "legacy-document-xml-properties",
             Self::EventListenerNoncallableOperation => "event-listener-noncallable-operation",
             Self::DocumentReplaceAllValidity => "document-replace-all-validity",
+            Self::ScreenOrientationUnlockActivity => "screen-orientation-unlock-activity",
         }
     }
     #[must_use]
@@ -154,6 +157,7 @@ impl DomDecision {
             "legacy-document-xml-properties" => Some(Self::LegacyDocumentXmlProperties),
             "event-listener-noncallable-operation" => Some(Self::EventListenerNoncallableOperation),
             "document-replace-all-validity" => Some(Self::DocumentReplaceAllValidity),
+            "screen-orientation-unlock-activity" => Some(Self::ScreenOrientationUnlockActivity),
             _ => None,
         }
     }

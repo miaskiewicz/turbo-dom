@@ -552,7 +552,7 @@ OWNED="$OWNED trusted_html_parser_options_cases.json trusted_html_parser_options
 OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_caret_tests.rs"
 # 0.8.10 gap/misc crate-owned additions (VisualViewport stub, HTMLModElement + HTMLFrameElement /
 # HTMLFrameSetElement mappings, and their Chrome 158 control) — authored here, never in the move.
-OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs"
+OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs screen.js screen_probe.js screen_chrome158.json screen_tests.rs screen_realms_probe.js screen_realms_chrome158.json"
 # 0.8.10 browser-env gap modules + the Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) —
 # authored in this repo, never part of the move. Each ships its module source, a committed probe,
 # a real-Chrome-158 control, and a Rust test; the 158 key-order overlay control rides alongside.

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/screen-inactive-chrome-control.mjs",
+    "sha256": "c2f3abfba999294babc4ac8d1a23116c10cb1529dfc5bc3c86127f6c57904b0a"
+  },
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "controls": [
+    {
+      "id": "screen-inactive-unlock",
+      "test": {
+        "kind": "direct",
+        "id": "screen-orientation-unlock-activity"
+      },
+      "standardExpected": {
+        "lock": "InvalidStateError",
+        "unlock": "InvalidStateError"
+      },
+      "chromeObserved": {
+        "lock": "InvalidStateError",
+        "unlock": null
+      }
+    }
+  ]
+}

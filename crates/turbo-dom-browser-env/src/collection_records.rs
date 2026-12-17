@@ -237,6 +237,7 @@ pub fn clear(isolate: &mut v8::Isolate) {
 pub(super) fn register_platform(scope: &mut v8::PinScope, namespace: v8::Local<v8::Object>) {
     initialize(scope);
     bind_method(scope, namespace, "platformSetRecord", set_callback);
+    bind_method(scope, namespace, "platformGetRecord", get_callback);
 }
 pub fn register(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);

@@ -1015,6 +1015,27 @@
         "sha256": "9dd92d8c64c513abaae6a8425034c148e616959b7bbde81c8cb7a9c674331880",
         "controlId": "pi-constructor"
       }
+    },
+    {
+      "id": "screen-orientation-unlock-activity",
+      "specUrl": "https://www.w3.org/TR/screen-orientation/#common-safety-checks",
+      "test": {
+        "kind": "direct",
+        "id": "screen-orientation-unlock-activity"
+      },
+      "rationale": "Current Screen Orientation common safety checks require inactive-document unlock to throw InvalidStateError. Exact pinned Chrome158 instead returns normally, while lock rejects InvalidStateError. Native Chrome mode preserves the observed no-op and spec mode checks document activity.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/screen.js",
+        "line": 63
+      },
+      "documentation": {
+        "path": "docs/dom-conformance/screen-orientation-unlock-activity.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/screen-inactive-chrome-158.json",
+        "sha256": "ba04a022b2f34cf90d12900bff9c45ea3a19287ff31298a4b023fee75ec45d6a",
+        "controlId": "screen-inactive-unlock"
+      }
     }
   ]
 }

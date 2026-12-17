@@ -15,8 +15,10 @@ const directory = resolve(directoryArg);
 const js = [
 	"cssom_view_fallback.js",
 	"visual_viewport.js",
+	"screen.js",
 	"svg_geometry.js",
 	"svg_lengths.js",
+	"svg_smil.js",
 	"svg_matrix.js",
 	"dom_traversal.js",
 	"html_reflections.js",

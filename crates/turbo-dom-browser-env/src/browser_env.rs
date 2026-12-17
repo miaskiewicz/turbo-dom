@@ -10716,6 +10716,24 @@ const ILLEGAL_CONSTRUCTORS: &str =
      HTMLFormControlsCollection RadioNodeList HTMLOptionsCollection ElementInternals \
      CustomStateSet FragmentDirective CSSPseudoElement Window";
 
+fn screen_orientation_active(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(false);
+    let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let _owner = DomScope::for_object(scope, document);
+    let Some(node) = handle_of(scope, document) else {
+        return;
+    };
+    let is_document = with_tree(|tree| node == tree.root()).unwrap_or(false);
+    let id = DOM_ID.with(std::cell::Cell::get);
+    rv.set_bool(is_document && frame_identity::document_live(id));
+}
+
 // The implementation closure stays in V8's private function data. This is a
 // native callable over the facade's live guest state, not a source-string mask.
 fn native_function_factory<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Function> {
@@ -13385,6 +13403,14 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     typed_om::install(scope);
     hyperlink_utils::install(scope);
     form_pseudo::install(scope);
+    // Fullscreen options capture the canonical Screen brand at install time.
+    bind_method(
+        scope,
+        global,
+        "__screenOrientationActive",
+        screen_orientation_active,
+    );
+    run_js(scope, include_str!("screen.js"));
     user_activation_gates::install(scope);
     view_transitions::install(scope);
     selection::install(scope);
@@ -16676,6 +16702,10 @@ mod misc_surface_tests;
 #[cfg(test)]
 #[path = "observers_tests.rs"]
 mod observers_tests;
+#[cfg(test)]
+#[path = "screen_tests.rs"]
+mod screen_tests;
+
 #[cfg(test)]
 #[path = "platform_globals_tests.rs"]
 mod platform_globals_tests;
