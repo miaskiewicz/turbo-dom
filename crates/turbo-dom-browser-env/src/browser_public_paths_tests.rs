@@ -459,3 +459,41 @@ fn public_child_focus_revalidates_leaf_after_parent_blur_changes_owner_or_connec
         );
     });
 }
+
+#[test]
+fn public_composition_event_rejects_non_object_input_capabilities() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const result=[];
+          for(const value of [17,'capability',false,Symbol('capability')]) {
+            try{new CompositionEvent('input',{sourceCapabilities:value});result.push('accepted')}
+            catch(error){result.push(error.name)}
+          }
+          return JSON.stringify(result);
+        })()"#
+            ),
+            r#"["TypeError","TypeError","TypeError","TypeError"]"#
+        );
+    });
+}
+
+#[test]
+fn public_retired_host_capabilities_do_not_emit_focus_callbacks_or_accept_foreign_brands() {
+    with_page(|scope| {
+        json(scope, "globalThis.input=document.createElement('input');document.body.appendChild(input);globalThis.focusCalls=0;input.addEventListener('focus',()=>focusCalls++);'ready'");
+        clear_context_capabilities(scope);
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          input.focus();let error;try{new CompositionEvent('input',{sourceCapabilities:{firesTouchEvents:true}})}catch(value){error=value.name}
+          return JSON.stringify([focusCalls,error,document.activeElement===input]);
+        })()"#
+            ),
+            r#"[0,"TypeError",true]"#
+        );
+    });
+}
