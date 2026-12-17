@@ -1539,3 +1539,161 @@ fn same_document_history_updates_managed_open_base() {
         browser_env::reset();
     }
 }
+
+#[test]
+fn saved_history_from_a_replaced_realm_cannot_rewrite_the_live_actor_url() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let previous = coverage_context(scope);
+    let saved = {
+        let scope = &mut v8::ContextScope::new(scope, previous);
+        let document = eval(scope, "document");
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        assert!(seed_primary_document_location(
+            scope,
+            document,
+            "https://frames.test/old"
+        ));
+        assert!(install_auxiliary_context(
+            scope,
+            previous,
+            "https://frames.test/old",
+            None
+        ));
+        let callback = eval(scope, "(()=>history.pushState(null,'','/stale'))");
+        v8::Global::new(scope, callback)
+    };
+    let token = previous.get_security_token(scope);
+    let current = create_auxiliary_window_context(scope, Some(previous));
+    current.set_security_token(token);
+    {
+        let scope = &mut v8::ContextScope::new(scope, current);
+        initialize_auxiliary_document(scope, "<!doctype html><body>current</body>");
+        let document = eval(scope, "document");
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        assert!(seed_primary_document_location(
+            scope,
+            document,
+            "https://frames.test/current"
+        ));
+    }
+    assert!(commit_auxiliary_navigation(
+        scope,
+        previous,
+        current,
+        "https://frames.test/current"
+    ));
+    let scope = &mut v8::ContextScope::new(scope, current);
+    let callback = v8::Local::<v8::Function>::try_from(v8::Local::new(scope, &saved)).unwrap();
+    let undefined = v8::undefined(scope);
+    assert!(callback.call(scope, undefined.into(), &[]).is_some());
+    assert_eq!(
+        auxiliary_document_url(current).as_deref(),
+        Some("https://frames.test/current")
+    );
+    assert_eq!(
+        auxiliary_document_fallback_base(current).as_deref(),
+        Some("https://frames.test/current")
+    );
+    assert_js(
+        scope,
+        "location.href==='https://frames.test/current'&&document.body.textContent==='current'",
+    );
+}
+
+#[test]
+fn host_document_retirement_rejects_open_before_auxiliary_actor_teardown() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/",
+        Some(AuxiliaryHost { open: admit, close })
+    ));
+    let scope = &mut v8::ContextScope::new(scope, root);
+    retire_context(root);
+    assert_eq!(auxiliary_context_closed(root), Some(false));
+    assert_js(scope, "open('child','_blank')===null");
+    assert!(host.requests.borrow().is_empty());
+    assert!(host.windows.borrow().is_empty());
+    assert!(retire_auxiliary_context(scope, root));
+    assert_eq!(auxiliary_context_closed(root), Some(true));
+}
+
+fn terminate_popup_init(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    scope.terminate_execution();
+}
+
+fn admit_with_init_watchdog<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    source: v8::Local<'s, v8::Context>,
+    selected: Option<v8::Local<'s, v8::Context>>,
+    request: &OpenRequest,
+) -> Option<v8::Local<'s, v8::Context>> {
+    let target = admit(scope, source, selected, request)?;
+    {
+        let scope = &mut v8::ContextScope::new(scope, target);
+        let function = v8::Function::new(scope, terminate_popup_init).unwrap();
+        let key = v8::String::new(scope, "terminatePopupInitForTest").unwrap();
+        target.global(scope).set(scope, key.into(), function.into());
+    }
+    Some(target)
+}
+
+#[test]
+fn popup_init_watchdog_does_not_publish_a_partly_initialized_actor() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/",
+        Some(AuxiliaryHost {
+            open: admit_with_init_watchdog,
+            close
+        })
+    ));
+    let scope = &mut v8::ContextScope::new(scope, root);
+    browser_env::add_init_script("terminatePopupInitForTest();globalThis.afterWatchdog=true");
+    let source = v8::String::new(
+        scope,
+        "globalThis.publishedAfterWatchdog=open('','Watchdog')",
+    )
+    .unwrap();
+    let script = v8::Script::compile(scope, source, None).unwrap();
+    {
+        v8::tc_scope!(let scope, scope);
+        let outcome = script.run(scope);
+        assert!(outcome.is_none() || outcome.unwrap().is_null());
+        scope.cancel_terminate_execution();
+    }
+    browser_env::clear_init_scripts();
+    let child = v8::Local::new(scope, &host.windows.borrow()[0]);
+    assert_eq!(auxiliary_context_closed(child), Some(true));
+    assert_eq!(*host.closes.borrow(), 1);
+    assert_js(
+        scope,
+        "typeof publishedAfterWatchdog==='undefined'||publishedAfterWatchdog===null",
+    );
+    host.windows.borrow_mut().clear();
+}
