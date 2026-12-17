@@ -3239,6 +3239,64 @@ mod scheduled_polygon_contracts {
     use super::*;
     use crate::shadow_layers::PaintContext;
 
+    #[test]
+    fn retired_polygon_input_keeps_svg_groups_balanced() {
+        struct RetiringInput {
+            images: DecodedAssets,
+            polygon: turbo_dom_layout::layout::value::PolygonSpec,
+            reads: std::cell::Cell<usize>,
+        }
+        impl PaintInput for RetiringInput {
+            fn images(&self) -> &DecodedAssets {
+                &self.images
+            }
+            fn polygon_style(
+                &self,
+                _: &Fragment,
+            ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+                let reads = self.reads.get();
+                self.reads.set(reads + 1);
+                (reads == 0).then_some(&self.polygon)
+            }
+        }
+        let mut ancestor = Fragment::new(
+            NodeId(1),
+            0.0,
+            0.0,
+            10.0,
+            10.0,
+            FragmentContent::Box {
+                background: Some(Rgba::BLACK),
+                border: BorderEdges::default(),
+                border_radius: BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        );
+        ancestor.clip = Some(ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
+            radii: BorderRadii::ZERO,
+        });
+        let child = Fragment::new(NodeId(2), 0.0, 0.0, 2.0, 2.0, ancestor.content.clone());
+        let mut node = PaintNode::new(&child);
+        node.clips.push(&ancestor);
+        let input = RetiringInput {
+            images: DecodedAssets::default(),
+            polygon: polygon("polygon(0 0,10px 0,0 10px)"),
+            reads: std::cell::Cell::new(0),
+        };
+        let mut svg = String::new();
+        paint_scheduled(&mut svg, &node, &input);
+        assert!(input.reads.get() >= 2);
+        assert!(!svg.contains("<clipPath"));
+        assert!(svg.contains(r##"fill="#000000""##));
+        assert_eq!(svg.matches("<g ").count(), svg.matches("</g>").count());
+    }
+
     fn polygon(value: &str) -> turbo_dom_layout::layout::value::PolygonSpec {
         fn find(
             nodes: &[turbo_dom_layout::StyledNode],
