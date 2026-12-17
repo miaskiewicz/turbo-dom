@@ -290,3 +290,109 @@ fn public_platform_transient_commit_error_is_diagnostic_and_retryable() {
     );
     reset();
 }
+
+#[test]
+fn public_init_script_watchdog_failure_converts_to_xml_host_error() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let callback = v8::Function::new(
+        scope,
+        |scope: &mut v8::PinScope, _args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue| {
+            scope.terminate_execution();
+        },
+    )
+    .unwrap();
+    let key = v8::String::new(scope, "stopHostSetup").unwrap();
+    context
+        .global(scope)
+        .set(scope, key.into(), callback.into());
+    add_init_script("stopHostSetup();while(true){}");
+    {
+        v8::tc_scope!(let scope, scope);
+        let error = try_install_with_html(scope, "<!doctype html><body>interrupted</body>")
+            .map_err(XmlWindowError::from)
+            .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "V8 execution was terminated while installing the document"
+        );
+        assert!(matches!(error, XmlWindowError::Setup(_)));
+        scope.cancel_terminate_execution();
+        scope.reset();
+    }
+    clear_init_scripts();
+    reset();
+}
+
+#[test]
+fn public_form_action_keeps_invalid_non_special_url_text() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+          const form=document.createElement('form'),button=document.createElement('button');form.appendChild(button);document.body.appendChild(form);
+          const raw='custom://[broken';form.setAttribute('action',raw);button.setAttribute('formaction',raw);
+          let error;try{new URL(raw)}catch(value){error=value.name}
+          return JSON.stringify([error,form.action,button.formAction,form.getAttribute('action'),button.getAttribute('formaction')]);
+        })()"#
+            ),
+            r#"["TypeError","custom://[broken","custom://[broken","custom://[broken","custom://[broken"]"#
+        );
+    });
+}
+
+#[test]
+fn public_host_dispatch_and_task_scope_refuse_pending_watchdog() {
+    with_page(|scope| {
+        json(scope, "globalThis.calls=0;globalThis.target=document.createElement('button');document.body.appendChild(target);target.addEventListener('host-work',()=>calls++);globalThis.event=new Event('host-work');'ready'");
+        let global = scope.get_current_context().global(scope);
+        let target_key = v8::String::new(scope, "target").unwrap();
+        let target = global
+            .get(scope, target_key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let event_key = v8::String::new(scope, "event").unwrap();
+        let event = global
+            .get(scope, event_key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let callback_source = v8::String::new(scope, "(()=>{calls++;return 17})").unwrap();
+        let callback = v8::Script::compile(scope, callback_source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let callback = v8::Local::<v8::Function>::try_from(callback).unwrap();
+        {
+            v8::tc_scope!(let scope, scope);
+            let code = v8::String::new(scope, "1").unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            scope.terminate_execution();
+            assert!(script.run(scope).is_none());
+            assert!(scope.has_terminated());
+            assert_eq!(dispatch_host_event_checked(scope, event, target), None);
+            assert!(engine_task_scope(scope, callback).is_none());
+            scope.cancel_terminate_execution();
+            scope.reset();
+        }
+        assert_eq!(
+            json(scope, "JSON.stringify([calls,event.isTrusted])"),
+            "[0,false]"
+        );
+        assert_eq!(
+            dispatch_host_event_checked(scope, event, target),
+            Some(false)
+        );
+        let value = engine_task_scope(scope, callback).unwrap();
+        assert_eq!(value.int32_value(scope), Some(17));
+        assert_eq!(
+            json(scope, "JSON.stringify([calls,event.isTrusted])"),
+            "[2,true]"
+        );
+    });
+}
