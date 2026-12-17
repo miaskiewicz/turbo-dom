@@ -425,6 +425,7 @@ pub(super) fn existing<'s>(
 mod tests {
     use super::*;
 
+    #[cfg(feature = "host-internals")]
     #[test]
     fn failed_host_factory_frame_is_collected_and_its_tracking_entry_is_swept() {
         fn failed_frame(scope: &mut v8::PinScope) -> v8::Weak<v8::Object> {
@@ -479,6 +480,7 @@ mod tests {
         reset();
     }
 
+    #[cfg(feature = "host-internals")]
     #[test]
     fn host_rewrap_of_a_collected_frame_preserves_retired_child_generation() {
         fn detached(scope: &mut v8::PinScope) -> (Handle, v8::Weak<v8::Object>) {
