@@ -2105,3 +2105,7 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "cssom_parser_boundary_tests.rs"]
+mod boundary_tests;

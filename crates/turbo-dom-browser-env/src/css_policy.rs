@@ -478,3 +478,7 @@ pub(super) fn clear_adopted_sheets<'s>(
     let zero = v8::Integer::new(scope, 0);
     target.set(scope, length.into(), zero.into());
 }
+
+#[cfg(test)]
+#[path = "css_policy_boundary_tests.rs"]
+mod boundary_tests;
