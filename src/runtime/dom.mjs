@@ -922,12 +922,12 @@ export class Node extends EventTarget {
 
   get nextSibling() {
     const p = privateParent(this); if (!p) return null;
-    const k = mutableChildren(p); const i = treeIndexOf(k, this);
+    const k = mutableChildren(p); const i = siblingIndex(k, this);
     return i >= 0 ? k[i + 1] ?? null : null;
   }
   get previousSibling() {
     const p = privateParent(this); if (!p) return null;
-    const k = mutableChildren(p); const i = treeIndexOf(k, this);
+    const k = mutableChildren(p); const i = siblingIndex(k, this);
     return i > 0 ? k[i - 1] : null;
   }
   get parentElement() {
@@ -1148,6 +1148,23 @@ const treeOwnerDescriptor = cssOriginDescriptor(Node.prototype, 'ownerDocument')
 const treeKidsDescriptor = cssOriginDescriptor(Node.prototype, '__kids');
 const treeIndexDescriptor = cssOriginDescriptor(Node.prototype, '__idx');
 const treeGetPrototype = Object.getPrototypeOf, treeFreeze = Object.freeze, treeSetPrototype = Object.setPrototypeOf;
+// A walk usually reads adjacent children. Keep only a number on the private,
+// null-prototype array and recheck identity after any move or removal.
+function siblingIndex(kids, node) {
+  if (kids.length < 128) return treeIndexOf(kids, node);
+  const index = wideSiblingIndex(kids, node, kids.siblingCursor ?? -1);
+  kids.siblingCursor = index;
+  return index;
+}
+function wideSiblingIndex(kids, node, last) {
+  if (kids[last + 1] === node) return last + 1;
+  if (kids[last - 1] === node) return last - 1;
+  for (let i = 0; i < kids.length; i += 2) {
+    if (kids[i] === node) return i;
+    if (kids[i + 1] === node) return i + 1;
+  }
+  return -1;
+}
 function treeIndexOf(array, value) { for (let i=0; i<array.length; i++) if (array[i] === value) return i; return -1; }
 function treeRemove(array, index) { for (let i=index; i+1<array.length; i++) array[i] = array[i+1]; array.length--; }
 function treeInsert(array, index, value) { for (let i=array.length; i>index; i--) array[i] = array[i-1]; array[index] = value; }
@@ -5355,15 +5372,15 @@ function makeSelection(doc) {
 // NodeIterator pointers follow tree order, including the root.
 const iteratorToken = {};
 const iteratorHooks = new WeakMap();
-const iteratorIndexOf = Array.prototype.indexOf, iteratorAt = Array.prototype.at;
+const iteratorAt = Array.prototype.at;
 const iteratorChildren = Node.prototype.__children;
 const iteratorContains = Node.prototype.contains;
 function childrenOf(node) { return cssOriginApply(iteratorChildren, node, []); }
 function siblingOf(node, offset) {
   const parent = privateParent(node);
   if (!parent) return null;
-  const siblings = childrenOf(parent);
-  return siblings[cssOriginApply(iteratorIndexOf, siblings, [node]) + offset] ?? null;
+  const siblings = mutableChildren(parent);
+  return siblings[siblingIndex(siblings, node) + offset] ?? null;
 }
 const liveIterators = Object.assign(Object.create(null), {length: 0});
 function eachIterator(fn) {
