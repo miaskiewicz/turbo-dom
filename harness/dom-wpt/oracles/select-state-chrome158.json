@@ -1,0 +1,559 @@
+{
+  "schema": 1,
+  "collector": {
+    "path": "scripts/select-state-chrome-control.mjs",
+    "sha256": "b9000ed7fa6b749017518b395670015f46b23369b5aace2612526f585e313789"
+  },
+  "controls": [
+    {
+      "id": "option-selected-noop",
+      "test": {
+        "kind": "direct",
+        "id": "option-selected-noop"
+      },
+      "standardExpected": {
+        "emptyThenOption": [
+          0,
+          "a",
+          1,
+          false,
+          1
+        ],
+        "dirtyDefault": [
+          0,
+          "a",
+          1,
+          false,
+          1
+        ]
+      },
+      "chromeObserved": {
+        "emptyThenOption": [
+          -1,
+          "",
+          0,
+          true,
+          0
+        ],
+        "dirtyDefault": [
+          1,
+          "b",
+          1,
+          false,
+          1
+        ]
+      }
+    }
+  ],
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "8e1e558ab283b998309f985c97c31754f95029fd9757adc4f39a79aed8b504ce",
+  "collectorSha256": "b9000ed7fa6b749017518b395670015f46b23369b5aace2612526f585e313789",
+  "surface": {
+    "initial": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "clear": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "class": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "append": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "missing": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "outOfRange": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "size:2": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "size:0": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "size:1": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "size:+2": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "size: 2garbage": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "size:4294967296": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "size:invalid": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "indexCoercion": [
+      1,
+      [
+        1,
+        "b",
+        1,
+        false,
+        1
+      ]
+    ],
+    "valueCoercion": [
+      1,
+      [
+        1,
+        "b",
+        1,
+        false,
+        1
+      ]
+    ],
+    "index:-1": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "index:99": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "index:1.8": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "index:NaN": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "index:Infinity": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "index:4294967297": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "index:-4294967295": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "duplicate:": [
+      0,
+      "x",
+      1,
+      false,
+      1
+    ],
+    "duplicate:multiple": [
+      0,
+      "x",
+      1,
+      false,
+      1
+    ],
+    "optionClear": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "emptyThenOption": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:text": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:value": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:disabled": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "mutation:size": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "mutation:multiple": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:selected": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "mutation:appenddiv": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:appendtext": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:optionclass": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "mutation:remove": [
+      0,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "mutation:optgroup": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "reset": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "lastDefault": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "dirtyDefault": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "dirtyChanged": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "defaultSelected": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "resetDefault": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "defaultEarlier": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "removeDefault": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "multiClear": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "disabledGroup": [
+      1,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "allDisabled": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "multiSelected": [
+      0,
+      "a",
+      2,
+      false,
+      2
+    ],
+    "unrelatedTree": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "value:symbol": [
+      "TypeError",
+      [
+        0,
+        "a",
+        1,
+        false,
+        1
+      ]
+    ],
+    "value:bigint": [
+      null,
+      [
+        -1,
+        "",
+        0,
+        true,
+        0
+      ]
+    ],
+    "selectedIndex:symbol": [
+      "TypeError",
+      [
+        0,
+        "a",
+        1,
+        false,
+        1
+      ]
+    ],
+    "selectedIndex:bigint": [
+      "TypeError",
+      [
+        0,
+        "a",
+        1,
+        false,
+        1
+      ]
+    ],
+    "innerHTML:false": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "replaceChildren:false": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "textContent:false": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "innerHTML:true": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "replaceChildren:true": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "textContent:true": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ],
+    "hostileValue": [
+      0,
+      1
+    ],
+    "textValue": [
+      0,
+      false
+    ],
+    "characterData": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "removeDiv": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "removeGroup": [
+      -1,
+      "",
+      0,
+      true,
+      0
+    ],
+    "moveSelected": [
+      0,
+      "b",
+      1,
+      false,
+      1
+    ],
+    "orphanTrue": true,
+    "orphanFalse": false,
+    "mixedReset": [
+      0,
+      "a",
+      1,
+      false,
+      1
+    ],
+    "plainSelected": true,
+    "hostileMemo": [
+      0,
+      0
+    ],
+    "reentrantValue": [
+      1,
+      [
+        0,
+        "c",
+        1,
+        false,
+        1
+      ]
+    ],
+    "reentrantIndex": [
+      0,
+      "c",
+      1,
+      false,
+      1
+    ]
+  }
+}

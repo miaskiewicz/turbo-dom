@@ -223,3 +223,8 @@ See the [Chrome and WPT controls](dom-conformance/canvas-capture.md).
 
 `screen-orientation-unlock-activity` controls unlock behavior when a document
 is inactive. See [the recorded control](dom-conformance/screen-orientation-unlock-activity.md).
+
+### Unchanged option selectedness
+
+`option-selected-noop` (npm) keeps Chrome's unchanged `.selected` writes separate
+from the standard's unconditional dirty/reset steps. See [the recorded control](dom-conformance/option-selected-noop.md).

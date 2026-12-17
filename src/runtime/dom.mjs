@@ -17,7 +17,7 @@ import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents,
 import { registerOpaqueValueRange, opaqueValueRangeControl, opaqueValueRangeStart, opaqueValueRangeEnd, disconnectOpaqueValueRange, disconnectOpaqueValueRanges, hasActiveOpaqueRanges, forEachOpaqueControl, replaceOpaqueValueRanges, opaqueValueOffsets, opaqueInputType, opaqueInputTypeSupported } from './opaque-range.mjs';
 import { formValueString, formTextareaValue } from './form-intrinsics.mjs';
 import { sanitizeControlValue } from './form-control-value.mjs';
-import { validity, willValidate, setCustomValidity, validationMessage, checkValidity, installFormValidationInternals } from './form-validity.mjs';
+import { validity, willValidate, setCustomValidity, validationMessage, checkValidity, optionValue as formOptionValue, installFormValidationInternals } from './form-validity.mjs';
 import { orderPiAttributes } from './pi-order.mjs';
 import {installBodyWindowEvents} from './body-window-events.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
@@ -545,13 +545,17 @@ const visibilityPrototypeSupported = element => {
 };
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
-const checkedState = new WeakMap(), selectedState = new WeakMap();
+const checkedState = new WeakMap(), selectedState = new WeakMap(), selectEmptyState = new WeakMap(), selectDefaultMemo = new WeakMap(), optionDirtyState = new WeakMap();
 let textControlState, ensureTextControlState, clearTextControlValue, formControlName, privateAttributeIndex, setPrivateAttributeIndex, privateAttributeRows, setPrivateAttributeRows, privateAttributeSnapshot, clearPrivateAttributeSnapshot;
 
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
 const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
-const writeSelected = (node, value) => cssOriginApply(controlStateSet, selectedState, [node, value]);
+const writeSelected = (node, value) => {
+  const select = privateMoveAncestor(node, 'select');
+  if (select) cssOriginApply(controlStateSet, selectDefaultMemo, [select, undefined]);
+  return cssOriginApply(controlStateSet, selectedState, [node, value]);
+};
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty, attributeFreeze=Object.freeze;
 const cssArrayPrototype = Array.prototype, cssSetPrototype = Object.setPrototypeOf;
 function cssNativeArray(source) {
@@ -1078,7 +1082,7 @@ export class Node extends EventTarget {
   // bump the document version so getElementsBy* caches invalidate after direct
   // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass
   // insertBefore/removeChild.
-  __touch(added = null, removed = null) { syncOpaqueControls('childList', removed); const d = privateOwner(this); if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? privateVersion(d) : undefined; setPrivateVersion(d, ++VERSION); documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
+  __touch(added = null, removed = null) { selectMutation(this, 'childList', added, removed, null, null); syncOpaqueControls('childList', removed); const d = privateOwner(this); if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? privateVersion(d) : undefined; setPrivateVersion(d, ++VERSION); documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
 
   // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite
   // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these
@@ -2335,7 +2339,7 @@ export class Element extends Node {
   }
   set value(x) {
     const t = controlValueTag(this);
-    if (t === 'select') { for (const o of this.getElementsByTagName('option')) o.selected = (o.value === String(x)); return; }
+    if (t === 'select') { const value = `${x}`; setSelectSelection(this, value, false); return; }
     if (t === 'option') { this.setAttribute('value', x); return; }
     const value = normalizeControlValue(this, x);
     if (checkableValueControl(this,t)) { this.setAttribute('value', value); return; }
@@ -2471,23 +2475,29 @@ export class Element extends Node {
     const value = readSelected(this); return value !== undefined ? value : this.hasAttribute('selected');
   }
   set selected(x) {
+    const wasSelected = this.#localName === 'option' && privateSelectedForMove(this);
+    const changed = wasSelected !== !!x;
+    // DOM-DEVIATION:option-selected-noop: Chrome skips unchanged selectedness writes.
+    const standard = documentUsesStandard(privateOwner(this), 'option-selected-noop');
+    if (!changed && !standard) return;
+    cssOriginApply(controlStateSet, optionDirtyState, [this, true]);
     writeSelected(this, !!x);
     touchCssState(privateOwner(this));
     // explicit selectedness changed: invalidate the parent <select>'s auto-default
     // memo (these state writes don't bump Document.__version). Single-select also
     // deselects the others (exclusive).
     if (this.#localName === 'option') {
-      let sel = this.parentNode;
-      while (sel && sel.localName !== 'select') sel = sel.parentNode;
+      const sel = privateMoveAncestor(this, 'select');
       if (sel) {
-        sel.__autoSelected = undefined;
-        if (x && !sel.multiple) {
-          for (const o of sel.getElementsByTagName('option')) if (o !== this) writeSelected(o, false);
+        cssOriginApply(controlStateSet, selectEmptyState, [sel, false]);
+        if (x && readPrivateElementPlainAttribute(sel, 'multiple') === null) {
+          for (const o of privateMoveElements(sel, 'option')) if (o !== this) writeSelected(o, false);
         }
       }
     }
   }
   get defaultSelected() { return this.hasAttribute('selected'); }
+  set defaultSelected(value) { if (value) this.setAttribute('selected', ''); else this.removeAttribute('selected'); }
   get text() { return this.textContent; }
   set text(v) { this.textContent = v; }
 
@@ -2501,7 +2511,7 @@ export class Element extends Node {
     // single-select), so findIndex agrees with the getter / selectedOptions.
     return Array.from(this.getElementsByTagName('option')).findIndex((o) => o.selected);
   }
-  set selectedIndex(idx) { Array.from(this.getElementsByTagName('option')).forEach((o, i) => { o.selected = (i === Number(idx)); }); }
+  set selectedIndex(idx) { const index = +idx >> 0; setSelectSelection(this, index, true); }
 
   get style() {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
@@ -3857,23 +3867,15 @@ function privateOptionDisabled(option) {
   return false;
 }
 function privateSelectedForMove(option) {
-  const selected=readSelected(option),own=selected===undefined?readPrivateElementPlainAttribute(option,'selected')!==null:selected;
-  const select=privateMoveAncestor(option,'select');
-  if(!select||readPrivateElementPlainAttribute(select,'multiple')!==null)return own;
-  const options=privateMoveElements(select,'option');let first=null;
-  for(let i=0;i<options.length;i++){
-    const candidate=options[i],state=readSelected(candidate);
-    if(state===undefined?readPrivateElementPlainAttribute(candidate,'selected')!==null:state)return own;
-    if(first===null&&!privateOptionDisabled(candidate))first=candidate;
-  }
-  return first===option;
+  const selected = autoSelectedOption(option);
+  return selected === undefined ? readSelected(option) ?? readPrivateElementPlainAttribute(option, 'selected') !== null : selected === option;
 }
+
 function privateSelectAfterMove(option) {
   writeSelected(option,true);touchCssState(privateOwner(option));
   const select=privateMoveAncestor(option,'select');
   if(!select)return;
-  const memo=cssOriginDescriptor(select,'__autoSelected');
-  if(!memo)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined,writable:true,configurable:true,enumerable:true});else if(namespaceHasOwn(memo,'value')&&memo.writable)cssOriginDefine(select,'__autoSelected',{__proto__:null,value:undefined});
+  cssOriginApply(controlStateSet, selectEmptyState, [select, false]);
   if(readPrivateElementPlainAttribute(select,'multiple')===null){const options=privateMoveElements(select,'option');for(let i=0;i<options.length;i++)if(options[i]!==option)writeSelected(options[i],false);}
 }
 function replaceControlRangeText(control,replacement,start,end,mode) {
@@ -4295,8 +4297,8 @@ function resetControl(el) {
   } else if (tag === 'textarea') {
     clearTextControlValue(el);
   } else if (tag === 'select') {
-    for (const o of el.getElementsByTagName('option')) writeSelected(o, o.hasAttribute('selected'));
-    el.__autoSelected = undefined; // explicit selectedness reset; __version unchanged
+    for (const o of el.getElementsByTagName('option')) { writeSelected(o, o.hasAttribute('selected')); cssOriginApply(controlStateSet, optionDirtyState, [o, false]); }
+    cssOriginApply(controlStateSet, selectEmptyState, [el, false]);
   }
 }
 function submitIfType(el, type) {
@@ -4336,39 +4338,73 @@ function selectValue(el) {
   return s ? s.value : '';
 }
 
-// The WHATWG "selectedness setting algorithm" default for the single <select> that
-// contains `option`. Returns `undefined` when the regime does not apply — a `multiple`
-// select, no <select> ancestor, or some option explicitly selected (attribute, or
-// script-set selectedness) — so the caller honors the option's own state.
-// Otherwise returns the first non-disabled option (the one that is selected), or `null`
-// when every option is disabled (nothing selected). Memoized on the <select> keyed by
-// Document.__version (like cascade.mjs / synthetic geometry); script-state changes that
-// don't bump __version clear the memo at their mutation site (the `selected` setter,
-// resetControl). So a hot `.selected` / `:checked` read walks a few parents then hits
-// the memo — never an allocating sibling scan per read.
-function autoSelectedOption(option) {
-  let sel = option.parentNode;
-  while (sel && sel.localName !== 'select') sel = sel.parentNode;
-  if (!sel || sel.multiple) return undefined;
-  const doc = sel.ownerDocument;
-  const v = doc ? (doc.__version || 0) : 0;
-  const memo = sel.__autoSelected;
-  if (memo !== undefined && memo.v === v) return memo.opt;
-  const opt = computeAutoSelected(sel);
-  sel.__autoSelected = { v, opt };
-  return opt;
-}
-function computeAutoSelected(sel) {
-  const options = sel.getElementsByTagName('option');
-  let first = null;
+// Bulk select setters may leave no option selected. Only selection-related
+// mutations restart the single-select default algorithm.
+function setSelectSelection(select, value, byIndex) {
+  const options = privateMoveElements(select, 'option');
+  let found = false;
   for (let i = 0; i < options.length; i++) {
-    const o = options[i];
-    // any explicitly-selected option turns the default regime off
-    const selected = readSelected(o);
-    if (selected !== undefined ? selected : o.hasAttribute('selected')) return undefined;
-    if (first === null && disabledState(o) !== true) first = o;
+    const option = options[i];
+    const match = !found && (byIndex ? i === value : formOptionValue(option) === value);
+    writeSelected(option, match);
+    if (match) { found = true; cssOriginApply(controlStateSet, optionDirtyState, [option, true]); }
   }
-  return first; // the chosen default, or null when every option is disabled
+  cssOriginApply(controlStateSet, selectEmptyState, [select, !found]);
+  touchCssState(privateOwner(select));
+}
+function selectDisplaySize(select) {
+  const value = readPrivateElementPlainAttribute(select, 'size') ?? '';
+  const match = piCall(piExec, /^[\t\n\f\r ]*\+?([0-9]+)/, value);
+  const size = match ? +match[1] : 0;
+  return size > 0 && size <= 0xffffffff ? size : 1;
+}
+function autoSelectedOption(option) {
+  const select = privateMoveAncestor(option, 'select');
+  if (!select || readPrivateElementPlainAttribute(select, 'multiple') !== null) return undefined;
+  const version = privateVersion(privateOwner(select));
+  const memo = cssOriginApply(controlStateGet, selectDefaultMemo, [select]);
+  if (memo && memo.version === version) return memo.option;
+  const selected = computeSelectDefault(select);
+  cssOriginApply(controlStateSet, selectDefaultMemo, [select, {version, option:selected}]);
+  return selected;
+}
+function computeSelectDefault(select) {
+  const options = privateMoveElements(select, 'option');
+  let selected = null, first = null;
+  for (let i = 0; i < options.length; i++) {
+    const candidate = options[i], state = readSelected(candidate);
+    if (state ?? readPrivateElementPlainAttribute(candidate, 'selected') !== null) selected = candidate;
+    if (first === null && !privateOptionDisabled(candidate)) first = candidate;
+  }
+  if (selected !== null) return selected;
+  if (cssOriginApply(controlStateGet, selectEmptyState, [select]) || selectDisplaySize(select) > 1) return null;
+  return first;
+}
+function selectMutation(target, type, added, removed, name, namespace) {
+  const kind = cssNativeElementBrand(target) ? labelKind(target) : null;
+  let select;
+  if (type === 'attributes' && namespace === null &&
+      (kind === 'select' && (name === 'size' || name === 'multiple') ||
+       (kind === 'option' || kind === 'optgroup') && (name === 'disabled' || name === 'selected'))) {
+    select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
+  } else if (type === 'childList') {
+    select = kind === 'select' ? target : privateMoveAncestor(target, 'select');
+    if (!select) return;
+    const nodes = recordNodes(added), old = recordNodes(removed);
+    let changed = false;
+    for (let i = 0; i < nodes.length; i++) if (privateMoveElements(nodes[i], 'option', true).length) changed = true;
+    for (let i = 0; i < old.length; i++) if (privateMoveElements(old[i], 'option', true).length) changed = true;
+    if (!changed) return;
+  }
+  if (kind === 'option' && type === 'attributes' && namespace === null && name === 'selected' && !cssOriginApply(controlStateGet, optionDirtyState, [target])) {
+    const selected = readPrivateElementPlainAttribute(target, 'selected') !== null;
+    writeSelected(target, selected);
+    if (selected && select && readPrivateElementPlainAttribute(select, 'multiple') === null) {
+      const options = privateMoveElements(select, 'option');
+      for (let i = 0; i < options.length; i++) if (options[i] !== target) writeSelected(options[i], false);
+    }
+  }
+  if (select) cssOriginApply(controlStateSet, selectEmptyState, [select, false]);
 }
 
 function valueToTextNode(doc, value, realm) {
@@ -6008,6 +6044,7 @@ function notifyExecutionAttribute(doc,target,type,name,namespace) {
 }
 function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null, ownerOverride = null) {
   if(type==='attributes' && cssNativeElementBrand(target)) clearPrivateAttributeSnapshot(target);
+  selectMutation(target, type, added, removed, attributeName, attributeNamespace);
   const doc = ownerOverride ?? privateOwner(target);
   if (!doc) return;
   // bump the DOM version on every structural/attribute mutation — invalidates
@@ -6989,7 +7026,7 @@ installFormValidationInternals({
   attribute:readPrivateElementPlainAttribute,
   value:textControlValue,
   checked:element=>readChecked(element)??textControlAttribute(element,'checked')!==null,
-  selected:readSelected,
+  selected:privateSelectedForMove,
   parent:readPrivateTreeParent,
   children:privateBaseChildren,
   text:formControlText,

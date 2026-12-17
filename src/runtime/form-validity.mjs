@@ -53,21 +53,16 @@ function disabled(el) {
   }
   return false;
 }
-function optionDisabled(option) {
-  return has(option,'disabled')||name(read.parent(option))==='optgroup'&&has(read.parent(option),'disabled');
-}
+
 function options(el) { return formFilter(descendants(el),node=>name(node)==='option'); }
 function selectSize(el) {
   const digits=formRegexMatch(/^[\t\n\f\r ]*\+?([0-9]+)/,attribute(el,'size')??'');
   const value=digits?NumberValue(digits[1]):0;
   return value>0&&value<=0xffffffff?value:1;
 }
-function selectedOptions(el, choices) {
-  const explicit=formFilter(choices,option=>read.selected(option)??has(option,'selected'));
-  if(explicit.length||has(el,'multiple')||selectSize(el)>1) return explicit;
-  const first=formFind(choices,option=>!optionDisabled(option));return first?[first]:[];
-}
-function optionValue(option) {
+function selectedOptions(el, choices) { return formFilter(choices,option=>read.selected(option)); }
+
+export function optionValue(option) {
   const attr=attribute(option,'value');if(attr!==null)return attr;
   const text=read.text(option);let result='',space=false;
   for(let i=0;i<text.length;i++) {if(formAsciiSpace(text[i]))space=result!=='';else {result+=(space?' ':'')+text[i];space=false;}}
