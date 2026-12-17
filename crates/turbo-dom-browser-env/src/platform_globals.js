@@ -83,6 +83,10 @@
     SAB = g.SharedArrayBuffer,
     sabByteLen = typeof SAB === 'function' ? getOwnPropertyDescriptor(SAB.prototype, 'byteLength').get : null;
 
+  // Share real platform brands with host serializers without page property reads.
+  const setRecord = ns.platformSetRecord;
+  const registerPlatform = (value, kind) => setRecord(value, { __proto__: null, kind });
+
   const mapGet = (m, k) => apply(wmGet, m, [k]);
   const mapSet = (m, k, v) => apply(wmSet, m, [k, v]);
   const setAdd = (s, v) => apply(wsAdd, s, [v]);
@@ -179,6 +183,7 @@
   function URLSearchParamsImpl(init) {
     const list = [];
     mapSet(paramsState, this, { list, url: null });
+    registerPlatform(this, 'URLSearchParams');
     if (init === undefined || init === null) return;
     const objectInit = typeof init === 'object' || typeof init === 'function';
     const iterator = objectInit ? init[iteratorSym] : undefined;
@@ -322,6 +327,7 @@
   const newParams = () => {
     const usp = objectCreate(URLSearchParamsCtor.prototype);
     mapSet(paramsState, usp, { list: [], url: null });
+    registerPlatform(usp, 'URLSearchParams');
     return usp;
   };
 
@@ -347,6 +353,7 @@
     const comp = urlNative('parse', input, baseArg);
     if (comp === null) throw new TypeErr("Failed to construct 'URL': Invalid URL");
     mapSet(urlState, this, { comp: jsonParse(comp), params: null });
+    registerPlatform(this, 'URL');
   }
   const UP = URLImpl.prototype;
   // A read-only component getter and a component getter+setter pair (the setter runs the WHATWG
@@ -488,7 +495,7 @@
     return read;
   };
   const encoderBrand = new WeakSetC();
-  function TextEncoderImpl() { setAdd(encoderBrand, this); }
+  function TextEncoderImpl() { setAdd(encoderBrand, this); registerPlatform(this, 'TextEncoder'); }
   const TE = TextEncoderImpl.prototype;
   const brandEncoder = (self) => { if (!setHas(encoderBrand, self)) throw new TypeErr('Illegal invocation'); };
   accessor(TE, 'encoding', function () { brandEncoder(this); return 'utf-8'; });
@@ -634,6 +641,7 @@
       bytesNeeded: 0, bytesSeen: 0, codePoint: 0, lower: 0x80, upper: 0xbf,
     };
     mapSet(decoderState, this, state);
+    registerPlatform(this, 'TextDecoder');
   }
   const TD = TextDecoderImpl.prototype;
   accessor(TD, 'encoding', function () { return brandDecoder(this).encoding; });

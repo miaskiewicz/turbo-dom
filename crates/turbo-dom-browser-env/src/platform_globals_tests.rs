@@ -204,3 +204,39 @@ fn text_decoder_missing_stream_state_throws_instead_of_panicking() {
     assert!(result.is_true());
     reset();
 }
+
+/// Private brands, including live searchParams, match Chrome clone rejection.
+#[test]
+fn platform_clone_brands_match_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    let global = context.global(scope);
+    bind_method(
+        scope,
+        global,
+        "structuredClone",
+        worker_scope::structured_clone,
+    );
+    v8::tc_scope!(let scope, scope);
+    let probe = include_str!("platform_clone_probe.js");
+    let source = v8::String::new(scope, probe).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("platform_clone_chrome158.json")).unwrap();
+    use sha2::Digest;
+    assert_eq!(expected["version"], "158.0.8127.88");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        expected["probeSha256"].as_str().unwrap()
+    );
+    assert_eq!(actual, expected["result"]);
+    reset();
+}

@@ -62,6 +62,29 @@ pub(super) fn install(scope: &mut v8::PinScope) {
 struct StructuredCloneSerializerDelegate;
 
 impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate {
+    fn has_custom_host_object(&self, _: &v8::Isolate) -> bool {
+        true
+    }
+    fn is_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        object: v8::Local<'s, v8::Object>,
+    ) -> Option<bool> {
+        Some(
+            object.internal_field_count() > 0
+                || super::collection_records::is_uncloneable_platform_object(scope, object),
+        )
+    }
+    fn write_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        _object: v8::Local<'s, v8::Object>,
+        _serializer: &dyn v8::ValueSerializerHelper,
+    ) -> Option<bool> {
+        let message = v8::String::new(scope, "Object cannot be cloned").unwrap();
+        self.throw_data_clone_error(scope, message);
+        None
+    }
     fn throw_data_clone_error<'s>(
         &self,
         scope: &mut v8::PinScope<'s, '_>,

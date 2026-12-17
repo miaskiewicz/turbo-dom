@@ -62,6 +62,7 @@ impl v8::ValueSerializerImpl for CloneDelegate {
             object
                 .get_private(scope, key)
                 .is_some_and(|v| v.is_object())
+                || collection_records::is_uncloneable_platform_object(scope, object)
                 || handle_of(scope, object).is_some()
                 || is_native_event_target(scope, object)
                 || is_native_event(scope, object),

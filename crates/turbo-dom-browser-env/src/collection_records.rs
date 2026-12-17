@@ -57,6 +57,28 @@ pub fn get<'s>(
         .get_private(scope, key)
         .filter(|value| !value.is_undefined())
 }
+/// Platform objects without HTML serialization steps keep their private brand.
+pub(super) fn is_uncloneable_platform_object<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    object: v8::Local<'s, v8::Object>,
+) -> bool {
+    let Some(record) =
+        get(scope, object).and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+    else {
+        return false;
+    };
+    let key = v8::String::new(scope, "kind").unwrap();
+    let Some(kind) = record
+        .get(scope, key.into())
+        .filter(|value| value.is_string())
+    else {
+        return false;
+    };
+    matches!(
+        kind.to_rust_string_lossy(scope).as_str(),
+        "URL" | "URLSearchParams" | "TextEncoder" | "TextDecoder"
+    )
+}
 pub fn set<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     object: v8::Local<'s, v8::Object>,
