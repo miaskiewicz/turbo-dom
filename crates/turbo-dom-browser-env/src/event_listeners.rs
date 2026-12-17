@@ -1679,3 +1679,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "event_listener_boundary_tests.rs"]
+mod boundary_tests;

@@ -85,3 +85,53 @@ fn counter_descriptors_reject_noninteger_and_nonsymbol_tokens() {
         Some("auto".into())
     );
 }
+
+#[test]
+fn descriptor_tokens_and_systems_reject_trailing_or_reserved_input() {
+    assert_eq!(parse_counter_style_prelude("@counter-style decimal"), None);
+    assert_eq!(
+        parse_counter_style_prelude("@counter-style tally"),
+        Some(("tally".into(), "tally".into()))
+    );
+    assert_eq!(parse_counter_system("cyclic extra"), None);
+    assert_eq!(parse_counter_system("fixed 2 3"), None);
+    assert_eq!(parse_counter_descriptor("prefix", "/"), None);
+    assert_eq!(parse_counter_descriptor("pad", "2% a"), None);
+    assert_eq!(counter_css_number(100000.0), "100000");
+}
+
+#[test]
+fn counter_preflight_walks_every_nested_block_without_accepting_its_grammar() {
+    for input in ["calc(1)", "(1)", "[1]", "{1}"] {
+        let mut source = ParserInput::new(input);
+        let mut parser = Parser::new(&mut source);
+        let mut scan = CounterCalcScan {
+            remaining: 8,
+            max_depth: 0,
+        };
+        assert!(
+            counter_calc_preflight(&mut parser, 0, &mut scan).is_ok(),
+            "{input}"
+        );
+        assert_eq!(scan.remaining, 6, "one container and one number: {input}");
+        assert_eq!(scan.max_depth, 1, "{input}");
+        assert!(parser.is_exhausted());
+    }
+}
+
+#[test]
+fn keyframe_parser_rejects_bad_selector_and_recovers_at_next_block() {
+    let mut source = ParserInput::new("bogus");
+    let mut input = Parser::new(&mut source);
+    let mut parser = CssParser {
+        keyframes: true,
+        ..Default::default()
+    };
+    assert!(QualifiedRuleParser::parse_prelude(&mut parser, &mut input).is_err());
+    let mut source = ParserInput::new("from");
+    let mut input = Parser::new(&mut source);
+    assert_eq!(
+        QualifiedRuleParser::parse_prelude(&mut parser, &mut input).unwrap(),
+        "0%"
+    );
+}
