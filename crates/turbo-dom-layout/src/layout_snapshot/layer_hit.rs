@@ -83,24 +83,29 @@ fn guarded_matrix_transform(style: &crate::ComputedStyle) -> bool {
         if index >= 6 {
             return false;
         }
-        let mut input = cssparser::ParserInput::new(part);
-        let mut parser = cssparser::Parser::new(&mut input);
-        if !matches!(parser.next(),Ok(cssparser::Token::Number{value,..}) if value.is_finite())
-            || parser.expect_exhausted().is_err()
-        {
-            return false;
-        }
-        let Ok(value) = css_trim(part).parse::<f64>() else {
+        let Some(value) = guarded_matrix_number(part, index) else {
             return false;
         };
-        if !value.is_finite() || value.abs() > if index < 4 { 16.0 } else { 131_072.0 } {
-            return false;
-        }
         values[index] = value;
         count += 1;
     }
     let determinant = values[0] * values[3] - values[1] * values[2];
     count == 6 && determinant.is_finite() && determinant.abs() >= 1.0 / 4096.0
+}
+
+fn guarded_matrix_number(part: &str, index: usize) -> Option<f64> {
+    let mut input = cssparser::ParserInput::new(part);
+    let mut parser = cssparser::Parser::new(&mut input);
+    if !matches!(parser.next(),Ok(cssparser::Token::Number{value,..}) if value.is_finite())
+        || parser.expect_exhausted().is_err()
+    {
+        return None;
+    }
+    let value = css_trim(part).parse::<f64>().ok()?;
+    if !value.is_finite() || value.abs() > if index < 4 { 16.0 } else { 131_072.0 } {
+        return None;
+    }
+    Some(value)
 }
 
 #[derive(Clone, Copy)]
@@ -127,49 +132,63 @@ fn guarded_style(style: &crate::ComputedStyle, tag: &str, profile: CaptureProfil
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
     }
+    guarded_basic_style(style, tag, allow_scroll)
+        && guarded_overflow_style(style, tag, allow_scroll)
+        && guarded_effects(style, allow_matrix, allow_vector)
+        && guarded_clip_margins(style)
+        && (allow_rounded || guarded_zero_radii(style))
+}
+
+fn guarded_basic_style(style: &crate::ComputedStyle, tag: &str, allow_scroll: bool) -> bool {
     let allowed_display: &[&str] = if tag == "span" {
         &["inline", "none"]
     } else {
         &["block", "none"]
     };
-    if !initial_or_absent(style, "display", allowed_display)
-        || !initial_or_absent(style, "zoom", &["1", "normal"])
-        || !initial_or_absent(style, "visibility", &["visible", "hidden", "collapse"])
-        || !initial_or_absent(style, "pointer-events", &["auto", "none"])
-        || !initial_or_absent(style, "clip", &["auto"])
-        || !initial_or_absent(style, "transform-style", &["flat"])
-        || !initial_or_absent(style, "content-visibility", &["visible"])
-        || !initial_or_absent(style, "contain", &["none"])
-        || !initial_or_absent(style, "will-change", &["auto"])
-        || (allow_scroll && !initial_or_absent(style, "scrollbar-gutter", &["auto"]))
-    {
-        return false;
-    }
-    let allowed_overflow: &[&str] = if allow_scroll && tag == "div" {
+    initial_or_absent(style, "display", allowed_display)
+        && [
+            ("zoom", &["1", "normal"][..]),
+            ("visibility", &["visible", "hidden", "collapse"][..]),
+            ("pointer-events", &["auto", "none"][..]),
+            ("clip", &["auto"][..]),
+            ("transform-style", &["flat"][..]),
+            ("content-visibility", &["visible"][..]),
+            ("contain", &["none"][..]),
+            ("will-change", &["auto"][..]),
+        ]
+        .iter()
+        .all(|(property, allowed)| initial_or_absent(style, property, allowed))
+        && (!allow_scroll || initial_or_absent(style, "scrollbar-gutter", &["auto"]))
+}
+
+fn guarded_overflow_style(style: &crate::ComputedStyle, tag: &str, allow_scroll: bool) -> bool {
+    let allowed: &[&str] = if allow_scroll && tag == "div" {
         &["visible", "hidden"]
     } else {
         &["visible"]
     };
-    if !initial_or_absent(style, "overflow", allowed_overflow)
-        || ["overflow-x", "overflow-y"].iter().any(|property| {
-            style.get(property).is_some_and(|value| {
-                !allowed_overflow
+    initial_or_absent(style, "overflow", allowed)
+        && ["overflow-x", "overflow-y"].iter().all(|property| {
+            style.get(property).is_none_or(|value| {
+                allowed
                     .iter()
                     .any(|allowed| value.eq_ignore_ascii_case(allowed))
             })
         })
-        || (allow_scroll
-            && crate::cssom_view::scroll::overflow(style, "overflow-x")
-                != crate::cssom_view::scroll::overflow(style, "overflow-y"))
-        || (allow_scroll
-            && (style
-                .get("position")
-                .is_some_and(|value| !matches!(value, "static" | "relative" | "absolute"))
-                || !initial_or_absent(style, "direction", &["ltr"])
-                || !initial_or_absent(style, "writing-mode", &["horizontal-tb"])))
-    {
-        return false;
-    }
+        && (!allow_scroll || guarded_scroll_style(style))
+}
+
+fn guarded_scroll_style(style: &crate::ComputedStyle) -> bool {
+    crate::cssom_view::scroll::overflow(style, "overflow-x")
+        == crate::cssom_view::scroll::overflow(style, "overflow-y")
+        && style
+            .get("position")
+            .is_none_or(|value| matches!(value, "static" | "relative" | "absolute"))
+        && initial_or_absent(style, "direction", &["ltr"])
+        && initial_or_absent(style, "writing-mode", &["horizontal-tb"])
+}
+
+fn guarded_effects(style: &crate::ComputedStyle, allow_matrix: bool, allow_vector: bool) -> bool {
     for property in [
         "transform",
         "perspective",
@@ -191,16 +210,25 @@ fn guarded_style(style: &crate::ComputedStyle, tag: &str, profile: CaptureProfil
                 return false;
             }
         } else if property == "clip-path" && allow_vector {
-            if !initial_or_absent(style, property, &["none"]) {
-                let value = css_trim(style.get(property).unwrap_or(""));
-                if !(value.starts_with("polygon(") || value.starts_with("path(")) {
-                    return false;
-                }
+            if !guarded_vector_clip(style, property) {
+                return false;
             }
         } else if !initial_or_absent(style, property, &["none"]) {
             return false;
         }
     }
+    true
+}
+
+fn guarded_vector_clip(style: &crate::ComputedStyle, property: &str) -> bool {
+    if initial_or_absent(style, property, &["none"]) {
+        return true;
+    }
+    let value = css_trim(style.get(property).unwrap_or(""));
+    value.starts_with("polygon(") || value.starts_with("path(")
+}
+
+fn guarded_clip_margins(style: &crate::ComputedStyle) -> bool {
     for property in [
         "overflow-clip-margin",
         "overflow-clip-margin-top",
@@ -223,30 +251,32 @@ fn guarded_style(style: &crate::ComputedStyle, tag: &str, profile: CaptureProfil
             }
         }
     }
-    if !allow_rounded {
-        for property in [
-            "border-radius",
-            "border-top-left-radius",
-            "border-top-right-radius",
-            "border-bottom-right-radius",
-            "border-bottom-left-radius",
-            "border-start-start-radius",
-            "border-start-end-radius",
-            "border-end-start-radius",
-            "border-end-end-radius",
-        ] {
-            if let Some(value) = style.get(property) {
-                for token in value.split_ascii_whitespace().filter(|token| *token != "/") {
-                    let number = token
-                        .strip_suffix("px")
-                        .or_else(|| token.strip_suffix('%'))
-                        .unwrap_or(token);
-                    if !number
-                        .parse::<f32>()
-                        .is_ok_and(|number| number.is_finite() && number == 0.0)
-                    {
-                        return false;
-                    }
+    true
+}
+
+fn guarded_zero_radii(style: &crate::ComputedStyle) -> bool {
+    for property in [
+        "border-radius",
+        "border-top-left-radius",
+        "border-top-right-radius",
+        "border-bottom-right-radius",
+        "border-bottom-left-radius",
+        "border-start-start-radius",
+        "border-start-end-radius",
+        "border-end-start-radius",
+        "border-end-end-radius",
+    ] {
+        if let Some(value) = style.get(property) {
+            for token in value.split_ascii_whitespace().filter(|token| *token != "/") {
+                let number = token
+                    .strip_suffix("px")
+                    .or_else(|| token.strip_suffix('%'))
+                    .unwrap_or(token);
+                if !number
+                    .parse::<f32>()
+                    .is_ok_and(|number| number.is_finite() && number == 0.0)
+                {
+                    return false;
                 }
             }
         }
@@ -264,6 +294,26 @@ fn native_layer_scroll_offsets(
     if scroll.identity != *identity {
         return Err(Error::IdentityMismatch);
     }
+    validate_scroll_inventory(tree, styles, scroll)?;
+    if !valid_scroll_offset(scroll.viewport) {
+        return Err(Error::ScrollUnavailable);
+    }
+    let mut total = scroll.viewport;
+    for (id, offset) in &scroll.element_offsets {
+        accumulate_scroll_offset(&mut total, *offset)?;
+        validate_scroll_entry(styles, *id, *offset)?;
+    }
+    let mut offsets = scroll.element_offsets.clone();
+    offsets.insert(crate::cssom_view::scroll::VIEWPORT, scroll.viewport);
+    Ok(offsets)
+}
+
+fn validate_scroll_inventory(
+    tree: &Tree,
+    styles: &SourceStyles,
+    scroll: &LayerNativeHitScroll,
+) -> Result<(), LayerNativeHitError> {
+    use LayerNativeHitError as Error;
     if tree.compat_mode() != "CSS1Compat"
         || styles.len() > 4096
         || scroll.element_offsets.len() != styles.len()
@@ -277,43 +327,305 @@ fn native_layer_scroll_offsets(
     if root.tag != "html" || root.parent.is_some() {
         return Err(Error::ScrollUnavailable);
     }
-    let valid = |offset: [f64; 2]| {
-        offset.into_iter().all(|value| {
-            value.is_finite() && (0.0..=131_072.0).contains(&value) && (value * 64.0).fract() == 0.0
-        })
-    };
-    if !valid(scroll.viewport) {
+    Ok(())
+}
+
+fn valid_scroll_offset(offset: [f64; 2]) -> bool {
+    offset.into_iter().all(|value| {
+        value.is_finite() && (0.0..=131_072.0).contains(&value) && (value * 64.0).fract() == 0.0
+    })
+}
+
+fn accumulate_scroll_offset(
+    total: &mut [f64; 2],
+    offset: [f64; 2],
+) -> Result<(), LayerNativeHitError> {
+    use LayerNativeHitError as Error;
+    for axis in 0..2 {
+        total[axis] += offset[axis];
+        if total[axis] > 131_072.0 {
+            return Err(Error::ScrollUnavailable);
+        }
+    }
+    Ok(())
+}
+
+fn validate_scroll_entry(
+    styles: &SourceStyles,
+    id: SourceId,
+    offset: [f64; 2],
+) -> Result<(), LayerNativeHitError> {
+    use LayerNativeHitError as Error;
+    let entry = styles.get(&id).ok_or(Error::ScrollUnavailable)?;
+    if ["overflow", "overflow-x", "overflow-y"].iter().any(|name| {
+        entry
+            .style
+            .get(name)
+            .is_some_and(|value| value.len() > 1024)
+    }) {
         return Err(Error::ScrollUnavailable);
     }
-    let mut total = scroll.viewport;
-    for (id, offset) in &scroll.element_offsets {
-        for axis in 0..2 {
-            total[axis] += offset[axis];
-            if total[axis] > 131_072.0 {
-                return Err(Error::ScrollUnavailable);
-            }
+    if !valid_scroll_offset(offset)
+        || (matches!(entry.tag.as_str(), "html" | "body" | "head" | "span") && offset != [0.0, 0.0])
+        || (offset != [0.0, 0.0]
+            && crate::cssom_view::scroll::overflow(&entry.style, "overflow-x") == "visible")
+    {
+        return Err(Error::ScrollUnavailable);
+    }
+    Ok(())
+}
+
+fn capture_layer_source_ids(
+    layers: &LayerStackSnapshot,
+) -> Result<BTreeSet<SourceId>, LayerNativeHitError> {
+    use LayerNativeHitError as Error;
+    let mut captured_sources = BTreeSet::new();
+    let mut fragment_ids = BTreeSet::new();
+    for item in &layers.items {
+        if item.fragment_id >= layers.total_items || !fragment_ids.insert(item.fragment_id) {
+            return Err(Error::InvalidJoin);
         }
-        let entry = styles.get(id).ok_or(Error::ScrollUnavailable)?;
-        if ["overflow", "overflow-x", "overflow-y"].iter().any(|name| {
-            entry
-                .style
-                .get(name)
-                .is_some_and(|value| value.len() > 1024)
-        }) {
-            return Err(Error::ScrollUnavailable);
-        }
-        if !valid(*offset)
-            || (matches!(entry.tag.as_str(), "html" | "body" | "head" | "span")
-                && *offset != [0.0, 0.0])
-            || (*offset != [0.0, 0.0]
-                && crate::cssom_view::scroll::overflow(&entry.style, "overflow-x") == "visible")
-        {
-            return Err(Error::ScrollUnavailable);
+        if let Some(source) = item.source_id {
+            captured_sources.insert(SourceId(source));
         }
     }
-    let mut offsets = scroll.element_offsets.clone();
-    offsets.insert(crate::cssom_view::scroll::VIEWPORT, scroll.viewport);
-    Ok(offsets)
+    Ok(captured_sources)
+}
+
+struct NativeCaptureWalk<'a> {
+    snapshot: &'a LayoutSnapshot,
+    tree: &'a Tree,
+    styles: &'a SourceStyles,
+    document: u32,
+    profile: CaptureProfile,
+    tree_nodes: BTreeSet<SourceId>,
+    text_nodes: BTreeSet<SourceId>,
+    text_bytes: usize,
+    style_bytes: usize,
+    inline_fragment_scans: usize,
+}
+
+impl<'a> NativeCaptureWalk<'a> {
+    fn new(
+        snapshot: &'a LayoutSnapshot,
+        tree: &'a Tree,
+        styles: &'a SourceStyles,
+        document: u32,
+        profile: CaptureProfile,
+    ) -> Self {
+        Self {
+            snapshot,
+            tree,
+            styles,
+            document,
+            profile,
+            tree_nodes: BTreeSet::new(),
+            text_nodes: BTreeSet::new(),
+            text_bytes: 0,
+            style_bytes: 0,
+            inline_fragment_scans: 0,
+        }
+    }
+
+    fn walk_tree(&mut self) -> Result<(), LayerNativeHitError> {
+        let mut pending = vec![(self.tree.root(), 0usize)];
+        let mut visited = 0usize;
+        while let Some((node, depth)) = pending.pop() {
+            visited += 1;
+            if visited > 4096 || depth > 64 {
+                return Err(LayerNativeHitError::UnsupportedDocument);
+            }
+            self.validate_node(node)?;
+            self.queue_children(node, depth, visited, &mut pending)?;
+        }
+        Ok(())
+    }
+
+    fn queue_children(
+        &self,
+        node: u32,
+        depth: usize,
+        visited: usize,
+        pending: &mut Vec<(u32, usize)>,
+    ) -> Result<(), LayerNativeHitError> {
+        let mut child = self.tree.first_child(node);
+        while let Some(current) = child {
+            if pending.len() >= 4096usize.saturating_sub(visited) {
+                return Err(LayerNativeHitError::UnsupportedDocument);
+            }
+            pending.push((current, depth + 1));
+            child = self.tree.next_sibling(current);
+        }
+        Ok(())
+    }
+
+    fn validate_node(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+        match self.tree.node_type_id(node) {
+            9 | 10 => Ok(()),
+            1 => self.validate_element(node),
+            3 => self.validate_text(node),
+            _ => Err(LayerNativeHitError::UnsupportedDocument),
+        }
+    }
+
+    fn validate_element(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        validate_capture_element_kind(self.tree, node)?;
+        let id = crate::live::source_id(self.document, node);
+        if !self.tree_nodes.insert(id) {
+            return Err(Error::UnsupportedDocument);
+        }
+        let entry = self.styles.get(&id).ok_or(Error::StyleMismatch)?;
+        self.validate_element_identity(node, id, entry)?;
+        validate_capture_style_budget(&entry.style, &mut self.style_bytes)?;
+        if !guarded_style(&entry.style, &entry.tag, self.profile) {
+            return Err(Error::UnsupportedStyle);
+        }
+        if entry.tag == "span" {
+            self.validate_inline_source(id)?;
+        }
+        Ok(())
+    }
+
+    fn validate_element_identity(
+        &self,
+        node: u32,
+        id: SourceId,
+        entry: &crate::cssom_view::scroll::SourceStyle,
+    ) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        if entry.tag != self.tree.local_name(node).unwrap_or_default()
+            || entry.zoom != 1.0
+            || !self.snapshot.matches_native_hit_style(id, &entry.style)
+        {
+            return Err(Error::StyleMismatch);
+        }
+        let expected_parent = self.tree.parent(node).and_then(|parent| {
+            (self.tree.node_type_id(parent) == 1)
+                .then(|| crate::live::source_id(self.document, parent))
+        });
+        if entry.parent != expected_parent {
+            return Err(Error::StyleMismatch);
+        }
+        Ok(())
+    }
+
+    fn validate_inline_source(&mut self, id: SourceId) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        let source = self.snapshot.source(id).ok_or(Error::StyleMismatch)?;
+        self.inline_fragment_scans = self
+            .inline_fragment_scans
+            .saturating_add(source.fragment_indices.len());
+        if source.fragment_indices.len() > 256 || self.inline_fragment_scans > 65_536 {
+            return Err(Error::UnsupportedDocument);
+        }
+        let count = source
+            .fragment_indices
+            .iter()
+            .filter(|&&index| {
+                self.snapshot
+                    .fragments()
+                    .get(index)
+                    .is_some_and(|fragment| {
+                        fragment.kind == GeometryKind::BorderBox && fragment.source_id == Some(id)
+                    })
+            })
+            .take(2)
+            .count();
+        if count > 1 {
+            return Err(Error::UnsupportedDocument);
+        }
+        Ok(())
+    }
+
+    fn validate_text(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        let id = crate::live::source_id(self.document, node);
+        let Some(value) = self.tree.node_value_borrowed(node) else {
+            return Err(Error::StyleMismatch);
+        };
+        self.text_bytes = self.text_bytes.saturating_add(value.len());
+        if value.len() > 4096 || self.text_bytes > 65_536 {
+            return Err(Error::UnsupportedDocument);
+        }
+        self.validate_text_identity(node, id)?;
+        Ok(())
+    }
+
+    fn validate_text_identity(
+        &mut self,
+        node: u32,
+        id: SourceId,
+    ) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
+        let source = self
+            .snapshot
+            .source(id)
+            .filter(|source| source.kind == SourceKind::Text)
+            .ok_or(Error::StyleMismatch)?;
+        let parent = self
+            .tree
+            .parent(node)
+            .filter(|parent| self.tree.node_type_id(*parent) == 1)
+            .ok_or(Error::StyleMismatch)?;
+        let parent_id = crate::live::source_id(self.document, parent);
+        let parent_source = self
+            .snapshot
+            .source(parent_id)
+            .ok_or(Error::StyleMismatch)?;
+        if !valid_capture_text_provenance(self.snapshot, self.tree, node, id, source, parent_source)
+            || !self.text_nodes.insert(id)
+        {
+            return Err(Error::StyleMismatch);
+        }
+        Ok(())
+    }
+}
+
+fn validate_capture_element_kind(tree: &Tree, node: u32) -> Result<(), LayerNativeHitError> {
+    if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
+        || !matches!(
+            tree.local_name(node),
+            Some("html" | "head" | "body" | "div" | "span")
+        )
+        || tree.shadow_root(node).is_some()
+        || tree.local_attributes(node).take(129).count() > 128
+        || tree.has_attribute(node, "inert")
+        || tree.has_attribute(node, "popover")
+        || (tree.local_name(node) == Some("head") && tree.first_child(node).is_some())
+    {
+        return Err(LayerNativeHitError::UnsupportedDocument);
+    }
+    Ok(())
+}
+
+fn validate_capture_style_budget(
+    style: &crate::ComputedStyle,
+    total: &mut usize,
+) -> Result<(), LayerNativeHitError> {
+    let mut properties = 0usize;
+    for (name, value) in style.iter() {
+        properties += 1;
+        *total = total.saturating_add(name.len()).saturating_add(value.len());
+        if properties > 256 || value.len() > 1024 || *total > 65_536 {
+            return Err(LayerNativeHitError::UnsupportedStyle);
+        }
+    }
+    Ok(())
+}
+
+fn valid_capture_text_provenance(
+    snapshot: &LayoutSnapshot,
+    tree: &Tree,
+    node: u32,
+    id: SourceId,
+    source: &super::SnapshotSource,
+    parent_source: &super::SnapshotSource,
+) -> bool {
+    source.path.len() == parent_source.path.len() + 1
+        && source.path.starts_with(&parent_source.path)
+        && snapshot.text_original_units(id).is_some()
+        && snapshot.text_original_units(id) == tree.node_value_utf16(node).as_deref()
 }
 
 impl LayoutSnapshot {
@@ -399,6 +711,25 @@ impl LayoutSnapshot {
         observed_revision: u64,
         profile: CaptureProfile,
     ) -> Result<(BTreeSet<SourceId>, BTreeSet<SourceId>), LayerNativeHitError> {
+        self.validate_capture_header(layers, tree, document, styles, identity, observed_revision)?;
+        let mut walk = NativeCaptureWalk::new(self, tree, styles, document, profile);
+        walk.walk_tree()?;
+        self.validate_capture_node_inventory(styles, &walk.tree_nodes, &walk.text_nodes)?;
+        let text_runs = self.validate_capture_text_runs(&walk.text_nodes)?;
+        let captured_sources = capture_layer_source_ids(layers)?;
+        self.validate_capture_fragments(&text_runs)?;
+        Ok((walk.tree_nodes, captured_sources))
+    }
+
+    fn validate_capture_header(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+    ) -> Result<(), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         if layers.identity != *identity
             || identity.document_id != u64::from(document)
@@ -406,6 +737,25 @@ impl LayoutSnapshot {
         {
             return Err(Error::IdentityMismatch);
         }
+        self.validate_capture_budget(layers, styles)?;
+        if *layers != self.capture_layer_stack(identity.clone(), 10_000) {
+            return Err(Error::InvalidJoin);
+        }
+        if tree.fullscreen_element().is_some() {
+            return Err(Error::UnsupportedDocument);
+        }
+        if self.native_hit_style_proofs.len() != styles.len() {
+            return Err(Error::StyleMismatch);
+        }
+        Ok(())
+    }
+
+    fn validate_capture_budget(
+        &self,
+        layers: &LayerStackSnapshot,
+        styles: &SourceStyles,
+    ) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
         if layers.work_budget_exceeded
             || layers.items_truncated
             || layers.items.len() != layers.total_items
@@ -417,137 +767,16 @@ impl LayoutSnapshot {
         {
             return Err(Error::CaptureUnavailable);
         }
-        if *layers != self.capture_layer_stack(identity.clone(), 10_000) {
-            return Err(Error::InvalidJoin);
-        }
-        if tree.fullscreen_element().is_some() {
-            return Err(Error::UnsupportedDocument);
-        }
-        if self.native_hit_style_proofs.len() != styles.len() {
-            return Err(Error::StyleMismatch);
-        }
-        let mut tree_nodes = BTreeSet::new();
-        let mut text_nodes = BTreeSet::new();
-        let mut text_bytes = 0usize;
-        let mut pending = vec![(tree.root(), 0usize)];
-        let mut visited = 0usize;
-        let mut style_bytes = 0usize;
-        let mut inline_fragment_scans = 0usize;
-        while let Some((node, depth)) = pending.pop() {
-            visited += 1;
-            if visited > 4096 || depth > 64 {
-                return Err(Error::UnsupportedDocument);
-            }
-            match tree.node_type_id(node) {
-                9 | 10 => {}
-                1 => {
-                    if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
-                        || !matches!(
-                            tree.local_name(node),
-                            Some("html" | "head" | "body" | "div" | "span")
-                        )
-                        || tree.shadow_root(node).is_some()
-                        || tree.local_attributes(node).take(129).count() > 128
-                        || tree.has_attribute(node, "inert")
-                        || tree.has_attribute(node, "popover")
-                        || (tree.local_name(node) == Some("head")
-                            && tree.first_child(node).is_some())
-                    {
-                        return Err(Error::UnsupportedDocument);
-                    }
-                    let id = crate::live::source_id(document, node);
-                    if !tree_nodes.insert(id) {
-                        return Err(Error::UnsupportedDocument);
-                    }
-                    let entry = styles.get(&id).ok_or(Error::StyleMismatch)?;
-                    if entry.tag != tree.local_name(node).unwrap_or_default()
-                        || entry.zoom != 1.0
-                        || !self.matches_native_hit_style(id, &entry.style)
-                    {
-                        return Err(Error::StyleMismatch);
-                    }
-                    let expected_parent = tree.parent(node).and_then(|parent| {
-                        (tree.node_type_id(parent) == 1)
-                            .then(|| crate::live::source_id(document, parent))
-                    });
-                    if entry.parent != expected_parent {
-                        return Err(Error::StyleMismatch);
-                    }
-                    let mut properties = 0usize;
-                    for (name, value) in entry.style.iter() {
-                        properties += 1;
-                        style_bytes = style_bytes
-                            .saturating_add(name.len())
-                            .saturating_add(value.len());
-                        if properties > 256 || value.len() > 1024 || style_bytes > 65_536 {
-                            return Err(Error::UnsupportedStyle);
-                        }
-                    }
-                    if !guarded_style(&entry.style, &entry.tag, profile) {
-                        return Err(Error::UnsupportedStyle);
-                    }
-                    if entry.tag == "span" {
-                        let source = self.source(id).ok_or(Error::StyleMismatch)?;
-                        inline_fragment_scans =
-                            inline_fragment_scans.saturating_add(source.fragment_indices.len());
-                        if source.fragment_indices.len() > 256 || inline_fragment_scans > 65_536 {
-                            return Err(Error::UnsupportedDocument);
-                        }
-                        let count = source
-                            .fragment_indices
-                            .iter()
-                            .filter(|&&index| {
-                                self.fragments().get(index).is_some_and(|fragment| {
-                                    fragment.kind == GeometryKind::BorderBox
-                                        && fragment.source_id == Some(id)
-                                })
-                            })
-                            .take(2)
-                            .count();
-                        if count > 1 {
-                            return Err(Error::UnsupportedDocument);
-                        }
-                    }
-                }
-                3 => {
-                    let id = crate::live::source_id(document, node);
-                    let Some(value) = tree.node_value_borrowed(node) else {
-                        return Err(Error::StyleMismatch);
-                    };
-                    text_bytes = text_bytes.saturating_add(value.len());
-                    if value.len() > 4096 || text_bytes > 65_536 {
-                        return Err(Error::UnsupportedDocument);
-                    }
-                    let source = self
-                        .source(id)
-                        .filter(|source| source.kind == SourceKind::Text)
-                        .ok_or(Error::StyleMismatch)?;
-                    let parent = tree
-                        .parent(node)
-                        .filter(|parent| tree.node_type_id(*parent) == 1)
-                        .ok_or(Error::StyleMismatch)?;
-                    let parent_id = crate::live::source_id(document, parent);
-                    let parent_source = self.source(parent_id).ok_or(Error::StyleMismatch)?;
-                    if source.path.len() != parent_source.path.len() + 1
-                        || !source.path.starts_with(&parent_source.path)
-                        || self.text_original_units(id).is_none()
-                        || self.text_original_units(id) != tree.node_value_utf16(node).as_deref()
-                        || !text_nodes.insert(id)
-                    {
-                        return Err(Error::StyleMismatch);
-                    }
-                }
-                _ => return Err(Error::UnsupportedDocument),
-            }
-            let mut child = tree.first_child(node);
-            while let Some(current) = child {
-                if pending.len() >= 4096usize.saturating_sub(visited) {
-                    return Err(Error::UnsupportedDocument);
-                }
-                pending.push((current, depth + 1));
-                child = tree.next_sibling(current);
-            }
-        }
+        Ok(())
+    }
+
+    fn validate_capture_node_inventory(
+        &self,
+        styles: &SourceStyles,
+        tree_nodes: &BTreeSet<SourceId>,
+        text_nodes: &BTreeSet<SourceId>,
+    ) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
         if tree_nodes.len() != styles.len() || styles.keys().any(|id| !tree_nodes.contains(id)) {
             return Err(Error::StyleMismatch);
         }
@@ -559,6 +788,14 @@ impl LayoutSnapshot {
         {
             return Err(Error::StyleMismatch);
         }
+        Ok(())
+    }
+
+    fn validate_capture_text_runs(
+        &self,
+        text_nodes: &BTreeSet<SourceId>,
+    ) -> Result<BTreeMap<usize, Option<SourceId>>, LayerNativeHitError> {
+        use LayerNativeHitError as Error;
         let mut text_runs = BTreeMap::new();
         let mut glyphs = 0usize;
         for run in self.text_runs() {
@@ -572,16 +809,14 @@ impl LayoutSnapshot {
                 return Err(Error::UnsupportedDocument);
             }
         }
-        let mut captured_sources = BTreeSet::new();
-        let mut fragment_ids = BTreeSet::new();
-        for item in &layers.items {
-            if item.fragment_id >= layers.total_items || !fragment_ids.insert(item.fragment_id) {
-                return Err(Error::InvalidJoin);
-            }
-            if let Some(source) = item.source_id {
-                captured_sources.insert(SourceId(source));
-            }
-        }
+        Ok(text_runs)
+    }
+
+    fn validate_capture_fragments(
+        &self,
+        text_runs: &BTreeMap<usize, Option<SourceId>>,
+    ) -> Result<(), LayerNativeHitError> {
+        use LayerNativeHitError as Error;
         for fragment in self.fragments() {
             match fragment.kind {
                 GeometryKind::BorderBox => {
@@ -599,7 +834,7 @@ impl LayoutSnapshot {
                 _ => return Err(Error::UnsupportedDocument),
             }
         }
-        Ok((tree_nodes, captured_sources))
+        Ok(())
     }
 
     /// Same-capture admission for analytic clip geometry, not native hit results.
