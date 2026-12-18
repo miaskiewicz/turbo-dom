@@ -14,16 +14,23 @@ input and uses `scripts/mutation-sweep-plan.json`, currently `full`. Manual
 manual ordinary-CI dispatch.
 
 The committed plan records inventory reference
-`fb00d7c383f253b4050e769a8873eaedecb7bed7`:
+`702e2e317521a8671d275641334af4abb0d28c3a`:
 
 | Target | Expected mutants at that reference | Full shards |
 | --- | ---: | ---: |
 | event_handlers | 47 | 4 |
-| worker_scope | 11 | 1 |
-| trusted_types | 98 | 2 |
-| paint_png | 1,069 | 18 |
-| paint_svg | 430 | 6 |
-| Total | 1,655 | 31 |
+| worker_scope | 23 | 1 |
+| trusted_types | 107 | 2 |
+| paint_png | 1,103 | 18 |
+| paint_svg | 442 | 6 |
+| Total | 1,722 | 31 |
+
+The [source-specific inventory review](evidence/mutation-inventory-702e2e317.json)
+records all five pinned-tool lists and the exact PNG/worker remote inventories.
+PNG's 18 actual shard selections cover all 1,103 names once (17 shards of 62 and one of 49).
+Worker scope remains one shard for its 23 names. No timeout, concurrency or
+32-job ceiling changed, and no new mutation is excluded. This review lists
+mutations only; it does not claim a baseline or mutant execution passed.
 
 These are plan inputs, not fresh results. Every actual inventory must match its
 reviewed count and contain no duplicate names before a baseline or mutant runs.

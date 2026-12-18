@@ -1,0 +1,161 @@
+{
+  "reference_commit": "702e2e317521a8671d275641334af4abb0d28c3a",
+  "tool": "cargo-mutants27.1.0",
+  "rust": "1.98.0",
+  "previous_plan_counts": {
+    "paint_png": 1096,
+    "worker_scope": 11
+  },
+  "current_counts": {
+    "event_handlers": 47,
+    "worker_scope": 23,
+    "trusted_types": 107,
+    "paint_png": 1103,
+    "paint_svg": 442
+  },
+  "inventory_sha256": {
+    "event_handlers": "7febc2a0e796f60896d8a34071dc2c957d5418731471305e0f24d5c442f373c4",
+    "worker_scope": "f7323f7cce0185236227311a937bebadc22c57561b4418f6ccba469053bf726b",
+    "trusted_types": "dc78478808d264d1799aa43a3b837f15f32cf40acb5a916befe1d6ad675e46f9",
+    "paint_png": "c84b92f3a11a91020e7e99b5f3487272b8f371eba41c787b887ef1820568ef1c",
+    "paint_svg": "d1d3c8b6bbf5e7514125fbe16810319f92f560ae451e74ffd2f47adde7f251da"
+  },
+  "target_source_sha256": {
+    "crates/turbo-dom-browser-env/src/event_handlers.rs": "abf0ba58ffda6ae795c224fbae01bbbc4be84ec0202ff943c73b1b3e81f4e0eb",
+    "crates/turbo-dom-browser-env/src/worker_scope.rs": "80c0534f1ab02808d33d26c2598b7a33417443579dc5a0bd323848f7e2172f51",
+    "crates/turbo-dom-browser-env/src/trusted_types.rs": "270b7f009700fd19d278220590173b12bbd5722d824bf88d37eba92a7c9535db",
+    "crates/turbo-dom-raster/src/paint_png.rs": "03628cf9fc294d9ff80efa25c78dcfecbc8c049fe466bfc0f15de4e859eb6791",
+    "crates/turbo-dom-raster/src/paint_svg.rs": "e35dc222d3400e5bd29df0cfd38ef3bdf1fe4b4caa0eaa1f609340c574ca82fa"
+  },
+  "png_remote_artifact": 17192314616,
+  "worker_remote_artifact": 17192159309,
+  "png_remote_names_match": true,
+  "worker_remote_names_match": true,
+  "png_review": {
+    "referenceCount": 1098,
+    "headCount": 1103,
+    "added": [
+      "crates/turbo-dom-raster/src/paint_png.rs: replace && with || in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace > with == in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace > with < in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace > with >= in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace < with == in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace < with > in solid",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace < with <= in solid"
+    ],
+    "removed": [
+      "crates/turbo-dom-raster/src/paint_png.rs: replace + with - in paint_polygon_mask",
+      "crates/turbo-dom-raster/src/paint_png.rs: replace + with * in paint_polygon_mask"
+    ],
+    "referenceSourceSha256": "d5058aeaa896aa1c57d5bc1f68b05aa9dadd215b1a5b8953f68cea0ab0a0c75e",
+    "headSourceSha256": "03628cf9fc294d9ff80efa25c78dcfecbc8c049fe466bfc0f15de4e859eb6791",
+    "method": "Pinned tool27.1.0; reference paint_png file AST listed in current manifest graph; names normalized only line/column offsets, multiplicity retained. No feature gated production in target."
+  },
+  "worker_review": {
+    "referenceCount": 11,
+    "headCount": 23,
+    "added": [
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace install -> Result<(), super::WorkerGlobalScopeInstallError> with Ok(())",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace || with && in install",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::has_custom_host_object -> bool with false",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object -> Option<bool> with None",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object -> Option<bool> with Some(true)",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object -> Option<bool> with Some(false)",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace || with && in <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace > with == in <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace > with < in <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace > with >= in <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::is_host_object",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::write_host_object -> Option<bool> with None",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::write_host_object -> Option<bool> with Some(true)",
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace <impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate>::write_host_object -> Option<bool> with Some(false)"
+    ],
+    "removed": [
+      "crates/turbo-dom-browser-env/src/worker_scope.rs: replace install with ()"
+    ],
+    "referenceSourceSha256": "89cf592f086cced34044a99dd05510de29a8d3a1d5207186e5b033298a8eba24",
+    "headSourceSha256": "80c0534f1ab02808d33d26c2598b7a33417443579dc5a0bd323848f7e2172f51"
+  },
+  "png_shards": {
+    "shards": [
+      {
+        "shard": 0,
+        "count": 62
+      },
+      {
+        "shard": 1,
+        "count": 62
+      },
+      {
+        "shard": 2,
+        "count": 62
+      },
+      {
+        "shard": 3,
+        "count": 62
+      },
+      {
+        "shard": 4,
+        "count": 62
+      },
+      {
+        "shard": 5,
+        "count": 62
+      },
+      {
+        "shard": 6,
+        "count": 62
+      },
+      {
+        "shard": 7,
+        "count": 62
+      },
+      {
+        "shard": 8,
+        "count": 62
+      },
+      {
+        "shard": 9,
+        "count": 62
+      },
+      {
+        "shard": 10,
+        "count": 62
+      },
+      {
+        "shard": 11,
+        "count": 62
+      },
+      {
+        "shard": 12,
+        "count": 62
+      },
+      {
+        "shard": 13,
+        "count": 62
+      },
+      {
+        "shard": 14,
+        "count": 62
+      },
+      {
+        "shard": 15,
+        "count": 62
+      },
+      {
+        "shard": 16,
+        "count": 62
+      },
+      {
+        "shard": 17,
+        "count": 49
+      }
+    ],
+    "union": 1103,
+    "duplicates": 0,
+    "missing": 0,
+    "unexpected": 0
+  },
+  "excluded_mutants": [],
+  "execution_claim": "Inventory enumeration only; no baseline or mutant executed",
+  "reference_note": "Reference d506 painter file AST enumerates1098 under27.1.0/current graph; old plan1096 was already inconsistent. Current source and both remote inventories match exactly; no count inferred from net source edits."
+}
