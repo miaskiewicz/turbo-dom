@@ -927,6 +927,90 @@ fn clean_fast_reads_keep_foreign_batches_and_adopted_receivers() {
 }
 
 #[cfg(feature = "host-internals")]
+fn settle_gc_after_read(scope: &mut v8::PinScope, epoch_before: u64) {
+    if dom_ownership::GC_EPOCH.with(std::cell::Cell::get) != epoch_before {
+        dom_ownership::reconcile_all(scope);
+    }
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_become_dirty_when_gc_runs_between_calls() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
+        prepare_clean_read(scope);
+        let epoch = dom_ownership::GC_EPOCH.with(std::cell::Cell::get);
+        scope.low_memory_notification();
+        assert_ne!(dom_ownership::GC_EPOCH.with(std::cell::Cell::get), epoch);
+        assert!(!dom_ownership::read_sweep_clean());
+        assert!(!fast_read_lifecycle::clean(scope));
+        settle_gc_after_read(scope, epoch);
+        assert!(dom_ownership::read_sweep_clean());
+        assert!(fast_read_lifecycle::clean(scope));
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_keep_mutations_and_media_pending_after_gc_sweep() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<body><main id=root data-x=1></main>",
+        );
+        prepare_clean_read(scope);
+        assert_eq!(run(scope, "globalThis.video=document.createElement('video'); globalThis.source=document.createElement('source'); source.src='clip.mp4'; String(video.networkState)"), "0");
+        let video = clean_read_object(scope, "video");
+        let source = clean_read_object(scope, "source");
+        let video = handle_of(scope, video).unwrap();
+        let source = handle_of(scope, source).unwrap();
+        with_tree_mut(|tree| tree.append_child(video, source));
+        assert_eq!(with_tree(Tree::has_pending_mutation_events), Some(true));
+        let epoch = dom_ownership::GC_EPOCH.with(std::cell::Cell::get);
+        scope.low_memory_notification();
+        assert_ne!(dom_ownership::GC_EPOCH.with(std::cell::Cell::get), epoch);
+        settle_gc_after_read(scope, epoch);
+        assert_eq!(with_tree(Tree::has_pending_mutation_events), Some(true));
+        assert!(!fast_read_lifecycle::clean(scope));
+
+        mutation_observers::flush(scope);
+        assert!(html_media::has_pending_steps());
+        let epoch = dom_ownership::GC_EPOCH.with(std::cell::Cell::get);
+        scope.low_memory_notification();
+        assert_ne!(dom_ownership::GC_EPOCH.with(std::cell::Cell::get), epoch);
+        settle_gc_after_read(scope, epoch);
+        assert!(html_media::has_pending_steps());
+        assert!(!fast_read_lifecycle::clean(scope));
+
+        let epoch = dom_ownership::GC_EPOCH.with(std::cell::Cell::get);
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert!(sampler_diagnostics::finish(scope).flushes >= 1);
+        assert!(!html_media::has_pending_steps());
+        assert_eq!(run(scope, "String(video.networkState)"), "3");
+        settle_gc_after_read(scope, epoch);
+        assert!(fast_read_lifecycle::clean(scope));
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
 #[test]
 fn clean_fast_reads_do_not_skip_pending_media_or_nested_frames() {
     tests::init_v8();
@@ -950,12 +1034,24 @@ fn clean_fast_reads_do_not_skip_pending_media_or_nested_frames() {
         dom_ownership::reconcile_all(scope);
         assert!(html_media::has_pending_steps());
         assert!(!fast_read_lifecycle::clean(scope));
+        let epoch = dom_ownership::GC_EPOCH.with(std::cell::Cell::get);
         sampler_diagnostics::begin(scope);
         assert_eq!(run(scope, "String(cleanRead(root))"), "true");
         assert!(sampler_diagnostics::finish(scope).flushes >= 1);
         assert!(!html_media::has_pending_steps());
         assert_eq!(run(scope, "String(video.networkState)"), "3");
-        assert!(fast_read_lifecycle::clean(scope));
+        // Compiling/stringifying the JS observations may run GC after the native epilogue.
+        // Sweep only an observed epoch change; other pending work still fails the proof.
+        settle_gc_after_read(scope, epoch);
+        assert!(
+            fast_read_lifecycle::clean(scope),
+            "epoch={epoch}->{}, sweep={}, owners={}, media={}, reactions={}",
+            dom_ownership::GC_EPOCH.with(std::cell::Cell::get),
+            dom_ownership::read_sweep_clean(),
+            form_checked_state::owners_scanned(),
+            html_media::has_pending_steps(),
+            custom_elements::has_reaction_frame(scope)
+        );
         {
             let reactions = custom_elements::reactions(scope);
             assert!(!fast_read_lifecycle::clean(scope));
