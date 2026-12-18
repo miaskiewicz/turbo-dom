@@ -41,22 +41,19 @@ pub(super) fn collect(
         let namespace = style.tree.tree.namespace_uri(handle);
         let local = style.tree.tree.local_name(handle).unwrap_or("");
         let is_svg = namespace == Some("http://www.w3.org/2000/svg");
-        let visible = ancestors_visible
-            && visible_style(&element.style)
-            && !element.attrs.iter().any(|a| {
-                a.name == "transform" || (is_svg && local == "svg" && a.name == "viewBox")
-            })
-            && !(is_svg && local == "foreignObject")
-            && !(is_svg && local == "svg" && in_svg);
-        let svg = is_svg && (local == "svg" || in_svg && matches!(local, "g" | "text"));
-        if visible && svg && is_svg && local == "text" && out.len() < MAX_RUNS {
-            if let Some(run) = simple_run(element, capture, fonts) {
-                total_units = total_units.saturating_add(run.0.characters.len());
-                if total_units > MAX_TOTAL_UNITS {
-                    break;
-                }
-                out.insert(source_id(capture.document, handle), run);
-            }
+        let visible = element_visible(element, ancestors_visible, is_svg, local, in_svg);
+        let svg = svg_scope(is_svg, local, in_svg);
+        if eligible_text(visible, svg, is_svg, local, out.len())
+            && !collect_run(
+                element,
+                source_id(capture.document, handle),
+                capture,
+                fonts,
+                &mut out,
+                &mut total_units,
+            )
+        {
+            break;
         }
         pending.extend(
             element
@@ -67,6 +64,52 @@ pub(super) fn collect(
         );
     }
     out
+}
+
+fn element_visible(
+    element: &StyledElement,
+    ancestors_visible: bool,
+    is_svg: bool,
+    local: &str,
+    nested: bool,
+) -> bool {
+    ancestors_visible
+        && visible_style(&element.style)
+        && supported_attributes(element, is_svg, local)
+        && supported_container(is_svg, local, nested)
+}
+fn svg_scope(is_svg: bool, local: &str, nested: bool) -> bool {
+    is_svg && (local == "svg" || nested && matches!(local, "g" | "text"))
+}
+
+fn supported_attributes(element: &StyledElement, is_svg: bool, local: &str) -> bool {
+    !element
+        .attrs
+        .iter()
+        .any(|a| a.name == "transform" || (is_svg && local == "svg" && a.name == "viewBox"))
+}
+fn supported_container(is_svg: bool, local: &str, nested: bool) -> bool {
+    !(is_svg && local == "foreignObject" || is_svg && local == "svg" && nested)
+}
+fn eligible_text(visible: bool, svg: bool, is_svg: bool, local: &str, count: usize) -> bool {
+    visible && svg && is_svg && local == "text" && count < MAX_RUNS
+}
+fn collect_run(
+    element: &StyledElement,
+    id: SourceId,
+    capture: &LiveCapture,
+    fonts: &FontRegistry,
+    out: &mut BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)>,
+    total_units: &mut usize,
+) -> bool {
+    if let Some(run) = simple_run(element, capture, fonts) {
+        *total_units = total_units.saturating_add(run.0.characters.len());
+        if *total_units > MAX_TOTAL_UNITS {
+            return false;
+        }
+        out.insert(id, run);
+    }
+    true
 }
 
 fn visible_style(style: &ComputedStyle) -> bool {
@@ -83,74 +126,56 @@ fn normal(style: &ComputedStyle, name: &str, values: &[&str]) -> bool {
         .get(name)
         .is_none_or(|value| values.contains(&value.trim()))
 }
-fn simple_run(
-    element: &StyledElement,
-    capture: &LiveCapture,
-    fonts: &FontRegistry,
-) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
-    let style = &element.style;
-    if !normal(style, "text-transform", &["none"])
-        || !normal(style, "direction", &["ltr"])
-        || !normal(style, "writing-mode", &["horizontal-tb"])
-        || !normal(style, "font-style", &["normal"])
-        || !normal(style, "font-weight", &["normal", "400"])
-        || !normal(style, "font-stretch", &["normal", "100%"])
-        || !normal(style, "font-variant", &["normal"])
-        || !normal(style, "font-variant-caps", &["normal"])
-        || !normal(style, "font-variant-ligatures", &["normal"])
-        || !normal(style, "font-variant-numeric", &["normal"])
-        || !normal(style, "font-variant-east-asian", &["normal"])
-        || !normal(style, "font-language-override", &["normal"])
-        || !normal(style, "font-optical-sizing", &["auto"])
-        || !normal(
-            style,
-            "font-synthesis",
-            &["weight style small-caps", "auto"],
-        )
-        || !normal(style, "font-size-adjust", &["none"])
-        || !normal(style, "dominant-baseline", &["auto"])
-        || !normal(style, "alignment-baseline", &["auto", "baseline"])
-        || !normal(style, "baseline-shift", &["baseline", "0", "0px"])
-        || !normal(style, "text-orientation", &["mixed"])
-        || !normal(style, "unicode-bidi", &["normal"])
-        || !normal(style, "text-rendering", &["auto"])
-        || !normal(style, "text-decoration-line", &["none"])
-        || !normal(style, "font-feature-settings", &["normal"])
-        || !normal(style, "font-variation-settings", &["normal"])
-        || !normal(style, "font-kerning", &["auto", "normal"])
-        || !normal(style, "letter-spacing", &["normal", "0", "0px"])
-        || !normal(style, "word-spacing", &["normal", "0", "0px"])
-        || !normal(style, "text-anchor", &["start"])
-        || !normal(style, "transform", &["none"])
-        || style.get("x").is_some()
-        || style.get("y").is_some()
-        || style.get("dx").is_some()
-        || style.get("dy").is_some()
-        || style.get("rotate").is_some()
-    {
-        return None;
-    }
-    if element.attrs.iter().any(|a| {
-        !matches!(
-            a.name.as_str(),
-            "id" | "class" | "style" | "x" | "y" | "fill" | "stroke"
-        )
-    }) {
-        return None;
-    }
-    let coordinate = |name| -> Option<f32> {
-        element
-            .attrs
+fn supported_run_style(style: &ComputedStyle) -> bool {
+    let normal_properties: &[(&str, &[&str])] = &[
+        ("text-transform", &["none"]),
+        ("direction", &["ltr"]),
+        ("writing-mode", &["horizontal-tb"]),
+        ("font-style", &["normal"]),
+        ("font-weight", &["normal", "400"]),
+        ("font-stretch", &["normal", "100%"]),
+        ("font-variant", &["normal"]),
+        ("font-variant-caps", &["normal"]),
+        ("font-variant-ligatures", &["normal"]),
+        ("font-variant-numeric", &["normal"]),
+        ("font-variant-east-asian", &["normal"]),
+        ("font-language-override", &["normal"]),
+        ("font-optical-sizing", &["auto"]),
+        ("font-synthesis", &["weight style small-caps", "auto"]),
+        ("font-size-adjust", &["none"]),
+        ("dominant-baseline", &["auto"]),
+        ("alignment-baseline", &["auto", "baseline"]),
+        ("baseline-shift", &["baseline", "0", "0px"]),
+        ("text-orientation", &["mixed"]),
+        ("unicode-bidi", &["normal"]),
+        ("text-rendering", &["auto"]),
+        ("text-decoration-line", &["none"]),
+        ("font-feature-settings", &["normal"]),
+        ("font-variation-settings", &["normal"]),
+        ("font-kerning", &["auto", "normal"]),
+        ("letter-spacing", &["normal", "0", "0px"]),
+        ("word-spacing", &["normal", "0", "0px"]),
+        ("text-anchor", &["start"]),
+        ("transform", &["none"]),
+    ];
+    normal_properties
+        .iter()
+        .all(|(name, values)| normal(style, name, values))
+        && ["x", "y", "dx", "dy", "rotate"]
             .iter()
-            .find(|a| a.name == name)
-            .map_or(Some(0.0), |a| a.value.parse::<f32>().ok())
-    };
-    let x = coordinate("x")?;
-    let y = coordinate("y")?;
-    let size = match style.get("font-size") {
-        Some(v) => v.strip_suffix("px")?.parse::<f32>().ok()?,
-        None => 16.0,
-    };
+            .all(|name| style.get(name).is_none())
+}
+
+fn run_font_size(style: &ComputedStyle) -> Option<f32> {
+    match style.get("font-size") {
+        Some(v) => v.strip_suffix("px")?.parse::<f32>().ok(),
+        None => Some(16.0),
+    }
+}
+fn certified_run_face<'a>(
+    style: &ComputedStyle,
+    fonts: &'a FontRegistry,
+) -> Option<&'a crate::FontFace> {
     let family = style.get("font-family")?.trim().trim_matches(['\'', '"']);
     if family.contains(',') {
         return None;
@@ -159,16 +184,26 @@ fn simple_run(
         return None;
     }
     let face = fonts.select(&[family], 400, false)?;
-    if !face.is_web_font()
-        || !face.svg_text_metrics_certified()
-        || face.index() != 0
-        || face.weight() != 400
-        || face.is_italic()
-        || !face.family().eq_ignore_ascii_case(family)
-        || face.data() != CERTIFIED_FONT
-    {
+    if !certified_face_matches(face, family) {
         return None;
     }
+    Some(face)
+}
+
+fn certified_face_matches(face: &crate::FontFace, family: &str) -> bool {
+    face.is_web_font()
+        && face.svg_text_metrics_certified()
+        && face.index() == 0
+        && face.weight() == 400
+        && !face.is_italic()
+        && face.family().eq_ignore_ascii_case(family)
+        && face.data() == CERTIFIED_FONT
+}
+
+fn run_sources<'a>(
+    element: &StyledElement,
+    capture: &'a LiveCapture,
+) -> Option<Vec<SvgTextSource<'a>>> {
     let mut sources = Vec::new();
     for child in &element.children {
         let StyledNode::Text(text) = child else {
@@ -186,6 +221,43 @@ fn simple_run(
     {
         return None;
     }
+    Some(sources)
+}
+
+fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
+    if element.attrs.iter().any(|a| {
+        !matches!(
+            a.name.as_str(),
+            "id" | "class" | "style" | "x" | "y" | "fill" | "stroke"
+        )
+    }) {
+        return None;
+    }
+    let coordinate = |name| -> Option<f32> {
+        element
+            .attrs
+            .iter()
+            .find(|a| a.name == name)
+            .map_or(Some(0.0), |a| a.value.parse::<f32>().ok())
+    };
+    let x = coordinate("x")?;
+    let y = coordinate("y")?;
+    Some((x, y))
+}
+
+fn simple_run(
+    element: &StyledElement,
+    capture: &LiveCapture,
+    fonts: &FontRegistry,
+) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
+    let style = &element.style;
+    if !supported_run_style(style) {
+        return None;
+    }
+    let (x, y) = run_coordinates(element)?;
+    let size = run_font_size(style)?;
+    let face = certified_run_face(style, fonts)?;
+    let sources = run_sources(element, capture)?;
     SvgTextSourceMap::new(&sources)
         .ok()?
         .simple_geometry_and_hit_ends(face, size, x, y)
@@ -264,6 +336,72 @@ mod tests {
             }
             StyledNode::Text(_) => false,
         })
+    }
+
+    #[test]
+    fn extracted_run_style_guard_keeps_each_certification_exclusion() {
+        assert!(supported_run_style(&ComputedStyle::default()));
+        for property in [
+            "text-transform",
+            "direction",
+            "writing-mode",
+            "font-style",
+            "font-weight",
+            "font-stretch",
+            "font-variant",
+            "font-variant-caps",
+            "font-variant-ligatures",
+            "font-variant-numeric",
+            "font-variant-east-asian",
+            "font-language-override",
+            "font-optical-sizing",
+            "font-synthesis",
+            "font-size-adjust",
+            "dominant-baseline",
+            "alignment-baseline",
+            "baseline-shift",
+            "text-orientation",
+            "unicode-bidi",
+            "text-rendering",
+            "text-decoration-line",
+            "font-feature-settings",
+            "font-variation-settings",
+            "font-kerning",
+            "letter-spacing",
+            "word-spacing",
+            "text-anchor",
+            "transform",
+            "x",
+            "y",
+            "dx",
+            "dy",
+            "rotate",
+        ] {
+            let style = ComputedStyle::from_pairs([(property, "unsupported")]);
+            assert!(!supported_run_style(&style), "{property}");
+        }
+        assert!(supported_run_style(&ComputedStyle::from_pairs([
+            ("font-synthesis", "auto"),
+            ("font-kerning", "normal"),
+            ("letter-spacing", "0px"),
+            ("font-weight", "400"),
+            ("font-stretch", "100%"),
+            ("baseline-shift", "0px")
+        ])));
+    }
+
+    #[test]
+    fn extracted_svg_scope_keeps_namespace_and_container_boundaries() {
+        assert!(svg_scope(true, "svg", false));
+        assert!(svg_scope(true, "g", true));
+        assert!(svg_scope(true, "text", true));
+        assert!(!svg_scope(false, "svg", false));
+        assert!(!svg_scope(true, "text", false));
+        assert!(!svg_scope(true, "foreignObject", true));
+        assert!(!supported_container(true, "foreignObject", false));
+        assert!(!supported_container(true, "svg", true));
+        assert!(supported_container(false, "foreignObject", true));
+        assert!(supported_container(true, "g", true));
     }
 
     #[test]
