@@ -73,6 +73,32 @@ class VerifyCopiedTests(unittest.TestCase):
         self.assertEqual(self.verify("verbatim", self.verbatim).returncode, 0)
         self.assertEqual(self.verify("current", self.current).returncode, 0)
 
+    def test_owned_nested_modules_are_copied_before_rustfmt(self):
+        (self.binding / "crate_surface.rs").write_text(
+            '#[path = "host_api_tests.rs"]\nmod host_api_tests;\n'
+        )
+        (self.binding / "host_api_tests.rs").write_text(
+            '#[path = "canvas_guard_tests.rs"]\nmod canvas_guard_tests;\n'
+            '#[path = "event_host_contract_tests.rs"]\nmod event_host;\n'
+        )
+        for name in ("canvas_guard_tests.rs", "event_host_contract_tests.rs"):
+            (self.binding / name).write_text("fn owned_nested_test() {}\n")
+        self.commit(self.destination, "owned nested modules")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_missing_owned_nested_module_still_fails_rustfmt(self):
+        (self.binding / "crate_surface.rs").write_text(
+            '#[path = "host_api_tests.rs"]\nmod host_api_tests;\n'
+        )
+        (self.binding / "host_api_tests.rs").write_text(
+            '#[path = "canvas_guard_tests.rs"]\nmod canvas_guard_tests;\n'
+        )
+        self.commit(self.destination, "missing owned nested module")
+        result = self.verify()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("canvas_guard_tests.rs", result.stderr)
+
     def test_unreviewed_new_file_is_rejected(self):
         (self.binding / "new_unreviewed_module.rs").write_text("pub fn unexpected() {}\n")
         self.commit(self.destination, "unreviewed addition")
