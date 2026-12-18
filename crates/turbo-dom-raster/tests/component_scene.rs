@@ -2300,7 +2300,7 @@ fn translucent_solid_overwrite_keeps_opaque_witness_and_matches_chrome() {
             .is_err());
         assert_occlusion_chrome_pixels(
             case,
-            proof
+            &proof
                 .samples
                 .iter()
                 .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
@@ -2538,7 +2538,7 @@ fn group_overwrite_uses_real_composite_events_and_matches_chrome() {
             .is_err());
         assert_occlusion_chrome_pixels(
             case,
-            proof
+            &proof
                 .samples
                 .iter()
                 .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
@@ -2822,7 +2822,7 @@ fn inner_group_overwrite_keeps_shared_buffer_scope_and_matches_chrome() {
         );
         assert_occlusion_chrome_pixels(
             case,
-            receipt
+            &receipt
                 .samples
                 .iter()
                 .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
@@ -2999,7 +2999,7 @@ fn inner_group_overwrite_keeps_profile_and_budget_guards() {
 
 fn assert_occlusion_chrome_pixels(
     case: &serde_json::Value,
-    samples: impl Iterator<Item = ([u32; 2], [u8; 4], [u8; 4])> + Clone,
+    samples: &(impl Iterator<Item = ([u32; 2], [u8; 4], [u8; 4])> + Clone),
 ) {
     use sha2::{Digest, Sha256};
     for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
@@ -3011,7 +3011,7 @@ fn assert_occlusion_chrome_pixels(
             .collect();
         assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
         let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
-        for (xy, full, without) in samples.clone() {
+        for (xy, full, without) in (*samples).clone() {
             let c = chrome.pixel(xy[0], xy[1]).unwrap();
             let actual = if key == "full" { full } else { without };
             assert_eq!(
