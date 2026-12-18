@@ -1058,6 +1058,18 @@ pub(crate) fn clip_region_with_inset(
 
 // Split bounded CSS components while preserving whitespace and slash inside
 // nested calculation functions. Only CSS whitespace is accepted.
+fn clip_ascii(ch: char) -> bool {
+    ch.is_ascii() && (!ch.is_ascii_control() || matches!(ch, '\t' | '\n' | '\r' | '\u{c}'))
+}
+
+fn clip_depth(depth: u8, ch: char) -> Option<u8> {
+    match ch {
+        '(' => depth.checked_add(1).filter(|depth| *depth <= 64),
+        ')' => depth.checked_sub(1),
+        _ => Some(depth),
+    }
+}
+
 fn clip_components(value: &str) -> Option<Vec<&str>> {
     if value.len() > 1024 {
         return None;
@@ -1066,8 +1078,7 @@ fn clip_components(value: &str) -> Option<Vec<&str>> {
     let mut start = None;
     let mut result = Vec::new();
     for (index, ch) in value.char_indices() {
-        if !ch.is_ascii() || (ch.is_ascii_control() && !matches!(ch, '\t' | '\n' | '\r' | '\u{c}'))
-        {
+        if !clip_ascii(ch) {
             return None;
         }
         if matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{c}') && depth == 0 {
@@ -1077,26 +1088,19 @@ fn clip_components(value: &str) -> Option<Vec<&str>> {
             continue;
         }
         start.get_or_insert(index);
-        match ch {
-            '(' => {
-                depth = depth.checked_add(1)?;
-                if depth > 64 {
-                    return None;
-                }
-            }
-            ')' => {
-                depth = depth.checked_sub(1)?;
-            }
-            _ => {}
-        }
+        depth = clip_depth(depth, ch)?;
     }
     if depth != 0 {
         return None;
     }
+    clip_component_tail(&mut result, value, start);
+    Some(result)
+}
+
+fn clip_component_tail<'a>(result: &mut Vec<&'a str>, value: &'a str, start: Option<usize>) {
     if let Some(first) = start {
         result.push(&value[first..]);
     }
-    Some(result)
 }
 
 fn clip_length(value: &str, font: f32) -> Option<LengthPct> {
@@ -1145,56 +1149,39 @@ fn clip_radius_halves(value: &str) -> Option<(&str, &str)> {
     }))
 }
 
-// Border-box inset with CSS corner-radius lists. Reference boxes, calc()
-// tokens and other shapes remain unsupported.
-fn inset_clip_region(
-    style: &ComputedStyle,
-    width: f32,
-    height: f32,
-    scale: f32,
-) -> Option<super::fragment::ClipRect> {
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let value = style.get("clip-path")?.trim_matches(css_space);
-    let inner = value.strip_prefix("inset(")?.strip_suffix(')')?;
-    if inner.len() > 1024 {
-        return None;
-    }
-    let tokens = clip_components(inner)?;
+fn clip_round_parts(tokens: Vec<&str>) -> Option<(Vec<&str>, Option<String>)> {
     let mut parts = tokens.into_iter();
-    let mut offset_tokens = Vec::new();
+    let mut values = Vec::new();
     let mut round = None;
     while let Some(part) = parts.next() {
         if part.eq_ignore_ascii_case("round") {
             round = Some(parts.collect::<Vec<_>>().join(" "));
             break;
         }
-        if offset_tokens.len() == 4 {
+        if values.len() == 4 {
             return None;
         }
-        offset_tokens.push(part);
+        values.push(part);
     }
-    let parse = |edge: &str| clip_length(edge, font_px(style));
-    let offsets: Vec<_> = offset_tokens
-        .into_iter()
-        .map(parse)
-        .collect::<Option<_>>()?;
-    let edges: [LengthPct; 4] = match offsets.as_slice() {
+    Some((values, round))
+}
+
+fn clip_four_edges(offsets: &[LengthPct]) -> Option<[LengthPct; 4]> {
+    Some(match offsets {
         [a] => [*a, *a, *a, *a],
         [a, b] => [*a, *b, *a, *b],
         [a, b, c] => [*a, *b, *c, *b],
         [a, b, c, d] => [*a, *b, *c, *d],
         _ => return None,
-    };
-    let resolve = |value: LengthPct, basis: f32| {
-        match value {
-            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
-            LengthPct::Auto => None,
-            LengthPct::Px(px) => Some(px * scale),
-            LengthPct::Pct(pct) => Some(pct * basis / 100.0),
-            LengthPct::Calc { pct, px } => Some(pct * basis / 100.0 + px * scale),
-        }
-        .filter(|value| value.is_finite())
-    };
+    })
+}
+
+fn inset_clip_geometry(
+    edges: [LengthPct; 4],
+    width: f32,
+    height: f32,
+    resolve: impl Fn(LengthPct, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
     let [top, right, bottom, left] = [
         resolve(edges[0], height)?,
         resolve(edges[1], width)?,
@@ -1206,6 +1193,47 @@ fn inset_clip_region(
     if !w.is_finite() || !h.is_finite() {
         return None;
     }
+    Some((left, top, w, h))
+}
+
+fn inset_clip_edges(style: &ComputedStyle) -> Option<([LengthPct; 4], Option<String>)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let inner = value.strip_prefix("inset(")?.strip_suffix(')')?;
+    if inner.len() > 1024 {
+        return None;
+    }
+    let tokens = clip_components(inner)?;
+    let (offset_tokens, round) = clip_round_parts(tokens)?;
+    let parse = |edge: &str| clip_length(edge, font_px(style));
+    let offsets: Vec<_> = offset_tokens
+        .into_iter()
+        .map(parse)
+        .collect::<Option<_>>()?;
+    let edges = clip_four_edges(&offsets)?;
+    Some((edges, round))
+}
+
+// Border-box inset with CSS corner-radius lists. Reference boxes, calc()
+// tokens and other shapes remain unsupported.
+fn inset_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let (edges, round) = inset_clip_edges(style)?;
+    let resolve = |value: LengthPct, basis: f32| {
+        match value {
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+            LengthPct::Auto => None,
+            LengthPct::Px(px) => Some(px * scale),
+            LengthPct::Pct(pct) => Some(pct * basis / 100.0),
+            LengthPct::Calc { pct, px } => Some(pct * basis / 100.0 + px * scale),
+        }
+        .filter(|value| value.is_finite())
+    };
+    let (left, top, w, h) = inset_clip_geometry(edges, width, height, resolve)?;
     let radii = rounded_shape_radii(round.as_deref(), style, (width, height), scale, (w, h))?;
     Some(super::fragment::ClipRect {
         x: left,
@@ -1264,6 +1292,73 @@ fn rounded_shape_radii(
     )
 }
 
+fn xywh_geometry(
+    [a, b, c, d]: [&str; 4],
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let x = length(a, width, 0.0)?;
+    let y = length(b, height, 0.0)?;
+    let w = length(c, width, 0.0)?;
+    let h = length(d, height, 0.0)?;
+    if w < 0.0 || h < 0.0 {
+        return None;
+    }
+    Some((x, y, w, h))
+}
+
+fn rect_edge_geometry(
+    [a, b, c, d]: [&str; 4],
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let top = length(a, height, 0.0)?;
+    let right = length(b, width, width)?;
+    let bottom = length(c, height, height)?;
+    let left = length(d, width, 0.0)?;
+    Some((left, top, (right - left).max(0.0), (bottom - top).max(0.0)))
+}
+
+fn rectangular_shape_geometry(
+    [a, b, c, d]: [&str; 4],
+    xywh: bool,
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    if xywh {
+        xywh_geometry([a, b, c, d], width, height, length)
+    } else {
+        rect_edge_geometry([a, b, c, d], width, height, length)
+    }
+}
+
+fn clip_shape_inner<'a>(value: &'a str, first: &str, second: &str) -> Option<(&'a str, bool)> {
+    if let Some(inner) = value.strip_prefix(first).and_then(|v| v.strip_suffix(')')) {
+        Some((inner, true))
+    } else {
+        Some((value.strip_prefix(second)?.strip_suffix(')')?, false))
+    }
+}
+
+fn rectangular_shape_parts(
+    style: &ComputedStyle,
+    scale: f32,
+) -> Option<([&str; 4], bool, Option<String>)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let (inner, xywh) = clip_shape_inner(value, "xywh(", "rect(")?;
+    if inner.len() > 1024 || !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let tokens = clip_components(inner)?;
+    let (values, rounded) = clip_round_parts(tokens)?;
+    let [a, b, c, d]: [&str; 4] = values.try_into().ok()?;
+    Some(([a, b, c, d], xywh, rounded))
+}
+
 // CSS basic-shape rect()/xywh(), with the same corner resolution as inset().
 // Unsupported calc and position forms remain unrepresented.
 fn rectangular_shape_clip_region(
@@ -1272,34 +1367,7 @@ fn rectangular_shape_clip_region(
     height: f32,
     scale: f32,
 ) -> Option<super::fragment::ClipRect> {
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let value = style.get("clip-path")?.trim_matches(css_space);
-    let (inner, xywh) = if let Some(inner) = value
-        .strip_prefix("xywh(")
-        .and_then(|v| v.strip_suffix(')'))
-    {
-        (inner, true)
-    } else {
-        (value.strip_prefix("rect(")?.strip_suffix(')')?, false)
-    };
-    if inner.len() > 1024 || !scale.is_finite() || scale <= 0.0 {
-        return None;
-    }
-    let tokens = clip_components(inner)?;
-    let mut parts = tokens.into_iter();
-    let mut values = Vec::new();
-    let mut rounded = None;
-    while let Some(part) = parts.next() {
-        if part.eq_ignore_ascii_case("round") {
-            rounded = Some(parts.collect::<Vec<_>>().join(" "));
-            break;
-        }
-        if values.len() == 4 {
-            return None;
-        }
-        values.push(part);
-    }
-    let [a, b, c, d]: [&str; 4] = values.try_into().ok()?;
+    let ([a, b, c, d], xywh, rounded) = rectangular_shape_parts(style, scale)?;
     let length = |value: &str, basis: f32, auto: f32| -> Option<f32> {
         if !xywh && value.eq_ignore_ascii_case("auto") {
             return Some(auto);
@@ -1313,22 +1381,7 @@ fn rectangular_shape_clip_region(
         };
         (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
     };
-    let (left, top, w, h) = if xywh {
-        let x = length(a, width, 0.0)?;
-        let y = length(b, height, 0.0)?;
-        let w = length(c, width, 0.0)?;
-        let h = length(d, height, 0.0)?;
-        if w < 0.0 || h < 0.0 {
-            return None;
-        }
-        (x, y, w, h)
-    } else {
-        let top = length(a, height, 0.0)?;
-        let right = length(b, width, width)?;
-        let bottom = length(c, height, height)?;
-        let left = length(d, width, 0.0)?;
-        (left, top, (right - left).max(0.0), (bottom - top).max(0.0))
-    };
+    let (left, top, w, h) = rectangular_shape_geometry([a, b, c, d], xywh, width, height, length)?;
     if !w.is_finite() || !h.is_finite() {
         return None;
     }
@@ -1434,22 +1487,8 @@ impl PolygonSpec {
             };
             (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
         };
-        let mut points = Vec::with_capacity(self.points.len());
-        let mut left = f32::INFINITY;
-        let mut top = f32::INFINITY;
-        let mut right = f32::NEG_INFINITY;
-        let mut bottom = f32::NEG_INFINITY;
-        for [x, y] in &self.points {
-            let (x, y) = (resolve(*x, width)?, resolve(*y, height)?);
-            left = left.min(x);
-            right = right.max(x);
-            top = top.min(y);
-            bottom = bottom.max(y);
-            points.push([x, y]);
-        }
-        if points.is_empty() {
-            return None;
-        }
+        let (points, [mut left, mut top, mut right, mut bottom]) =
+            polygon_resolved_points(&self.points, width, height, resolve)?;
         let curves: Option<Vec<_>> = self
             .curves
             .iter()
@@ -1467,37 +1506,8 @@ impl PolygonSpec {
             .collect();
         let curves = curves?;
         if curves.iter().any(Option::is_some) {
-            use kurbo::Shape;
-            let mut path = kurbo::BezPath::new();
-            for (contour, &start) in self.contour_starts.iter().enumerate() {
-                let end = self
-                    .contour_starts
-                    .get(contour + 1)
-                    .copied()
-                    .unwrap_or(points.len());
-                if end.saturating_sub(start) < 2 {
-                    continue;
-                }
-                path.move_to((f64::from(points[start][0]), f64::from(points[start][1])));
-                for i in start + 1..end {
-                    let endp = (f64::from(points[i][0]), f64::from(points[i][1]));
-                    if let Some([a, b]) = curves[i] {
-                        path.curve_to(
-                            (f64::from(a[0]), f64::from(a[1])),
-                            (f64::from(b[0]), f64::from(b[1])),
-                            endp,
-                        );
-                    } else {
-                        path.line_to(endp);
-                    }
-                }
-                path.close_path();
-            }
-            let bounds = path.bounding_box();
-            left = (bounds.x0 as f32).next_down();
-            top = (bounds.y0 as f32).next_down();
-            right = (bounds.x1 as f32).next_up();
-            bottom = (bounds.y1 as f32).next_up();
+            [left, top, right, bottom] =
+                polygon_curve_bounds(&points, &curves, &self.contour_starts);
         }
         if self.approximate_arc {
             left = (left - 0.007_812_5).next_down();
@@ -1514,20 +1524,87 @@ impl PolygonSpec {
             bounds: super::fragment::ClipRect {
                 x: left,
                 y: top,
-                width: if self.approximate_arc || self.curves.iter().any(Option::is_some) {
-                    (right - left).next_up()
-                } else {
-                    right - left
-                },
-                height: if self.approximate_arc || self.curves.iter().any(Option::is_some) {
-                    (bottom - top).next_up()
-                } else {
-                    bottom - top
-                },
+                width: polygon_bound_extent(right - left, self.approximate_arc, &self.curves),
+                height: polygon_bound_extent(bottom - top, self.approximate_arc, &self.curves),
                 radii: super::fragment::BorderRadii::ZERO,
             },
         })
     }
+}
+
+fn polygon_bound_extent(
+    extent: f32,
+    approximate_arc: bool,
+    curves: &[Option<[[f32; 2]; 2]>],
+) -> f32 {
+    if approximate_arc || curves.iter().any(Option::is_some) {
+        extent.next_up()
+    } else {
+        extent
+    }
+}
+
+fn polygon_resolved_points(
+    source: &[[LengthPct; 2]],
+    width: f32,
+    height: f32,
+    resolve: impl Fn(LengthPct, f32) -> Option<f32>,
+) -> Option<(Vec<[f32; 2]>, [f32; 4])> {
+    let mut points = Vec::with_capacity(source.len());
+    let mut left = f32::INFINITY;
+    let mut top = f32::INFINITY;
+    let mut right = f32::NEG_INFINITY;
+    let mut bottom = f32::NEG_INFINITY;
+    for [x, y] in source {
+        let (x, y) = (resolve(*x, width)?, resolve(*y, height)?);
+        left = left.min(x);
+        right = right.max(x);
+        top = top.min(y);
+        bottom = bottom.max(y);
+        points.push([x, y]);
+    }
+    if points.is_empty() {
+        return None;
+    }
+    Some((points, [left, top, right, bottom]))
+}
+
+fn polygon_curve_bounds(
+    points: &[[f32; 2]],
+    curves: &[Option<[[f32; 2]; 2]>],
+    contour_starts: &[usize],
+) -> [f32; 4] {
+    use kurbo::Shape;
+    let mut path = kurbo::BezPath::new();
+    for (contour, &start) in contour_starts.iter().enumerate() {
+        let end = contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(points.len());
+        if end.saturating_sub(start) < 2 {
+            continue;
+        }
+        path.move_to((f64::from(points[start][0]), f64::from(points[start][1])));
+        for i in start + 1..end {
+            let endp = (f64::from(points[i][0]), f64::from(points[i][1]));
+            if let Some([a, b]) = curves[i] {
+                path.curve_to(
+                    (f64::from(a[0]), f64::from(a[1])),
+                    (f64::from(b[0]), f64::from(b[1])),
+                    endp,
+                );
+            } else {
+                path.line_to(endp);
+            }
+        }
+        path.close_path();
+    }
+    let bounds = path.bounding_box();
+    let left = (bounds.x0 as f32).next_down();
+    let top = (bounds.y0 as f32).next_down();
+    let right = (bounds.x1 as f32).next_up();
+    let bottom = (bounds.y1 as f32).next_up();
+    [left, top, right, bottom]
 }
 
 // Fixed polynomial and bisection routines avoid relying on platform libm
@@ -1589,21 +1666,7 @@ fn arc_acos(value: f64) -> f64 {
 }
 
 // Curved commands retain cubic controls. Hit testing remains unavailable.
-fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
-    use svgtypes::PathSegment;
-    if inner.len() > 16_384 {
-        return None;
-    }
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let mut inner = inner.trim_matches(css_space);
-    let mut even_odd = false;
-    if let Some((rule, rest)) = inner.split_once(',') {
-        let rule = rule.trim_matches(css_space);
-        if rule.eq_ignore_ascii_case("evenodd") || rule.eq_ignore_ascii_case("nonzero") {
-            even_odd = rule.eq_ignore_ascii_case("evenodd");
-            inner = rest.trim_matches(css_space);
-        }
-    }
+fn path_clip_data(inner: &str) -> Option<&str> {
     let quote = inner.as_bytes().first().copied()?;
     if !matches!(quote, b'\'' | b'"') || inner.as_bytes().last() != Some(&quote) || inner.len() < 2
     {
@@ -1613,48 +1676,157 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     if data.contains('\\') || data.contains(char::from(quote)) {
         return None;
     }
-    let mut points = Vec::new();
-    let mut contour_starts = Vec::new();
-    let mut curves = Vec::new();
-    let mut current = [0.0_f64; 2];
-    let mut origin = current;
-    let mut started = false;
-    let mut closed = false;
-    let mut approximate_arc = false;
-    let mut previous_cubic: Option<[f64; 2]> = None;
-    let mut previous_quadratic: Option<[f64; 2]> = None;
-    for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
-        if count >= 512 || points.len() >= 256 {
-            return None;
-        }
-        let segment = segment.ok()?;
+    Some(data)
+}
+
+#[derive(Default)]
+struct PathClipState {
+    points: Vec<[LengthPct; 2]>,
+    contour_starts: Vec<usize>,
+    curves: Vec<Option<[[f32; 2]; 2]>>,
+    current: [f64; 2],
+    origin: [f64; 2],
+    started: bool,
+    closed: bool,
+    approximate_arc: bool,
+    previous_cubic: Option<[f64; 2]>,
+    previous_quadratic: Option<[f64; 2]>,
+}
+
+type PathControls = Option<[[f64; 2]; 2]>;
+type PathEndpoint = ([f64; 2], PathControls, Option<[f64; 2]>, Option<[f64; 2]>);
+
+fn valid_arc_radii(rx: f64, ry: f64, rotation: f64) -> Option<()> {
+    if !rx.is_finite() || !ry.is_finite() || !rotation.is_finite() || rx < 0.0 || ry < 0.0 {
+        return None;
+    }
+    Some(())
+}
+
+fn bounded_arc_radii(rx: f64, ry: f64) -> bool {
+    (1.0..=64.0).contains(&rx)
+        && (1.0..=64.0).contains(&ry)
+        && rx.fract() == 0.0
+        && ry.fract() == 0.0
+}
+
+fn bounded_arc_input(
+    (rx, ry): (f64, f64),
+    (x_axis_rotation, rotation): (f64, f64),
+    zoom: f32,
+    current: [f64; 2],
+    end: [f64; 2],
+) -> Option<()> {
+    if zoom != 1.0
+        || !bounded_arc_radii(rx, ry)
+        || x_axis_rotation.abs() > 360.0
+        || (rotation != 0.0 && rotation != 90.0)
+        || current
+            .iter()
+            .chain(end.iter())
+            .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
+    {
+        return None;
+    }
+    Some(())
+}
+
+fn arc_requires_samples(rx: f64, ry: f64, current: [f64; 2], end: [f64; 2]) -> bool {
+    rx != 0.0 && ry != 0.0 && end != current
+}
+
+#[derive(Clone, Copy)]
+struct PathArc {
+    abs: bool,
+    rx: f64,
+    ry: f64,
+    x_axis_rotation: f64,
+    large_arc: bool,
+    sweep: bool,
+    x: f64,
+    y: f64,
+}
+
+type ArcSampling = ([f64; 2], f64, f64, usize);
+
+impl PathClipState {
+    fn push_segment(&mut self, segment: svgtypes::PathSegment, zoom: f32) -> Option<()> {
+        use svgtypes::PathSegment;
         if matches!(segment, PathSegment::ClosePath { .. }) {
-            if !started {
+            if !self.started {
                 // tarpaulin::unreachable: successful path parser always emits initial MoveTo
                 return None;
             }
-            current = origin;
-            previous_cubic = None;
-            previous_quadratic = None;
-            closed = true;
-            continue;
+            self.current = self.origin;
+            self.previous_cubic = None;
+            self.previous_quadratic = None;
+            self.closed = true;
+            return Some(());
         }
         let is_move = matches!(segment, PathSegment::MoveTo { .. });
-        if !is_move && !started {
-            // tarpaulin::unreachable: PathParser requires first segment MoveTo and started never resets
+        if !is_move && !self.started {
+            // tarpaulin::unreachable: PathParser requires first segment MoveTo and self.started never resets
             return None;
         }
-        if closed && !is_move {
-            contour_starts.push(points.len());
-            points.push([
-                LengthPct::Px(current[0] as f32),
-                LengthPct::Px(current[1] as f32),
+        self.restart_contour(is_move)?;
+        let (point, controls, next_cubic, next_quadratic) = self.segment_point(segment, zoom)?;
+        self.push_endpoint(is_move, (point, controls, next_cubic, next_quadratic))
+    }
+
+    fn push_endpoint(
+        &mut self,
+        is_move: bool,
+        (point, controls, next_cubic, next_quadratic): PathEndpoint,
+    ) -> Option<()> {
+        if point
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        if is_move {
+            self.contour_starts.push(self.points.len());
+            self.origin = point;
+            self.started = true;
+        }
+        if controls
+            .iter()
+            .flatten()
+            .flatten()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        self.curves
+            .push(controls.map(|pair| pair.map(|p| p.map(|v| v as f32))));
+        self.current = point;
+        self.previous_cubic = next_cubic;
+        self.previous_quadratic = next_quadratic;
+        self.closed = false;
+        self.points.push([
+            LengthPct::Px(point[0] as f32),
+            LengthPct::Px(point[1] as f32),
+        ]);
+        Some(())
+    }
+
+    fn restart_contour(&mut self, is_move: bool) -> Option<()> {
+        if self.closed && !is_move {
+            self.contour_starts.push(self.points.len());
+            self.points.push([
+                LengthPct::Px(self.current[0] as f32),
+                LengthPct::Px(self.current[1] as f32),
             ]);
-            curves.push(None);
-            if points.len() >= 256 {
+            self.curves.push(None);
+            if self.points.len() >= 256 {
                 return None;
             }
         }
+        Some(())
+    }
+
+    fn segment_point(&mut self, segment: svgtypes::PathSegment, zoom: f32) -> Option<PathEndpoint> {
+        use svgtypes::PathSegment;
         let mut controls = None;
         let mut next_cubic = None;
         let mut next_quadratic = None;
@@ -1672,7 +1844,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                     if abs {
                         [x, y]
                     } else {
-                        [current[0] + x, current[1] + y]
+                        [self.current[0] + x, self.current[1] + y]
                     }
                 };
                 let a = fix(x1, y1);
@@ -1686,7 +1858,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                     if abs {
                         [x, y]
                     } else {
-                        [current[0] + x, current[1] + y]
+                        [self.current[0] + x, self.current[1] + y]
                     }
                 };
                 let q = fix(x1, y1);
@@ -1694,8 +1866,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 next_quadratic = Some(q);
                 controls = Some([
                     [
-                        current[0] + (q[0] - current[0]) * 2.0 / 3.0,
-                        current[1] + (q[1] - current[1]) * 2.0 / 3.0,
+                        self.current[0] + (q[0] - self.current[0]) * 2.0 / 3.0,
+                        self.current[1] + (q[1] - self.current[1]) * 2.0 / 3.0,
                     ],
                     [
                         end[0] + (q[0] - end[0]) * 2.0 / 3.0,
@@ -1709,11 +1881,11 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                     if abs {
                         [x, y]
                     } else {
-                        [current[0] + x, current[1] + y]
+                        [self.current[0] + x, self.current[1] + y]
                     }
                 };
-                let a = previous_cubic.map_or(current, |p| {
-                    [2.0 * current[0] - p[0], 2.0 * current[1] - p[1]]
+                let a = self.previous_cubic.map_or(self.current, |p| {
+                    [2.0 * self.current[0] - p[0], 2.0 * self.current[1] - p[1]]
                 });
                 let b = fix(x2, y2);
                 controls = Some([a, b]);
@@ -1721,18 +1893,18 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 fix(x, y)
             }
             PathSegment::SmoothQuadratic { abs, x, y } => {
-                let q = previous_quadratic.map_or(current, |p| {
-                    [2.0 * current[0] - p[0], 2.0 * current[1] - p[1]]
+                let q = self.previous_quadratic.map_or(self.current, |p| {
+                    [2.0 * self.current[0] - p[0], 2.0 * self.current[1] - p[1]]
                 });
                 let end = if abs {
                     [x, y]
                 } else {
-                    [current[0] + x, current[1] + y]
+                    [self.current[0] + x, self.current[1] + y]
                 };
                 controls = Some([
                     [
-                        current[0] + (q[0] - current[0]) * 2.0 / 3.0,
-                        current[1] + (q[1] - current[1]) * 2.0 / 3.0,
+                        self.current[0] + (q[0] - self.current[0]) * 2.0 / 3.0,
+                        self.current[1] + (q[1] - self.current[1]) * 2.0 / 3.0,
                     ],
                     [
                         end[0] + (q[0] - end[0]) * 2.0 / 3.0,
@@ -1751,188 +1923,248 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 sweep,
                 x,
                 y,
-                ..
-            } => {
-                if !rx.is_finite()
-                    || !ry.is_finite()
-                    || !x_axis_rotation.is_finite()
-                    || rx < 0.0
-                    || ry < 0.0
-                {
-                    return None;
-                }
-                let end = if abs {
-                    [x, y]
-                } else {
-                    [current[0] + x, current[1] + y]
-                };
-                let rotation = x_axis_rotation.rem_euclid(180.0);
-                let (rx, ry) = if rotation == 90.0 { (ry, rx) } else { (rx, ry) };
-                if rx != 0.0 && ry != 0.0 && end != current {
-                    if zoom != 1.0
-                        || rx < 1.0
-                        || rx > 64.0
-                        || ry < 1.0
-                        || ry > 64.0
-                        || rx.fract() != 0.0
-                        || ry.fract() != 0.0
-                        || x_axis_rotation.abs() > 360.0
-                        || (rotation != 0.0 && rotation != 90.0)
-                        || current
-                            .iter()
-                            .chain(end.iter())
-                            .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
-                    {
-                        return None;
-                    }
-                    let dx = end[0] - current[0];
-                    let dy = end[1] - current[1];
-                    let diameter =
-                        (dx.abs() == 2.0 * rx && dy == 0.0) || (dy.abs() == 2.0 * ry && dx == 0.0);
-                    let quarter = dx.abs() == rx && dy.abs() == ry;
-                    let (center, angle, sweep_angle, segments) = if diameter || quarter {
-                        let (center, turns, segments) = if diameter {
-                            (
-                                [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0],
-                                2.0,
-                                112,
-                            )
-                        } else {
-                            let first = [current[0], end[1]];
-                            let cross = (current[0] - first[0]) * (end[1] - first[1])
-                                - (current[1] - first[1]) * (end[0] - first[0]);
-                            let center = if (cross > 0.0) == (sweep != large_arc) {
-                                first
-                            } else {
-                                [end[0], current[1]]
-                            };
-                            if large_arc {
-                                (center, 3.0, 168)
-                            } else {
-                                (center, 1.0, 56)
-                            }
-                        };
-                        let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
-                        (
-                            center,
-                            angle,
-                            if sweep { 1.0 } else { -1.0 } * turns * std::f64::consts::FRAC_PI_2,
-                            segments,
-                        )
-                    } else {
-                        // Avoid ill-conditioned center conversion near coincident or
-                        // diametrically opposed endpoints; those need a separate proof.
-                        let nx = dx / (2.0 * rx);
-                        let ny = dy / (2.0 * ry);
-                        let ratio = nx * nx + ny * ny;
-                        if !(0.01..=0.99).contains(&ratio) {
-                            return None;
-                        }
-                        let sign = if large_arc == sweep { -1.0 } else { 1.0 };
-                        let coefficient = sign * arc_sqrt((1.0 - ratio) / ratio);
-                        let center = [
-                            (current[0] + end[0]) * 0.5 - coefficient * rx * dy / (2.0 * ry),
-                            (current[1] + end[1]) * 0.5 + coefficient * ry * dx / (2.0 * rx),
-                        ];
-                        let u = [(current[0] - center[0]) / rx, (current[1] - center[1]) / ry];
-                        let v = [(end[0] - center[0]) / rx, (end[1] - center[1]) / ry];
-                        let minor = arc_acos((u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0));
-                        let angle = if large_arc {
-                            std::f64::consts::TAU - minor
-                        } else {
-                            minor
-                        };
-                        let angle = if sweep { angle } else { -angle };
-                        let count =
-                            (angle.abs() * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
-                        if count > 225 {
-                            // tarpaulin::unreachable: bounded sweep gives at most 225 arc sample segments
-                            return None;
-                        }
-                        // Encode the start unit vector without calling atan2.
-                        (center, f64::NAN, angle, count)
-                    };
-                    // Each chord spans at most pi/112 radians, for a deviation
-                    // under 0.00630px. Bounds leave over 0.001px for rounding.
-                    for i in 1..segments {
-                        if points.len() >= 255 {
-                            return None;
-                        }
-                        let theta = sweep_angle * (i as f64) / (segments as f64);
-                        let point = if angle.is_nan() {
-                            let u = [(current[0] - center[0]) / rx, (current[1] - center[1]) / ry];
-                            let (sin, cos) = arc_sin_cos(theta);
-                            [
-                                center[0] + rx * (u[0] * cos - u[1] * sin),
-                                center[1] + ry * (u[0] * sin + u[1] * cos),
-                            ]
-                        } else {
-                            let theta = angle + theta;
-                            [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()]
-                        };
-                        points.push([
-                            LengthPct::Px(point[0] as f32),
-                            LengthPct::Px(point[1] as f32),
-                        ]);
-                        curves.push(None);
-                    }
-                    approximate_arc = true;
-                }
-                end
-            }
+            } => self.arc_point(
+                PathArc {
+                    abs,
+                    rx,
+                    ry,
+                    x_axis_rotation,
+                    large_arc,
+                    sweep,
+                    x,
+                    y,
+                },
+                zoom,
+            )?,
             PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
                 if abs {
                     [x, y]
                 } else {
-                    [current[0] + x, current[1] + y]
+                    [self.current[0] + x, self.current[1] + y]
                 }
             }
             PathSegment::HorizontalLineTo { abs, x } => {
-                [if abs { x } else { current[0] + x }, current[1]]
+                [if abs { x } else { self.current[0] + x }, self.current[1]]
             }
             PathSegment::VerticalLineTo { abs, y } => {
-                [current[0], if abs { y } else { current[1] + y }]
+                [self.current[0], if abs { y } else { self.current[1] + y }]
             }
             // tarpaulin::unreachable: ClosePath already continues before this segment match
             PathSegment::ClosePath { .. } => return None,
         };
-        if point
-            .iter()
-            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
-        {
-            return None;
-        }
-        if is_move {
-            contour_starts.push(points.len());
-            origin = point;
-            started = true;
-        }
-        if controls
-            .iter()
-            .flatten()
-            .flatten()
-            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
-        {
-            return None;
-        }
-        curves.push(controls.map(|pair| pair.map(|p| p.map(|v| v as f32))));
-        current = point;
-        previous_cubic = next_cubic;
-        previous_quadratic = next_quadratic;
-        closed = false;
-        points.push([
-            LengthPct::Px(point[0] as f32),
-            LengthPct::Px(point[1] as f32),
-        ]);
+        Some((point, controls, next_cubic, next_quadratic))
     }
-    (!points.is_empty()).then_some(PolygonSpec {
-        points,
-        contour_starts,
-        curves,
-        even_odd,
-        path_zoom: Some(zoom),
-        approximate_arc,
-    })
+
+    fn arc_point(&mut self, arc: PathArc, zoom: f32) -> Option<[f64; 2]> {
+        let PathArc {
+            abs,
+            rx,
+            ry,
+            x_axis_rotation,
+            large_arc,
+            sweep,
+            x,
+            y,
+        } = arc;
+        valid_arc_radii(rx, ry, x_axis_rotation)?;
+        let end = if abs {
+            [x, y]
+        } else {
+            [self.current[0] + x, self.current[1] + y]
+        };
+        let rotation = x_axis_rotation.rem_euclid(180.0);
+        let (rx, ry) = if rotation == 90.0 { (ry, rx) } else { (rx, ry) };
+        if arc_requires_samples(rx, ry, self.current, end) {
+            bounded_arc_input(
+                (rx, ry),
+                (x_axis_rotation, rotation),
+                zoom,
+                self.current,
+                end,
+            )?;
+            let sampling = self.arc_sampling((rx, ry), end, large_arc, sweep)?;
+            self.append_arc_points((rx, ry), sampling)?;
+            self.approximate_arc = true;
+        }
+        Some(end)
+    }
+
+    fn append_arc_points(
+        &mut self,
+        (rx, ry): (f64, f64),
+        (center, angle, sweep_angle, segments): ArcSampling,
+    ) -> Option<()> {
+        // Each chord spans at most pi/112 radians, for a deviation
+        // under 0.00630px. Bounds leave over 0.001px for rounding.
+        for i in 1..segments {
+            if self.points.len() >= 255 {
+                return None;
+            }
+            let theta = sweep_angle * (i as f64) / (segments as f64);
+            let point = if angle.is_nan() {
+                let u = [
+                    (self.current[0] - center[0]) / rx,
+                    (self.current[1] - center[1]) / ry,
+                ];
+                let (sin, cos) = arc_sin_cos(theta);
+                [
+                    center[0] + rx * (u[0] * cos - u[1] * sin),
+                    center[1] + ry * (u[0] * sin + u[1] * cos),
+                ]
+            } else {
+                let theta = angle + theta;
+                [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()]
+            };
+            self.points.push([
+                LengthPct::Px(point[0] as f32),
+                LengthPct::Px(point[1] as f32),
+            ]);
+            self.curves.push(None);
+        }
+        Some(())
+    }
+
+    fn arc_sampling(
+        &self,
+        (rx, ry): (f64, f64),
+        end: [f64; 2],
+        large_arc: bool,
+        sweep: bool,
+    ) -> Option<ArcSampling> {
+        let dx = end[0] - self.current[0];
+        let dy = end[1] - self.current[1];
+        let diameter = (dx.abs() == 2.0 * rx && dy == 0.0) || (dy.abs() == 2.0 * ry && dx == 0.0);
+        let quarter = dx.abs() == rx && dy.abs() == ry;
+        Some(if diameter || quarter {
+            self.cardinal_arc_sampling(end, diameter, large_arc, sweep)
+        } else {
+            self.noncardinal_arc_sampling((rx, ry), end, (dx, dy), large_arc, sweep)?
+        })
+    }
+
+    fn cardinal_arc_sampling(
+        &self,
+        end: [f64; 2],
+        diameter: bool,
+        large_arc: bool,
+        sweep: bool,
+    ) -> ArcSampling {
+        let (center, turns, segments) = if diameter {
+            (
+                [
+                    (self.current[0] + end[0]) / 2.0,
+                    (self.current[1] + end[1]) / 2.0,
+                ],
+                2.0,
+                112,
+            )
+        } else {
+            let first = [self.current[0], end[1]];
+            let cross = (self.current[0] - first[0]) * (end[1] - first[1])
+                - (self.current[1] - first[1]) * (end[0] - first[0]);
+            let center = if (cross > 0.0) == (sweep != large_arc) {
+                first
+            } else {
+                [end[0], self.current[1]]
+            };
+            if large_arc {
+                (center, 3.0, 168)
+            } else {
+                (center, 1.0, 56)
+            }
+        };
+        let angle = (self.current[1] - center[1]).atan2(self.current[0] - center[0]);
+        (
+            center,
+            angle,
+            if sweep { 1.0 } else { -1.0 } * turns * std::f64::consts::FRAC_PI_2,
+            segments,
+        )
+    }
+
+    fn noncardinal_arc_sampling(
+        &self,
+        (rx, ry): (f64, f64),
+        end: [f64; 2],
+        (dx, dy): (f64, f64),
+        large_arc: bool,
+        sweep: bool,
+    ) -> Option<ArcSampling> {
+        // Avoid ill-conditioned center conversion near coincident or
+        // diametrically opposed endpoints; those need a separate proof.
+        let nx = dx / (2.0 * rx);
+        let ny = dy / (2.0 * ry);
+        let ratio = nx * nx + ny * ny;
+        if !(0.01..=0.99).contains(&ratio) {
+            return None;
+        }
+        let sign = if large_arc == sweep { -1.0 } else { 1.0 };
+        let coefficient = sign * arc_sqrt((1.0 - ratio) / ratio);
+        let center = [
+            (self.current[0] + end[0]) * 0.5 - coefficient * rx * dy / (2.0 * ry),
+            (self.current[1] + end[1]) * 0.5 + coefficient * ry * dx / (2.0 * rx),
+        ];
+        let u = [
+            (self.current[0] - center[0]) / rx,
+            (self.current[1] - center[1]) / ry,
+        ];
+        let v = [(end[0] - center[0]) / rx, (end[1] - center[1]) / ry];
+        let minor = arc_acos((u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0));
+        let angle = if large_arc {
+            std::f64::consts::TAU - minor
+        } else {
+            minor
+        };
+        let angle = if sweep { angle } else { -angle };
+        let count = (angle.abs() * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
+        if count > 225 {
+            // tarpaulin::unreachable: bounded sweep gives at most 225 arc sample segments
+            return None;
+        }
+        // Encode the start unit vector without calling atan2.
+        Some((center, f64::NAN, angle, count))
+    }
+
+    fn finish(self, zoom: f32, even_odd: bool) -> Option<PolygonSpec> {
+        (!self.points.is_empty()).then_some(PolygonSpec {
+            points: self.points,
+            contour_starts: self.contour_starts,
+            curves: self.curves,
+            even_odd,
+            path_zoom: Some(zoom),
+            approximate_arc: self.approximate_arc,
+        })
+    }
+}
+
+fn path_clip_rule(inner: &str) -> Option<(&str, bool)> {
+    if inner.len() > 16_384 {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let mut inner = inner.trim_matches(css_space);
+    let mut even_odd = false;
+    if let Some((rule, rest)) = inner.split_once(',') {
+        let rule = rule.trim_matches(css_space);
+        if rule.eq_ignore_ascii_case("evenodd") || rule.eq_ignore_ascii_case("nonzero") {
+            even_odd = rule.eq_ignore_ascii_case("evenodd");
+            inner = rest.trim_matches(css_space);
+        }
+    }
+    Some((inner, even_odd))
+}
+
+fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
+    let (inner, even_odd) = path_clip_rule(inner)?;
+    let data = path_clip_data(inner)?;
+    let mut state = PathClipState::default();
+    for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
+        if count >= 512 || state.points.len() >= 256 {
+            return None;
+        }
+        state.push_segment(segment.ok()?, zoom)?;
+    }
+    state.finish(zoom, even_odd)
 }
 
 /// Whether a style contains a CSS path clip requiring native paint evidence.
@@ -1974,26 +2206,20 @@ pub fn unsupported_path_clip(style: &ComputedStyle) -> bool {
     has_path_clip(style) && polygon_spec(style).is_none()
 }
 
-/// Parse a bounded HTML polygon or certified linear/Bézier path clip.
-/// Missing zoom proof and unsupported grammar return `None`; this does not
-/// certify complete CSS clip-path coverage.
-#[must_use]
-pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
-    if !style.has_html_clip_reference() {
-        return None;
+fn polygon_points(pieces: Vec<&str>, style: &ComputedStyle) -> Option<Vec<[LengthPct; 2]>> {
+    let mut points = Vec::with_capacity(pieces.len());
+    for piece in pieces {
+        let tokens = clip_components(piece)?;
+        let [x, y]: [&str; 2] = tokens.try_into().ok()?;
+        points.push([
+            clip_length(x, font_px(style))?,
+            clip_length(y, font_px(style))?,
+        ]);
     }
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let value = style.get("clip-path")?.trim_matches(css_space);
-    if let Some(inner) = value
-        .strip_prefix("path(")
-        .and_then(|v| v.strip_suffix(')'))
-    {
-        return path_clip_spec(inner, style.native_clip_zoom()?);
-    }
-    let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
-    if inner.len() > 16_384 {
-        return None;
-    }
+    Some(points)
+}
+
+fn polygon_pieces(inner: &str) -> Option<Vec<&str>> {
     let mut pieces = Vec::new();
     let mut start = 0;
     let mut depth = 0u8;
@@ -2022,6 +2248,30 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
         return None;
     }
     pieces.push(&inner[start..]);
+    Some(pieces)
+}
+
+/// Parse a bounded HTML polygon or certified linear/Bézier path clip.
+/// Missing zoom proof and unsupported grammar return `None`; this does not
+/// certify complete CSS clip-path coverage.
+#[must_use]
+pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
+    if !style.has_html_clip_reference() {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    if let Some(inner) = value
+        .strip_prefix("path(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        return path_clip_spec(inner, style.native_clip_zoom()?);
+    }
+    polygon_value_spec(value, style)
+}
+
+fn polygon_fill_rule(pieces: &mut Vec<&str>) -> Option<bool> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
     let first = pieces.first()?.trim_matches(css_space);
     let even_odd = first.eq_ignore_ascii_case("evenodd");
     if even_odd || first.eq_ignore_ascii_case("nonzero") {
@@ -2030,15 +2280,17 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
     if pieces.is_empty() || pieces.len() > 256 {
         return None;
     }
-    let mut points = Vec::with_capacity(pieces.len());
-    for piece in pieces {
-        let tokens = clip_components(piece)?;
-        let [x, y]: [&str; 2] = tokens.try_into().ok()?;
-        points.push([
-            clip_length(x, font_px(style))?,
-            clip_length(y, font_px(style))?,
-        ]);
+    Some(even_odd)
+}
+
+fn polygon_value_spec(value: &str, style: &ComputedStyle) -> Option<PolygonSpec> {
+    let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
+    if inner.len() > 16_384 {
+        return None;
     }
+    let mut pieces = polygon_pieces(inner)?;
+    let even_odd = polygon_fill_rule(&mut pieces)?;
+    let points = polygon_points(pieces, style)?;
     let curves = vec![None; points.len()];
     Some(PolygonSpec {
         points,
@@ -2061,63 +2313,15 @@ pub fn polygon_clip(
     polygon_spec(style)?.resolve(width, height, scale)
 }
 
-// Circle/ellipse subset with one or two absolute/percentage radii and an
-// optional two-coordinate position. Other CSS position forms fail closed.
-fn ellipse_clip_region(
-    style: &ComputedStyle,
+fn ellipse_geometry(
+    position: Option<&[&str]>,
+    radii: &[&str],
+    circle: bool,
     width: f32,
     height: f32,
-    scale: f32,
-) -> Option<super::fragment::ClipRect> {
-    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
-    let value = style.get("clip-path")?.trim_matches(css_space);
-    let (inner, circle) = if let Some(inner) = value
-        .strip_prefix("circle(")
-        .and_then(|v| v.strip_suffix(')'))
-    {
-        (inner, true)
-    } else {
-        (value.strip_prefix("ellipse(")?.strip_suffix(')')?, false)
-    };
-    if inner.len() > 1024
-        || !width.is_finite()
-        || !height.is_finite()
-        || width < 0.0
-        || height < 0.0
-    {
-        return None;
-    }
-    let parts = clip_components(inner)?;
-    if parts.len() > 5 {
-        return None;
-    }
-    let at = parts.iter().position(|v| v.eq_ignore_ascii_case("at"));
-    let radii = &parts[..at.unwrap_or(parts.len())];
-    let position = at.map(|index| &parts[index + 1..]);
-    if (circle && radii.len() > 1) || (!circle && !radii.is_empty() && radii.len() != 2) {
-        return None;
-    }
-    let length = |value: &str, basis: f32| -> Option<f32> {
-        let value = match clip_length(value, font_px(style))? {
-            LengthPct::Px(px) => px * scale,
-            LengthPct::Pct(pct) => pct * basis / 100.0,
-            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
-            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
-            LengthPct::Auto => return None,
-        };
-        (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
-    };
-    let position_value = |value: &str, basis: f32, start: &str, end: &str| {
-        if value.eq_ignore_ascii_case("center") {
-            Some(basis / 2.0)
-        } else if value.eq_ignore_ascii_case(start) {
-            Some(0.0)
-        } else if value.eq_ignore_ascii_case(end) {
-            Some(basis)
-        } else {
-            length(value, basis)
-        }
-    };
+    position_value: impl Fn(&str, f32, &str, &str) -> Option<f32>,
+    length: impl Fn(&str, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
     let (cx, cy) = match position {
         None => (width / 2.0, height / 2.0),
         Some([x, y]) => (
@@ -2153,6 +2357,72 @@ fn ellipse_clip_region(
             radius(radii.get(1), height, &y_sides)?,
         )
     };
+    Some((cx, cy, rx, ry))
+}
+
+fn ellipse_reference_valid(width: f32, height: f32) -> bool {
+    width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0
+}
+
+fn ellipse_parts(style: &ComputedStyle, width: f32, height: f32) -> Option<(Vec<&str>, bool)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let (inner, circle) = clip_shape_inner(value, "circle(", "ellipse(")?;
+    if inner.len() > 1024 || !ellipse_reference_valid(width, height) {
+        return None;
+    }
+    let parts = clip_components(inner)?;
+    if parts.len() > 5 {
+        return None;
+    }
+    Some((parts, circle))
+}
+
+// Circle/ellipse subset with one or two absolute/percentage radii and an
+// optional two-coordinate position. Other CSS position forms fail closed.
+fn ellipse_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let (parts, circle) = ellipse_parts(style, width, height)?;
+    let at = parts.iter().position(|v| v.eq_ignore_ascii_case("at"));
+    let radii = &parts[..at.unwrap_or(parts.len())];
+    let position = at.map(|index| &parts[index + 1..]);
+    if (circle && radii.len() > 1) || (!circle && !radii.is_empty() && radii.len() != 2) {
+        return None;
+    }
+    let length = |value: &str, basis: f32| -> Option<f32> {
+        let value = match clip_length(value, font_px(style))? {
+            LengthPct::Px(px) => px * scale,
+            LengthPct::Pct(pct) => pct * basis / 100.0,
+            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+            LengthPct::Auto => return None,
+        };
+        (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+    };
+    let position_value = |value: &str, basis: f32, start: &str, end: &str| {
+        if value.eq_ignore_ascii_case("center") {
+            Some(basis / 2.0)
+        } else if value.eq_ignore_ascii_case(start) {
+            Some(0.0)
+        } else if value.eq_ignore_ascii_case(end) {
+            Some(basis)
+        } else {
+            length(value, basis)
+        }
+    };
+    let (cx, cy, rx, ry) = ellipse_geometry(
+        position,
+        radii,
+        circle,
+        width,
+        height,
+        position_value,
+        length,
+    )?;
     let (x, y, w, h) = (cx - rx, cy - ry, rx * 2.0, ry * 2.0);
     if ![x, y, w, h].iter().all(|v| v.is_finite()) {
         return None;
@@ -5557,5 +5827,30 @@ mod final_path_work_budget_tests {
         assert!(small.has_approximate_arc());
         assert!(small.resolve(200.0, 100.0, 1.0).is_some());
         assert!(path_clip_spec(&path(200), 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod complexity_stage_regression_tests {
+    use super::*;
+
+    #[test]
+    fn closed_contours_reset_both_smooth_control_histories() {
+        let spec = path_clip_spec("'M0 0 C0 2 2 2 2 0 Z s2 -2 4 0 t4 0'", 1.0).unwrap();
+        assert_eq!(spec.contour_starts, [0, 2]);
+        assert_eq!(
+            spec.points,
+            [
+                [LengthPct::Px(0.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(2.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(0.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(4.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(8.0), LengthPct::Px(0.0)],
+            ]
+        );
+        assert_eq!(spec.curves[2], None);
+        assert_eq!(spec.curves[3].unwrap()[0], [0.0, 0.0]);
+        assert_eq!(spec.curves[4].unwrap()[0], [4.0, 0.0]);
+        assert!(spec.resolve(10.0, 10.0, 1.0).is_some());
     }
 }
