@@ -418,4 +418,221 @@ mod boundary_tests {
         );
         assert_eq!(output, before);
     }
+
+    fn clipped_item(
+        id: usize,
+        paint_parent: Option<usize>,
+        layout_parent: Option<usize>,
+    ) -> LayerItem {
+        let mut item = capture().items[0].clone();
+        item.fragment_id = id;
+        item.paint_parent = paint_parent;
+        item.layout_parent = layout_parent;
+        item.replayed_clip_fragments.clear();
+        item.replayed_clips_truncated = false;
+        item.self_clip = None;
+        item.descendant_overflow_clip = None;
+        item
+    }
+
+    fn rectangle(x: f32) -> LayerClip {
+        LayerClip {
+            rect: [x, 0.0, 10.0, 10.0],
+            radii: [[0.0; 2]; 4],
+        }
+    }
+
+    fn stack_with(items: Vec<LayerItem>) -> LayerStackSnapshot {
+        let mut stack = capture();
+        stack.items = items;
+        stack.total_items = stack.items.len();
+        stack.items_truncated = false;
+        stack.work_budget_exceeded = false;
+        stack
+    }
+
+    fn promoted_stack() -> LayerStackSnapshot {
+        let root = clipped_item(0, None, None);
+        let mut owner = clipped_item(1, Some(0), Some(0));
+        owner.self_clip = Some(rectangle(1.0));
+        owner.descendant_overflow_clip = Some(rectangle(2.0));
+        let mut target = clipped_item(2, Some(0), Some(1));
+        target.replayed_clip_fragments = vec![1];
+        stack_with(vec![root, owner, target])
+    }
+
+    #[test]
+    fn chain_public_inputs_reject_duplicate_missing_and_forward_references() {
+        let original = promoted_stack();
+        assert_eq!(
+            original.native_rect_clip_chain(99),
+            Err(NativeLayerClipChainError::TargetUnavailable)
+        );
+        let mut duplicate = original.clone();
+        duplicate.items[2].fragment_id = 1;
+        assert_eq!(
+            duplicate.native_rect_clip_chain(1),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        let mut forward = original.clone();
+        forward.items[1].paint_parent = Some(2);
+        assert_eq!(
+            forward.native_rect_clip_chain(1),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        let mut missing = original;
+        missing.items[2].paint_parent = Some(99);
+        assert_eq!(
+            missing.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+    }
+
+    #[test]
+    fn chain_public_inputs_refuse_truncated_and_overlong_replay_lists() {
+        let mut stack = promoted_stack();
+        stack.items[2].replayed_clips_truncated = true;
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::CaptureUnavailable)
+        );
+        stack.items[2].replayed_clips_truncated = false;
+        stack.items[2].replayed_clip_fragments = vec![1; MAX_DEPTH + 1];
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::CaptureUnavailable)
+        );
+    }
+
+    #[test]
+    fn promoted_chain_preserves_owner_kind_geometry_and_application_order() {
+        let stack = promoted_stack();
+        let chain = stack.native_rect_clip_chain(2).unwrap();
+        assert_eq!(chain.clips.len(), 2);
+        assert_eq!(chain.clips[0].kind, NativeLayerClipKind::SelfClip);
+        assert_eq!(chain.clips[1].kind, NativeLayerClipKind::DescendantOverflow);
+        assert_eq!(chain.clips[0].clip, rectangle(1.0));
+        assert_eq!(chain.clips[1].clip, rectangle(2.0));
+        for clip in &chain.clips {
+            assert_eq!(clip.owner_fragment_id, 1);
+            assert_eq!(clip.origin, NativeLayerClipOrigin::ReplayedForPromotion);
+        }
+        assert!(!chain.pixel_visibility_established);
+        let mut self_only = stack.clone();
+        self_only.items[1].descendant_overflow_clip = None;
+        let chain = self_only.native_rect_clip_chain(2).unwrap();
+        assert_eq!(chain.clips.len(), 1);
+        assert_eq!(chain.clips[0].kind, NativeLayerClipKind::SelfClip);
+        let mut overflow_only = stack;
+        overflow_only.items[1].self_clip = None;
+        let chain = overflow_only.native_rect_clip_chain(2).unwrap();
+        assert_eq!(chain.clips.len(), 1);
+        assert_eq!(chain.clips[0].kind, NativeLayerClipKind::DescendantOverflow);
+    }
+
+    #[test]
+    fn chain_replays_reject_duplicate_nonancestor_and_unclipped_owners() {
+        let mut stack = promoted_stack();
+        stack.items[2].replayed_clip_fragments = vec![1, 1];
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        stack.items[2].replayed_clip_fragments = vec![1];
+        stack.items[1].self_clip = None;
+        stack.items[1].descendant_overflow_clip = None;
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        let mut sibling = clipped_item(3, Some(0), Some(0));
+        sibling.self_clip = Some(rectangle(3.0));
+        stack.items.push(sibling);
+        stack.total_items = stack.items.len();
+        stack.items[2].replayed_clip_fragments = vec![3];
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+    }
+
+    #[test]
+    fn ancestry_clips_apply_self_then_overflow_and_propagate_invalid_geometry() {
+        let mut root = clipped_item(0, None, None);
+        root.self_clip = Some(rectangle(1.0));
+        root.descendant_overflow_clip = Some(rectangle(2.0));
+        let mut leaf = clipped_item(1, Some(0), Some(0));
+        leaf.self_clip = Some(rectangle(3.0));
+        leaf.descendant_overflow_clip = Some(rectangle(4.0));
+        let mut stack = stack_with(vec![root, leaf]);
+        let chain = stack.native_rect_clip_chain(1).unwrap();
+        assert_eq!(
+            chain
+                .clips
+                .iter()
+                .map(|clip| clip.clip.rect[0])
+                .collect::<Vec<_>>(),
+            [1.0, 2.0, 3.0]
+        );
+        assert!(chain
+            .clips
+            .iter()
+            .all(|clip| clip.origin == NativeLayerClipOrigin::PaintAncestry));
+        stack.items[0].self_clip.as_mut().unwrap().rect[2] = -1.0;
+        assert_eq!(
+            stack.native_rect_clip_chain(1),
+            Err(NativeLayerClipChainError::InvalidGeometry)
+        );
+        stack.items[0].self_clip = None;
+        stack.items[0]
+            .descendant_overflow_clip
+            .as_mut()
+            .unwrap()
+            .radii[0][0] = -1.0;
+        assert_eq!(
+            stack.native_rect_clip_chain(1),
+            Err(NativeLayerClipChainError::InvalidGeometry)
+        );
+    }
+
+    #[test]
+    fn replay_owner_failures_preserve_error_kind_and_do_not_claim_success() {
+        let mut stack = promoted_stack();
+        stack.items[1].self_clip.as_mut().unwrap().rect[0] = f32::NAN;
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidGeometry)
+        );
+        stack.items[1].self_clip = None;
+        stack.items[1]
+            .descendant_overflow_clip
+            .as_mut()
+            .unwrap()
+            .rect[3] = -1.0;
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidGeometry)
+        );
+        let items = clip_items(&stack.items).unwrap();
+        assert_eq!(
+            replay_owner(&mut Vec::new(), &items, 99),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+    }
+
+    #[test]
+    fn parent_order_validation_stops_cycles_before_a_path_can_revisit() {
+        let mut stack = promoted_stack();
+        stack.items[1].paint_parent = Some(2);
+        stack.items[2].paint_parent = Some(1);
+        let items = clip_items(&stack.items).unwrap();
+        assert_eq!(
+            clip_parent(&items, &stack.items[1], 1),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+        assert_eq!(
+            stack.native_rect_clip_chain(2),
+            Err(NativeLayerClipChainError::InvalidReferences)
+        );
+    }
 }
