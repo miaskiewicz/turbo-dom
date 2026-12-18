@@ -1654,20 +1654,20 @@ mod reachable_profile_unit_controls {
                             spread: 0,
                             color: Rgba::BLACK,
                             inset: false,
-                        })
+                        });
                     }
                     4 => {
                         *gradient = Some(turbo_dom_layout::LinearGradient {
                             angle_deg: 0.0,
                             stops: Vec::new(),
-                        })
+                        });
                     }
                     5 => {
                         *transform = Some(turbo_dom_layout::Transform2D {
                             matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
                             origin_x: 0.0,
                             origin_y: 0.0,
-                        })
+                        });
                     }
                     _ => {}
                 }
