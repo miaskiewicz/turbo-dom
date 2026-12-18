@@ -5854,3 +5854,156 @@ mod complexity_stage_regression_tests {
         assert!(spec.resolve(10.0, 10.0, 1.0).is_some());
     }
 }
+
+#[cfg(test)]
+mod mapped_branch_controls {
+    use super::*;
+
+    #[test]
+    fn arc_radii_reject_nonfinite_components_before_sampling() {
+        for (rx, ry, rotation) in [
+            (f64::NAN, 1.0, 0.0),
+            (1.0, f64::INFINITY, 0.0),
+            (1.0, 1.0, f64::NEG_INFINITY),
+            (-1.0, 1.0, 0.0),
+            (1.0, -1.0, 0.0),
+        ] {
+            assert_eq!(valid_arc_radii(rx, ry, rotation), None);
+        }
+        assert_eq!(valid_arc_radii(0.0, 0.0, 360.0), Some(()));
+    }
+
+    #[test]
+    fn bounded_arc_radii_require_both_integral_axes() {
+        for (rx, ry) in [(0.0, 1.0), (1.0, 65.0), (1.5, 1.0), (1.0, 1.5)] {
+            assert!(!bounded_arc_radii(rx, ry));
+        }
+        assert!(bounded_arc_radii(1.0, 64.0));
+    }
+
+    #[test]
+    fn bounded_arc_coordinates_reject_nonfinite_fractional_and_oversized_values() {
+        for coordinate in [f64::NAN, 0.5, 513.0] {
+            assert_eq!(
+                bounded_arc_input((10.0, 20.0), (0.0, 0.0), 1.0, [coordinate, 0.0], [1.0, 0.0]),
+                None
+            );
+            assert_eq!(
+                bounded_arc_input((10.0, 20.0), (0.0, 0.0), 1.0, [0.0, 0.0], [1.0, coordinate]),
+                None
+            );
+        }
+        assert_eq!(
+            bounded_arc_input((10.0, 20.0), (90.0, 90.0), 1.0, [-512.0, 0.0], [512.0, 0.0]),
+            Some(())
+        );
+    }
+
+    #[test]
+    fn path_state_rejects_close_and_line_without_initial_move() {
+        let mut state = PathClipState::default();
+        assert_eq!(
+            state.push_segment(svgtypes::PathSegment::ClosePath { abs: true }, 1.0),
+            None
+        );
+        assert_eq!(
+            state.push_segment(
+                svgtypes::PathSegment::LineTo {
+                    abs: true,
+                    x: 1.0,
+                    y: 1.0
+                },
+                1.0
+            ),
+            None
+        );
+        assert!(!state.started);
+        assert!(state.points.is_empty());
+        assert!(state.curves.is_empty());
+    }
+
+    #[test]
+    fn path_endpoints_reject_nonfinite_points_without_appending_geometry() {
+        for point in [[f64::NAN, 0.0], [0.0, f64::INFINITY], [1_000_001.0, 0.0]] {
+            let mut state = PathClipState::default();
+            assert_eq!(state.push_endpoint(true, (point, None, None, None)), None);
+            assert!(!state.started);
+            assert!(state.points.is_empty());
+            assert!(state.curves.is_empty());
+        }
+    }
+
+    #[test]
+    fn path_controls_reject_nonfinite_values_without_appending_geometry() {
+        for coordinate in [f64::NAN, f64::INFINITY, 1_000_001.0] {
+            let mut state = PathClipState {
+                started: true,
+                current: [2.0, 3.0],
+                ..PathClipState::default()
+            };
+            assert_eq!(
+                state.push_endpoint(
+                    false,
+                    (
+                        [4.0, 5.0],
+                        Some([[coordinate, 0.0], [0.0, 0.0]]),
+                        None,
+                        None
+                    )
+                ),
+                None
+            );
+            assert_eq!(state.current, [2.0, 3.0]);
+            assert!(state.points.is_empty());
+            assert!(state.curves.is_empty());
+        }
+    }
+
+    #[test]
+    fn unrecognized_path_fill_rule_does_not_consume_the_prefix() {
+        let invalid = "unexpected, 'M0 0L10 0L0 10Z'";
+        assert_eq!(path_clip_rule(invalid), Some((invalid, false)));
+        assert!(path_clip_spec(invalid, 1.0).is_none());
+        assert!(path_clip_spec("nonzero, 'M0 0L10 0L0 10Z'", 1.0).is_some());
+    }
+
+    #[test]
+    fn path_command_budget_rejects_command_513_without_hitting_the_vertex_budget() {
+        let data = format!("M0 0{}", "Z".repeat(511));
+        let accepted = path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
+        assert_eq!(accepted.points.len(), 1);
+        assert_eq!(accepted.contour_starts.len(), 1);
+        assert!(path_clip_spec(&format!("'{data}Z'"), 1.0).is_none());
+    }
+
+    #[test]
+    fn ellipse_implicit_radii_and_length_overflow_fail_closed() {
+        let style = |value| ComputedStyle::from_pairs([("clip-path", value)]);
+        assert!(ellipse_clip_region(&style("ellipse()"), 100.0, 80.0, 1.0).is_some());
+        assert!(ellipse_clip_region(&style("circle(1px)"), 100.0, 80.0, f32::INFINITY).is_none());
+        assert!(ellipse_clip_region(&style("circle(1000001px)"), 100.0, 80.0, 1.0).is_none());
+        assert!(clip_length("auto", 16.0).is_none());
+        assert!(inset_clip_region(&style("inset(auto)"), 100.0, 80.0, 1.0).is_none());
+        assert!(ellipse_clip_region(&style("ellipse(auto auto)"), 100.0, 80.0, 1.0).is_none());
+    }
+
+    #[test]
+    fn noncardinal_sweep_count_stays_within_the_full_turn_bound() {
+        // acos bisects inside [0, pi]; even its extreme inputs leave a positive minor angle.
+        for dot in [-1.0, 0.0, 1.0] {
+            let minor = arc_acos(dot);
+            assert!(minor > 0.0 && minor < std::f64::consts::PI);
+            let major = std::f64::consts::TAU - minor;
+            let bound = (major * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
+            assert!(bound <= 225);
+        }
+        let state = PathClipState::default();
+        for (large_arc, sweep) in [(false, false), (false, true), (true, false), (true, true)] {
+            let (_, _, angle, count) = state
+                .noncardinal_arc_sampling((10.0, 20.0), [10.0, 5.0], (10.0, 5.0), large_arc, sweep)
+                .unwrap();
+            assert!(angle.abs() <= std::f64::consts::TAU);
+            assert!((1..=225).contains(&count));
+        }
+    }
+}
