@@ -37,33 +37,16 @@ pub(super) fn solve_grid(
     }
     let mut root_style = tree.style(root).unwrap().clone();
     let (row_count, row_basis) = capacity_rows(&root_style);
-    let mut probe = if auto_repeat {
-        repeat::probe_style(root_style.clone(), dimensions.1)
-    } else {
-        root_style.clone()
-    };
-    if row_repeat {
-        probe.grid_template_rows = counted_rows(&root_style, row_basis);
-    }
-    let mut originals: Vec<_> = leaves
-        .iter()
-        .map(|id| tree.style(*id).unwrap().clone())
-        .collect();
-    if super::grid_capacity::needed(
-        originals.iter(),
-        probe.grid_template_columns.len(),
+    let (probe, originals) = grid_probe(
+        tree,
+        leaves,
+        &root_style,
+        dimensions.1,
+        auto_repeat,
+        row_repeat,
         row_count,
-    ) {
-        super::grid_capacity::prepare(
-            &mut originals,
-            probe.grid_template_columns.len(),
-            row_count,
-            root_style.grid_auto_flow,
-        );
-        for (id, style) in leaves.iter().zip(&originals) {
-            tree.set_style(*id, style.clone()).unwrap();
-        }
-    }
+        row_basis,
+    );
     defer_intrinsic_styles(tree, leaves, &originals);
     tree.set_style(root, probe).unwrap();
     solve(tree, root, items, dimensions, fill, ctx);
@@ -100,15 +83,7 @@ pub(super) fn solve_grid(
         Some(&areas),
         (trailing, false, None),
     );
-    if cyclic_height {
-        for id in leaves {
-            let mut style = tree.style(*id).unwrap().clone();
-            if has_cyclic_height(&style) {
-                defer_height(&mut style);
-                tree.set_style(*id, style).unwrap();
-            }
-        }
-    }
+    defer_cyclic_heights(tree, leaves, cyclic_height);
     solve(tree, root, items, dimensions, fill, ctx);
     if !row_repeat && !cyclic_height {
         return;
@@ -137,11 +112,13 @@ pub(super) fn solve_grid(
     } else {
         None
     };
-    let row_trailing = if cyclic_height && row_offsets.is_none() {
-        freeze_rows(&mut root_style, &info, &info.rows.gutters, row_basis)
-    } else {
-        final_row_tracks(&mut root_style, &info, row_offsets.as_deref(), row_basis)
-    };
+    let row_trailing = resolved_row_tracks(
+        &mut root_style,
+        &info,
+        row_offsets.as_deref(),
+        row_basis,
+        cyclic_height,
+    );
     tree.set_style(root, root_style).unwrap();
     restore_items(
         tree,
@@ -156,6 +133,72 @@ pub(super) fn solve_grid(
         ),
     );
     solve(tree, root, items, dimensions, fill, ctx);
+}
+
+fn grid_probe(
+    tree: &mut TaffyTree<usize>,
+    leaves: &[TaffyId],
+    root_style: &Style,
+    width: f32,
+    auto_repeat: bool,
+    row_repeat: bool,
+    row_count: usize,
+    row_basis: Option<f32>,
+) -> (Style, Vec<Style>) {
+    let mut probe = if auto_repeat {
+        repeat::probe_style(root_style.clone(), width)
+    } else {
+        root_style.clone()
+    };
+    if row_repeat {
+        probe.grid_template_rows = counted_rows(root_style, row_basis);
+    }
+    let mut originals: Vec<_> = leaves
+        .iter()
+        .map(|id| tree.style(*id).unwrap().clone())
+        .collect();
+    if super::grid_capacity::needed(
+        originals.iter(),
+        probe.grid_template_columns.len(),
+        row_count,
+    ) {
+        super::grid_capacity::prepare(
+            &mut originals,
+            probe.grid_template_columns.len(),
+            row_count,
+            root_style.grid_auto_flow,
+        );
+        for (id, style) in leaves.iter().zip(&originals) {
+            tree.set_style(*id, style.clone()).unwrap();
+        }
+    }
+    (probe, originals)
+}
+
+fn defer_cyclic_heights(tree: &mut TaffyTree<usize>, leaves: &[TaffyId], cyclic_height: bool) {
+    if cyclic_height {
+        for id in leaves {
+            let mut style = tree.style(*id).unwrap().clone();
+            if has_cyclic_height(&style) {
+                defer_height(&mut style);
+                tree.set_style(*id, style).unwrap();
+            }
+        }
+    }
+}
+
+fn resolved_row_tracks(
+    root_style: &mut Style,
+    info: &DetailedGridInfo,
+    row_offsets: Option<&[f32]>,
+    row_basis: Option<f32>,
+    cyclic_height: bool,
+) -> Option<super::GridPlacement> {
+    if cyclic_height && row_offsets.is_none() {
+        freeze_rows(root_style, info, &info.rows.gutters, row_basis)
+    } else {
+        final_row_tracks(root_style, info, row_offsets, row_basis)
+    }
 }
 
 fn has_row_repeat(style: &Style) -> bool {

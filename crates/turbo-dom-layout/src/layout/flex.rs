@@ -1407,14 +1407,7 @@ fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated
     let auto = item.style.get(prop).is_none_or(|v| v.trim() == "auto");
     if auto && !scrollable_overflow(&item.style) {
         if column {
-            if no_generated_content
-                && (is_empty_flow_content(item)
-                    || (has_fixed_out_of_flow_child(item)
-                        && crate::layout_snapshot::fixed_containing::establishes_transform(
-                            &item.style,
-                        )
-                        && has_only_out_of_flow_content(item)))
-            {
+            if empty_column_auto_min(item, no_generated_content) {
                 style.min_size.height = Dimension::length(0.0);
             } else {
                 style.min_size.height = Dimension::auto();
@@ -1427,6 +1420,14 @@ fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated
             style.min_size.width = Dimension::auto();
         }
     }
+}
+
+fn empty_column_auto_min(item: &LayoutBox, no_generated_content: bool) -> bool {
+    no_generated_content
+        && (is_empty_flow_content(item)
+            || (has_fixed_out_of_flow_child(item)
+                && crate::layout_snapshot::fixed_containing::establishes_transform(&item.style)
+                && has_only_out_of_flow_content(item)))
 }
 
 fn is_empty_flow_content(item: &LayoutBox) -> bool {
@@ -1443,59 +1444,14 @@ fn is_empty_flow_content(item: &LayoutBox) -> bool {
 // Empty columns derive their automatic main size from definite flex bases.
 // This internal solver size does not change CSS percentage definiteness in Ctx.
 fn empty_column_main_size(items: &[LayoutBox], root: &Style, fs: f32, cw: f32) -> Option<f32> {
-    let bound = |value: Dimension, auto: f32| -> Option<f32> {
-        if value.is_auto() {
-            Some(auto)
-        } else if value.tag() == taffy::CompactLength::LENGTH_TAG {
-            Some(value.value())
-        } else {
-            None
-        }
-    };
     let mut height = 0.0_f64;
     let mut count = 0usize;
     for item in items {
         if item.out_of_flow() {
             continue;
         }
-        if !is_empty_flow_content(item) && !has_only_out_of_flow_content(item) {
-            return None;
-        }
-        let bs = item.resolved(ResolveCtx {
-            parent_font_size: fs,
-            cb_width: cw,
-        });
-        let border = bs.border.widths();
-        if item.is_replaced()
-            || bs.aspect_ratio.is_some()
-            || !matches!(bs.min_height, LengthPct::Auto | LengthPct::Px(0.0))
-            || bs.max_height != LengthPct::Auto
-            || [
-                bs.margin.top,
-                bs.margin.right,
-                bs.margin.bottom,
-                bs.margin.left,
-                bs.padding.top,
-                bs.padding.right,
-                bs.padding.bottom,
-                bs.padding.left,
-                border.top,
-                border.right,
-                border.bottom,
-                border.left,
-            ]
-            .into_iter()
-            .any(|edge| edge != 0.0)
-        {
-            return None;
-        }
-        let basis = item_basis(&item.style, bs.height, fs);
-        if basis.tag() != taffy::CompactLength::LENGTH_TAG
-            || !basis.value().is_finite()
-            || basis.value() < 0.0
-        {
-            return None;
-        }
+        empty_column_content(item)?;
+        let basis = empty_column_basis(item, fs, cw)?;
         height += f64::from(basis.value());
         count += 1;
     }
@@ -1504,9 +1460,62 @@ fn empty_column_main_size(items: &[LayoutBox], root: &Style, fs: f32, cw: f32) -
     }
     height += f64::from(root.gap.height.into_raw().value()) * count.saturating_sub(1) as f64;
     let height = (height as f32)
-        .min(bound(root.max_size.height, f32::INFINITY)?)
-        .max(bound(root.min_size.height, 0.0)?);
+        .min(empty_column_bound(root.max_size.height, f32::INFINITY)?)
+        .max(empty_column_bound(root.min_size.height, 0.0)?);
     (height.is_finite() && (0.0..=1_000_000.0).contains(&height)).then_some(height)
+}
+
+fn empty_column_content(item: &LayoutBox) -> Option<()> {
+    (is_empty_flow_content(item) || has_only_out_of_flow_content(item)).then_some(())
+}
+
+fn empty_column_bound(value: Dimension, auto: f32) -> Option<f32> {
+    if value.is_auto() {
+        Some(auto)
+    } else if value.tag() == taffy::CompactLength::LENGTH_TAG {
+        Some(value.value())
+    } else {
+        None
+    }
+}
+
+fn empty_column_basis(item: &LayoutBox, fs: f32, cw: f32) -> Option<Dimension> {
+    let bs = item.resolved(ResolveCtx {
+        parent_font_size: fs,
+        cb_width: cw,
+    });
+    let border = bs.border.widths();
+    if item.is_replaced()
+        || bs.aspect_ratio.is_some()
+        || !matches!(bs.min_height, LengthPct::Auto | LengthPct::Px(0.0))
+        || bs.max_height != LengthPct::Auto
+        || [
+            bs.margin.top,
+            bs.margin.right,
+            bs.margin.bottom,
+            bs.margin.left,
+            bs.padding.top,
+            bs.padding.right,
+            bs.padding.bottom,
+            bs.padding.left,
+            border.top,
+            border.right,
+            border.bottom,
+            border.left,
+        ]
+        .into_iter()
+        .any(|edge| edge != 0.0)
+    {
+        return None;
+    }
+    let basis = item_basis(&item.style, bs.height, fs);
+    if basis.tag() != taffy::CompactLength::LENGTH_TAG
+        || !basis.value().is_finite()
+        || basis.value() < 0.0
+    {
+        return None;
+    }
+    Some(basis)
 }
 
 fn has_fixed_out_of_flow_child(item: &LayoutBox) -> bool {

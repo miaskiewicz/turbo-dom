@@ -71,11 +71,7 @@ impl Parser<'_> {
             let Some(&op) = self.source.as_bytes().get(self.offset) else {
                 break;
             };
-            let precedence = match op {
-                b'+' | b'-' => 1,
-                b'*' | b'/' => 2,
-                _ => 0,
-            };
+            let precedence = operator_precedence(op);
             if precedence < min_precedence {
                 self.offset = before_space;
                 break;
@@ -86,9 +82,7 @@ impl Parser<'_> {
             self.offset += 1;
             let rhs = self.expression(precedence + 1, depth)?;
             value = value.combine(rhs, op)?;
-            if self.angle && (!value.wide.is_finite() || value.wide.abs() > MAX_CALCULATED_ANGLE) {
-                return None;
-            }
+            self.validate_angle(value.wide)?;
         }
         Some(value)
     }
@@ -129,6 +123,35 @@ impl Parser<'_> {
     }
 
     fn numeric(&mut self) -> Option<Value> {
+        let start = self.number_start()?;
+        let bytes = self.source.as_bytes();
+        let number_end = self.offset;
+        while bytes
+            .get(self.offset)
+            .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'%')
+        {
+            self.offset += 1;
+        }
+        let token = &self.source[start..self.offset];
+        if self.offset == number_end {
+            return self.number_value(token);
+        }
+        if self.angle {
+            return self.angle_value(token);
+        }
+        let (pct, px) = match parse_raw(token)? {
+            RawLength::Pct(pct) => (pct, 0.0),
+            raw => (0.0, raw_to_px(raw, self.font_size, 0.0)),
+        };
+        Some(Value {
+            pct,
+            px,
+            wide: f64::from(px),
+            number: false,
+        })
+    }
+
+    fn number_start(&mut self) -> Option<usize> {
         let start = self.offset;
         let bytes = self.source.as_bytes();
         if matches!(bytes.get(self.offset), Some(b'+' | b'-')) {
@@ -144,51 +167,39 @@ impl Parser<'_> {
             return None;
         }
         self.exponent();
-        let number_end = self.offset;
-        while bytes
-            .get(self.offset)
-            .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'%')
-        {
-            self.offset += 1;
+        Some(start)
+    }
+
+    fn validate_angle(&self, value: f64) -> Option<()> {
+        if self.angle && (!value.is_finite() || value.abs() > MAX_CALCULATED_ANGLE) {
+            return None;
         }
-        let token = &self.source[start..self.offset];
-        if self.offset == number_end {
-            let px: f32 = token.parse().ok()?;
-            let wide = if self.angle {
-                token.parse::<f64>().ok()?
-            } else {
-                f64::from(px)
-            };
-            if self.angle && (!wide.is_finite() || wide.abs() > MAX_CALCULATED_ANGLE) {
-                return None;
-            }
-            return Some(Value {
-                pct: 0.0,
-                px,
-                wide,
-                number: true,
-            });
-        }
-        if self.angle {
-            let degrees = angle_token(token)?;
-            if !degrees.is_finite() || degrees.abs() > MAX_CALCULATED_ANGLE {
-                return None;
-            }
-            return Some(Value {
-                pct: 0.0,
-                px: degrees as f32,
-                wide: degrees,
-                number: false,
-            });
-        }
-        let (pct, px) = match parse_raw(token)? {
-            RawLength::Pct(pct) => (pct, 0.0),
-            raw => (0.0, raw_to_px(raw, self.font_size, 0.0)),
+        Some(())
+    }
+
+    fn number_value(&self, token: &str) -> Option<Value> {
+        let px: f32 = token.parse().ok()?;
+        let wide = if self.angle {
+            token.parse::<f64>().ok()?
+        } else {
+            f64::from(px)
         };
+        self.validate_angle(wide)?;
         Some(Value {
-            pct,
+            pct: 0.0,
             px,
-            wide: f64::from(px),
+            wide,
+            number: true,
+        })
+    }
+
+    fn angle_value(&self, token: &str) -> Option<Value> {
+        let degrees = angle_token(token)?;
+        self.validate_angle(degrees)?;
+        Some(Value {
+            pct: 0.0,
+            px: degrees as f32,
+            wide: degrees,
             number: false,
         })
     }
@@ -269,6 +280,14 @@ fn parse_value(source: &str, font_size: f32, angle: bool, number: bool) -> Optio
         return None;
     }
     Some(value)
+}
+
+fn operator_precedence(op: u8) -> u8 {
+    match op {
+        b'+' | b'-' => 1,
+        b'*' | b'/' => 2,
+        _ => 0,
+    }
 }
 
 #[cfg(test)]
