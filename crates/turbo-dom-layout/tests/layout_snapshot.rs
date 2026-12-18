@@ -2884,6 +2884,55 @@ fn large_planar_fixed_tree_fails_closed() {
     .is_ok());
 }
 
+fn inline_block_case_tree(case: &serde_json::Value) -> (Node, usize, bool) {
+    let child = element("span", case["fixed"].as_str().unwrap(), Vec::new());
+    let has_flow = case["flow"] == true;
+    let mut children = Vec::new();
+    if has_flow {
+        children.push(element(
+            "span",
+            "display:block;width:40px;height:20px",
+            Vec::new(),
+        ));
+    }
+    children.push(child);
+    if case["absolute"] == true {
+        children.push(element(
+            "span",
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        ));
+    }
+    let owner = element("span", case["owner"].as_str().unwrap(), children);
+    let mut line = Vec::new();
+    if case["prefix"] == true {
+        line.push(element(
+            "span",
+            "display:inline-block;width:25px;height:20px;vertical-align:top",
+            Vec::new(),
+        ));
+    }
+    if case["text"] == true {
+        line.push(Node::Text("Hello".into()));
+    }
+    let owner_index = line.len();
+    line.push(owner);
+    if case["after"] == true {
+        line.push(element(
+            "span",
+            "display:inline-block;width:10px;height:10px;vertical-align:top",
+            Vec::new(),
+        ));
+    }
+    let css = if case["text"] == true {
+        "line-height:24px;font-family:Inter;font-size:16px"
+    } else {
+        "line-height:0;font-family:Inter;font-size:16px"
+    };
+    let root = element("div", css, line);
+    (root, owner_index, has_flow)
+}
+
 #[test]
 fn definite_inline_block_fixed_geometry_matches_chrome158() {
     use sha2::{Digest, Sha256};
@@ -2900,51 +2949,7 @@ fn definite_inline_block_fixed_geometry_matches_chrome158() {
         )
     );
     for case in oracle["cases"].as_array().unwrap() {
-        let child = element("span", case["fixed"].as_str().unwrap(), Vec::new());
-        let has_flow = case["flow"] == true;
-        let mut children = Vec::new();
-        if has_flow {
-            children.push(element(
-                "span",
-                "display:block;width:40px;height:20px",
-                Vec::new(),
-            ));
-        }
-        children.push(child);
-        if case["absolute"] == true {
-            children.push(element(
-                "span",
-                "position:absolute;left:5px;top:7px;width:20px;height:10px",
-                Vec::new(),
-            ));
-        }
-        let owner = element("span", case["owner"].as_str().unwrap(), children);
-        let mut line = Vec::new();
-        if case["prefix"] == true {
-            line.push(element(
-                "span",
-                "display:inline-block;width:25px;height:20px;vertical-align:top",
-                Vec::new(),
-            ));
-        }
-        if case["text"] == true {
-            line.push(Node::Text("Hello".into()));
-        }
-        let owner_index = line.len();
-        line.push(owner);
-        if case["after"] == true {
-            line.push(element(
-                "span",
-                "display:inline-block;width:10px;height:10px;vertical-align:top",
-                Vec::new(),
-            ));
-        }
-        let css = if case["text"] == true {
-            "line-height:24px;font-family:Inter;font-size:16px"
-        } else {
-            "line-height:0;font-family:Inter;font-size:16px"
-        };
-        let root = element("div", css, line);
+        let (root, owner_index, has_flow) = inline_block_case_tree(case);
         let fonts = turbo_dom_layout::test_support::fixture_fonts();
         let images = ImageCtx {
             resolver: &NoImages,

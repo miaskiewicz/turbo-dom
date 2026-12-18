@@ -919,6 +919,19 @@ struct NativeBoxContextInfo {
     top_layer: Option<crate::layout::boxgen::NativeTopLayerBox>,
 }
 
+fn native_visibility(style: &ComputedStyle) -> LayerNativeVisibility {
+    match style
+        .get("visibility")
+        .map(|value| value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']))
+    {
+        None => LayerNativeVisibility::DefaultVisible,
+        Some(value) if value.eq_ignore_ascii_case("visible") => LayerNativeVisibility::Visible,
+        Some(value) if value.eq_ignore_ascii_case("hidden") => LayerNativeVisibility::Hidden,
+        Some(value) if value.eq_ignore_ascii_case("collapse") => LayerNativeVisibility::Collapse,
+        Some(_) => LayerNativeVisibility::Other,
+    }
+}
+
 // Preserve the exact post-boxgen styles that feed the native context predicate.
 // A missing/ambiguous/over-budget tree leaves detailed reasons unavailable.
 fn native_context_reasons(
@@ -945,19 +958,7 @@ fn native_context_reasons(
             Some(value) if value.len() <= 128 => LayerNativeZIndexStyle::Value(value.to_owned()),
             Some(_) => LayerNativeZIndexStyle::OmittedTooLong,
         };
-        let visibility = match node
-            .style
-            .get("visibility")
-            .map(|value| value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']))
-        {
-            None => LayerNativeVisibility::DefaultVisible,
-            Some(value) if value.eq_ignore_ascii_case("visible") => LayerNativeVisibility::Visible,
-            Some(value) if value.eq_ignore_ascii_case("hidden") => LayerNativeVisibility::Hidden,
-            Some(value) if value.eq_ignore_ascii_case("collapse") => {
-                LayerNativeVisibility::Collapse
-            }
-            Some(_) => LayerNativeVisibility::Other,
-        };
+        let visibility = native_visibility(&node.style);
         let z_index_applies =
             position != crate::layout::value::Position::Static || parent_is_flex_or_grid;
         if out
@@ -988,6 +989,39 @@ fn native_context_reasons(
         }
     }
     out
+}
+
+fn prepare_auto_keys(
+    styled: &[StyledNode],
+    build_sources: &mut sources::BuildSources,
+    grid_owner_evidence: &BTreeMap<SourceId, WillChangeCertificate>,
+    no_generated_content: bool,
+    grid_live_evidence: bool,
+) {
+    if no_generated_content {
+        fixed_containing::auto_refinement_keys(styled, &mut build_sources.auto_refinement_keys);
+    }
+    if no_generated_content && grid_live_evidence {
+        let accepted: std::collections::HashSet<_> = grid_owner_evidence
+            .values()
+            .filter(|certificate| {
+                certificate.chain.last().is_some_and(|(_, style)| {
+                    style
+                        .get("position")
+                        .is_some_and(|value| value.trim() == "fixed")
+                })
+            })
+            .flat_map(|certificate| {
+                certificate
+                    .siblings
+                    .iter()
+                    .map(|(id, parent, _)| (*id, *parent))
+            })
+            .collect();
+        let mut keys = std::collections::HashMap::new();
+        fixed_containing::auto_min_keys(styled, build_sources, &accepted, &mut keys);
+        build_sources.auto_min_keys = keys;
+    }
 }
 
 fn capture_styled_with_plan(
@@ -1022,30 +1056,13 @@ fn capture_styled_with_plan(
         html_text_metrics == Some(true),
     )?;
     build_sources.inline_borders = html_text_metrics == Some(true);
-    if no_generated_content {
-        fixed_containing::auto_refinement_keys(styled, &mut build_sources.auto_refinement_keys);
-    }
-    if no_generated_content && grid_live_evidence {
-        let accepted: std::collections::HashSet<_> = grid_owner_evidence
-            .values()
-            .filter(|certificate| {
-                certificate.chain.last().is_some_and(|(_, style)| {
-                    style
-                        .get("position")
-                        .is_some_and(|value| value.trim() == "fixed")
-                })
-            })
-            .flat_map(|certificate| {
-                certificate
-                    .siblings
-                    .iter()
-                    .map(|(id, parent, _)| (*id, *parent))
-            })
-            .collect();
-        let mut keys = std::collections::HashMap::new();
-        fixed_containing::auto_min_keys(styled, &build_sources, &accepted, &mut keys);
-        build_sources.auto_min_keys = keys;
-    }
+    prepare_auto_keys(
+        styled,
+        &mut build_sources,
+        &grid_owner_evidence,
+        no_generated_content,
+        grid_live_evidence,
+    );
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
@@ -1106,14 +1123,7 @@ fn capture_styled_with_plan(
     let exceeded = text.as_ref().is_some_and(|text| text.exceeded);
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
-    let mut pending: Vec<&StyledNode> = styled.iter().collect();
-    let mut has_vector_clip = false;
-    while let Some(node) = pending.pop() {
-        if let StyledNode::Element(element) = node {
-            has_vector_clip |= crate::layout::value::has_vector_clip(&element.style);
-            pending.extend(&element.children);
-        }
-    }
+    let has_vector_clip = has_native_vector_clip(styled);
     let mut snapshot = LayoutSnapshot {
         will_change_owners,
         grid_owner_evidence,
@@ -1144,11 +1154,31 @@ fn capture_styled_with_plan(
         sticky,
     };
     range_projection::place_boxes(&mut snapshot);
-    if fixed_containing::contains_transformed_fixed(styled, false) && !text_finite::valid(&snapshot)
+    validate_fixed_snapshot(styled, &snapshot)?;
+    Ok((snapshot, exceeded))
+}
+
+fn validate_fixed_snapshot(
+    styled: &[StyledNode],
+    snapshot: &LayoutSnapshot,
+) -> Result<(), SnapshotError> {
+    if fixed_containing::contains_transformed_fixed(styled, false) && !text_finite::valid(snapshot)
     {
         return Err(SnapshotError::UnsupportedFixedContainingBlock);
     }
-    Ok((snapshot, exceeded))
+    Ok(())
+}
+
+fn has_native_vector_clip(styled: &[StyledNode]) -> bool {
+    let mut pending: Vec<&StyledNode> = styled.iter().collect();
+    let mut has_vector_clip = false;
+    while let Some(node) = pending.pop() {
+        if let StyledNode::Element(element) = node {
+            has_vector_clip |= crate::layout::value::has_vector_clip(&element.style);
+            pending.extend(&element.children);
+        }
+    }
+    has_vector_clip
 }
 
 fn apply_native_plan(

@@ -4853,8 +4853,6 @@ fn multi_flex_content_sibling_overflow_matches_chrome() {
 
 #[test]
 fn host_evidence_flex_wrap_matches_chrome() {
-    use crate::cssom_view::{hit, metrics, scroll};
-    use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-flex-wrap-chrome158.json"
     ))
@@ -4875,163 +4873,162 @@ fn host_evidence_flex_wrap_matches_chrome() {
     );
     assert_eq!(oracle["cases"].as_array().unwrap().len(), 20);
     for case in oracle["cases"].as_array().unwrap() {
-        let count = case["count"].as_u64().unwrap() as usize;
-        let owner = case["owner"].as_u64().unwrap() as usize;
-        let items:String=(0..count).map(|i|if i==owner {format!("<div id=p style='width:60px;height:60px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:{};width:20px;height:10px'></div></div>",case["left"].as_str().unwrap(),case["top"].as_str().unwrap())}else{format!("<div id=s{i} style='width:60px;height:60px'></div>")}).collect();
-        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:flex;flex-wrap:wrap;width:100px;height:{}px;align-content:flex-start'>{items}</div></div></body>",count*60);
-        let tree = Tree::parse(&html);
-        let children = light_children(&tree);
-        let capture = capture_light(&tree, &children);
-        let matched = super::testing::prematch(&tree, "", 240.0);
-        let origins: Vec<_> = matched
-            .iter()
-            .map(|(origin, rules)| OriginRules {
-                origin: *origin,
-                rules: rules.iter().map(Some).collect(),
-            })
-            .collect();
-        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
-        let style = LiveStyle {
-            tree: live(&tree, &provider),
+        host_evidence_flex_wrap_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_flex_wrap_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let count = case["count"].as_u64().unwrap() as usize;
+    let owner = case["owner"].as_u64().unwrap() as usize;
+    let items:String=(0..count).map(|i|if i==owner {format!("<div id=p style='width:60px;height:60px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:{};width:20px;height:10px'></div></div>",case["left"].as_str().unwrap(),case["top"].as_str().unwrap())}else{format!("<div id=s{i} style='width:60px;height:60px'></div>")}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:flex;flex-wrap:wrap;width:100px;height:{}px;align-content:flex-start'>{items}</div></div></body>",count*60);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if flex_wrap_guard_case(count, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            for (a, b) in [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ]
+            .into_iter()
+            .zip(case[key][i].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][2].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if flex_wrap_guard_case(count, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
             origins: &origins,
             scope_depth: &|_| Ok(0),
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(parse_declarations(text)),
         };
-        let fonts = FontRegistry::new();
-        let images = ImageCtx {
-            resolver: &NoImages,
-            body_height: None,
-        };
-        let inputs = SnapshotInputs {
-            width: 240.0,
-            height: 200.0,
-            fonts: &fonts,
-            images: &images,
-        };
-        if count == 2 && owner == 0 && case["left"] == "5px" && case["top"] == "0px" {
-            assert!(snapshot(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            let mut duplicate = capture.clone();
-            duplicate.identities.push(duplicate.identities[0].clone());
-            assert!(snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &duplicate,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-        }
-        let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
-            &style,
-            &capture,
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
             &LiveOptions { layout_scale: 1.0 },
             &[],
             |nodes| Ok(super::testing::collect(nodes)),
             &inputs,
             &mut Diagnostics::default(),
         )
-        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
-        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
-        for (i, name) in ["g", "p", "f", "u"].into_iter().enumerate() {
-            let rect = metrics::element_geometry(&snapshot, id(name))
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
                 .unwrap()
-                .bounds;
-            for (key, offsets) in [
-                ("initial", BTreeMap::new()),
-                (
-                    "scrolled",
-                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
-                ),
-            ] {
-                let shift =
-                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
-                for (a, b) in [
-                    rect.x - shift[0],
-                    rect.y - shift[1],
-                    rect.width,
-                    rect.height,
-                ]
-                .into_iter()
-                .zip(case[key][i].as_array().unwrap())
-                {
-                    assert!(
-                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
-                        "{name} {key}: {case}"
-                    );
-                }
-            }
-        }
-        let r = case["initial"][2].as_array().unwrap();
-        let point = [
-            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
-            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
-        ];
-        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
-        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
-        if count == 2 && owner == 0 && case["left"] == "5px" && case["top"] == "0px" {
-            let mut reordered = children.clone();
-            reordered
-                .get_mut(&tree.get_element_by_id("g").unwrap())
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
                 .unwrap()
-                .swap(0, 1);
-            let fresh_capture = capture_light(&tree, &reordered);
-            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
-            let fresh_style = LiveStyle {
-                tree: live(&tree, &fresh_provider),
-                origins: &origins,
-                scope_depth: &|_| Ok(0),
-                inline_override: &|_| None,
-                inline_declarations: &|text| Ok(parse_declarations(text)),
-            };
-            let (fresh_snapshot, fresh_styles) =
-                snapshot_with_stacking_contexts_no_generated_content(
-                    &fresh_style,
-                    &fresh_capture,
-                    &LiveOptions { layout_scale: 1.0 },
-                    &[],
-                    |nodes| Ok(super::testing::collect(nodes)),
-                    &inputs,
-                    &mut Diagnostics::default(),
-                )
-                .unwrap();
-            assert_ne!(
-                metrics::element_geometry(&snapshot, id("f"))
-                    .unwrap()
-                    .bounds,
-                metrics::element_geometry(&fresh_snapshot, id("f"))
-                    .unwrap()
-                    .bounds
-            );
-            assert!(scroll::scroll_translation(
-                &snapshot,
-                &fresh_styles,
-                id("f"),
-                &BTreeMap::new()
-            )
-            .is_err());
-            assert!(
-                hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
-            );
-        }
-        let sibling_name = format!("s{}", i32::from(owner == 0));
-        let sibling = id(&sibling_name);
-        let old = styles.get(&sibling).unwrap().style.clone();
-        styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
-        assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
-        assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
-        styles.get_mut(&sibling).unwrap().style = old;
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
     }
+    let sibling_name = format!("s{}", i32::from(owner == 0));
+    let sibling = id(&sibling_name);
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
 }
 
 #[test]
@@ -5076,8 +5073,6 @@ fn flex_wrap_rejects_unproven_profiles() {
 
 #[test]
 fn host_evidence_multi_grid_matches_chrome() {
-    use crate::cssom_view::{hit, metrics, scroll};
-    use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-multi-grid-chrome158.json"
     ))
@@ -5098,186 +5093,185 @@ fn host_evidence_multi_grid_matches_chrome() {
     );
     assert_eq!(oracle["cases"].as_array().unwrap().len(), 18);
     for case in oracle["cases"].as_array().unwrap() {
-        let tracks = case["tracks"].as_array().unwrap();
-        let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
-        let owner = case["ownerIndex"].as_u64().unwrap() as usize;
-        let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'></div>")}).collect();
-        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
-        let tree = Tree::parse(&html);
-        let children = light_children(&tree);
-        let capture = capture_light(&tree, &children);
-        let matched = super::testing::prematch(&tree, "", 240.0);
-        let origins: Vec<_> = matched
-            .iter()
-            .map(|(origin, rules)| OriginRules {
-                origin: *origin,
-                rules: rules.iter().map(Some).collect(),
-            })
-            .collect();
-        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
-        let style = LiveStyle {
-            tree: live(&tree, &provider),
+        host_evidence_multi_grid_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_multi_grid_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let tracks = case["tracks"].as_array().unwrap();
+    let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
+    let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+    let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'></div>")}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if grid_guard_case(widths, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn alter(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style =
+                                    crate::ComputedStyle::from_pairs(element.style.iter());
+                            }
+                            alter(&mut element.children, target);
+                        }
+                    }
+                }
+                alter(nodes, tree.get_element_by_id("s").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "s", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][3].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if grid_guard_case(widths, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
             origins: &origins,
             scope_depth: &|_| Ok(0),
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(parse_declarations(text)),
         };
-        let fonts = FontRegistry::new();
-        let images = ImageCtx {
-            resolver: &NoImages,
-            body_height: None,
-        };
-        let inputs = SnapshotInputs {
-            width: 240.0,
-            height: 200.0,
-            fonts: &fonts,
-            images: &images,
-        };
-        if widths == [50, 50] && owner == 0 && case["left"] == "5px" {
-            assert!(snapshot(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            let mut duplicate = capture.clone();
-            duplicate.identities.push(duplicate.identities[0].clone());
-            assert!(snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &duplicate,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            let altered = snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |nodes| {
-                    fn alter(nodes: &mut [StyledNode], target: Handle) {
-                        for node in nodes {
-                            if let StyledNode::Element(element) = node {
-                                if element.source == Some(target) {
-                                    element.style =
-                                        crate::ComputedStyle::from_pairs(element.style.iter());
-                                }
-                                alter(&mut element.children, target);
-                            }
-                        }
-                    }
-                    alter(nodes, tree.get_element_by_id("s").unwrap());
-                    Ok(())
-                },
-                &inputs,
-                &mut Diagnostics::default(),
-            );
-            assert!(altered.is_err());
-        }
-        let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
-            &style,
-            &capture,
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
             &LiveOptions { layout_scale: 1.0 },
             &[],
             |nodes| Ok(super::testing::collect(nodes)),
             &inputs,
             &mut Diagnostics::default(),
         )
-        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
-        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
-        for (i, name) in ["g", "p", "s", "f", "u"].into_iter().enumerate() {
-            let rect = metrics::element_geometry(&snapshot, id(name))
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
                 .unwrap()
-                .bounds;
-            for (key, offsets) in [
-                ("initial", BTreeMap::new()),
-                (
-                    "scrolled",
-                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
-                ),
-            ] {
-                let shift =
-                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
-                let got = [
-                    rect.x - shift[0],
-                    rect.y - shift[1],
-                    rect.width,
-                    rect.height,
-                ];
-                let want = case[key][i].as_array().unwrap();
-                for (a, b) in got.into_iter().zip(want) {
-                    assert!(
-                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
-                        "{name} {key}: {case}"
-                    );
-                }
-            }
-        }
-        let r = case["initial"][3].as_array().unwrap();
-        let point = [
-            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
-            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
-        ];
-        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
-        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
-        if widths == [50, 50] && owner == 0 && case["left"] == "5px" {
-            let mut reordered = children.clone();
-            reordered
-                .get_mut(&tree.get_element_by_id("g").unwrap())
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
                 .unwrap()
-                .swap(0, 1);
-            let fresh_capture = capture_light(&tree, &reordered);
-            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
-            let fresh_style = LiveStyle {
-                tree: live(&tree, &fresh_provider),
-                origins: &origins,
-                scope_depth: &|_| Ok(0),
-                inline_override: &|_| None,
-                inline_declarations: &|text| Ok(parse_declarations(text)),
-            };
-            let (fresh_snapshot, fresh_styles) =
-                snapshot_with_stacking_contexts_no_generated_content(
-                    &fresh_style,
-                    &fresh_capture,
-                    &LiveOptions { layout_scale: 1.0 },
-                    &[],
-                    |nodes| Ok(super::testing::collect(nodes)),
-                    &inputs,
-                    &mut Diagnostics::default(),
-                )
-                .unwrap();
-            assert_ne!(
-                metrics::element_geometry(&snapshot, id("f"))
-                    .unwrap()
-                    .bounds,
-                metrics::element_geometry(&fresh_snapshot, id("f"))
-                    .unwrap()
-                    .bounds
-            );
-            assert!(scroll::scroll_translation(
-                &snapshot,
-                &fresh_styles,
-                id("f"),
-                &BTreeMap::new()
-            )
-            .is_err());
-            assert!(
-                hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
-            );
-        }
-        let sibling = id("s");
-        let old = styles.get(&sibling).unwrap().style.clone();
-        styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
-        assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
-        assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
-        styles.get_mut(&sibling).unwrap().style = old;
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
     }
+    let sibling = id("s");
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
 }
 
 #[test]
@@ -5369,8 +5363,6 @@ fn multi_flex_content_shrink_rejects_larger_automatic_minimum() {
 
 #[test]
 fn host_evidence_grid_content_matches_chrome() {
-    use crate::cssom_view::{hit, metrics, scroll};
-    use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-grid-content-chrome158.json"
     ))
@@ -5391,186 +5383,185 @@ fn host_evidence_grid_content_matches_chrome() {
     );
     assert_eq!(oracle["cases"].as_array().unwrap().len(), 24);
     for case in oracle["cases"].as_array().unwrap() {
-        let tracks = case["tracks"].as_array().unwrap();
-        let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
-        let owner = case["ownerIndex"].as_u64().unwrap() as usize;
-        let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'><div id=l style='width:20px;height:{}px'></div></div>",case["leafHeight"].as_u64().unwrap())}).collect();
-        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
-        let tree = Tree::parse(&html);
-        let children = light_children(&tree);
-        let capture = capture_light(&tree, &children);
-        let matched = super::testing::prematch(&tree, "", 240.0);
-        let origins: Vec<_> = matched
-            .iter()
-            .map(|(origin, rules)| OriginRules {
-                origin: *origin,
-                rules: rules.iter().map(Some).collect(),
-            })
-            .collect();
-        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
-        let style = LiveStyle {
-            tree: live(&tree, &provider),
+        host_evidence_grid_content_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_grid_content_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let tracks = case["tracks"].as_array().unwrap();
+    let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
+    let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+    let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'><div id=l style='width:20px;height:{}px'></div></div>",case["leafHeight"].as_u64().unwrap())}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if grid_guard_case(widths, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn alter(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style =
+                                    crate::ComputedStyle::from_pairs(element.style.iter());
+                            }
+                            alter(&mut element.children, target);
+                        }
+                    }
+                }
+                alter(nodes, tree.get_element_by_id("s").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "s", "l", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][4].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if grid_guard_case(widths, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
             origins: &origins,
             scope_depth: &|_| Ok(0),
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(parse_declarations(text)),
         };
-        let fonts = FontRegistry::new();
-        let images = ImageCtx {
-            resolver: &NoImages,
-            body_height: None,
-        };
-        let inputs = SnapshotInputs {
-            width: 240.0,
-            height: 200.0,
-            fonts: &fonts,
-            images: &images,
-        };
-        if widths == [50, 50] && owner == 0 && case["left"] == "5px" {
-            assert!(snapshot(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            let mut duplicate = capture.clone();
-            duplicate.identities.push(duplicate.identities[0].clone());
-            assert!(snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &duplicate,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-            let altered = snapshot_with_stacking_contexts_no_generated_content(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |nodes| {
-                    fn alter(nodes: &mut [StyledNode], target: Handle) {
-                        for node in nodes {
-                            if let StyledNode::Element(element) = node {
-                                if element.source == Some(target) {
-                                    element.style =
-                                        crate::ComputedStyle::from_pairs(element.style.iter());
-                                }
-                                alter(&mut element.children, target);
-                            }
-                        }
-                    }
-                    alter(nodes, tree.get_element_by_id("s").unwrap());
-                    Ok(())
-                },
-                &inputs,
-                &mut Diagnostics::default(),
-            );
-            assert!(altered.is_err());
-        }
-        let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
-            &style,
-            &capture,
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
             &LiveOptions { layout_scale: 1.0 },
             &[],
             |nodes| Ok(super::testing::collect(nodes)),
             &inputs,
             &mut Diagnostics::default(),
         )
-        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
-        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
-        for (i, name) in ["g", "p", "s", "l", "f", "u"].into_iter().enumerate() {
-            let rect = metrics::element_geometry(&snapshot, id(name))
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
                 .unwrap()
-                .bounds;
-            for (key, offsets) in [
-                ("initial", BTreeMap::new()),
-                (
-                    "scrolled",
-                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
-                ),
-            ] {
-                let shift =
-                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
-                let got = [
-                    rect.x - shift[0],
-                    rect.y - shift[1],
-                    rect.width,
-                    rect.height,
-                ];
-                let want = case[key][i].as_array().unwrap();
-                for (a, b) in got.into_iter().zip(want) {
-                    assert!(
-                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
-                        "{name} {key}: {case}"
-                    );
-                }
-            }
-        }
-        let r = case["initial"][4].as_array().unwrap();
-        let point = [
-            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
-            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
-        ];
-        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
-        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
-        if widths == [50, 50] && owner == 0 && case["left"] == "5px" {
-            let mut reordered = children.clone();
-            reordered
-                .get_mut(&tree.get_element_by_id("g").unwrap())
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
                 .unwrap()
-                .swap(0, 1);
-            let fresh_capture = capture_light(&tree, &reordered);
-            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
-            let fresh_style = LiveStyle {
-                tree: live(&tree, &fresh_provider),
-                origins: &origins,
-                scope_depth: &|_| Ok(0),
-                inline_override: &|_| None,
-                inline_declarations: &|text| Ok(parse_declarations(text)),
-            };
-            let (fresh_snapshot, fresh_styles) =
-                snapshot_with_stacking_contexts_no_generated_content(
-                    &fresh_style,
-                    &fresh_capture,
-                    &LiveOptions { layout_scale: 1.0 },
-                    &[],
-                    |nodes| Ok(super::testing::collect(nodes)),
-                    &inputs,
-                    &mut Diagnostics::default(),
-                )
-                .unwrap();
-            assert_ne!(
-                metrics::element_geometry(&snapshot, id("f"))
-                    .unwrap()
-                    .bounds,
-                metrics::element_geometry(&fresh_snapshot, id("f"))
-                    .unwrap()
-                    .bounds
-            );
-            assert!(scroll::scroll_translation(
-                &snapshot,
-                &fresh_styles,
-                id("f"),
-                &BTreeMap::new()
-            )
-            .is_err());
-            assert!(
-                hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
-            );
-        }
-        let sibling = id("l");
-        let old = styles.get(&sibling).unwrap().style.clone();
-        styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
-        assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
-        assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
-        styles.get_mut(&sibling).unwrap().style = old;
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
     }
+    let sibling = id("l");
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
 }
 
 #[test]
@@ -6023,8 +6014,6 @@ fn multi_flex_auto_min_multiple_leaves_rejects_stale_source() {
 
 #[test]
 fn host_evidence_auto_fixed_order_matches_chrome() {
-    use crate::cssom_view::{hit, metrics, scroll};
-    use std::collections::BTreeMap;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/fixed-auto-order-chrome158.json"
     ))
@@ -6045,135 +6034,140 @@ fn host_evidence_auto_fixed_order_matches_chrome() {
     );
     assert_eq!(oracle["cases"].as_array().unwrap().len(), 12);
     for case in oracle["cases"].as_array().unwrap() {
-        let mut flows = vec![
-            "<div id=a style='height:30px'></div>",
-            "<div id=b style='height:50px'></div>",
-        ];
-        let fixed = format!(
-            "<div id=f style='position:fixed;left:5px;top:{};width:20px;height:50%'></div>",
-            case["top"].as_str().unwrap()
-        );
-        flows.insert(case["fixedIndex"].as_u64().unwrap() as usize, &fixed);
-        let html = format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=p style='position:absolute;left:40px;top:30px;width:100px;overflow:{};transform:translate(1px,2px)'>{}</div></body>",case["overflow"].as_str().unwrap(),flows.join(""));
-        let tree = Tree::parse(&html);
-        let children = light_children(&tree);
-        let capture = capture_light(&tree, &children);
-        let matched = super::testing::prematch(&tree, "", 240.0);
-        let origins: Vec<_> = matched
-            .iter()
-            .map(|(origin, rules)| OriginRules {
-                origin: *origin,
-                rules: rules.iter().map(Some).collect(),
-            })
-            .collect();
-        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
-        let style = LiveStyle {
-            tree: live(&tree, &provider),
+        host_evidence_auto_fixed_order_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_auto_fixed_order_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let mut flows = vec![
+        "<div id=a style='height:30px'></div>",
+        "<div id=b style='height:50px'></div>",
+    ];
+    let fixed = format!(
+        "<div id=f style='position:fixed;left:5px;top:{};width:20px;height:50%'></div>",
+        case["top"].as_str().unwrap()
+    );
+    flows.insert(case["fixedIndex"].as_u64().unwrap() as usize, &fixed);
+    let html = format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=p style='position:absolute;left:40px;top:30px;width:100px;overflow:{};transform:translate(1px,2px)'>{}</div></body>",case["overflow"].as_str().unwrap(),flows.join(""));
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if auto_fixed_guard_case(case, "hidden") {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+    }
+    let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["p", "a", "b", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][3].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if auto_fixed_guard_case(case, "visible") {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("p").unwrap())
+            .unwrap()
+            .swap(1, 2);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
             origins: &origins,
             scope_depth: &|_| Ok(0),
             inline_override: &|_| None,
             inline_declarations: &|text| Ok(parse_declarations(text)),
         };
-        let fonts = FontRegistry::new();
-        let images = ImageCtx {
-            resolver: &NoImages,
-            body_height: None,
-        };
-        let inputs = SnapshotInputs {
-            width: 240.0,
-            height: 200.0,
-            fonts: &fonts,
-            images: &images,
-        };
-        if case["fixedIndex"] == 0 && case["top"] == "50%" && case["overflow"] == "hidden" {
-            assert!(snapshot(
-                &style,
-                &capture,
-                &LiveOptions { layout_scale: 1.0 },
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default()
-            )
-            .is_err());
-        }
-        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
-            &style,
-            &capture,
+        let (fresh, ()) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
             &LiveOptions { layout_scale: 1.0 },
             &[],
-            |nodes| Ok(super::testing::collect(nodes)),
+            |_| Ok(()),
             &inputs,
             &mut Diagnostics::default(),
         )
-        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
-        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
-        for (i, name) in ["p", "a", "b", "f", "u"].into_iter().enumerate() {
-            let rect = metrics::element_geometry(&snapshot, id(name))
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("a"))
                 .unwrap()
-                .bounds;
-            for (key, offsets) in [
-                ("initial", BTreeMap::new()),
-                (
-                    "scrolled",
-                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
-                ),
-            ] {
-                let shift =
-                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
-                let got = [
-                    rect.x - shift[0],
-                    rect.y - shift[1],
-                    rect.width,
-                    rect.height,
-                ];
-                let want = case[key][i].as_array().unwrap();
-                for (a, b) in got.into_iter().zip(want) {
-                    assert!(
-                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
-                        "{name} {key}: {case}"
-                    );
-                }
-            }
-        }
-        let r = case["initial"][3].as_array().unwrap();
-        let point = [
-            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
-            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
-        ];
-        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
-        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
-        if case["fixedIndex"] == 0 && case["top"] == "50%" && case["overflow"] == "visible" {
-            let mut reordered = children.clone();
-            reordered
-                .get_mut(&tree.get_element_by_id("p").unwrap())
-                .unwrap()
-                .swap(1, 2);
-            let fresh_capture = capture_light(&tree, &reordered);
-            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
-            let fresh_style = LiveStyle {
-                tree: live(&tree, &fresh_provider),
-                origins: &origins,
-                scope_depth: &|_| Ok(0),
-                inline_override: &|_| None,
-                inline_declarations: &|text| Ok(parse_declarations(text)),
-            };
-            let (fresh, ()) = snapshot_with_stacking_contexts_no_generated_content(
-                &fresh_style,
-                &fresh_capture,
-                &LiveOptions { layout_scale: 1.0 },
-                &[],
-                |_| Ok(()),
-                &inputs,
-                &mut Diagnostics::default(),
-            )
-            .unwrap();
-            assert_ne!(
-                metrics::element_geometry(&snapshot, id("a"))
-                    .unwrap()
-                    .bounds,
-                metrics::element_geometry(&fresh, id("a")).unwrap().bounds
-            );
-        }
+                .bounds,
+            metrics::element_geometry(&fresh, id("a")).unwrap().bounds
+        );
     }
 }
 
@@ -6595,4 +6589,14 @@ fn layered_quirks_paragraph_keeps_ua_margin_provenance_after_author_rollback() {
             .map_or(0, |value| value.parse().unwrap());
         assert_eq!(mask & 1 != 0, expected_ua, "{doctype:?}/{author_css}");
     }
+}
+
+fn flex_wrap_guard_case(count: usize, owner: usize, case: &serde_json::Value) -> bool {
+    count == 2 && owner == 0 && case["left"] == "5px" && case["top"] == "0px"
+}
+fn grid_guard_case(widths: [u64; 2], owner: usize, case: &serde_json::Value) -> bool {
+    widths == [50, 50] && owner == 0 && case["left"] == "5px"
+}
+fn auto_fixed_guard_case(case: &serde_json::Value, overflow: &str) -> bool {
+    case["fixedIndex"] == 0 && case["top"] == "50%" && case["overflow"] == overflow
 }
