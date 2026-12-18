@@ -655,6 +655,10 @@ fn simple_flex_parent(
     if display != Display::Flex {
         return false;
     }
+    simple_flex_contents(element, no_generated_content)
+}
+
+fn simple_flex_contents(element: &crate::style::StyledElement, no_generated_content: bool) -> bool {
     if no_generated_content
         && (safe_multi_column_parent(element) || safe_wrapping_flex_parent(element))
     {
@@ -662,12 +666,20 @@ fn simple_flex_parent(
     }
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
     let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
+    simple_flex_direction(element, direction, no_generated_content)
+        && ((wrap == "nowrap" && matches!(element.children.as_slice(), [StyledNode::Element(_)]))
+            || (no_generated_content && safe_multi_row_parent(element)))
+}
+
+fn simple_flex_direction(
+    element: &crate::style::StyledElement,
+    direction: &str,
+    no_generated_content: bool,
+) -> bool {
     (matches!(direction, "row" | "row-reverse")
         || (no_generated_content
             && safe_column_parent(&element.style)
             && matches!(direction, "column" | "column-reverse")))
-        && ((wrap == "nowrap" && matches!(element.children.as_slice(), [StyledNode::Element(_)]))
-            || (no_generated_content && safe_multi_row_parent(element)))
 }
 
 fn safe_multi_row_ancestor(style: &ComputedStyle) -> bool {
@@ -719,7 +731,7 @@ fn multi_row_aligned_translate(style: &ComputedStyle) -> bool {
 // the multi-item path. The live witness binds all siblings to the capture.
 // Admit equal definite items that each occupy one row, with no free cross-axis
 // space. Sibling and ancestor provenance is certified by the shared live path.
-fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
+fn wrap_parent_style_safe(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
     if !(2..=3).contains(&element.children.len())
         || !style
@@ -736,6 +748,28 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
     {
         return false;
     }
+    true
+}
+
+fn wrap_item_size_safe(w: f32, h: f32, width: f32, size: Option<(f32, f32)>) -> bool {
+    if w > 4096.0
+        || h > 4096.0
+        || w.fract() != 0.0
+        || h.fract() != 0.0
+        || w > width
+        || 2.0 * w <= width
+        || size.is_some_and(|old| old != (w, h))
+    {
+        return false;
+    }
+    true
+}
+
+fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    if !wrap_parent_style_safe(element) {
+        return false;
+    }
     let Some(width) = style.get("width").and_then(grid_literal_px) else {
         return false;
     };
@@ -745,6 +779,10 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
     if width > 4096.0 || height > 4096.0 || width.fract() != 0.0 || height.fract() != 0.0 {
         return false;
     }
+    safe_wrap_children(element, width, height)
+}
+
+fn safe_wrap_children(element: &crate::style::StyledElement, width: f32, height: f32) -> bool {
     let mut size = None;
     let mut owners = 0;
     for node in &element.children {
@@ -757,14 +795,7 @@ fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
         let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
             return false;
         };
-        if w > 4096.0
-            || h > 4096.0
-            || w.fract() != 0.0
-            || h.fract() != 0.0
-            || w > width
-            || 2.0 * w <= width
-            || size.is_some_and(|old| old != (w, h))
-        {
+        if !wrap_item_size_safe(w, h, width, size) {
             return false;
         }
         size = Some((w, h));
@@ -792,28 +823,36 @@ pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> 
         && (safe_row_parent_count(element, 1) || safe_column_parent_count(element, 1))
 }
 
+fn swap_style_axes(style: &ComputedStyle, out: &mut ComputedStyle, pairs: &[(&str, &str)]) {
+    for &(x, y) in pairs {
+        let a = style.get(x).map(str::to_owned);
+        let b = style.get(y).map(str::to_owned);
+        out.remove(x);
+        out.remove(y);
+        if let Some(value) = b {
+            out.set(x, value);
+        }
+        if let Some(value) = a {
+            out.set(y, value);
+        }
+    }
+}
+
 fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
     fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
         let mut out = element.clone();
-        for (x, y) in [
-            ("width", "height"),
-            ("min-width", "min-height"),
-            ("max-width", "max-height"),
-            ("left", "top"),
-            ("right", "bottom"),
-            ("column-gap", "row-gap"),
-        ] {
-            let a = element.style.get(x).map(str::to_owned);
-            let b = element.style.get(y).map(str::to_owned);
-            out.style.remove(x);
-            out.style.remove(y);
-            if let Some(value) = b {
-                out.style.set(x, value);
-            }
-            if let Some(value) = a {
-                out.style.set(y, value);
-            }
-        }
+        swap_style_axes(
+            &element.style,
+            &mut out.style,
+            &[
+                ("width", "height"),
+                ("min-width", "min-height"),
+                ("max-width", "max-height"),
+                ("left", "top"),
+                ("right", "bottom"),
+                ("column-gap", "row-gap"),
+            ],
+        );
         if let Some(value) = element.style.get("transform") {
             if !value.trim().eq_ignore_ascii_case("none") {
                 if !safe_column_translate(&element.style) {
@@ -860,6 +899,28 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
         }
     }
 
+    if !resolve_column_main_size(element, &mut column) {
+        return false;
+    }
+    let Some(mut row) = transpose(&column) else {
+        return false;
+    };
+    row.style.set(
+        "flex-direction",
+        if direction == "column" {
+            "row"
+        } else {
+            "row-reverse"
+        }
+        .to_owned(),
+    );
+    safe_row_parent_count(&row, minimum)
+}
+
+fn resolve_column_main_size(
+    element: &crate::style::StyledElement,
+    column: &mut crate::style::StyledElement,
+) -> bool {
     if element
         .style
         .get("height")
@@ -896,19 +957,7 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
         }
         column.style.set("height", format!("{height}px"));
     }
-    let Some(mut row) = transpose(&column) else {
-        return false;
-    };
-    row.style.set(
-        "flex-direction",
-        if direction == "column" {
-            "row"
-        } else {
-            "row-reverse"
-        }
-        .to_owned(),
-    );
-    safe_row_parent_count(&row, minimum)
+    true
 }
 
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
@@ -1492,6 +1541,10 @@ fn safe_single_grid_parent(element: &crate::style::StyledElement) -> bool {
     else {
         return false;
     };
+    inferred_grid_axes_safe(owner, width, height)
+}
+
+fn inferred_grid_axes_safe(owner: &crate::style::StyledElement, width: f32, height: f32) -> bool {
     width > 0.0
         && width <= 4096.0
         && (f64::from(width) * 64.0).fract() == 0.0
@@ -1788,27 +1841,20 @@ fn flex_alignment_spaces(value: &str, count: usize, free: f64) -> Option<(f64, f
 pub(crate) fn safe_multi_grid_parent(element: &crate::style::StyledElement) -> bool {
     fn transpose(element: &crate::style::StyledElement) -> Option<crate::style::StyledElement> {
         let mut out = element.clone();
-        for (x, y) in [
-            ("width", "height"),
-            ("min-width", "min-height"),
-            ("max-width", "max-height"),
-            ("left", "top"),
-            ("right", "bottom"),
-            ("column-gap", "row-gap"),
-            ("grid-template-columns", "grid-template-rows"),
-            ("grid-auto-columns", "grid-auto-rows"),
-        ] {
-            let a = element.style.get(x).map(str::to_owned);
-            let b = element.style.get(y).map(str::to_owned);
-            out.style.remove(x);
-            out.style.remove(y);
-            if let Some(value) = b {
-                out.style.set(x, value);
-            }
-            if let Some(value) = a {
-                out.style.set(y, value);
-            }
-        }
+        swap_style_axes(
+            &element.style,
+            &mut out.style,
+            &[
+                ("width", "height"),
+                ("min-width", "min-height"),
+                ("max-width", "max-height"),
+                ("left", "top"),
+                ("right", "bottom"),
+                ("column-gap", "row-gap"),
+                ("grid-template-columns", "grid-template-rows"),
+                ("grid-auto-columns", "grid-auto-rows"),
+            ],
+        );
         if let Some(value) = element.style.get("transform") {
             if !value.eq_ignore_ascii_case("none") {
                 if !safe_column_translate(&element.style) {
@@ -1872,29 +1918,7 @@ fn bounded_grid_track_tokens(value: &str) -> Option<Vec<&str>> {
     let mut tracks = Vec::new();
     for token in crate::layout::value::css_value_tokens(value) {
         if token.starts_with("repeat(") {
-            let (name, args, rest) = function(token)?;
-            if name != "repeat" || !rest.is_empty() {
-                return None;
-            }
-            let (count, inner) = args.split_once(',')?;
-            let count = count.trim();
-            if count.is_empty() || !count.bytes().all(|v| v.is_ascii_digit()) {
-                return None;
-            }
-            let count = count
-                .parse::<usize>()
-                .ok()
-                .filter(|v| (1..=64).contains(v))?;
-            let inner = crate::layout::value::css_value_tokens(inner);
-            if inner.is_empty()
-                || inner.iter().any(|v| v.starts_with("repeat("))
-                || inner.len().checked_mul(count)?.checked_add(tracks.len())? > 64
-            {
-                return None;
-            }
-            for _ in 0..count {
-                tracks.extend(inner.iter().copied());
-            }
+            expand_grid_repeat(token, &mut tracks)?;
         } else {
             if tracks.len() == 64 {
                 return None;
@@ -1905,36 +1929,81 @@ fn bounded_grid_track_tokens(value: &str) -> Option<Vec<&str>> {
     (!tracks.is_empty()).then_some(tracks)
 }
 
+fn expand_grid_repeat<'a>(token: &'a str, tracks: &mut Vec<&'a str>) -> Option<()> {
+    let (name, args, rest) = function(token)?;
+    if name != "repeat" || !rest.is_empty() {
+        return None;
+    }
+    let (count, inner) = args.split_once(',')?;
+    let count = grid_repeat_count(count)?;
+    let inner = admitted_repeat_tracks(inner, count, tracks.len())?;
+    for _ in 0..count {
+        tracks.extend(inner.iter().copied());
+    }
+    Some(())
+}
+
+fn admitted_repeat_tracks(inner: &str, count: usize, existing: usize) -> Option<Vec<&str>> {
+    let inner = crate::layout::value::css_value_tokens(inner);
+    if inner.is_empty()
+        || inner.iter().any(|v| v.starts_with("repeat("))
+        || inner.len().checked_mul(count)?.checked_add(existing)? > 64
+    {
+        return None;
+    }
+    Some(inner)
+}
+
+fn grid_repeat_count(count: &str) -> Option<usize> {
+    let count = count.trim();
+    if count.is_empty() || !count.bytes().all(|v| v.is_ascii_digit()) {
+        return None;
+    }
+    let count = count
+        .parse::<usize>()
+        .ok()
+        .filter(|v| (1..=64).contains(v))?;
+    Some(count)
+}
+
 // Definite axes resolve literal lengths, percentages, and flexible tracks.
+fn grid_track_maximum(token: &str) -> Option<&str> {
+    if token.starts_with("minmax(") {
+        let (name, args, rest) = function(token)?;
+        if name != "minmax" || !rest.is_empty() {
+            return None;
+        }
+        let (minimum, maximum) = args.split_once(',')?;
+        if literal_nonnegative_px(minimum.trim())? != 0.0 {
+            return None;
+        }
+        let maximum = maximum.trim();
+        if !maximum.ends_with("fr") {
+            return None;
+        }
+        Some(maximum)
+    } else {
+        Some(token)
+    }
+}
+
+fn grid_track_length(token: &str, size: Option<f32>) -> Option<f64> {
+    literal_nonnegative_px(token).map(f64::from).or_else(|| {
+        if !finite_css_signed_length(token, true) {
+            return None;
+        }
+        let percent = token.strip_suffix('%')?.parse::<f64>().ok()?;
+        (percent.is_finite() && percent >= 0.0).then_some(percent * f64::from(size?) / 100.0)
+    })
+}
+
 fn resolved_grid_tracks(spec: &str, size: Option<f32>, gap: f32) -> Option<(Vec<f32>, bool)> {
     let mut factors = Vec::new();
     let mut fixed = 0.0_f64;
     let mut flex = 0.0_f64;
     for token in bounded_grid_track_tokens(spec)? {
-        let token = if token.starts_with("minmax(") {
-            let (name, args, rest) = function(token)?;
-            if name != "minmax" || !rest.is_empty() {
-                return None;
-            }
-            let (minimum, maximum) = args.split_once(',')?;
-            if literal_nonnegative_px(minimum.trim())? != 0.0 {
-                return None;
-            }
-            let maximum = maximum.trim();
-            if !maximum.ends_with("fr") {
-                return None;
-            }
-            maximum
-        } else {
-            token
-        };
-        let length = literal_nonnegative_px(token).map(f64::from).or_else(|| {
-            if !finite_css_signed_length(token, true) {
-                return None;
-            }
-            let percent = token.strip_suffix('%')?.parse::<f64>().ok()?;
-            (percent.is_finite() && percent >= 0.0).then_some(percent * f64::from(size?) / 100.0)
-        });
+        let token = grid_track_maximum(token)?;
+        let length = grid_track_length(token, size);
         if let Some(value) = length {
             fixed += value;
             factors.push((value, 0.0));
@@ -1948,16 +2017,7 @@ fn resolved_grid_tracks(spec: &str, size: Option<f32>, gap: f32) -> Option<(Vec<
             factors.push((0.0, value));
         }
     }
-    let available = if flex > 0.0 {
-        let available =
-            f64::from(size?) - fixed - f64::from(gap) * factors.len().saturating_sub(1) as f64;
-        if available < 0.0 {
-            return None;
-        }
-        available
-    } else {
-        0.0
-    };
+    let available = grid_flexible_space(size, fixed, gap, factors.len(), flex)?;
     let tracks = factors
         .into_iter()
         .map(|(px, fr)| {
@@ -1969,67 +2029,60 @@ fn resolved_grid_tracks(spec: &str, size: Option<f32>, gap: f32) -> Option<(Vec<
     Some((tracks, flex > 0.0))
 }
 
-fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
-    let style = &element.style;
-    if !(1..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
-        return false;
-    }
-    let Some(width) = style.get("width").and_then(grid_literal_px) else {
-        return false;
-    };
-    let gap = |name| -> Option<f32> {
-        match style.get(name) {
-            None => Some(0.0),
-            Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
-            Some(value) if finite_nonnegative_px(value) => {
-                match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
-                    crate::layout::value::LengthPct::Px(v)
-                        if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
-                    {
-                        Some(v)
-                    }
-                    _ => None,
-                }
-            }
-            _ => None,
+fn grid_flexible_space(
+    size: Option<f32>,
+    fixed: f64,
+    gap: f32,
+    count: usize,
+    flex: f64,
+) -> Option<f64> {
+    if flex > 0.0 {
+        let available = f64::from(size?) - fixed - f64::from(gap) * count.saturating_sub(1) as f64;
+        if available < 0.0 {
+            return None;
         }
-    };
-    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
-        return false;
-    };
-    if style.get("gap").is_some() {
-        return false;
+        Some(available)
+    } else {
+        Some(0.0)
     }
-    let Some(spec) = style.get("grid-template-columns") else {
-        return false;
-    };
-    let Some((tracks, column_flex)) = resolved_grid_tracks(spec, Some(width), column_gap) else {
-        return false;
-    };
-    let root_height = style.get("height").and_then(literal_nonnegative_px);
-    let (rows, row_flex) = match style.get("grid-template-rows") {
-        Some(_) if initial_or(style, "grid-template-rows", &["none"]) => (None, false),
+}
+
+fn grid_axis_gap(style: &ComputedStyle, name: &str) -> Option<f32> {
+    match style.get(name) {
+        None => Some(0.0),
+        Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
+        Some(value) if finite_nonnegative_px(value) => {
+            match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                crate::layout::value::LengthPct::Px(v)
+                    if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
+                {
+                    Some(v)
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn grid_explicit_rows(
+    style: &ComputedStyle,
+    root_height: Option<f32>,
+    row_gap: f32,
+) -> Option<(Option<Vec<f32>>, bool)> {
+    match style.get("grid-template-rows") {
+        Some(_) if initial_or(style, "grid-template-rows", &["none"]) => Some((None, false)),
         Some(value) => match resolved_grid_tracks(value, root_height, row_gap) {
-            Some((rows, flex)) => (Some(rows), flex),
-            None => return false,
+            Some((rows, flex)) => Some((Some(rows), flex)),
+            None => None,
         },
-        None => (None, false),
-    };
-    // Flexible tracks need zero intrinsic minima in this proof.
-    if (column_flex || row_flex) && element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) { return false; }
-    // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
-    if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
-        return false;
+        None => Some((None, false)),
     }
-    let mut parent = style.clone();
-    parent.set("grid-template-columns", format!("{width}px"));
-    for name in ["grid-template-rows", "column-gap", "row-gap"] {
-        parent.remove(name);
-    }
-    let auto_rows = match style.get("grid-auto-rows") {
-        None => vec![None],
+}
+
+fn grid_automatic_rows(style: &ComputedStyle) -> Option<Vec<Option<f32>>> {
+    match style.get("grid-auto-rows") {
+        None => Some(vec![None]),
         Some(value) if value.len() <= 128 && css_whitespace_only(value) => {
             let parsed: Option<Vec<_>> = value
                 .split_ascii_whitespace()
@@ -2044,16 +2097,16 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
                 })
                 .collect();
             match parsed {
-                Some(values) if !values.is_empty() => values,
-                _ => return false,
+                Some(values) if !values.is_empty() => Some(values),
+                _ => None,
             }
         }
-        _ => return false,
-    };
-    parent.remove("grid-auto-rows");
-    // Row auto-placement creates no implicit columns in this profile.
-    parent.remove("grid-auto-columns");
-    let row_flow = style.get("grid-auto-flow").is_none_or(|value| {
+        _ => None,
+    }
+}
+
+fn grid_row_flow(style: &ComputedStyle) -> bool {
+    style.get("grid-auto-flow").is_none_or(|value| {
         if !css_whitespace_only(value) {
             return false;
         }
@@ -2072,20 +2125,15 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             flags |= flag;
         }
         flags != 0
-    });
-    if row_flow {
-        parent.remove("grid-auto-flow");
-    }
-    parent.remove("height");
-    if !safe_grid_parent(&parent) {
-        return false;
-    }
-    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
-    let row_count = element
-        .children
-        .len()
-        .div_ceil(tracks.len())
-        .max(explicit_rows);
+    })
+}
+
+fn grid_height_proved(
+    style: &ComputedStyle,
+    explicit_rows: usize,
+    row_count: usize,
+    auto_rows: &[Option<f32>],
+) -> bool {
     if let Some(height) = style.get("height") {
         if !height.eq_ignore_ascii_case("auto")
             && (literal_nonnegative_px(height)
@@ -2096,6 +2144,17 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             return false;
         }
     }
+    true
+}
+
+fn grid_used_row_heights(
+    element: &crate::style::StyledElement,
+    tracks: &[f32],
+    rows: &Option<Vec<f32>>,
+    auto_rows: &[Option<f32>],
+    row_count: usize,
+) -> Option<Vec<f32>> {
+    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
     let mut row_heights = rows.clone().unwrap_or_default();
     row_heights.resize(row_count, 0.0_f32);
     for row in explicit_rows..row_count {
@@ -2107,155 +2166,311 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             continue;
         }
         let StyledNode::Element(child) = node else {
-            return false;
+            return None;
         };
         if relative_grid_height(child, 0.0).is_some() {
             if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
-                return false;
+                return None;
             }
         } else {
             let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                return false;
+                return None;
             };
             row_heights[row] = row_heights[row].max(height);
         }
     }
+    Some(row_heights)
+}
+
+fn grid_row_child_width(
+    child: &crate::style::StyledElement,
+    relative_width: Option<f32>,
+) -> Option<f32> {
+    match relative_width {
+        Some(width)
+            if width > 0.0 && width <= 4096.0 && (f64::from(width) * 64.0).fract() == 0.0 =>
+        {
+            Some(width)
+        }
+        Some(_) => None,
+        None => {
+            let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
+                return None;
+            };
+            Some(width)
+        }
+    }
+}
+
+fn grid_row_child_size_safe(
+    relative_width: Option<f32>,
+    w: f32,
+    h: f32,
+    track: f32,
+    row_height: f32,
+    row_flex: bool,
+) -> bool {
+    !((relative_width.is_none() && w != track)
+        || (row_flex && h > row_height)
+        || !(0.0..=4096.0).contains(&h)
+        || (f64::from(h) * 64.0).fract() != 0.0)
+}
+
+fn sized_grid_row_child(
+    child: &crate::style::StyledElement,
+    track: f32,
+    row_height: f32,
+    row_flex: bool,
+) -> Option<(crate::style::StyledElement, f32, f32)> {
+    let relative_width = relative_grid_width(child, track);
+    let w = grid_row_child_width(child, relative_width)?;
+
+    let relative_height = relative_grid_height(child, row_height);
+    let h = if let Some(height) = relative_height {
+        height
+    } else {
+        let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
+            return None;
+        };
+        height
+    };
+    if !grid_row_child_size_safe(relative_width, w, h, track, row_height, row_flex) {
+        return None;
+    }
+    let mut sized = child.clone();
+    if relative_width.is_some() {
+        sized.style.set("width", format!("{w}px"));
+    }
+    if relative_height.is_some() {
+        sized
+            .style
+            .set("height", format!("{}px", if h == 0.0 { 1.0 } else { h }));
+    }
+    Some((sized, w, h))
+}
+
+fn safe_grid_row_leaf(node: &StyledNode, w: f32) -> bool {
+    let StyledNode::Element(leaf) = node else {
+        return false;
+    };
+    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
+        || !leaf.children.is_empty()
+        || ["width", "height"].into_iter().any(|name| {
+            !leaf
+                .style
+                .get(name)
+                .and_then(grid_literal_px)
+                .is_some_and(|v| v <= 4096.0 && v.fract() == 0.0)
+        })
+        || !leaf
+            .style
+            .get("width")
+            .and_then(grid_literal_px)
+            .is_some_and(|width| width <= w)
+        || !initial_or(&leaf.style, "transform", &["none"])
+        || leaf.style.get("overflow").is_some()
+    {
+        return false;
+    }
+    let mut probe = leaf.clone();
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    safe_grid_item(&probe)
+}
+
+fn safe_plain_grid_row_child(child: &crate::style::StyledElement, siblings: usize, w: f32) -> bool {
+    if siblings > 2 && !child.children.is_empty() {
+        return false;
+    }
+    if child.children.len() > 1
+        || !child
+            .children
+            .iter()
+            .all(|node| safe_grid_row_leaf(node, w))
+    {
+        return false;
+    }
+    let mut probe = child.clone();
+    probe.children.clear();
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    if !safe_grid_item(&probe) {
+        return false;
+    }
+    true
+}
+
+fn grid_row_fixed_axes(child: &crate::style::StyledElement, w: f32, h: f32) -> bool {
+    for node in &child.children {
+        let StyledNode::Element(fixed) = node else {
+            return false;
+        };
+        for (name, basis) in [
+            ("left", f64::from(w)),
+            ("width", f64::from(w)),
+            ("top", f64::from(h)),
+            ("height", f64::from(h)),
+        ] {
+            let Some(value) = fixed
+                .style
+                .get(name)
+                .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+            else {
+                return false;
+            };
+            let value = match value {
+                crate::layout::value::LengthPct::Px(v) => f64::from(v),
+                crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
+                _ => return false,
+            };
+            if !value.is_finite() || value.abs() > 4096.0 || (value * 64.0).fract() != 0.0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn grid_row_owner_safe(child: &crate::style::StyledElement) -> bool {
+    if child.children.len() != 1
+        || !matches!(&child.children[0], StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
+    {
+        return false;
+    }
+    if !safe_grid_item(child)
+        || !simple_flex_item(child)
+        || !multi_row_aligned_translate(&child.style)
+    {
+        return false;
+    }
+    true
+}
+
+fn safe_grid_rows_children(
+    element: &crate::style::StyledElement,
+    tracks: &[f32],
+    row_heights: &[f32],
+    row_flex: bool,
+) -> bool {
     let mut owners = 0;
     for (index, node) in element.children.iter().enumerate() {
         let track = tracks[index % tracks.len()];
         let StyledNode::Element(child) = node else {
             return false;
         };
-        let relative_width = relative_grid_width(child, track);
-        let w = match relative_width {
-            Some(width)
-                if width > 0.0 && width <= 4096.0 && (f64::from(width) * 64.0).fract() == 0.0 =>
-            {
-                width
-            }
-            Some(_) => return false,
-            None => {
-                let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
-                    return false;
-                };
-                width
-            }
-        };
         let row_height = row_heights[index / tracks.len()];
-        let relative_height = relative_grid_height(child, row_height);
-        let h = if let Some(height) = relative_height {
-            height
-        } else {
-            let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                return false;
-            };
-            height
-        };
-        if (relative_width.is_none() && w != track)
-            || (row_flex && h > row_height)
-            || !(0.0..=4096.0).contains(&h)
-            || (f64::from(h) * 64.0).fract() != 0.0
-        {
+        let Some((sized, w, h)) = sized_grid_row_child(child, track, row_height, row_flex) else {
             return false;
-        }
-        let mut sized = child.clone();
-        if relative_width.is_some() {
-            sized.style.set("width", format!("{w}px"));
-        }
-        if relative_height.is_some() {
-            sized
-                .style
-                .set("height", format!("{}px", if h == 0.0 { 1.0 } else { h }));
-        }
+        };
         let child = &sized;
         if initial_or(&child.style, "transform", &["none"]) {
-            if element.children.len() > 2 && !child.children.is_empty() {
-                return false;
-            }
-            if child.children.len() > 1
-                || !child.children.iter().all(|node| {
-                    let StyledNode::Element(leaf) = node else {
-                        return false;
-                    };
-                    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
-                        || !leaf.children.is_empty()
-                        || ["width", "height"].into_iter().any(|name| {
-                            !leaf
-                                .style
-                                .get(name)
-                                .and_then(grid_literal_px)
-                                .is_some_and(|v| v <= 4096.0 && v.fract() == 0.0)
-                        })
-                        || !leaf
-                            .style
-                            .get("width")
-                            .and_then(grid_literal_px)
-                            .is_some_and(|width| width <= w)
-                        || !initial_or(&leaf.style, "transform", &["none"])
-                        || leaf.style.get("overflow").is_some()
-                    {
-                        return false;
-                    }
-                    let mut probe = leaf.clone();
-                    probe
-                        .style
-                        .set("transform", "translate(0px,0px)".to_string());
-                    safe_grid_item(&probe)
-                })
-            {
-                return false;
-            }
-            let mut probe = child.clone();
-            probe.children.clear();
-            probe
-                .style
-                .set("transform", "translate(0px,0px)".to_string());
-            if !safe_grid_item(&probe) {
+            if !safe_plain_grid_row_child(child, element.children.len(), w) {
                 return false;
             }
         } else {
-            if child.children.len() != 1
-                || !matches!(&child.children[0], StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
-            {
-                return false;
-            }
-            if !safe_grid_item(child)
-                || !simple_flex_item(child)
-                || !multi_row_aligned_translate(&child.style)
-            {
+            if !grid_row_owner_safe(child) {
                 return false;
             }
             owners += 1;
-            for node in &child.children {
-                let StyledNode::Element(fixed) = node else {
-                    return false;
-                };
-                for (name, basis) in [
-                    ("left", f64::from(w)),
-                    ("width", f64::from(w)),
-                    ("top", f64::from(h)),
-                    ("height", f64::from(h)),
-                ] {
-                    let Some(value) = fixed
-                        .style
-                        .get(name)
-                        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
-                    else {
-                        return false;
-                    };
-                    let value = match value {
-                        crate::layout::value::LengthPct::Px(v) => f64::from(v),
-                        crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
-                        _ => return false,
-                    };
-                    if !value.is_finite() || value.abs() > 4096.0 || (value * 64.0).fract() != 0.0 {
-                        return false;
-                    }
-                }
+            if !grid_row_fixed_axes(child, w, h) {
+                return false;
             }
         }
     }
     owners > 0
+}
+
+fn grid_row_parent_safe(style: &ComputedStyle, width: f32) -> bool {
+    let mut parent = style.clone();
+    parent.set("grid-template-columns", format!("{width}px"));
+    for name in ["grid-template-rows", "column-gap", "row-gap"] {
+        parent.remove(name);
+    }
+    parent.remove("grid-auto-rows");
+    // Row auto-placement creates no implicit columns in this profile.
+    parent.remove("grid-auto-columns");
+    let row_flow = grid_row_flow(style);
+    if row_flow {
+        parent.remove("grid-auto-flow");
+    }
+    parent.remove("height");
+    if !safe_grid_parent(&parent) {
+        return false;
+    }
+    true
+}
+
+type GridRowAxes = (Vec<f32>, bool, Option<Vec<f32>>, bool);
+
+fn grid_row_axes(style: &ComputedStyle, width: f32) -> Option<GridRowAxes> {
+    let (Some(column_gap), Some(row_gap)) = (
+        grid_axis_gap(style, "column-gap"),
+        grid_axis_gap(style, "row-gap"),
+    ) else {
+        return None;
+    };
+    if style.get("gap").is_some() {
+        return None;
+    }
+    let spec = style.get("grid-template-columns")?;
+    let Some((tracks, column_flex)) = resolved_grid_tracks(spec, Some(width), column_gap) else {
+        return None;
+    };
+    let root_height = style.get("height").and_then(literal_nonnegative_px);
+    let Some((rows, row_flex)) = grid_explicit_rows(style, root_height, row_gap) else {
+        return None;
+    };
+    Some((tracks, column_flex, rows, row_flex))
+}
+
+fn grid_root_width_safe(width: f32) -> bool {
+    if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
+        return false;
+    }
+    true
+}
+
+fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let style = &element.style;
+    if !(1..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
+        return false;
+    }
+    let Some(width) = style.get("width").and_then(grid_literal_px) else {
+        return false;
+    };
+    let Some((tracks, column_flex, rows, row_flex)) = grid_row_axes(style, width) else {
+        return false;
+    };
+    // Flexible tracks need zero intrinsic minima in this proof.
+    if (column_flex || row_flex) && element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) { return false; }
+    // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
+    if !grid_root_width_safe(width) {
+        return false;
+    }
+    let Some(auto_rows) = grid_automatic_rows(style) else {
+        return false;
+    };
+    if !grid_row_parent_safe(style, width) {
+        return false;
+    }
+    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
+    let row_count = element
+        .children
+        .len()
+        .div_ceil(tracks.len())
+        .max(explicit_rows);
+    if !grid_height_proved(style, explicit_rows, row_count, &auto_rows) {
+        return false;
+    }
+    let Some(row_heights) = grid_used_row_heights(element, &tracks, &rows, &auto_rows, row_count)
+    else {
+        return false;
+    };
+    safe_grid_rows_children(element, &tracks, &row_heights, row_flex)
 }
 
 // The enclosing guard proves frame-free, definite block leaves. Their
@@ -2285,6 +2500,37 @@ fn auto_min_leaves(element: &crate::style::StyledElement) -> Option<f32> {
     Some(width.min(element.style.get("width").and_then(grid_literal_px)?))
 }
 
+fn row_is_shrinking(element: &crate::style::StyledElement) -> bool {
+    element
+        .style
+        .get("width")
+        .and_then(grid_literal_px)
+        .is_some_and(|width| {
+            let gap = element
+                .style
+                .get("column-gap")
+                .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE))
+                .and_then(|value| match value {
+                    crate::layout::value::LengthPct::Px(px) => Some(px),
+                    _ => None,
+                })
+                .unwrap_or(0.0);
+            let total: f64 = element
+                .children
+                .iter()
+                .filter_map(|node| match node {
+                    StyledNode::Element(child) => {
+                        child.style.get("width").and_then(grid_literal_px)
+                    }
+                    StyledNode::Text(_) => None,
+                })
+                .map(f64::from)
+                .sum();
+            total + f64::from(gap) * formatting_child_count(element).saturating_sub(1) as f64
+                > f64::from(width)
+        })
+}
+
 pub(super) fn auto_min_keys(
     nodes: &[StyledNode],
     sources: &super::sources::BuildSources,
@@ -2293,63 +2539,45 @@ pub(super) fn auto_min_keys(
 ) {
     for node in nodes {
         if let StyledNode::Element(element) = node {
-            let shrinking = element
-                .style
-                .get("width")
-                .and_then(grid_literal_px)
-                .is_some_and(|width| {
-                    let gap = element
-                        .style
-                        .get("column-gap")
-                        .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE))
-                        .and_then(|value| match value {
-                            crate::layout::value::LengthPct::Px(px) => Some(px),
-                            _ => None,
-                        })
-                        .unwrap_or(0.0);
-                    let total: f64 = element
-                        .children
-                        .iter()
-                        .filter_map(|node| match node {
-                            StyledNode::Element(child) => {
-                                child.style.get("width").and_then(grid_literal_px)
-                            }
-                            StyledNode::Text(_) => None,
-                        })
-                        .map(f64::from)
-                        .sum();
-                    total
-                        + f64::from(gap) * formatting_child_count(element).saturating_sub(1) as f64
-                        > f64::from(width)
-                });
+            let shrinking = row_is_shrinking(element);
             if shrinking
                 && initial_or(&element.style, "flex-wrap", &["nowrap"])
                 && safe_multi_row_parent(element)
             {
                 for child in &element.children {
                     if let StyledNode::Element(child) = child {
-                        if initial_or(&child.style, "transform", &["none"]) {
-                            if let (Some(width), Some(parent), Some(child_id)) = (
-                                auto_min_leaves(child),
-                                sources.element_id(element),
-                                sources.element_id(child),
-                            ) {
-                                if accepted.contains(&(child_id, parent))
-                                    && child.children.iter().all(|node| match node {
-                                        StyledNode::Element(leaf) => sources
-                                            .element_id(leaf)
-                                            .is_some_and(|id| accepted.contains(&(id, child_id))),
-                                        StyledNode::Text(_) => ignored_whitespace(child, node),
-                                    })
-                                {
-                                    out.insert(std::ptr::from_ref(child) as usize, width);
-                                }
-                            }
-                        }
+                        record_auto_minimum(element, child, sources, accepted, out);
                     }
                 }
             }
             auto_min_keys(&element.children, sources, accepted, out);
+        }
+    }
+}
+
+fn record_auto_minimum(
+    element: &crate::style::StyledElement,
+    child: &crate::style::StyledElement,
+    sources: &super::sources::BuildSources,
+    accepted: &std::collections::HashSet<(SourceId, SourceId)>,
+    out: &mut std::collections::HashMap<usize, f32>,
+) {
+    if initial_or(&child.style, "transform", &["none"]) {
+        if let (Some(width), Some(parent), Some(child_id)) = (
+            auto_min_leaves(child),
+            sources.element_id(element),
+            sources.element_id(child),
+        ) {
+            if accepted.contains(&(child_id, parent))
+                && child.children.iter().all(|node| match node {
+                    StyledNode::Element(leaf) => sources
+                        .element_id(leaf)
+                        .is_some_and(|id| accepted.contains(&(id, child_id))),
+                    StyledNode::Text(_) => ignored_whitespace(child, node),
+                })
+            {
+                out.insert(std::ptr::from_ref(child) as usize, width);
+            }
         }
     }
 }
@@ -2390,6 +2618,21 @@ fn safe_grid_ancestor(style: &ComputedStyle) -> bool {
             .any(|(name, _)| name == "mask" || name.starts_with("mask-"))
 }
 
+fn grid_parent_flow_safe(style: &ComputedStyle) -> bool {
+    style
+        .get("position")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("direction")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
+        && style.get("writing-mode").is_none_or(|v| {
+            css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("horizontal-tb")
+        })
+}
+
 fn safe_grid_parent(style: &ComputedStyle) -> bool {
     let width = style.get("width").and_then(grid_literal_px);
     let track = style.get("grid-template-columns").and_then(grid_literal_px);
@@ -2403,18 +2646,7 @@ fn safe_grid_parent(style: &ComputedStyle) -> bool {
                     .iter()
                     .any(|name| v.trim().eq_ignore_ascii_case(name))
         })
-        && style
-            .get("position")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
-        && style
-            .get("float")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
-        && style
-            .get("direction")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
-        && style.get("writing-mode").is_none_or(|v| {
-            css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("horizontal-tb")
-        })
+        && grid_parent_flow_safe(style)
         && !style.iter().any(|(name, _)| {
             if matches!(
                 name,
@@ -2466,6 +2698,21 @@ fn safe_grid_parent(style: &ComputedStyle) -> bool {
         })
 }
 
+fn grid_item_flow_safe(style: &ComputedStyle) -> bool {
+    style
+        .get("position")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("overflow")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("hidden"))
+        && initial_or(style, "writing-mode", &["horizontal-tb"])
+        && initial_or(style, "direction", &["ltr"])
+        && initial_or(style, "transform-style", &["flat"])
+}
+
 fn safe_grid_item(element: &crate::style::StyledElement) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
@@ -2478,18 +2725,7 @@ fn safe_grid_item(element: &crate::style::StyledElement) -> bool {
         && style
             .get("display")
             .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
-        && style
-            .get("position")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
-        && style
-            .get("float")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
-        && style
-            .get("overflow")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("hidden"))
-        && initial_or(style, "writing-mode", &["horizontal-tb"])
-        && initial_or(style, "direction", &["ltr"])
-        && initial_or(style, "transform-style", &["flat"])
+        && grid_item_flow_safe(style)
         && safe_column_translate(style)
         && element.children.iter().all(
             |node| matches!(node, StyledNode::Element(child) if safe_grid_positioned_child(child)),
@@ -2589,6 +2825,15 @@ fn safe_grid_positioned_child(child: &crate::style::StyledElement) -> bool {
 }
 
 // Limit the new column path to the parent profile covered by Chrome controls.
+fn column_parent_insets_safe(style: &ComputedStyle) -> bool {
+    (initial_or(style, "position", &["static"])
+            || (style.get("-internal-relative-inset-variable").is_none()
+                && ["left", "right", "top", "bottom"].into_iter().all(|name| style.get(name).is_none_or(|value| {
+                    initial_or(style, name, &["auto"]) || (finite_css_signed_length(value, false)
+                        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.abs() <= 1_000_000.0 && (f64::from(v)*64.0).fract() == 0.0))
+                }))))
+}
+
 fn safe_column_parent(style: &ComputedStyle) -> bool {
     style.get("-internal-column-flex-variable").is_none()
         && ["width", "height"]
@@ -2611,15 +2856,13 @@ fn safe_column_parent(style: &ComputedStyle) -> bool {
         && style
             .get("direction")
             .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
-        && style
-            .get("position")
-            .is_none_or(|v| css_whitespace_only(v) && ["static", "relative", "absolute"].into_iter().any(|position| v.trim().eq_ignore_ascii_case(position)))
-        && (initial_or(style, "position", &["static"])
-            || (style.get("-internal-relative-inset-variable").is_none()
-                && ["left", "right", "top", "bottom"].into_iter().all(|name| style.get(name).is_none_or(|value| {
-                    initial_or(style, name, &["auto"]) || (finite_css_signed_length(value, false)
-                        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.abs() <= 1_000_000.0 && (f64::from(v)*64.0).fract() == 0.0))
-                }))))
+        && style.get("position").is_none_or(|v| {
+            css_whitespace_only(v)
+                && ["static", "relative", "absolute"]
+                    .into_iter()
+                    .any(|position| v.trim().eq_ignore_ascii_case(position))
+        })
+        && column_parent_insets_safe(style)
         && !style.iter().any(|(name, _)| {
             name.starts_with("margin")
                 || name.starts_with("padding")
@@ -2661,6 +2904,16 @@ fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     let style = &element.style;
+    column_item_dimensions_safe(style)
+        && column_item_flow_safe(style)
+        && safe_column_translate(style)
+        && element.children.iter().all(
+            |node| matches!(node, StyledNode::Element(child) if safe_column_fixed_child(child)),
+        )
+        && column_item_factors_safe(style)
+}
+
+fn column_item_dimensions_safe(style: &ComputedStyle) -> bool {
     valid_dimensions(style)
         && ["width", "height"]
             .into_iter()
@@ -2669,9 +2922,12 @@ fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
         && style.get("flex").is_none()
         && style.get("align-self").is_none()
         && style.get("box-sizing").is_none()
-        && style
-            .get("float")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+}
+
+fn column_item_flow_safe(style: &ComputedStyle) -> bool {
+    style
+        .get("float")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
         && style
             .get("position")
             .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
@@ -2686,13 +2942,12 @@ fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
         && style
             .get("min-height")
             .is_none_or(|v| finite_css_number(v, true))
-        && safe_column_translate(style)
-        && element.children.iter().all(
-            |node| matches!(node, StyledNode::Element(child) if safe_column_fixed_child(child)),
-        )
-        && ["flex-grow", "flex-shrink"]
-            .into_iter()
-            .all(|name| style.get(name).is_none_or(|v| finite_css_number(v, false)))
+}
+
+fn column_item_factors_safe(style: &ComputedStyle) -> bool {
+    ["flex-grow", "flex-shrink"]
+        .into_iter()
+        .all(|name| style.get(name).is_none_or(|v| finite_css_number(v, false)))
         && style.get("flex-basis").is_none_or(|v| {
             css_whitespace_only(v)
                 && (v.trim().eq_ignore_ascii_case("auto")
@@ -2834,6 +3089,17 @@ fn simple_flex_item(element: &crate::style::StyledElement) -> bool {
 
 // Keep unsupported owners explicit; some values are conservatively rejected
 // because this path does not yet have a full CSS containment grammar.
+fn non_inline_owner_box(style: &ComputedStyle, display: Display, parent_flex: bool) -> bool {
+    display != Display::Inline
+        || parent_flex
+        || style
+            .get("position")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))
+        || style
+            .get("float")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"))
+}
+
 fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: bool) -> bool {
     if style
         .get("display")
@@ -2846,14 +3112,7 @@ fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: b
             .get(property)
             .is_some_and(|value| !value.trim().eq_ignore_ascii_case(initial))
     };
-    let non_inline_box = display != Display::Inline
-        || parent_flex
-        || style
-            .get("position")
-            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))
-        || style
-            .get("float")
-            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+    let non_inline_box = non_inline_owner_box(style, display, parent_flex);
     let containment = non_inline_box
         && style.get("contain").is_some_and(|value| {
             value.split_ascii_whitespace().any(|word| {
@@ -2904,13 +3163,17 @@ fn initial_or(style: &ComputedStyle, name: &str, values: &[&str]) -> bool {
     })
 }
 
-fn safe_will_change_ancestor(style: &ComputedStyle) -> bool {
+fn will_change_ancestor_flow(style: &ComputedStyle) -> bool {
     initial_or(style, "position", &["static", "relative", "absolute"])
         && initial_or(style, "float", &["none"])
         && initial_or(style, "writing-mode", &["horizontal-tb"])
         && initial_or(style, "direction", &["ltr"])
         && initial_or(style, "zoom", &["1", "normal"])
         && initial_or(style, "overflow", &["visible"])
+}
+
+fn safe_will_change_ancestor(style: &ComputedStyle) -> bool {
+    will_change_ancestor_flow(style)
         && [
             "overflow-x",
             "overflow-y",
@@ -2942,13 +3205,14 @@ pub(crate) fn supported_will_change_owner(
     display: Display,
     parent_flex: bool,
 ) -> bool {
-    !parent_flex
-        && style.has_cascade_provenance()
-        && display == Display::Block
-        && style
-            .get("display")
-            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
-        && style.get("position").is_none_or(|v| {
+    will_change_owner_box(style, display, parent_flex)
+        && will_change_owner_dimensions(style)
+        && will_change_owner_effects(style)
+        && will_change_owner_transform(style)
+}
+
+fn will_change_position_safe(style: &ComputedStyle) -> bool {
+    style.get("position").is_none_or(|v| {
             css_whitespace_only(v)
                 && (v.trim().eq_ignore_ascii_case("static")
                     || (v.trim().eq_ignore_ascii_case("relative")
@@ -2960,12 +3224,12 @@ pub(crate) fn supported_will_change_owner(
                             })
                         })))
         })
-        && style
-            .get("float")
-            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
-        && ["width", "height"]
-            .into_iter()
-            .all(|name| style.get(name).is_some_and(|v| finite_css_number(v, true)))
+}
+
+fn will_change_owner_dimensions(style: &ComputedStyle) -> bool {
+    ["width", "height"]
+        .into_iter()
+        .all(|name| style.get(name).is_some_and(|v| finite_css_number(v, true)))
         && [
             "min-width",
             "max-width",
@@ -2981,9 +3245,12 @@ pub(crate) fn supported_will_change_owner(
                 && !name.starts_with("padding")
                 && !name.starts_with("border")
         })
-        && style
-            .get("overflow")
-            .is_none_or(|v| css_whitespace_only(v) && matches!(v.trim(), "hidden" | "visible"))
+}
+
+fn will_change_owner_effects(style: &ComputedStyle) -> bool {
+    style
+        .get("overflow")
+        .is_none_or(|v| css_whitespace_only(v) && matches!(v.trim(), "hidden" | "visible"))
         && [
             "overflow-x",
             "overflow-y",
@@ -3009,20 +3276,36 @@ pub(crate) fn supported_will_change_owner(
         && initial_or(style, "zoom", &["1", "normal"])
         && initial_or(style, "transform-style", &["flat"])
         && style.get("-internal-will-change-owner-uncertain").is_none()
-        && ((["translate", "rotate", "scale"]
-            .into_iter()
-            .all(|name| initial_or(style, name, &["none"]))
-            && style.get("will-change").is_some_and(|v| {
-                css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("transform")
-            }))
-            || (style
-                .get("-internal-individual-transform-variable")
-                .is_none()
-                && initial_or(style, "will-change", &["auto"])
-                && (literal_individual_identity(style)
-                    || individual_translate_px(style).is_some()
-                    || individual_scale(style).is_some()
-                    || individual_rotate(style).is_some())))
+}
+
+fn will_change_owner_transform(style: &ComputedStyle) -> bool {
+    ((["translate", "rotate", "scale"]
+        .into_iter()
+        .all(|name| initial_or(style, name, &["none"]))
+        && style
+            .get("will-change")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("transform")))
+        || (style
+            .get("-internal-individual-transform-variable")
+            .is_none()
+            && initial_or(style, "will-change", &["auto"])
+            && (literal_individual_identity(style)
+                || individual_translate_px(style).is_some()
+                || individual_scale(style).is_some()
+                || individual_rotate(style).is_some())))
+}
+
+fn will_change_owner_box(style: &ComputedStyle, display: Display, parent_flex: bool) -> bool {
+    !parent_flex
+        && style.has_cascade_provenance()
+        && display == Display::Block
+        && style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
+        && will_change_position_safe(style)
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types
@@ -3038,14 +3321,7 @@ pub(crate) fn supported_containment_owner(
     {
         return false;
     }
-    let non_inline = display != Display::Inline
-        || parent_flex
-        || style
-            .get("position")
-            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))
-        || style
-            .get("float")
-            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+    let non_inline = non_inline_owner_box(style, display, parent_flex);
     let containment = non_inline
         && style.get("contain").is_some_and(|value| {
             ["layout", "paint", "content", "strict"]
@@ -3162,25 +3438,27 @@ fn relative_inline_insets_safe(style: &ComputedStyle) -> bool {
     {
         return false;
     }
-    ["left", "right", "top", "bottom"].into_iter().all(|name| {
-        style.get(name).is_none_or(|value| {
-            if !css_whitespace_only(value) {
-                return false;
-            }
-            let value = value.trim().to_ascii_lowercase();
-            if value == "auto" {
-                return true;
-            }
-            let number = value.strip_suffix("px").unwrap_or(&value);
-            let mantissa = number.split(['e', 'E']).next().unwrap_or(number);
-            if mantissa.ends_with('.') {
-                return false;
-            }
-            number
-                .parse::<f32>()
-                .is_ok_and(|v| v.is_finite() && (value.ends_with("px") || v == 0.0))
-        })
-    })
+    ["left", "right", "top", "bottom"]
+        .into_iter()
+        .all(|name| style.get(name).is_none_or(relative_inline_inset_value))
+}
+
+fn relative_inline_inset_value(value: &str) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let value = value.trim().to_ascii_lowercase();
+    if value == "auto" {
+        return true;
+    }
+    let number = value.strip_suffix("px").unwrap_or(&value);
+    let mantissa = number.split(['e', 'E']).next().unwrap_or(number);
+    if mantissa.ends_with('.') {
+        return false;
+    }
+    number
+        .parse::<f32>()
+        .is_ok_and(|v| v.is_finite() && (value.ends_with("px") || v == 0.0))
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {
@@ -3209,35 +3487,38 @@ fn exact_functions(style: &ComputedStyle, allow_planar: bool) -> Option<usize> {
     let mut count = 0;
     while !remaining.is_empty() {
         let (name, args, tail) = function(remaining)?;
-        if !matches!(
-            name.to_ascii_lowercase().as_str(),
-            "translate"
-                | "translatex"
-                | "translatey"
-                | "translate3d"
-                | "scale"
-                | "scalex"
-                | "scaley"
-                | "scale3d"
-                | "rotate"
-                | "rotatez"
-                | "skew"
-                | "skewx"
-                | "skewy"
-                | "matrix"
-        ) || (!allow_planar
-            && ["translate3d", "scale3d", "rotatez"]
-                .iter()
-                .any(|v| name.eq_ignore_ascii_case(v)))
-            || !valid_function(name, args)
-            || !planar_depth(name, args)
-        {
+        if !admitted_transform_function(name, args, allow_planar) {
             return None;
         }
         count += 1;
         remaining = tail.trim();
     }
     (count != 0).then_some(count)
+}
+
+fn admitted_transform_function(name: &str, args: &str, allow_planar: bool) -> bool {
+    !(!matches!(
+        name.to_ascii_lowercase().as_str(),
+        "translate"
+            | "translatex"
+            | "translatey"
+            | "translate3d"
+            | "scale"
+            | "scalex"
+            | "scaley"
+            | "scale3d"
+            | "rotate"
+            | "rotatez"
+            | "skew"
+            | "skewx"
+            | "skewy"
+            | "matrix"
+    ) || (!allow_planar
+        && ["translate3d", "scale3d", "rotatez"]
+            .iter()
+            .any(|v| name.eq_ignore_ascii_case(v)))
+        || !valid_function(name, args)
+        || !planar_depth(name, args))
 }
 
 fn preserves_3d(style: &ComputedStyle) -> bool {
@@ -3445,42 +3726,84 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         let StyledNode::Element(child) = child else {
             return false;
         };
-        let display = display_of(&child.style);
-        if display == Display::None {
-            continue;
+        match auto_direct_child(child, saw_fixed_without_explicit_top) {
+            Some(AutoDirectChild::Hidden) => continue,
+            Some(AutoDirectChild::Fixed { explicit_top }) => {
+                saw_fixed_without_explicit_top |= !explicit_top;
+            }
+            Some(AutoDirectChild::Flow) => in_flow_block = true,
+            None => return false,
         }
-        if display != Display::Block || !valid_dimensions(&child.style) {
-            return false;
-        }
-        if child
-            .style
-            .get("float")
-            .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"))
-        {
-            return false;
-        }
-        let position = child.style.get("position").unwrap_or("static").trim();
-        if position.eq_ignore_ascii_case("fixed") {
-            saw_fixed_without_explicit_top |= !child.style.get("top").is_some_and(|value| {
-                css_whitespace_only(value)
-                    && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite())
-            });
-            continue;
-        }
-        if saw_fixed_without_explicit_top || position.eq_ignore_ascii_case("absolute") {
-            return false;
-        }
-        let height = child.style.get("height").is_some_and(finite_nonnegative_px);
-        if !child.children.is_empty() || !height {
-            return false;
-        }
-        in_flow_block = true;
     }
     in_flow_block
 }
 
+fn finite_explicit_top(value: &str) -> bool {
+    css_whitespace_only(value)
+        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite())
+}
+
+enum AutoDirectChild {
+    Hidden,
+    Fixed { explicit_top: bool },
+    Flow,
+}
+
+fn auto_direct_child(
+    child: &crate::style::StyledElement,
+    fixed_before: bool,
+) -> Option<AutoDirectChild> {
+    let display = display_of(&child.style);
+    if display == Display::None {
+        return Some(AutoDirectChild::Hidden);
+    }
+    if display != Display::Block || !valid_dimensions(&child.style) {
+        return None;
+    }
+    if child
+        .style
+        .get("float")
+        .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"))
+    {
+        return None;
+    }
+    let position = child.style.get("position").unwrap_or("static").trim();
+    if position.eq_ignore_ascii_case("fixed") {
+        let explicit_top = child.style.get("top").is_some_and(finite_explicit_top);
+        return Some(AutoDirectChild::Fixed { explicit_top });
+    }
+    auto_direct_flow(child, position, fixed_before)
+}
+
+fn auto_direct_flow(
+    child: &crate::style::StyledElement,
+    position: &str,
+    fixed_before: bool,
+) -> Option<AutoDirectChild> {
+    if fixed_before || position.eq_ignore_ascii_case("absolute") {
+        return None;
+    }
+    let height = child.style.get("height").is_some_and(finite_nonnegative_px);
+    if !child.children.is_empty() || !height {
+        return None;
+    }
+    Some(AutoDirectChild::Flow)
+}
+
 // Measure block and inline flow, including independently proved nested owners.
 // Out-of-flow fixed subtrees cannot alter their owner's in-flow height.
+fn supported_auto_flow_child(child: &crate::style::StyledElement, display: Display) -> bool {
+    let formatting_owner =
+        matches!(display, Display::Flex | Display::Grid) && establishes_transform(&child.style);
+    !((!matches!(display, Display::Block | Display::Inline) && !formatting_owner)
+        || (establishes_transform(&child.style)
+            && !supported_containing_block(&child.style)
+            && !supported_auto_block_tree(child))
+        || has_individual_transform(&child.style)
+        || has_other_fixed_owner(&child.style, display, false)
+        || !valid_dimensions(&child.style))
+}
+
 fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
     fn walk(nodes: &[StyledNode], found: &mut bool) -> bool {
         nodes.iter().all(|node| match node {
@@ -3490,16 +3813,7 @@ fn supported_auto_block_tree(element: &crate::style::StyledElement) -> bool {
                 if display == Display::None {
                     return true;
                 }
-                let formatting_owner = matches!(display, Display::Flex | Display::Grid)
-                    && establishes_transform(&child.style);
-                if (!matches!(display, Display::Block | Display::Inline) && !formatting_owner)
-                    || (establishes_transform(&child.style)
-                        && !supported_containing_block(&child.style)
-                        && !supported_auto_block_tree(child))
-                    || has_individual_transform(&child.style)
-                    || has_other_fixed_owner(&child.style, display, false)
-                    || !valid_dimensions(&child.style)
-                {
+                if !supported_auto_flow_child(child, display) {
                     return false;
                 }
                 match child.style.get("position").unwrap_or("static").trim() {
@@ -3608,27 +3922,7 @@ pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]>
             return None;
         }
         let resolved = if lower.ends_with('%') {
-            // Owners on this path have definite border-box dimensions and no
-            // border, padding, box-sizing, min/max or zoom adjustments.
-            if style.get("transform-box").is_some() {
-                return None;
-            }
-            let basis = style.get(dimension)?;
-            if !finite_css_number(basis, true) {
-                return None;
-            }
-            let crate::layout::value::LengthPct::Px(basis) =
-                parse_length_pct(basis, DEFAULT_FONT_SIZE)?
-            else {
-                return None;
-            };
-            // Blink quantizes layout dimensions to 1/64 px before resolving
-            // percentages. Keep non-aligned sizes guarded until used-size
-            // quantization is shared with this path.
-            if !basis.is_finite() || basis > 1_000_000.0 || (f64::from(basis) * 64.0).fract() != 0.0
-            {
-                return None;
-            }
+            let basis = individual_translation_basis(style, dimension)?;
             (f64::from(number) * f64::from(basis) / 100.0) as f32
         } else {
             number
@@ -3652,12 +3946,32 @@ pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]>
     Some([x, y])
 }
 
-// Admit literal 2D rotations about the default reference-box center.
-pub(crate) fn individual_rotate(style: &ComputedStyle) -> Option<[f64; 4]> {
-    if style.get("transform-origin").is_some() || style.get("transform-box").is_some() {
+fn individual_translation_basis(style: &ComputedStyle, dimension: &str) -> Option<f32> {
+    // Owners on this path have definite border-box dimensions and no
+    // border, padding, box-sizing, min/max or zoom adjustments.
+    if style.get("transform-box").is_some() {
         return None;
     }
-    for name in ["translate", "scale"] {
+    let basis = style.get(dimension)?;
+    if !finite_css_number(basis, true) {
+        return None;
+    }
+    let crate::layout::value::LengthPct::Px(basis) = parse_length_pct(basis, DEFAULT_FONT_SIZE)?
+    else {
+        return None;
+    };
+    // Blink quantizes layout dimensions to 1/64 px before resolving
+    // percentages. Keep non-aligned sizes guarded until used-size
+    // quantization is shared with this path.
+    if !basis.is_finite() || basis > 1_000_000.0 || (f64::from(basis) * 64.0).fract() != 0.0 {
+        return None;
+    }
+    Some(basis)
+}
+
+// Reject mixed transforms and unresolved or unquantized reference dimensions.
+fn individual_reference_box(style: &ComputedStyle, others: &[&str], max: f32) -> Option<()> {
+    for &name in others {
         if style
             .get(name)
             .is_some_and(|v| !individual_initial_value(v) && !individual_identity_value(name, v))
@@ -3666,31 +3980,33 @@ pub(crate) fn individual_rotate(style: &ComputedStyle) -> Option<[f64; 4]> {
         }
     }
     for name in ["width", "height"] {
-        let value = style.get(name)?;
-        if !finite_css_number(value, true) {
-            return None;
-        }
-        let crate::layout::value::LengthPct::Px(size) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
-        else {
-            return None;
-        };
-        if size > 4096.0 || (f64::from(size) * 64.0).fract() != 0.0 {
-            return None;
-        }
+        individual_reference_axis(style.get(name)?, max)?;
     }
+    Some(())
+}
+
+fn individual_reference_axis(value: &str, max: f32) -> Option<()> {
+    if !finite_css_number(value, true) {
+        return None;
+    }
+    let crate::layout::value::LengthPct::Px(size) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
+    else {
+        return None;
+    };
+    (size <= max && (f64::from(size) * 64.0).fract() == 0.0).then_some(())
+}
+
+// Admit literal 2D rotations about the default reference-box center.
+pub(crate) fn individual_rotate(style: &ComputedStyle) -> Option<[f64; 4]> {
+    if style.get("transform-origin").is_some() || style.get("transform-box").is_some() {
+        return None;
+    }
+    individual_reference_box(style, &["translate", "scale"], 4096.0)?;
     let value = style.get("rotate")?;
     if !css_whitespace_only(value) {
         return None;
     }
-    let lower = value.trim().to_ascii_lowercase();
-    let number = lower.strip_suffix("deg")?;
-    if number.split('e').next()?.ends_with('.') {
-        return None;
-    }
-    let degrees = number.parse::<f64>().ok()?;
-    if !degrees.is_finite() || degrees.abs() > 360.0 || degrees % 90.0 != 0.0 {
-        return None;
-    }
+    let degrees = individual_rotation_degrees(value)?;
     let (sin, cos) = degrees.to_radians().sin_cos();
     Some([cos, sin, -sin, cos])
 }
@@ -3700,45 +4016,42 @@ pub(crate) fn individual_scale(style: &ComputedStyle) -> Option<[f32; 2]> {
     if style.get("transform-origin").is_some() || style.get("transform-box").is_some() {
         return None;
     }
-    for name in ["translate", "rotate"] {
-        if style
-            .get(name)
-            .is_some_and(|v| !individual_initial_value(v) && !individual_identity_value(name, v))
-        {
-            return None;
-        }
-    }
-    for name in ["width", "height"] {
-        let value = style.get(name)?;
-        if !finite_css_number(value, true) {
-            return None;
-        }
-        let crate::layout::value::LengthPct::Px(size) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
-        else {
-            return None;
-        };
-        if size > 1_000_000.0 || (f64::from(size) * 64.0).fract() != 0.0 {
-            return None;
-        }
-    }
-    let value = style.get("scale")?;
+    individual_reference_box(style, &["translate", "rotate"], 1_000_000.0)?;
+    individual_scale_pair(style.get("scale")?)
+}
+
+fn individual_scale_pair(value: &str) -> Option<[f32; 2]> {
     if !css_whitespace_only(value) {
         return None;
     }
     let mut parts = value.split_ascii_whitespace();
-    let parse = |value: &str| {
-        if value.split(['e', 'E']).next()?.ends_with('.') {
-            return None;
-        }
-        let n = value.parse::<f32>().ok()?;
-        (n.is_finite() && (0.125..=8.0).contains(&n.abs())).then_some(n)
-    };
-    let x = parse(parts.next()?)?;
-    let y = parts.next().map_or(Some(x), parse)?;
+    let x = individual_scale_factor(parts.next()?)?;
+    let y = parts.next().map_or(Some(x), individual_scale_factor)?;
     if parts.next().is_some() {
         return None;
     }
     Some([x, y])
+}
+
+fn individual_scale_factor(value: &str) -> Option<f32> {
+    if value.split(['e', 'E']).next()?.ends_with('.') {
+        return None;
+    }
+    let n = value.parse::<f32>().ok()?;
+    (n.is_finite() && (0.125..=8.0).contains(&n.abs())).then_some(n)
+}
+
+fn individual_rotation_degrees(value: &str) -> Option<f64> {
+    let lower = value.trim().to_ascii_lowercase();
+    let number = lower.strip_suffix("deg")?;
+    if number.split('e').next()?.ends_with('.') {
+        return None;
+    }
+    let degrees = number.parse::<f64>().ok()?;
+    if !degrees.is_finite() || degrees.abs() > 360.0 || degrees % 90.0 != 0.0 {
+        return None;
+    }
+    Some(degrees)
 }
 
 fn individual_initial_value(value: &str) -> bool {
@@ -5155,5 +5468,148 @@ mod tests {
                 "parent {parent_width}, owner {owner_width}"
             );
         }
+    }
+    #[test]
+    fn individual_reference_boxes_keep_transform_and_quantization_guards() {
+        let base = styled(&[("width", "40px"), ("height", "20px"), ("rotate", "90deg")]);
+        assert!(individual_rotate(&base).is_some());
+        for (name, value) in [
+            ("width", "4096.015625px"),
+            ("height", "20.1px"),
+            ("width", "50%"),
+            ("height", "auto"),
+            ("translate", "1px"),
+            ("scale", "2"),
+            ("rotate", "90.deg"),
+            ("rotate", "45deg"),
+            ("rotate", "450deg"),
+            ("rotate", "NaNdeg"),
+        ] {
+            let mut invalid = base.clone();
+            invalid.set(name, value.into());
+            assert_eq!(individual_rotate(&invalid), None, "{name}: {value}");
+        }
+        let scale = styled(&[
+            ("width", "0px"),
+            ("height", "1000000px"),
+            ("scale", "-2 0.125"),
+        ]);
+        assert_eq!(individual_scale(&scale), Some([-2.0, 0.125]));
+        for value in ["0", "0.124", "8.01", "1 2 3", "1.", "NaN", ""] {
+            let mut invalid = scale.clone();
+            invalid.set("scale", value.into());
+            assert_eq!(individual_scale(&invalid), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn auto_direct_flow_retains_encounter_order_and_explicit_top_rules() {
+        let flow = || StyledNode::Element(styled_box("display:block;height:10px", vec![]));
+        let fixed = |top: &str| {
+            StyledNode::Element(styled_box(
+                &format!("display:block;position:fixed;{top}"),
+                vec![],
+            ))
+        };
+        let owner = |children| styled_box("display:block;transform:translate(1px,2px)", children);
+        assert!(supported_auto_direct(&owner(vec![flow(), fixed("")])));
+        assert!(!supported_auto_direct(&owner(vec![fixed(""), flow()])));
+        assert!(supported_auto_direct(&owner(vec![
+            fixed("top:0px"),
+            flow()
+        ])));
+        assert!(supported_auto_direct(&owner(vec![
+            fixed("top:10%"),
+            flow()
+        ])));
+        assert!(!supported_auto_direct(&owner(vec![
+            fixed("top:auto"),
+            flow()
+        ])));
+        assert!(supported_auto_direct(&owner(vec![
+            StyledNode::Element(styled_box("display:none", vec![])),
+            flow(),
+        ])));
+        assert!(!supported_auto_direct(&owner(vec![StyledNode::Text(
+            "flow".into()
+        )])));
+        assert!(!supported_auto_direct(&owner(vec![StyledNode::Element(
+            styled_box("display:block;position:absolute;height:10px", vec![])
+        )])));
+    }
+
+    #[test]
+    fn will_change_owner_phases_preserve_each_style_rejection() {
+        let owner = cascaded("display:block;width:40px;height:20px;will-change:transform");
+        assert!(supported_will_change_owner(&owner, Display::Block, false));
+        assert!(!supported_will_change_owner(&owner, Display::Block, true));
+        assert!(!supported_will_change_owner(&owner, Display::Inline, false));
+        for (name, value) in [
+            ("position", "fixed"),
+            ("float", "left"),
+            ("width", "auto"),
+            ("min-height", "0px"),
+            ("margin-left", "0px"),
+            ("padding", "0px"),
+            ("border", "none"),
+            ("overflow", "scroll"),
+            ("overflow-x", "visible"),
+            ("transform", "translate(1px,2px)"),
+            ("filter", "blur(1px)"),
+            ("writing-mode", "vertical-rl"),
+            ("direction", "rtl"),
+            ("zoom", "2"),
+            ("transform-style", "preserve-3d"),
+            ("-internal-will-change-owner-uncertain", "1"),
+        ] {
+            let mut invalid = owner.clone();
+            invalid.set(name, value.into());
+            assert!(
+                !supported_will_change_owner(&invalid, Display::Block, false),
+                "{name}"
+            );
+        }
+        let mut relative = owner;
+        relative.set("position", "relative".into());
+        relative.set("left", "1.015625px".into());
+        assert!(supported_will_change_owner(
+            &relative,
+            Display::Block,
+            false
+        ));
+        relative.set("left", "1.01px".into());
+        assert!(!supported_will_change_owner(
+            &relative,
+            Display::Block,
+            false
+        ));
+    }
+    #[test]
+    fn grid_track_proof_keeps_repeat_and_flexible_axis_limits() {
+        assert_eq!(
+            resolved_grid_tracks("repeat(2, 20px)", None, 0.0),
+            Some((vec![20.0, 20.0], false))
+        );
+        assert_eq!(
+            resolved_grid_tracks("20px minmax(0px,1fr)", Some(60.0), 0.0),
+            Some((vec![20.0, 40.0], true))
+        );
+        assert_eq!(
+            resolved_grid_tracks("50% 1fr", Some(80.0), 0.0),
+            Some((vec![40.0, 40.0], true))
+        );
+        for spec in [
+            "repeat(0,20px)",
+            "repeat(65,20px)",
+            "repeat(2,repeat(2,10px))",
+            "minmax(1px,1fr)",
+            "minmax(0px,20px)",
+            "1.1px",
+            "",
+        ] {
+            assert_eq!(resolved_grid_tracks(spec, Some(40.0), 0.0), None, "{spec}");
+        }
+        assert_eq!(resolved_grid_tracks("1fr", None, 0.0), None);
+        assert_eq!(resolved_grid_tracks("50px 1fr", Some(40.0), 0.0), None);
     }
 }
