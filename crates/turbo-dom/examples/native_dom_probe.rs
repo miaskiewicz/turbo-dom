@@ -2,21 +2,39 @@
 use serde_json::json;
 use turbo_dom::Tree;
 
-fn main() {
+fn children_with_parent(
+    tree: &Tree,
+    parent: turbo_dom::Handle,
+    children: &[turbo_dom::Handle],
+) -> bool {
+    tree.children(parent) == children
+        && children
+            .iter()
+            .all(|&child| tree.parent(child) == Some(parent))
+}
+fn sibling_links(
+    tree: &Tree,
+    second: turbo_dom::Handle,
+    b: turbo_dom::Handle,
+    first: turbo_dom::Handle,
+) -> bool {
+    tree.previous_sibling(b) == Some(second)
+        && tree.next_sibling(b) == Some(first)
+        && tree.previous_sibling(second).is_none()
+        && tree.next_sibling(first).is_none()
+}
+
+fn cases() -> [(&'static str, bool); 12] {
     let mut tree = Tree::parse("<!doctype html><body><main></main></body>");
     let main = tree.query_selector("main").expect("main fixture");
     let first = tree.create_element("div");
     let second = tree.create_element("span");
     tree.append_child(main, first);
     tree.append_child(main, second);
-    let appended = tree.children(main) == [first, second]
-        && tree.parent(first) == Some(main)
-        && tree.parent(second) == Some(main);
+    let appended = children_with_parent(&tree, main, &[first, second]);
 
     tree.insert_before(main, second, Some(first));
-    let reordered = tree.children(main) == [second, first]
-        && tree.parent(first) == Some(main)
-        && tree.parent(second) == Some(main);
+    let reordered = children_with_parent(&tree, main, &[second, first]);
 
     let fragment = tree.create_document_fragment();
     let a = tree.create_element("a");
@@ -31,19 +49,15 @@ fn main() {
 
     tree.remove_child(main, a);
     let removed = tree.parent(a).is_none() && tree.children(main) == [second, b, first];
-    let sibling_links = tree.previous_sibling(b) == Some(second)
-        && tree.next_sibling(b) == Some(first)
-        && tree.previous_sibling(second).is_none()
-        && tree.next_sibling(first).is_none();
+    let sibling_links = sibling_links(&tree, second, b, first);
     tree.insert_before(main, b, Some(b));
     let self_insert = tree.children(main) == [second, b, first];
     tree.append_child(main, second);
     let moved_to_end = tree.children(main) == [b, first, second];
     let other = tree.create_element("aside");
     tree.append_child(other, b);
-    let moved_parent = tree.children(main) == [first, second]
-        && tree.children(other) == [b]
-        && tree.parent(b) == Some(other);
+    let moved_parent =
+        tree.children(main) == [first, second] && children_with_parent(&tree, other, &[b]);
     tree.set_attribute(other, "data-x", "one");
     tree.set_attribute(other, "data-x", "two");
     let attribute_update = tree.get_attribute(other, "data-x") == Some("two");
@@ -58,7 +72,7 @@ fn main() {
     let fragment_append = tree.children(fragment2).is_empty()
         && tree.parent(c) == Some(main)
         && tree.children(main) == [first, second, c];
-    let cases = [
+    [
         ("siblings track tree order", sibling_links),
         ("insertBefore self preserves order", self_insert),
         ("append existing child moves to end", moved_to_end),
@@ -77,7 +91,11 @@ fn main() {
             fragment_inserted,
         ),
         ("removeChild detaches a child", removed),
-    ];
+    ]
+}
+
+fn main() {
+    let cases = cases();
     let results: Vec<_> = cases
         .into_iter()
         .map(|(name, pass)| json!({"name": name, "status": if pass { "pass" } else { "fail" }}))

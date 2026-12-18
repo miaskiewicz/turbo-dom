@@ -1178,8 +1178,11 @@ impl Tree {
         if start < 0 {
             return None;
         }
+        self.parsed_attribute_by_name(h, name, start as usize)
+    }
+    fn parsed_attribute_by_name(&self, h: Handle, name: &str, start: usize) -> Option<&str> {
         let mut first = None;
-        for index in start as usize..start as usize + self.buf.attr_count[h.idx()] as usize {
+        for index in start..start + self.buf.attr_count[h.idx()] as usize {
             let local = &self.buf.attr_names[self.buf.attr_name_id[index] as usize];
             let prefix = &self.buf.attr_prefixes[self.buf.attr_prefix_id[index] as usize];
             let matches = if prefix.is_empty() {
@@ -1551,11 +1554,11 @@ impl Tree {
             }
         }
     }
-    pub fn set_attribute_node(
-        &mut self,
+    fn validate_attribute_attachment(
+        &self,
         owner: Handle,
         node: Handle,
-    ) -> Result<Option<Handle>, &'static str> {
+    ) -> Result<NativeAttribute, &'static str> {
         if self.node_type(owner) != NodeType::Element {
             return Err("TypeError");
         }
@@ -1569,6 +1572,14 @@ impl Tree {
         {
             return Err("InUseAttributeError");
         }
+        Ok(data)
+    }
+    pub fn set_attribute_node(
+        &mut self,
+        owner: Handle,
+        node: Handle,
+    ) -> Result<Option<Handle>, &'static str> {
+        let data = self.validate_attribute_attachment(owner, node)?;
         let key = (owner, data.ns.clone(), data.local.clone());
         let previously_materialized = self
             .attribute_nodes
@@ -2871,25 +2882,7 @@ impl Tree {
         core::discard_node(frag);
     }
 
-    /// Normalize exclusive text descendants within explicit resource limits.
-    ///
-    /// `max_nodes` bounds the root plus descendants and the root's ancestry;
-    /// `max_text_units` bounds the total input UTF-16 units of descendant text.
-    /// Refusal happens before any mutation or record is made. Work and retained
-    /// old-value records can be quadratic in these caller-selected bounds. This
-    /// core helper does not implement live Range updates or Web IDL semantics.
-    pub fn try_normalize_bounded(
-        &mut self,
-        root: Handle,
-        max_nodes: usize,
-        max_text_units: usize,
-    ) -> Result<(), NormalizeError> {
-        if !self.is_live(root) {
-            return Err(NormalizeError::InvalidRoot);
-        }
-        if max_nodes == 0 {
-            return Err(NormalizeError::LimitExceeded);
-        }
+    fn check_normalize_depth(&self, root: Handle, max_nodes: usize) -> Result<(), NormalizeError> {
         let mut ancestor = Some(root);
         let mut depth = 0usize;
         while let Some(node) = ancestor {
@@ -2899,52 +2892,32 @@ impl Tree {
             }
             ancestor = self.parent(node);
         }
-        let mut pending = vec![root];
-        let mut descendants = Vec::new();
-        let mut scheduled = 1usize;
-        let mut text_units = 0usize;
-        while let Some(node) = pending.pop() {
-            if node != root {
-                descendants.push(node);
-                if self.node_type(node) == NodeType::Text {
-                    let remaining = max_text_units.saturating_sub(text_units);
-                    let len = self.character_string(node).map_or_else(
-                        || {
-                            self.node_value_borrowed(node)
-                                .unwrap_or("")
-                                .encode_utf16()
-                                .take(remaining.saturating_add(1))
-                                .count()
-                        },
-                        |value| value.units_len_at_most(remaining),
-                    );
-                    text_units = text_units
-                        .checked_add(len)
-                        .ok_or(NormalizeError::LimitExceeded)?;
-                    if text_units > max_text_units {
-                        return Err(NormalizeError::LimitExceeded);
-                    }
-                }
+        Ok(())
+    }
+    fn normalize_children(
+        &self,
+        node: Handle,
+        remaining: usize,
+    ) -> Result<Vec<Handle>, NormalizeError> {
+        let mut children = Vec::new();
+        if let Some(list) = self.children_ov.get(node) {
+            if list.len() > remaining {
+                return Err(NormalizeError::LimitExceeded);
             }
-            let mut children = Vec::new();
-            if let Some(list) = self.children_ov.get(node) {
-                if list.len() > max_nodes - scheduled {
+            children.extend(list.iter().copied());
+        } else if !self.is_new(node) {
+            let mut next = self.buf.first_child[node.idx()];
+            while next >= 0 {
+                if children.len() == remaining {
                     return Err(NormalizeError::LimitExceeded);
                 }
-                children.extend(list.iter().copied());
-            } else if !self.is_new(node) {
-                let mut next = self.buf.first_child[node.idx()];
-                while next >= 0 {
-                    if children.len() == max_nodes - scheduled {
-                        return Err(NormalizeError::LimitExceeded);
-                    }
-                    children.push(Handle(next as u32));
-                    next = self.buf.next_sib[next as usize];
-                }
+                children.push(Handle(next as u32));
+                next = self.buf.next_sib[next as usize];
             }
-            scheduled += children.len();
-            pending.extend(children.into_iter().rev());
         }
+        Ok(children)
+    }
+    fn normalize_descendants(&mut self, descendants: Vec<Handle>) {
         for node in descendants {
             if self.node_type(node) != NodeType::Text {
                 continue;
@@ -2964,6 +2937,69 @@ impl Tree {
                 self.remove_child(parent, node);
             }
         }
+    }
+    fn normalize_text_budget(
+        &self,
+        node: Handle,
+        text_units: usize,
+        max_text_units: usize,
+    ) -> Result<usize, NormalizeError> {
+        if self.node_type(node) == NodeType::Text {
+            let remaining = max_text_units.saturating_sub(text_units);
+            let len = self.character_string(node).map_or_else(
+                || {
+                    self.node_value_borrowed(node)
+                        .unwrap_or("")
+                        .encode_utf16()
+                        .take(remaining.saturating_add(1))
+                        .count()
+                },
+                |value| value.units_len_at_most(remaining),
+            );
+            let text_units = text_units
+                .checked_add(len)
+                .ok_or(NormalizeError::LimitExceeded)?;
+            if text_units > max_text_units {
+                return Err(NormalizeError::LimitExceeded);
+            }
+            return Ok(text_units);
+        }
+        Ok(text_units)
+    }
+    /// Normalize exclusive text descendants within explicit resource limits.
+    ///
+    /// `max_nodes` bounds the root plus descendants and the root's ancestry;
+    /// `max_text_units` bounds the total input UTF-16 units of descendant text.
+    /// Refusal happens before any mutation or record is made. Work and retained
+    /// old-value records can be quadratic in these caller-selected bounds. This
+    /// core helper does not implement live Range updates or Web IDL semantics.
+    pub fn try_normalize_bounded(
+        &mut self,
+        root: Handle,
+        max_nodes: usize,
+        max_text_units: usize,
+    ) -> Result<(), NormalizeError> {
+        if !self.is_live(root) {
+            return Err(NormalizeError::InvalidRoot);
+        }
+        if max_nodes == 0 {
+            return Err(NormalizeError::LimitExceeded);
+        }
+        self.check_normalize_depth(root, max_nodes)?;
+        let mut pending = vec![root];
+        let mut descendants = Vec::new();
+        let mut scheduled = 1usize;
+        let mut text_units = 0usize;
+        while let Some(node) = pending.pop() {
+            if node != root {
+                descendants.push(node);
+                text_units = self.normalize_text_budget(node, text_units, max_text_units)?;
+            }
+            let children = self.normalize_children(node, max_nodes - scheduled)?;
+            scheduled += children.len();
+            pending.extend(children.into_iter().rev());
+        }
+        self.normalize_descendants(descendants);
         Ok(())
     }
 
@@ -3091,14 +3127,16 @@ impl Tree {
             self.record_event(rec, previous, reference, None);
         }
     }
+    fn valid_adjacent_element(&self, h: Handle, el: Handle) -> bool {
+        self.is_live(h)
+            && self.is_live(el)
+            && self.node_type(h) == NodeType::Element
+            && self.node_type(el) == NodeType::Element
+    }
     /// `insertAdjacentElement(position, element)` — position is beforebegin | afterbegin | beforeend
     /// | afterend (case-insensitive). Returns true if inserted.
     pub fn insert_adjacent_element(&mut self, h: Handle, position: &str, el: Handle) -> bool {
-        if !self.is_live(h)
-            || !self.is_live(el)
-            || self.node_type(h) != NodeType::Element
-            || self.node_type(el) != NodeType::Element
-        {
+        if !self.valid_adjacent_element(h, el) {
             return false;
         }
         let position = position.to_ascii_lowercase();

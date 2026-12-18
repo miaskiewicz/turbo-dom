@@ -2034,7 +2034,17 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
             local == name && m.matches(&value.encode_utf16().collect::<Vec<_>>())
         });
     }
-    match &a.m {
+    match_attribute_value(tree, h, name, html, &a.m)
+}
+
+fn match_attribute_value(
+    tree: &Tree,
+    h: Handle,
+    name: &str,
+    html: bool,
+    matcher: &AttrMatch,
+) -> bool {
+    match matcher {
         AttrMatch::Units(m) => tree
             .get_attribute_ns_utf16(h, None, name)
             .is_some_and(|got| {
@@ -2047,11 +2057,11 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
             }),
         _ => match tree.get_attribute_ns_borrowed(h, None, name) {
             Some(got) => {
-                a.m.matches(got)
+                matcher.matches(got)
                     && (tree.attribute_is_scalar(h, name)
                         || tree
                             .get_attribute_ns_utf16(h, None, name)
-                            .is_some_and(|got| UnitAttrMatch::scalar(&a.m).matches(&got)))
+                            .is_some_and(|got| UnitAttrMatch::scalar(matcher).matches(&got)))
             }
             _ => false,
         },
@@ -2129,6 +2139,45 @@ fn matches_required(tree: &Tree, h: Handle) -> bool {
     }
 }
 
+fn matches_nth_child_of<N: Navigator + ?Sized>(
+    nav: &N,
+    h: Handle,
+    a: i64,
+    b: i64,
+    of: &[Complex],
+    last: bool,
+) -> bool {
+    let matches_of = |c: Handle| of.iter().any(|cx| matches_complex(nav, c, cx));
+    if !matches_of(h) {
+        return false;
+    }
+    let sibs: Vec<Handle> = nav
+        .element_siblings(h)
+        .into_iter()
+        .filter(|&c| c == h || matches_of(c))
+        .collect();
+    sibs.iter().position(|&c| c == h).is_some_and(|idx| {
+        let index = if last {
+            sibs.len() as i64 - idx as i64
+        } else {
+            idx as i64 + 1
+        };
+        nth_match(a, b, index)
+    })
+}
+
+fn matches_checked(tree: &Tree, h: Handle) -> bool {
+    if tree.local_name(h) == Some("option") {
+        tree.form_state(h, FormProp::Selected, "selected")
+    } else {
+        tree.local_name(h) == Some("input")
+            && tree.get_attribute(h, "type").is_some_and(|kind| {
+                kind.eq_ignore_ascii_case("checkbox") || kind.eq_ignore_ascii_case("radio")
+            })
+            && tree.form_state(h, FormProp::Checked, "checked")
+    }
+}
+
 fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool {
     let tree = nav.tree();
     match p {
@@ -2151,24 +2200,7 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
             nth_match(*a, *b, count as i64 - index as i64 + 1)
         }
         Pseudo::NthChildOf(a, b, of) | Pseudo::NthLastChildOf(a, b, of) => {
-            let matches_of = |c: Handle| of.iter().any(|cx| matches_complex(nav, c, cx));
-            if !matches_of(h) {
-                return false;
-            }
-            let sibs: Vec<Handle> = nav
-                .element_siblings(h)
-                .into_iter()
-                .filter(|&c| c == h || matches_of(c))
-                .collect();
-            let last = matches!(p, Pseudo::NthLastChildOf(..));
-            sibs.iter().position(|&c| c == h).is_some_and(|idx| {
-                let index = if last {
-                    sibs.len() as i64 - idx as i64
-                } else {
-                    idx as i64 + 1
-                };
-                nth_match(*a, *b, index)
-            })
+            matches_nth_child_of(nav, h, *a, *b, of, matches!(p, Pseudo::NthLastChildOf(..)))
         }
         Pseudo::NthOfType(a, b) => nth_match(*a, *b, nav.type_position(h).0 as i64),
         Pseudo::NthLastOfType(a, b) => {
@@ -2184,17 +2216,7 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         // Form-state. Mirrors selectors.mjs: read the live IDL property first (what a
         // consumer / React sets via set_form_property, the analogue of `el.checked`),
         // falling back to the HTML attribute when no live override is set.
-        Pseudo::Checked => {
-            if tree.local_name(h) == Some("option") {
-                tree.form_state(h, FormProp::Selected, "selected")
-            } else {
-                tree.local_name(h) == Some("input")
-                    && tree.get_attribute(h, "type").is_some_and(|kind| {
-                        kind.eq_ignore_ascii_case("checkbox") || kind.eq_ignore_ascii_case("radio")
-                    })
-                    && tree.form_state(h, FormProp::Checked, "checked")
-            }
-        }
+        Pseudo::Checked => matches_checked(tree, h),
         Pseudo::Disabled => tree.disabled_state(h) == Some(true),
         Pseudo::Enabled => tree.disabled_state(h) == Some(false),
         Pseudo::Required => matches_required(tree, h),
@@ -2276,17 +2298,20 @@ fn complex_references_host(complex: &Complex) -> bool {
         })
 }
 
+fn host_only_compound(compound: &Compound) -> bool {
+    !(compound.tag.is_some()
+        || compound.id.is_some()
+        || !compound.classes.is_empty()
+        || !compound.attrs.is_empty()
+        || compound.pseudos.len() != 1)
+}
+
 fn compound_can_match_shadow_host<N: Navigator + ?Sized>(
     nav: &N,
     host: Handle,
     compound: &Compound,
 ) -> bool {
-    if compound.tag.is_some()
-        || compound.id.is_some()
-        || !compound.classes.is_empty()
-        || !compound.attrs.is_empty()
-        || compound.pseudos.len() != 1
-    {
+    if !host_only_compound(compound) {
         return false;
     }
     match &compound.pseudos[0] {
@@ -2720,6 +2745,42 @@ impl Tree {
 
 #[cfg(test)]
 mod tests {
+    use super::{
+        compound_can_match_shadow_host, match_attribute_value, matches_checked,
+        parse_selector_list_str, AttrMatch, LiveNavigator,
+    };
+    #[test]
+    fn scalar_attribute_match_checks_original_lone_units() {
+        let mut tree = Tree::parse("<div></div>");
+        let div = tree.query_selector("div").unwrap();
+        tree.set_attribute_utf16(div, "x", &[0xd800]);
+        assert!(!match_attribute_value(
+            &tree,
+            div,
+            "x",
+            true,
+            &AttrMatch::Equals("�".into())
+        ));
+    }
+
+    #[test]
+    fn checked_input_type_and_shadow_host_compounds_are_bounded() {
+        let tree = Tree::parse("<input id=a><input id=b type=text><input id=c type=radio checked><input id=d type=checkbox checked>");
+        for (id, expected) in [("a", false), ("b", false), ("c", true), ("d", true)] {
+            let h = tree.query_selector(&format!("#{id}")).unwrap();
+            assert_eq!(matches_checked(&tree, h), expected);
+        }
+        let host = tree.query_selector("input").unwrap();
+        for selector in ["input:host", "#x:host", ".x:host", "[x]:host", ":host:host"] {
+            let compound = &parse_selector_list_str(selector)[0].first;
+            assert!(!compound_can_match_shadow_host(
+                &LiveNavigator(&tree),
+                host,
+                compound
+            ));
+        }
+    }
+
     use super::super::tree::Tree;
 
     fn assert_candidate_queries(tree: &Tree) {

@@ -168,7 +168,7 @@
       "rationale": "The XML pseudo-attribute grammar rejects trailing raw markup. Pinned Chrome 158 instead keeps attributes before an unquoted tag terminator and ignores the trailing text; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs",
-        "line": 102
+        "line": 105
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -195,7 +195,7 @@
       "rationale": "The standard preserves pseudo-attribute source order. Pinned Chrome 158 instead returns hash-bucket order after parsing; browser-env and npm intentionally follow Chrome within a bounded collision-work budget.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_blink_order.rs",
-        "line": 132
+        "line": 140
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -345,7 +345,7 @@
       "rationale": "The DOM attribute replacement algorithm puts the replacement attribute in the list, so its new qualified name is used for lookup. Pinned Chrome 158 instead retains the prior element slot name while exposing the new Attr name. Turbo DOM follows this observed behavior.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/tree.rs",
-        "line": 1583
+        "line": 1594
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/attribute-prefix/README.md"

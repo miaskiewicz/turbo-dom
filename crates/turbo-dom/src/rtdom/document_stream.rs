@@ -479,6 +479,9 @@ impl Builder {
         if tag.kind != html5ever::tokenizer::StartTag {
             return None;
         }
+        self.unsupported_start_tag(tag)
+    }
+    fn unsupported_start_tag(&self, tag: &html5ever::tokenizer::Tag) -> Option<&'static str> {
         if self.scripting && tag.name.as_ref() == "script" {
             Some("script elements in live document streams are not supported")
         } else if tag.name.as_ref() == "template"
@@ -496,25 +499,31 @@ impl Builder {
             None
         }
     }
+    fn normalize_declarative_token(&self, token: &mut Token) {
+        if !self.fragment && self.inner.sink.declarative {
+            if let Token::TagToken(tag) = token {
+                if tag.kind == html5ever::tokenizer::StartTag && tag.name.as_ref() == "template" {
+                    normalize_shadow_attributes(tag);
+                }
+            }
+        }
+    }
+}
+fn normalize_shadow_attributes(tag: &mut html5ever::tokenizer::Tag) {
+    for attr in &mut tag.attrs {
+        if attr.name.local.as_ref() == "shadowrootmode" {
+            if attr.value.eq_ignore_ascii_case("open") {
+                attr.value = "open".into();
+            } else if attr.value.eq_ignore_ascii_case("closed") {
+                attr.value = "closed".into();
+            }
+        }
+    }
 }
 impl TokenSink for Builder {
     type Handle = Rc<Node>;
     fn process_token(&self, mut token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
-        if !self.fragment && self.inner.sink.declarative {
-            if let Token::TagToken(tag) = &mut token {
-                if tag.kind == html5ever::tokenizer::StartTag && tag.name.as_ref() == "template" {
-                    for attr in &mut tag.attrs {
-                        if attr.name.local.as_ref() == "shadowrootmode" {
-                            if attr.value.eq_ignore_ascii_case("open") {
-                                attr.value = "open".into();
-                            } else if attr.value.eq_ignore_ascii_case("closed") {
-                                attr.value = "closed".into();
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        self.normalize_declarative_token(&mut token);
         if let Some(reason) = self.unsupported_token(&token) {
             *self.unsupported.borrow_mut() = Some(reason);
             return TokenSinkResult::Script(self.inner.sink.document.clone());

@@ -110,17 +110,26 @@ pub(super) fn normalize<T: Unit>(source: &[T], mode: Mode) -> Option<Vec<T>> {
         out.push(source[i]);
         i += 1;
     }
-    if mode == Mode::Dom {
+    finish_normalization(&mut out, &mut context, quote, &mut changed);
+    changed.then_some(out)
+}
+
+fn finish_normalization<T: Unit>(
+    out: &mut Vec<T>,
+    context: &mut NormalizationContext,
+    quote: Option<u32>,
+    changed: &mut bool,
+) {
+    if context.mode == Mode::Dom {
         if let Some(q) = quote {
             out.push(T::ascii(if q == u32::from(b'"') { b'"' } else { b'\'' }));
-            changed = true;
+            *changed = true;
         }
         while let Some(close) = context.open.pop() {
             out.push(T::ascii(close));
-            changed = true;
+            *changed = true;
         }
     }
-    changed.then_some(out)
 }
 
 fn normalize_bracket(code: u32, open: &mut Vec<u8>) {
