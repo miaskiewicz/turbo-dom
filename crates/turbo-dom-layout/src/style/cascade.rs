@@ -2077,19 +2077,21 @@ fn resolved_quad<'a>(
     })
 }
 
+type CachedStyle = (
+    bool,
+    u32,
+    ComputedStyle,
+    Vec<(usize, Specificity)>,
+    ComputedStyle,
+);
+
 // Scope-local index and exact matched styles. The 32-entry bounds cap memory;
 // overflow resolves through the ordinary cascade without changing the result.
 #[derive(Default)]
 struct StyleCache {
     by_tag: std::collections::HashMap<String, Vec<usize>>,
     matched: Vec<(usize, Specificity)>,
-    recent: Vec<(
-        bool,
-        u32,
-        ComputedStyle,
-        Vec<(usize, Specificity)>,
-        ComputedStyle,
-    )>,
+    recent: Vec<CachedStyle>,
 }
 
 fn indexed_tag<'a>(tag: Option<&'a str>, cache: &StyleCache) -> Option<&'a str> {

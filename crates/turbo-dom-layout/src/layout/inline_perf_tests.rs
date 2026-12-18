@@ -22,8 +22,8 @@ pub(super) fn run(text: &str) -> InlineRun {
         nowrap: false,
         preserve_spaces: false,
         forced_newlines: false,
-        text_transform: Default::default(),
-        word_breaking: Default::default(),
+        text_transform: crate::text::TextTransform::default(),
+        word_breaking: WordBreaking::default(),
         upright: UprightText::None,
         space_advance: std::cell::Cell::new(f32::NAN),
     }
