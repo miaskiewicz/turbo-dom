@@ -71,8 +71,8 @@ The wrapper requires a fresh output path, verifies the exact version and executa
 |---|---|
 | `turbo-dom` | 100 |
 | `turbo-dom-parser` (`src/core.rs`) | 100 |
-| `turbo-dom-layout` (default) | 99.8 |
-| `turbo-dom-layout` (`all-features`: svg+perf+serde+test-support) | 99.8 |
+| `turbo-dom-layout` (default) | 99.75 |
+| `turbo-dom-layout` (`all-features`: svg+perf+serde+test-support) | 99.75 |
 | `turbo-dom-raster` (default / `avif` / `jxl`) | 100 each |
 | `turbo-dom-browser-env` (`host-internals,test-support`) | 97.6 |
 

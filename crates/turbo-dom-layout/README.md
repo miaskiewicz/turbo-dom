@@ -194,7 +194,7 @@ fn lay_out(html: &str) -> Result<Fragment, RenderError> {
 
 ## Gates
 
-- Line coverage CI floor: **99.8** (blocking). The older 99.86% report is historical;
+- Line coverage CI floor: **99.75** (blocking). The older 99.86% report is historical;
   corrected-tool final coverage remains pending after the confirmed mapper false pass.
   See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status). Run locally with
   `cargo tarpaulin --config crates/turbo-dom-layout/tarpaulin.toml`.

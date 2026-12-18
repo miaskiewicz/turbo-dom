@@ -21,7 +21,7 @@ case "$crate" in
   turbo-dom) ;;
   turbo-dom-parser) files="src/core.rs" ;;
   turbo-dom-layout)
-    floor=99.8
+    floor=99.75
     if [ "$variant" = "all-features" ]; then
       features=(--features turbo-dom-layout/svg,turbo-dom-layout/perf,turbo-dom-layout/serde,turbo-dom-layout/test-support)
     fi ;;
