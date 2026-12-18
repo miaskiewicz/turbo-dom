@@ -43,6 +43,38 @@ pub(crate) fn replay_rgba(
     ops: &[Op],
     fonts: &FontRegistry,
 ) -> Result<Vec<u8>, String> {
+    let largest_tile = validate_pattern_work(width, height, ops)?;
+    validate_pattern_transforms(ops)?;
+    let pm = Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
+    let mut backend = SkiaCanvas { pm };
+    canvas_ops::run(ops, &mut backend, fonts);
+    let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
+                                                             // Chrome uses this float conversion for full readbacks below 4096 pixels.
+                                                             // Power-of-two alphas also keep midpoint conversion exact in large readbacks.
+                                                             // Other large half ties remain unproved.
+    if largest_tile > 0
+        && u64::from(width) * u64::from(height) >= 4096
+        && pixels.iter().any(pattern_readback_half_tie)
+    {
+        return Err("canvas pattern readback half tie is unsupported".into());
+    }
+    Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
+}
+
+fn pattern_readback_half_tie(pixel: &[u8; 4]) -> bool {
+    let alpha = u32::from(pixel[3]);
+    alpha != 0
+        && !alpha.is_power_of_two()
+        && pixel[..3]
+            .iter()
+            .any(|channel| (2 * u32::from(*channel) * 255) % (2 * alpha) == alpha)
+}
+
+fn unsupported_pattern_dimensions(width: u32, height: u32) -> bool {
+    width > 1_048_576 || height > 1_048_576
+}
+
+fn validate_pattern_work(width: u32, height: u32, ops: &[Op]) -> Result<u64, String> {
     // Each pattern draw rebuilds its tile; nonrepeating patterns also scan a
     // canvas-sized mask. Count all draws conservatively so persisted styles and
     // save/restore cannot evade either bound.
@@ -55,7 +87,7 @@ pub(crate) fn replay_rgba(
         }
     }
     if largest_tile > 0 {
-        if width > 1_048_576 || height > 1_048_576 {
+        if unsupported_pattern_dimensions(width, height) {
             return Err("canvas pattern dimensions are unsupported".into());
         }
         let draws = ops
@@ -84,28 +116,7 @@ pub(crate) fn replay_rgba(
             return Err("canvas pattern mask work budget exceeded".into());
         }
     }
-    validate_pattern_transforms(ops)?;
-    let pm = Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
-    let mut backend = SkiaCanvas { pm };
-    canvas_ops::run(ops, &mut backend, fonts);
-    let (pixels, _rem) = backend.pm.data().as_chunks::<4>(); // premultiplied RGBA8
-                                                             // Chrome uses this float conversion for full readbacks below 4096 pixels.
-                                                             // Power-of-two alphas also keep midpoint conversion exact in large readbacks.
-                                                             // Other large half ties remain unproved.
-    if largest_tile > 0
-        && u64::from(width) * u64::from(height) >= 4096
-        && pixels.iter().any(|pixel| {
-            let alpha = u32::from(pixel[3]);
-            alpha != 0
-                && !alpha.is_power_of_two()
-                && pixel[..3]
-                    .iter()
-                    .any(|channel| (2 * u32::from(*channel) * 255) % (2 * alpha) == alpha)
-        })
-    {
-        return Err("canvas pattern readback half tie is unsupported".into());
-    }
-    Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
+    Ok(largest_tile)
 }
 
 // Most scaled, rotated or fractional patterns differ from Chrome. A nearest
@@ -176,49 +187,55 @@ fn check_pattern_transform(
     if alpha != 0.0 && alpha != 1.0 {
         return Err("canvas pattern global alpha is unsupported".into());
     }
-    let integer_scale = |[a, b, c, d, e, f]: [f32; 6]| {
-        (2.0..=16.0).contains(&a)
-            && a.fract() == 0.0
-            && b == 0.0
-            && c == 0.0
-            && d == a
-            && e.is_finite()
-            && f.is_finite()
-            && e.fract() == 0.0
-            && f.fract() == 0.0
-            && e.abs() <= 1_048_576.0
-            && f.abs() <= 1_048_576.0
-    };
-    let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(ctm.then(pattern).0);
-    let scaled = !smoothing && integer_scale(pattern) && integer_scale(ctm.then(pattern).0);
-    let orthogonal = |[a, b, c, d, e, f]: [f32; 6]| {
-        ((a == 0.0 && d == 0.0 && ((b == 1.0 && c == -1.0) || (b == -1.0 && c == 1.0)))
-            || (a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0))
-            && e.is_finite()
-            && f.is_finite()
-            && e.fract() == 0.0
-            && f.fract() == 0.0
-            && e.abs() <= 1_048_576.0
-            && f.abs() <= 1_048_576.0
-    };
-    let rotated = !smoothing && orthogonal(pattern) && orthogonal(ctm.then(pattern).0);
-    if !supported_pattern_matrix(ctm.0) || !(normal || scaled || rotated) {
+    if !supported_pattern_matrix(ctm.0)
+        || !supported_pattern_pair(pattern, ctm.then(pattern).0, smoothing)
+    {
         return Err("canvas pattern transform is unsupported".into());
     }
     Ok(())
 }
 
-fn supported_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
-    a == 1.0
-        && b == 0.0
-        && c == 0.0
-        && d == 1.0
-        && e.is_finite()
+fn supported_pattern_pair(pattern: [f32; 6], combined: [f32; 6], smoothing: bool) -> bool {
+    let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(combined);
+    let scaled = !smoothing && integer_pattern_scale(pattern) && integer_pattern_scale(combined);
+    let rotated =
+        !smoothing && orthogonal_pattern_matrix(pattern) && orthogonal_pattern_matrix(combined);
+    normal || scaled || rotated
+}
+
+fn bounded_pattern_translation(e: f32, f: f32) -> bool {
+    e.is_finite()
         && f.is_finite()
         && e.fract() == 0.0
         && f.fract() == 0.0
         && e.abs() <= 1_048_576.0
         && f.abs() <= 1_048_576.0
+}
+
+fn integer_pattern_scale([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    (2.0..=16.0).contains(&a)
+        && a.fract() == 0.0
+        && b == 0.0
+        && c == 0.0
+        && d == a
+        && bounded_pattern_translation(e, f)
+}
+
+fn half_turn_pattern_axes(a: f32, b: f32, c: f32, d: f32) -> bool {
+    a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0
+}
+
+fn right_angle_pattern_axes(a: f32, b: f32, c: f32, d: f32) -> bool {
+    (a == 0.0 && d == 0.0 && ((b == 1.0 && c == -1.0) || (b == -1.0 && c == 1.0)))
+        || half_turn_pattern_axes(a, b, c, d)
+}
+
+fn orthogonal_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    right_angle_pattern_axes(a, b, c, d) && bounded_pattern_translation(e, f)
+}
+
+fn supported_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 && bounded_pattern_translation(e, f)
 }
 
 /// One premultiplied RGBA8 pixel as straight alpha, the way Chrome's `getImageData` (Skia's
@@ -330,6 +347,30 @@ impl SkiaCanvas {
         };
         // A single-axis repeat must not wrap along its other axis. Clip in device
         // space using the inverse pattern transform; allocation is bounded by the canvas.
+        let mask = self.pattern_mask(pattern, [a, b, c, d, e, f], det);
+        if let Some(width) = width {
+            let stroke = Stroke {
+                width,
+                ..Default::default()
+            };
+            self.pm
+                .stroke_path(&path, &paint, &stroke, Transform::identity(), mask.as_ref());
+        } else {
+            self.pm.fill_path(
+                &path,
+                &paint,
+                FillRule::Winding,
+                Transform::identity(),
+                mask.as_ref(),
+            );
+        }
+    }
+    fn pattern_mask(
+        &self,
+        pattern: &Pattern,
+        [a, b, c, d, e, f]: [f32; 6],
+        det: f32,
+    ) -> Option<tiny_skia::Mask> {
         let mut mask = None;
         if !pattern.repeat_x || !pattern.repeat_y {
             // The live pixmap already proves these dimensions form an IntSize.
@@ -348,22 +389,7 @@ impl SkiaCanvas {
             }
             mask = Some(clip);
         }
-        if let Some(width) = width {
-            let stroke = Stroke {
-                width,
-                ..Default::default()
-            };
-            self.pm
-                .stroke_path(&path, &paint, &stroke, Transform::identity(), mask.as_ref());
-        } else {
-            self.pm.fill_path(
-                &path,
-                &paint,
-                FillRule::Winding,
-                Transform::identity(),
-                mask.as_ref(),
-            );
-        }
+        mask
     }
 }
 

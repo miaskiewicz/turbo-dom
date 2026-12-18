@@ -82,29 +82,41 @@ pub(crate) struct Pattern {
     pub transform: [f32; 6],
 }
 
-fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
-    let value = value.get("__canvasPattern")?;
-    let width = u32::try_from(value.get("width")?.as_u64()?).ok()?;
-    let height = u32::try_from(value.get("height")?.as_u64()?).ok()?;
+fn pattern_dimension(value: &serde_json::Value, key: &str) -> Option<u32> {
+    u32::try_from(value.get(key)?.as_u64()?).ok()
+}
+
+fn pattern_dimensions(value: &serde_json::Value) -> Option<(u32, u32, usize)> {
+    let width = pattern_dimension(value, "width")?;
+    let height = pattern_dimension(value, "height")?;
     let len = width.checked_mul(height)?.checked_mul(4)? as usize;
     if width == 0 || height == 0 || len > 4 * 1024 * 1024 {
         return None;
     }
+    Some((width, height, len))
+}
+
+fn pattern_pixels(value: &serde_json::Value, len: usize) -> Option<Vec<u8>> {
     let data = value.get("rgba")?.as_array()?;
     if data.len() != len {
         return None;
     }
-    let rgba: Option<Vec<_>> = data
-        .iter()
+    data.iter()
         .map(|n| u8::try_from(n.as_u64()?).ok())
-        .collect();
-    let (repeat_x, repeat_y) = match value.get("repetition")?.as_str()? {
-        "repeat" => (true, true),
-        "repeat-x" => (true, false),
-        "repeat-y" => (false, true),
-        "no-repeat" => (false, false),
-        _ => return None,
-    };
+        .collect()
+}
+
+fn pattern_repetition(value: &serde_json::Value) -> Option<(bool, bool)> {
+    match value.get("repetition")?.as_str()? {
+        "repeat" => Some((true, true)),
+        "repeat-x" => Some((true, false)),
+        "repeat-y" => Some((false, true)),
+        "no-repeat" => Some((false, false)),
+        _ => None,
+    }
+}
+
+fn pattern_transform(value: &serde_json::Value) -> Option<[f32; 6]> {
     let matrix = value.get("transform")?.as_array()?;
     if matrix.len() != 6 {
         return None;
@@ -117,6 +129,10 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
             return None;
         }
     }
+    Some(transform)
+}
+
+fn pattern_smoothing(value: &serde_json::Value) -> Option<bool> {
     let smoothing = match value.get("smoothing") {
         None => true,
         Some(v) => v.as_bool()?,
@@ -127,13 +143,20 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
         None => "low",
         Some(v) => v.as_str()?,
     };
-    if !matches!(quality, "low" | "medium" | "high") {
-        return None;
-    }
+    matches!(quality, "low" | "medium" | "high").then_some(smoothing)
+}
+
+fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
+    let value = value.get("__canvasPattern")?;
+    let (width, height, len) = pattern_dimensions(value)?;
+    let rgba = pattern_pixels(value, len)?;
+    let (repeat_x, repeat_y) = pattern_repetition(value)?;
+    let transform = pattern_transform(value)?;
+    let smoothing = pattern_smoothing(value)?;
     Some(Pattern {
         width,
         height,
-        rgba: rgba?.into(),
+        rgba: rgba.into(),
         repeat_x,
         repeat_y,
         smoothing,
@@ -167,77 +190,103 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
         });
     if has_pattern {
         for tuple in entries.iter().filter_map(serde_json::Value::as_array) {
-            if let Some(alpha) = tuple.get(7).and_then(serde_json::Value::as_f64) {
-                let clamped = alpha.clamp(0.0, 1.0);
-                if clamped != 0.0
-                    && clamped != 1.0
-                    && ((clamped as f32) == 0.0 || (clamped as f32) == 1.0)
-                {
-                    return Err("canvas pattern global alpha precision is unsupported".into());
-                }
-            }
-            let Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) =
-                tuple.first().and_then(serde_json::Value::as_str)
-            else {
-                continue;
-            };
-            let count = match name {
-                "translate" | "scale" => 2,
-                "rotate" => 1,
-                _ => 6,
-            };
-            let args = tuple
-                .get(1)
-                .and_then(serde_json::Value::as_array)
-                .ok_or("invalid pattern transform arguments")?;
-            if args.len() < count
-                || args.iter().take(count).any(|value| {
-                    value.as_f64().is_none_or(|number| {
-                        !number.is_finite() || f64::from(number as f32) != number
-                    })
-                })
-            {
-                return Err("canvas pattern transform precision is unsupported".into());
-            }
-            let n = |index: usize| args[index].as_f64().unwrap();
-            let integer = |number: f64| number.fract() == 0.0 && number.abs() <= 1_048_576.0;
-            let supported = match name {
-                "translate" => integer(n(0)) && integer(n(1)),
-                "scale" => n(0) == 1.0 && n(1) == 1.0,
-                "rotate" => n(0) == 0.0,
-                _ => {
-                    n(0) == 1.0
-                        && n(1) == 0.0
-                        && n(2) == 0.0
-                        && n(3) == 1.0
-                        && integer(n(4))
-                        && integer(n(5))
-                }
-            };
-            if !supported {
-                return Err("canvas pattern transform is unsupported".into());
-            }
+            validate_pattern_tuple(tuple)?;
         }
     }
     let mut out = Vec::with_capacity(entries.len() * 2);
     let mut pattern_bytes = 0usize;
     for e in entries {
-        if let Some(tuple) = e.as_array() {
-            for value in tuple.iter().skip(2).take(2) {
-                if value.get("__canvasPattern").is_some() {
-                    let pattern = parse_pattern(value).ok_or("invalid canvas pattern snapshot")?;
-                    pattern_bytes = pattern_bytes
-                        .checked_add(pattern.rgba.len())
-                        .ok_or("canvas pattern budget exceeded")?;
-                    if pattern_bytes > 16 * 1024 * 1024 {
-                        return Err("canvas pattern budget exceeded".into());
-                    }
-                }
-            }
-        }
+        add_pattern_bytes(e, &mut pattern_bytes)?;
         push_tuple(e, &mut out);
     }
     Ok(out)
+}
+
+fn add_pattern_bytes(entry: &serde_json::Value, total: &mut usize) -> Result<(), String> {
+    if let Some(tuple) = entry.as_array() {
+        for value in tuple.iter().skip(2).take(2) {
+            if value.get("__canvasPattern").is_some() {
+                let pattern = parse_pattern(value).ok_or("invalid canvas pattern snapshot")?;
+                *total = total
+                    .checked_add(pattern.rgba.len())
+                    .ok_or("canvas pattern budget exceeded")?;
+                if *total > 16 * 1024 * 1024 {
+                    return Err("canvas pattern budget exceeded".into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_pattern_alpha(tuple: &[serde_json::Value]) -> Result<(), String> {
+    if let Some(alpha) = tuple.get(7).and_then(serde_json::Value::as_f64) {
+        let clamped = alpha.clamp(0.0, 1.0);
+        if clamped != 0.0 && clamped != 1.0 && ((clamped as f32) == 0.0 || (clamped as f32) == 1.0)
+        {
+            return Err("canvas pattern global alpha precision is unsupported".into());
+        }
+    }
+    Ok(())
+}
+
+fn exact_pattern_arguments(args: &[serde_json::Value], count: usize) -> bool {
+    args.len() >= count
+        && args.iter().take(count).all(|value| {
+            value
+                .as_f64()
+                .is_some_and(|number| number.is_finite() && f64::from(number as f32) == number)
+        })
+}
+
+fn pattern_translation(number: f64) -> bool {
+    number.fract() == 0.0 && number.abs() <= 1_048_576.0
+}
+
+fn supported_pattern_arguments(name: &str, args: &[serde_json::Value]) -> bool {
+    let n = |index: usize| args[index].as_f64().unwrap();
+    match name {
+        "translate" => pattern_translation(n(0)) && pattern_translation(n(1)),
+        "scale" => n(0) == 1.0 && n(1) == 1.0,
+        "rotate" => n(0) == 0.0,
+        _ => {
+            identity_pattern_arguments(args)
+                && pattern_translation(n(4))
+                && pattern_translation(n(5))
+        }
+    }
+}
+
+fn identity_pattern_arguments(args: &[serde_json::Value]) -> bool {
+    args[0].as_f64() == Some(1.0)
+        && args[1].as_f64() == Some(0.0)
+        && args[2].as_f64() == Some(0.0)
+        && args[3].as_f64() == Some(1.0)
+}
+
+fn validate_pattern_tuple(tuple: &[serde_json::Value]) -> Result<(), String> {
+    validate_pattern_alpha(tuple)?;
+    let Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) =
+        tuple.first().and_then(serde_json::Value::as_str)
+    else {
+        return Ok(());
+    };
+    let count = match name {
+        "translate" | "scale" => 2,
+        "rotate" => 1,
+        _ => 6,
+    };
+    let args = tuple
+        .get(1)
+        .and_then(serde_json::Value::as_array)
+        .ok_or("invalid pattern transform arguments")?;
+    if !exact_pattern_arguments(args, count) {
+        return Err("canvas pattern transform precision is unsupported".into());
+    }
+    if !supported_pattern_arguments(name, args) {
+        return Err("canvas pattern transform is unsupported".into());
+    }
+    Ok(())
 }
 
 /// Translate one recorded tuple into zero or more [`Op`]s (the carried state snapshot, then the
@@ -267,40 +316,7 @@ fn push_tuple(v: &serde_json::Value, out: &mut Vec<Op>) {
         return;
     }
 
-    // Drawing-state snapshot carried on the tuple (indices 2/3/4/7).
-    if let Some(pattern) = t.get(2).and_then(parse_pattern) {
-        out.push(Op::FillPattern(pattern));
-    }
-    if let Some(pattern) = t.get(3).and_then(parse_pattern) {
-        out.push(Op::StrokePattern(pattern));
-    }
-    if let Some(c) = t
-        .get(2)
-        .and_then(serde_json::Value::as_str)
-        .and_then(parse_css_color)
-    {
-        out.push(Op::FillStyle(c));
-    }
-    if let Some(c) = t
-        .get(3)
-        .and_then(serde_json::Value::as_str)
-        .and_then(parse_css_color)
-    {
-        out.push(Op::StrokeStyle(c));
-    }
-    if let Some(f) = t.get(4).and_then(serde_json::Value::as_str) {
-        let (size_px, families) = parse_font(f);
-        let (weight, italic) = parse_font_style(f);
-        out.push(Op::Font {
-            size_px,
-            weight,
-            italic,
-            families,
-        });
-    }
-    if let Some(a) = t.get(7).and_then(serde_json::Value::as_f64) {
-        out.push(Op::GlobalAlpha((a as f32).clamp(0.0, 1.0)));
-    }
+    push_state_snapshot(t, out);
 
     let op = match name {
         "save" => Op::Save,
@@ -348,6 +364,43 @@ fn push_tuple(v: &serde_json::Value, out: &mut Vec<Op>) {
         _ => return,
     };
     out.push(op);
+}
+
+fn push_state_snapshot(t: &[serde_json::Value], out: &mut Vec<Op>) {
+    // Drawing-state snapshot carried on the tuple (indices 2/3/4/7).
+    if let Some(pattern) = t.get(2).and_then(parse_pattern) {
+        out.push(Op::FillPattern(pattern));
+    }
+    if let Some(pattern) = t.get(3).and_then(parse_pattern) {
+        out.push(Op::StrokePattern(pattern));
+    }
+    if let Some(c) = t
+        .get(2)
+        .and_then(serde_json::Value::as_str)
+        .and_then(parse_css_color)
+    {
+        out.push(Op::FillStyle(c));
+    }
+    if let Some(c) = t
+        .get(3)
+        .and_then(serde_json::Value::as_str)
+        .and_then(parse_css_color)
+    {
+        out.push(Op::StrokeStyle(c));
+    }
+    if let Some(f) = t.get(4).and_then(serde_json::Value::as_str) {
+        let (size_px, families) = parse_font(f);
+        let (weight, italic) = parse_font_style(f);
+        out.push(Op::Font {
+            size_px,
+            weight,
+            italic,
+            families,
+        });
+    }
+    if let Some(a) = t.get(7).and_then(serde_json::Value::as_f64) {
+        out.push(Op::GlobalAlpha((a as f32).clamp(0.0, 1.0)));
+    }
 }
 
 fn push_image_data(name: &str, args: Option<&Vec<serde_json::Value>>, out: &mut Vec<Op>) -> bool {
@@ -678,20 +731,12 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
             }
             Op::FillRect(x, y, w, h) => {
                 let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
-                if let Some(p) = &st.fill_pattern {
-                    backend.fill_pattern(&sub, p, st.ctm, st.alpha);
-                } else {
-                    backend.fill(&sub, alpha_mul(st.fill, st.alpha));
-                }
+                fill_subpaths(&st, backend, &sub);
             }
             Op::StrokeRect(x, y, w, h) => {
                 let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
                 let width = device_line_width(&st.ctm, st.line_width);
-                if let Some(p) = &st.stroke_pattern {
-                    backend.stroke_pattern(&sub, p, st.ctm, st.alpha, width);
-                } else {
-                    backend.stroke(&sub, alpha_mul(st.stroke, st.alpha), width);
-                }
+                stroke_subpaths(&st, backend, &sub, width);
             }
             Op::ClearRect(x, y, w, h) => backend.clear(&rect_corners(&st.ctm, *x, *y, *w, *h)),
             Op::PutImageData(image) => image.paint(backend),
@@ -752,6 +797,22 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
                 }
             }
         }
+    }
+}
+
+fn fill_subpaths(st: &State<'_>, backend: &mut dyn CanvasBackend, subs: &[SubPath]) {
+    if let Some(p) = &st.fill_pattern {
+        backend.fill_pattern(subs, p, st.ctm, st.alpha);
+    } else {
+        backend.fill(subs, alpha_mul(st.fill, st.alpha));
+    }
+}
+
+fn stroke_subpaths(st: &State<'_>, backend: &mut dyn CanvasBackend, subs: &[SubPath], width: f32) {
+    if let Some(p) = &st.stroke_pattern {
+        backend.stroke_pattern(subs, p, st.ctm, st.alpha, width);
+    } else {
+        backend.stroke(subs, alpha_mul(st.stroke, st.alpha), width);
     }
 }
 
