@@ -368,7 +368,7 @@ mod tests {
     fn split_simple_geometry_guards_keep_grid_and_small_font_limits() {
         assert!(!simple_geometry_input(2.0, 0.5, 0.0, "A"));
         assert!(simple_geometry_input(3.0, 0.5, 0.0, "A"));
-        assert!(simple_geometry_input(512.0, 100000.0, -100000.0, "AZ09"));
+        assert!(simple_geometry_input(512.0, 100_000.0, -100_000.0, "AZ09"));
         assert!(!simple_geometry_input(513.0, 0.0, 0.0, "A"));
         assert!(valid_simple_coordinate(1.0 / 64.0));
         assert!(!valid_simple_coordinate(0.01));

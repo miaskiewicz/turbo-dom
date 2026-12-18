@@ -296,14 +296,14 @@ mod tests {
 
     #[test]
     fn split_numeric_helpers_preserve_wide_precision_and_angle_limits() {
-        assert_eq!(number("calc(1000000000 - 1)"), Some(999999999.0));
-        assert_eq!(angle("calc(1000000000deg)"), Some(1000000000.0));
+        assert_eq!(number("calc(1000000000 - 1)"), Some(999_999_999.0));
+        assert_eq!(angle("calc(1000000000deg)"), Some(1_000_000_000.0));
         assert_eq!(angle("calc(1000000001deg)"), None);
         assert_eq!(angle("calc(1000000000deg + 1deg)"), None);
         assert_eq!(number("calc(1e309)"), None);
         assert_eq!(
             parse("calc(1000000001px)", 16.0),
-            Some(LengthPct::Px(1000000000.0))
+            Some(LengthPct::Px(1_000_000_000.0))
         );
     }
 
