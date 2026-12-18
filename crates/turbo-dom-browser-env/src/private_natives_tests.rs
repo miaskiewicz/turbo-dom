@@ -184,6 +184,34 @@ fn bind_direct(scope: &mut v8::PinScope, list: v8::Local<v8::Array>) {
     push_native(scope, list, "hasAttribute", el_has_attribute);
 }
 
+/// The captured handler note must coerce a node's name, propagate conversion errors,
+/// and ignore non-node receivers before reading their arguments.
+#[test]
+fn handler_note_preserves_native_name_coercion_and_property_dispatch() {
+    with_page(|scope| {
+        let global = scope.get_current_context().global(scope);
+        bind_method(scope, global, "__t_handlerNote", event_handlers::note);
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+                const p = document.getElementById('p');
+                let conversions = 0, calls = 0;
+                const bad = { toString() { conversions++; throw new RangeError('handler-name'); } };
+                const ignored = run(() => Reflect.apply(__t_handlerNote, {}, [bad]));
+                const symbol = run(() => Reflect.apply(__t_handlerNote, p, [Symbol('name')]));
+                const throwing = run(() => Reflect.apply(__t_handlerNote, p, [bad]));
+                const converted = run(() => Reflect.apply(__t_handlerNote, p, [{ toString() { conversions++; return 'onclick'; } }]));
+                p.onclick = () => { calls++; };
+                p.dispatchEvent(new Event('click'));
+                return [ignored, symbol, throwing, converted, conversions, calls];
+            })()"#
+            ),
+            r#"["undefined",["TypeError","Cannot convert a Symbol value to a string"],["RangeError","handler-name"],"undefined",2,1]"#
+        );
+    });
+}
+
 #[test]
 fn captured_natives_refuse_hostile_calls() {
     with_page(|scope| {
