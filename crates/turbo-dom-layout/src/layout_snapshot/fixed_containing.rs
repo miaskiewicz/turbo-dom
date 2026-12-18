@@ -6587,13 +6587,17 @@ mod tests {
             literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0),
             Some(0.0)
         );
-        for value in ["4097px", "0.01px", "1em", "-1px"] {
+        for value in ["4097px", "0.01px", "1%", "-1px"] {
             assert_eq!(
                 wrapping_basis(&styled(&[("flex-basis", value)]), 20.0),
                 None,
                 "{value}"
             );
         }
+        assert_eq!(
+            wrapping_basis(&styled(&[("flex-basis", "1em")]), 20.0),
+            Some(16.0)
+        );
         assert_eq!(
             literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0),
             None
