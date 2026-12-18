@@ -6731,4 +6731,193 @@ mod tests {
             (false, false)
         );
     }
+    fn reachable_grid_owner(columns: &str, rows: &str) -> crate::style::StyledElement {
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = StyledNode::Element(styled_box(
+            "display:block;width:100px;height:20px;transform:translate(0px,0px)",
+            vec![fixed],
+        ));
+        let mut grid = styled_box("display:grid;width:100px;height:20px", vec![owner]);
+        grid.style.set("grid-template-columns", columns.into());
+        grid.style.set("grid-template-rows", rows.into());
+        grid
+    }
+
+    #[test]
+    fn reachable_coverage_flexible_grid_rows_require_out_of_flow_descendants() {
+        for (columns, rows) in [("1fr", "20px"), ("100px", "1fr"), ("100px", "20px")] {
+            assert!(safe_multi_grid_rows(&reachable_grid_owner(columns, rows)));
+        }
+        let grid = reachable_grid_owner("1fr", "20px");
+        for position in [Some("static"), Some("absolute"), None] {
+            let mut bad = grid.clone();
+            let StyledNode::Element(owner) = &mut bad.children[0] else {
+                panic!("owner")
+            };
+            let StyledNode::Element(leaf) = &mut owner.children[0] else {
+                panic!("leaf")
+            };
+            leaf.style.remove("position");
+            if let Some(position) = position {
+                leaf.style.set("position", position.into());
+            }
+            assert!(!safe_multi_grid_rows(&bad));
+        }
+        let mut text = grid;
+        let StyledNode::Element(owner) = &mut text.children[0] else {
+            panic!("owner")
+        };
+        owner.children = vec![StyledNode::Text("flow".into())];
+        assert!(!safe_multi_grid_rows(&text));
+    }
+
+    #[test]
+    fn reachable_coverage_grid_row_proofs_reject_unqualified_or_excessive_items() {
+        let mut grid = reachable_grid_owner("1fr", "20px");
+        grid.style = styled(&[
+            ("display", "grid"),
+            ("width", "100px"),
+            ("grid-template-columns", "1fr"),
+        ]);
+        assert!(!safe_multi_grid_rows(&grid));
+        let mut grid = reachable_grid_owner("1fr", "20px");
+        grid.children = vec![grid.children[0].clone(); 65];
+        assert!(!safe_multi_grid_rows(&grid));
+        let mut grid = reachable_grid_owner("1fr", "20px");
+        grid.children[0] = StyledNode::Text("flow".into());
+        assert!(!safe_multi_grid_rows(&grid));
+    }
+
+    #[test]
+    fn reachable_coverage_auto_flow_accepts_only_proved_formatting_owners() {
+        let leaf = styled_box("display:block;width:20px;height:10px", vec![]);
+        assert!(supported_auto_flow_child(&leaf, Display::Block));
+        assert!(supported_auto_flow_child(&leaf, Display::Inline));
+        assert!(!supported_auto_flow_child(&leaf, Display::InlineBlock));
+        assert!(!supported_auto_flow_child(&leaf, Display::Flex));
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = styled_box(
+            "display:flex;width:20px;transform:translate(0px,0px)",
+            vec![fixed],
+        );
+        assert!(supported_auto_flow_child(&owner, Display::Flex));
+        let mut unknown = owner;
+        unknown
+            .style
+            .set("transform", "translate3d(0px,0px,1px)".into());
+        assert!(!supported_auto_flow_child(&unknown, Display::Flex));
+    }
+
+    #[test]
+    fn reachable_coverage_fixed_grid_axes_reject_unbounded_or_fractional_placement() {
+        let fixed = StyledNode::Element(styled_box(
+            "position:fixed;left:0px;top:0px;width:50%;height:100%",
+            vec![],
+        ));
+        let owner = styled_box("", vec![fixed]);
+        assert!(grid_row_fixed_axes(&owner, 100.0, 20.0));
+        for value in ["1e40px", "5000px", "0.01px", "auto"] {
+            let mut bad = owner.clone();
+            let StyledNode::Element(leaf) = &mut bad.children[0] else {
+                panic!("leaf")
+            };
+            leaf.style.set("left", value.into());
+            assert!(!grid_row_fixed_axes(&bad, 100.0, 20.0), "{value}");
+        }
+        assert!(!grid_row_fixed_axes(
+            &styled_box("", vec![StyledNode::Text("flow".into())]),
+            100.0,
+            20.0
+        ));
+    }
+
+    #[test]
+    fn reachable_coverage_grid_row_leaf_keeps_tag_and_intrinsic_limits() {
+        let good = styled_box("display:block;width:20px;height:10px", vec![]);
+        assert!(safe_grid_row_leaf(
+            &StyledNode::Element(good.clone()),
+            100.0
+        ));
+        for (name, value) in [
+            ("width", "5000px"),
+            ("height", "5000px"),
+            ("width", "100.5px"),
+        ] {
+            let mut bad = good.clone();
+            bad.style.set(name, value.into());
+            assert!(!safe_grid_row_leaf(&StyledNode::Element(bad), 100.0));
+        }
+        let mut bad = good;
+        bad.tag = crate::Tag::Html("span".into());
+        assert!(!safe_grid_row_leaf(&StyledNode::Element(bad), 100.0));
+    }
+
+    #[test]
+    fn reachable_coverage_reverse_wrapping_keeps_coordinate_proof_bounds() {
+        let child = styled_box("", vec![]);
+        let mut profile = WrappingProfile {
+            width: 100.0,
+            column_gap: 0.0,
+            row_gap: 0.0,
+            reverse: true,
+            wrap_reverse: false,
+            justify: "start",
+            align: "start",
+            content: "start",
+        };
+        assert!(wrapping_item_placed(
+            &child, profile, 60.0, 10.0, 0.0, 10.0, 0.0
+        ));
+        profile.reverse = false;
+        assert!(wrapping_item_placed(
+            &child, profile, 60.0, 10.0, 0.0, 10.0, 0.0
+        ));
+        for width in [-1.0, 5000.0, 0.01] {
+            assert!(!wrapping_item_placed(
+                &child, profile, width, 10.0, 0.0, 10.0, 0.0
+            ));
+        }
+        assert!(!wrapping_item_placed(
+            &child, profile, 60.0, 10.0, 0.01, 10.0, 0.0
+        ));
+        assert!(!wrapping_item_placed(
+            &child, profile, 60.0, 10.0, 0.0, 10.0, 0.01
+        ));
+    }
+
+    #[test]
+    fn reachable_coverage_wrap_profile_requires_bounded_integer_container_sizes() {
+        let row = wrapping_row();
+        assert!(safe_wrap_profile(&row));
+        for (name, value) in [
+            ("width", "4097px"),
+            ("height", "4097px"),
+            ("width", "100.5px"),
+            ("height", "80.5px"),
+        ] {
+            let mut bad = row.clone();
+            bad.style.set(name, value.into());
+            assert!(!safe_wrap_profile(&bad));
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_wrap_style_rejects_nonflex_and_unqualified_inputs() {
+        let row = wrapping_row();
+        assert!(wrapping_style_safe(&row));
+        for (name, value) in [("display", "block"), ("flex-flow", "row wrap")] {
+            let mut bad = row.clone();
+            bad.style.set(name, value.into());
+            assert!(!wrapping_style_safe(&bad));
+        }
+        let mut raw = row;
+        raw.style = styled(&[("display", "flex")]);
+        assert!(!wrapping_style_safe(&raw));
+    }
 }

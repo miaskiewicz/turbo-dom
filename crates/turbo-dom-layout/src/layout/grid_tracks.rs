@@ -954,4 +954,143 @@ mod tests {
         assert_eq!(tree.layout(absolute).unwrap().location.y, before);
         assert_eq!(tree.layout(absolute).unwrap().size.height, 10.0);
     }
+    #[test]
+    fn reachable_probe_normalizes_repeat_axes_without_mutating_authored_styles() {
+        let mut tree = TaffyTree::<usize>::new();
+        let item = Style::default();
+        let leaf = tree.new_leaf_with_context(item.clone(), 0);
+        let root = Style {
+            display: Display::Grid,
+            grid_template_columns: vec![TrackSizingFunction::Repeat(
+                GridTrackRepetition::AutoFit,
+                vec![taffy::NonRepeatedTrackSizingFunction::from_length(10.0_f32)],
+            )],
+            grid_template_rows: vec![TrackSizingFunction::Repeat(
+                GridTrackRepetition::AutoFill,
+                vec![taffy::NonRepeatedTrackSizingFunction::from_length(10.0_f32)],
+            )],
+            size: taffy::Size {
+                width: Dimension::length(40.0),
+                height: Dimension::length(20.0),
+            },
+            ..Style::default()
+        };
+        let authored = root.clone();
+        let (probe, originals) =
+            grid_probe(&mut tree, &[leaf], &root, 40.0, true, true, (2, Some(20.0)));
+        assert_eq!(
+            probe.grid_template_columns,
+            vec![TrackSizingFunction::from_length(10.0_f32); 4]
+        );
+        assert_eq!(
+            probe.grid_template_rows,
+            vec![TrackSizingFunction::from_length(10.0_f32); 2]
+        );
+        assert_eq!(originals, vec![item]);
+        assert_eq!(root, authored);
+    }
+
+    #[test]
+    fn reachable_probe_clips_overbudget_areas_and_publishes_prepared_placements() {
+        let mut tree = TaffyTree::<usize>::new();
+        let item = Style {
+            grid_column: Line {
+                start: line(2000),
+                end: line(2001),
+            },
+            ..Style::default()
+        };
+        let leaf = tree.new_leaf_with_context(item.clone(), 0);
+        let root = Style {
+            display: Display::Grid,
+            grid_template_columns: vec![TrackSizingFunction::from_length(10.0_f32)],
+            ..Style::default()
+        };
+        let (_, originals) = grid_probe(&mut tree, &[leaf], &root, 10.0, false, false, (1, None));
+        assert_ne!(originals[0].grid_column, item.grid_column);
+        assert_eq!(tree.style(leaf).unwrap(), &originals[0]);
+        assert!(!super::super::grid_capacity::needed(originals.iter(), 1, 1));
+        assert_eq!(item.grid_column.start, line(2000));
+    }
+
+    #[test]
+    fn reachable_cyclic_height_deferral_preserves_fixed_leaf_styles() {
+        let mut tree = TaffyTree::<usize>::new();
+        let cyclic = Style {
+            size: taffy::Size {
+                height: Dimension::percent(0.5),
+                ..Style::default().size
+            },
+            ..Style::default()
+        };
+        let fixed = Style {
+            size: taffy::Size {
+                height: Dimension::length(10.0),
+                ..Style::default().size
+            },
+            ..Style::default()
+        };
+        let a = tree.new_leaf_with_context(cyclic.clone(), 0);
+        let b = tree.new_leaf_with_context(fixed.clone(), 1);
+        defer_cyclic_heights(&mut tree, &[a, b], false);
+        assert_eq!(tree.style(a).unwrap(), &cyclic);
+        defer_cyclic_heights(&mut tree, &[a, b], true);
+        assert!(tree.style(a).unwrap().size.height.is_auto());
+        assert_eq!(tree.style(b).unwrap(), &fixed);
+    }
+
+    #[test]
+    fn reachable_row_resolution_selects_authored_or_retained_native_tracks() {
+        let tracks = taffy::DetailedGridTracksInfo {
+            negative_implicit_tracks: 0,
+            explicit_tracks: 0,
+            positive_implicit_tracks: 0,
+            sizes: vec![10.0],
+            gutters: vec![0.0, 0.0],
+        };
+        let info = DetailedGridInfo {
+            columns: tracks.clone(),
+            rows: tracks,
+            items: Vec::new(),
+        };
+        let authored = Style {
+            grid_template_rows: vec![TrackSizingFunction::from_length(20.0_f32)],
+            ..Style::default()
+        };
+        let mut unchanged = authored.clone();
+        resolved_row_tracks(&mut unchanged, &info, None, Some(20.0), false);
+        assert_eq!(unchanged.grid_template_rows, authored.grid_template_rows);
+        for (cyclic, offsets) in [(true, None), (false, Some([0.0, 0.0].as_slice()))] {
+            let mut retained = authored.clone();
+            resolved_row_tracks(&mut retained, &info, offsets, Some(20.0), cyclic);
+            assert_eq!(
+                retained.grid_template_rows,
+                [0.0_f32, 10.0, 0.0].map(TrackSizingFunction::from_length)
+            );
+            assert_eq!(retained.gap.height, LengthPercentage::length(0.0));
+        }
+    }
+
+    #[test]
+    fn reachable_cyclic_grid_height_uses_the_explicit_row_basis() {
+        let fonts = crate::text::FontRegistry::new();
+        let boxes = crate::layout_boxes("<!doctype html><style>*{margin:0;padding:0}.grid{display:grid;width:100px;grid-template-columns:100px;grid-template-rows:20px}.child{height:50%}</style><div class=grid data-cid=grid><div class=child data-cid=child></div></div>", "", 200.0, 100.0, &fonts, &mut crate::Diagnostics::default()).unwrap();
+        let grid = boxes.iter().find(|b| b.cid == "grid").unwrap();
+        let child = boxes.iter().find(|b| b.cid == "child").unwrap();
+        assert_eq!((grid.width, grid.height), (100.0, 20.0));
+        assert_eq!(
+            (child.x, child.y, child.width, child.height),
+            (0.0, 0.0, 100.0, 10.0)
+        );
+    }
+
+    #[test]
+    fn reachable_repeated_rows_retain_the_implicit_overflow_row() {
+        let fonts = crate::text::FontRegistry::new();
+        let boxes = crate::layout_boxes("<!doctype html><style>*{margin:0;padding:0}.grid{display:grid;width:100px;height:40px;grid-template-columns:100px;grid-template-rows:repeat(auto-fill,10px)}.child{height:5px}</style><div class=grid data-cid=grid><div class=child data-cid=first></div><div class=child></div><div class=child></div><div class=child></div><div class=child data-cid=last></div></div>", "", 200.0, 100.0, &fonts, &mut crate::Diagnostics::default()).unwrap();
+        let first = boxes.iter().find(|b| b.cid == "first").unwrap();
+        let last = boxes.iter().find(|b| b.cid == "last").unwrap();
+        assert_eq!((first.y, first.height), (0.0, 5.0));
+        assert_eq!((last.y, last.height), (40.0, 5.0));
+    }
 }
