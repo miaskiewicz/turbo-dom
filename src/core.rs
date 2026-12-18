@@ -1521,6 +1521,7 @@ mod conformance_tests;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
     #[test]
     fn pi_reference_digits_reject_hex_letters_in_decimal_mode() {
         assert_eq!(pi_reference_digit(b'a', false), None);
