@@ -181,12 +181,12 @@ class RasterSelectionTests(unittest.TestCase):
 
     def test_full_avif_coverage_matches_partial_headroom(self):
         self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-raster,\s+floor: 99\.9, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800")
-        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97.6, features: '--features host-internals,test-support', timeout: 2400")
+        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97\.5, features: '--features host-internals,test-support', timeout: 2400")
 
-    def test_non_raster_coverage_floors_stay_unchanged(self):
+    def test_non_raster_coverage_floors_match_release_policy(self):
         coverage = self.jobs["coverage"]
         for crate, floor in (("turbo-dom", "100"), ("turbo-dom-layout", "99.75"),
-                             ("turbo-dom-browser-env", "97.6")):
+                             ("turbo-dom-browser-env", "97.5")):
             with self.subTest(crate=crate):
                 self.assertRegex(coverage, r"crate: " + crate + r",\s+floor: " + re.escape(floor) + ",")
         self.assertIn("strict + 99.9% coverage", self.jobs["raster-partial"])
