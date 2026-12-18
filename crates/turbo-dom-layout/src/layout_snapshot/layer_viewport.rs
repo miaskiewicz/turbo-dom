@@ -78,17 +78,32 @@ impl LayerStackSnapshot {
             return Err(LayerViewportAabbError::NestedScrollUnavailable);
         }
         let [width, height] = self.viewport_css_px.map(f64::from);
-        if !width.is_finite()
-            || !height.is_finite()
-            || width <= 0.0
-            || height <= 0.0
-            || root_scroll.into_iter().any(|value| !value.is_finite())
-        {
-            return Err(LayerViewportAabbError::InvalidViewport);
-        }
+        validate_viewport_dimensions(width, height, root_scroll)?;
         if root_scroll != [0.0, 0.0] {
             return Err(LayerViewportAabbError::RootScrollUnavailable);
         }
+        self.validate_viewport_capture()?;
+        let limit = max_items.min(1024);
+        let items = self
+            .items
+            .iter()
+            .take(limit)
+            .map(|item| {
+                let relation = viewport_relation(item.document_bounds, root_scroll, width, height);
+                LayerViewportAabbItem {
+                    fragment_id: item.fragment_id,
+                    relation,
+                }
+            })
+            .collect();
+        Ok(LayerViewportAabbBatch {
+            identity: self.identity.clone(),
+            items,
+            items_truncated: self.items.len() > limit,
+            capture_truncated: self.items_truncated,
+        })
+    }
+    fn validate_viewport_capture(&self) -> Result<(), LayerViewportAabbError> {
         if self.work_budget_exceeded
             || self.items.len() > 10_000
             || self.total_items < self.items.len()
@@ -102,48 +117,61 @@ impl LayerStackSnapshot {
                 return Err(LayerViewportAabbError::CaptureUnavailable);
             }
         }
-        let limit = max_items.min(1024);
-        let items = self
-            .items
-            .iter()
-            .take(limit)
-            .map(|item| {
-                let [x, y, w, h] = item.document_bounds.map(f64::from);
-                let relation = if [x, y, w, h].into_iter().any(|value| !value.is_finite())
-                    || w < 0.0
-                    || h < 0.0
-                {
-                    LayerViewportAabbRelation::Unavailable
-                } else if w == 0.0 || h == 0.0 {
-                    LayerViewportAabbRelation::Empty
-                } else {
-                    let left = x - root_scroll[0];
-                    let top = y - root_scroll[1];
-                    let right = left + w;
-                    let bottom = top + h;
-                    if [left, top, right, bottom]
-                        .into_iter()
-                        .any(|value| !value.is_finite())
-                    {
-                        LayerViewportAabbRelation::Unavailable
-                    } else if right <= 0.0 || bottom <= 0.0 || left >= width || top >= height {
-                        LayerViewportAabbRelation::Outside
-                    } else {
-                        LayerViewportAabbRelation::Intersects
-                    }
-                };
-                LayerViewportAabbItem {
-                    fragment_id: item.fragment_id,
-                    relation,
-                }
-            })
-            .collect();
-        Ok(LayerViewportAabbBatch {
-            identity: self.identity.clone(),
-            items,
-            items_truncated: self.items.len() > limit,
-            capture_truncated: self.items_truncated,
-        })
+        Ok(())
+    }
+}
+
+fn validate_viewport_dimensions(
+    width: f64,
+    height: f64,
+    root_scroll: [f64; 2],
+) -> Result<(), LayerViewportAabbError> {
+    if !width.is_finite()
+        || !height.is_finite()
+        || width <= 0.0
+        || height <= 0.0
+        || root_scroll.into_iter().any(|value| !value.is_finite())
+    {
+        return Err(LayerViewportAabbError::InvalidViewport);
+    }
+    Ok(())
+}
+
+fn viewport_relation(
+    bounds: [f32; 4],
+    root_scroll: [f64; 2],
+    width: f64,
+    height: f64,
+) -> LayerViewportAabbRelation {
+    let [x, y, w, h] = bounds.map(f64::from);
+    if [x, y, w, h].into_iter().any(|value| !value.is_finite()) || w < 0.0 || h < 0.0 {
+        LayerViewportAabbRelation::Unavailable
+    } else if w == 0.0 || h == 0.0 {
+        LayerViewportAabbRelation::Empty
+    } else {
+        translated_viewport_relation([x, y, w, h], root_scroll, width, height)
+    }
+}
+
+fn translated_viewport_relation(
+    [x, y, w, h]: [f64; 4],
+    root_scroll: [f64; 2],
+    width: f64,
+    height: f64,
+) -> LayerViewportAabbRelation {
+    let left = x - root_scroll[0];
+    let top = y - root_scroll[1];
+    let right = left + w;
+    let bottom = top + h;
+    if [left, top, right, bottom]
+        .into_iter()
+        .any(|value| !value.is_finite())
+    {
+        LayerViewportAabbRelation::Unavailable
+    } else if right <= 0.0 || bottom <= 0.0 || left >= width || top >= height {
+        LayerViewportAabbRelation::Outside
+    } else {
+        LayerViewportAabbRelation::Intersects
     }
 }
 

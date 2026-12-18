@@ -580,12 +580,7 @@ fn overflow_owns_chain(
             continue;
         };
         let position = entry.style.get("position").unwrap_or("static");
-        if index > 0
-            && matches!(
-                (position, absolute, fixed),
-                ("absolute", false, _) | ("fixed", _, false)
-            )
-        {
+        if escapes_containing_chain(index, position, absolute, fixed) {
             return Ok(false);
         }
         let transformed = entry
@@ -600,7 +595,36 @@ fn overflow_owns_chain(
     }
     Ok(true)
 }
-/// Whether `id`'s `clip: rect()` (it and its descendants) leaves `point` out.
+fn escapes_containing_chain(index: usize, position: &str, absolute: bool, fixed: bool) -> bool {
+    index > 0
+        && matches!(
+            (position, absolute, fixed),
+            ("absolute", false, _) | ("fixed", _, false)
+        )
+}
+
+fn reject_fragmented_polygon(
+    snapshot: &LayoutSnapshot,
+    style: &SourceStyle,
+    id: SourceId,
+) -> Result<(), String> {
+    if crate::layout::value::polygon_spec(&style.style).is_some()
+        && snapshot.source(id).is_some_and(|source| {
+            source
+                .fragment_indices
+                .iter()
+                .filter(|&&index| snapshot.fragments()[index].kind == GeometryKind::BorderBox)
+                .take(2)
+                .count()
+                > 1
+        })
+    {
+        return Err("polygon clip reference unavailable".into());
+    }
+    Ok(())
+}
+
+/// Whether `id`'s `clip: rect()` leaves `point` out.
 fn clip_rect_excludes(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
@@ -615,19 +639,7 @@ fn clip_rect_excludes(
     let Some(style) = styles.get(&id) else {
         return Ok(false);
     };
-    if crate::layout::value::polygon_spec(&style.style).is_some()
-        && snapshot.source(id).is_some_and(|source| {
-            source
-                .fragment_indices
-                .iter()
-                .filter(|&&index| snapshot.fragments()[index].kind == GeometryKind::BorderBox)
-                .take(2)
-                .count()
-                > 1
-        })
-    {
-        return Err("polygon clip reference unavailable".into());
-    }
+    reject_fragmented_polygon(snapshot, style, id)?;
     let Some(border) = snapshot.source(id).and_then(|source| {
         source
             .fragment_indices
@@ -650,34 +662,16 @@ fn clip_rect_excludes(
         border.rect.height,
         clip_length_scale(style),
     );
-    if let Some(polygon) = &polygon {
-        if polygon.approximate_arc {
-            return Err("arc clip hit testing unavailable".into());
-        }
-        if polygon.curves.iter().any(Option::is_some) {
-            if clip.x != border.rect.x + polygon.bounds.x
-                || clip.y != border.rect.y + polygon.bounds.y
-                || clip.width != polygon.bounds.width
-                || clip.height != polygon.bounds.height
-            {
-                return Err("cubic clip hit testing unavailable".into());
-            }
-            if cubic_clips.values.len() >= 1024 {
-                return Err("cubic clip hit budget exceeded".into());
-            }
-            cubic_clips.ancestry_units = cubic_clips
-                .ancestry_units
-                .checked_add(border.source_ancestors.len() + 1)
-                .ok_or("cubic clip hit budget exceeded")?;
-            if cubic_clips.ancestry_units > 65_536 {
-                return Err("cubic clip hit budget exceeded".into());
-            }
-            let excluded =
-                !conservative_cubic_hit(snapshot, styles, id, border, offsets, point, polygon)
-                    .ok_or("cubic clip hit testing unavailable")?;
-            cubic_clips.values.insert(id, excluded);
-            return Ok(excluded);
-        }
+    if let Some(excluded) = curved_clip_excludes(
+        (snapshot, styles, offsets),
+        id,
+        border,
+        point,
+        polygon.as_ref(),
+        clip,
+        cubic_clips,
+    )? {
+        return Ok(excluded);
     }
     if !contains(clip, matrix, translation, point) {
         return Ok(true);
@@ -697,16 +691,65 @@ fn clip_rect_excludes(
             ],
         ));
     }
+    Ok(rounded_clip_excludes(
+        style,
+        border.rect,
+        clip,
+        local_x,
+        local_y,
+    ))
+}
+
+fn curved_clip_excludes(
+    (snapshot, styles, offsets): (
+        &LayoutSnapshot,
+        &SourceStyles,
+        &BTreeMap<SourceId, [f64; 2]>,
+    ),
+    id: SourceId,
+    border: &crate::layout_snapshot::SnapshotFragment,
+    point: [f64; 2],
+    polygon: Option<&crate::layout::value::PolygonClip>,
+    clip: Rect,
+    cubic_clips: &mut CubicClipQuery,
+) -> Result<Option<bool>, String> {
+    if let Some(polygon) = polygon {
+        if polygon.approximate_arc {
+            return Err("arc clip hit testing unavailable".into());
+        }
+        if polygon.curves.iter().any(Option::is_some) {
+            let excluded = cubic_clip_excludes(
+                (snapshot, styles, offsets),
+                id,
+                border,
+                point,
+                polygon,
+                clip,
+                cubic_clips,
+            )?;
+            return Ok(Some(excluded));
+        }
+    }
+    Ok(None)
+}
+
+fn rounded_clip_excludes(
+    style: &SourceStyle,
+    border: Rect,
+    clip: Rect,
+    local_x: f64,
+    local_y: f64,
+) -> bool {
     let Some(radii) = crate::layout::value::clip_region_with_inset(
         &style.style,
-        border.rect.width,
-        border.rect.height,
+        border.width,
+        border.height,
         clip_length_scale(style),
         style.style.has_html_clip_reference(),
     )
     .map(|clip| clip.radii)
     .filter(crate::layout::fragment::BorderRadii::is_rounded) else {
-        return Ok(false);
+        return false;
     };
     let x = local_x - f64::from(clip.x);
     let y = local_y - f64::from(clip.y);
@@ -746,10 +789,46 @@ fn clip_rect_excludes(
         if inside_x && inside_y && radius.h > 0.0 && radius.v > 0.0 {
             let dx = (x - cx) / f64::from(radius.h);
             let dy = (y - cy) / f64::from(radius.v);
-            return Ok(dx * dx + dy * dy > 1.0);
+            return dx * dx + dy * dy > 1.0;
         }
     }
-    Ok(false)
+    false
+}
+
+fn cubic_clip_excludes(
+    (snapshot, styles, offsets): (
+        &LayoutSnapshot,
+        &SourceStyles,
+        &BTreeMap<SourceId, [f64; 2]>,
+    ),
+    id: SourceId,
+    border: &crate::layout_snapshot::SnapshotFragment,
+    point: [f64; 2],
+    polygon: &crate::layout::value::PolygonClip,
+    clip: Rect,
+    cubic_clips: &mut CubicClipQuery,
+) -> Result<bool, String> {
+    if clip.x != border.rect.x + polygon.bounds.x
+        || clip.y != border.rect.y + polygon.bounds.y
+        || clip.width != polygon.bounds.width
+        || clip.height != polygon.bounds.height
+    {
+        return Err("cubic clip hit testing unavailable".into());
+    }
+    if cubic_clips.values.len() >= 1024 {
+        return Err("cubic clip hit budget exceeded".into());
+    }
+    cubic_clips.ancestry_units = cubic_clips
+        .ancestry_units
+        .checked_add(border.source_ancestors.len() + 1)
+        .ok_or("cubic clip hit budget exceeded")?;
+    if cubic_clips.ancestry_units > 65_536 {
+        return Err("cubic clip hit budget exceeded".into());
+    }
+    let excluded = !conservative_cubic_hit(snapshot, styles, id, border, offsets, point, polygon)
+        .ok_or("cubic clip hit testing unavailable")?;
+    cubic_clips.values.insert(id, excluded);
+    Ok(excluded)
 }
 
 // Admit only a narrow integer, untransformed case whose query is separated
@@ -763,8 +842,7 @@ fn conservative_cubic_hit(
     point: [f64; 2],
     polygon: &crate::layout::value::PolygonClip,
 ) -> Option<bool> {
-    use kurbo::{ParamCurve, Shape};
-    const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    use kurbo::Shape;
     let integer = |v: f64| v.is_finite() && v.abs() <= 4096.0 && v.fract() == 0.0;
     if !point.into_iter().all(integer)
         || !integer(f64::from(border.rect.x))
@@ -772,51 +850,24 @@ fn conservative_cubic_hit(
     {
         return None;
     }
-    let source = snapshot.source(id)?;
-    if source.path.len() != border.source_ancestors.len() + 1 || border.source_ancestors.len() > 64
-    {
-        return None;
-    }
-    let mut parent = None;
-    for (depth, &ancestor) in border.source_ancestors.iter().enumerate() {
-        let captured = snapshot.source(ancestor)?;
-        let entry = styles.get(&ancestor)?;
-        if captured.path.as_slice() != &source.path[..=depth]
-            || entry.parent != parent
-            || !snapshot.matches_native_hit_style(ancestor, &entry.style)
-            || !safe_untransformed_style(entry)
-        {
-            return None;
-        }
-        if offsets
-            .get(&ancestor)
-            .is_some_and(|offset| *offset != [0.0, 0.0])
-        {
-            return None;
-        }
-        parent = Some(ancestor);
-    }
-    let entry = styles.get(&id)?;
-    if entry.parent != parent
-        || !snapshot.matches_native_hit_style(id, &entry.style)
-        || !safe_untransformed_style(entry)
-        || offsets.get(&id).is_some_and(|offset| *offset != [0.0, 0.0])
-    {
-        return None;
-    }
-    let mut fragment = Some(border.index);
-    for _ in 0..=64 {
-        let Some(index) = fragment else { break };
-        if snapshot.native_world_transform(index)? != IDENTITY
-            || snapshot.native_hit_transform(index)? != IDENTITY
-        {
-            return None;
-        }
-        fragment = snapshot.fragments().get(index)?.parent;
-    }
-    if fragment.is_some() {
-        return None;
-    }
+    validate_cubic_ancestry(snapshot, styles, id, border, offsets)?;
+    validate_cubic_coordinates(polygon)?;
+    let path = cubic_polygon_path(polygon);
+    let q = kurbo::Point::new(
+        point[0] - f64::from(border.rect.x),
+        point[1] - f64::from(border.rect.y),
+    );
+    separated_cubic_path(&path, q)?;
+    let winding = path.winding(q);
+    Some(if polygon.even_odd {
+        winding % 2 != 0
+    } else {
+        winding != 0
+    })
+}
+
+fn validate_cubic_coordinates(polygon: &crate::layout::value::PolygonClip) -> Option<()> {
+    let integer = |v: f64| v.is_finite() && v.abs() <= 4096.0 && v.fract() == 0.0;
     if polygon.points.len() > 16
         || polygon
             .points
@@ -833,6 +884,50 @@ fn conservative_cubic_hit(
     {
         return None;
     }
+    Some(())
+}
+
+fn separated_cubic_path(path: &kurbo::BezPath, q: kurbo::Point) -> Option<()> {
+    let mut count = 0;
+    for segment in path.segments() {
+        count += 1;
+        if count > 16 {
+            // tarpaulin::unreachable: at most sixteen polygon points emit at most sixteen closed path segments
+            return None;
+        }
+        match segment {
+            kurbo::PathSeg::Line(line) => {
+                if near_hull(q, &[line.p0, line.p1]) {
+                    return None;
+                }
+            }
+            kurbo::PathSeg::Cubic(curve) => {
+                separated_cubic_curve(curve, q)?;
+            }
+            kurbo::PathSeg::Quad(_) => return None,
+        }
+    }
+    Some(())
+}
+
+fn separated_cubic_curve(curve: kurbo::CubicBez, q: kurbo::Point) -> Option<()> {
+    use kurbo::ParamCurve;
+    let mut pending = vec![(curve, 0u8)];
+    while let Some((curve, depth)) = pending.pop() {
+        if depth == 4 {
+            if near_hull(q, &[curve.p0, curve.p1, curve.p2, curve.p3]) {
+                return None;
+            }
+        } else {
+            let (left, right) = curve.subdivide();
+            pending.push((left, depth + 1));
+            pending.push((right, depth + 1));
+        }
+    }
+    Some(())
+}
+
+fn cubic_polygon_path(polygon: &crate::layout::value::PolygonClip) -> kurbo::BezPath {
     let mut path = kurbo::BezPath::new();
     for (contour, &start) in polygon.contour_starts.iter().enumerate() {
         let end = polygon
@@ -864,46 +959,82 @@ fn conservative_cubic_hit(
         }
         path.close_path();
     }
-    let q = kurbo::Point::new(
-        point[0] - f64::from(border.rect.x),
-        point[1] - f64::from(border.rect.y),
-    );
-    let mut count = 0;
-    for segment in path.segments() {
-        count += 1;
-        if count > 16 {
-            // tarpaulin::unreachable: at most sixteen polygon points emit at most sixteen closed path segments
+    path
+}
+
+fn validate_cubic_ancestry(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    border: &crate::layout_snapshot::SnapshotFragment,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+) -> Option<()> {
+    let source = snapshot.source(id)?;
+    if source.path.len() != border.source_ancestors.len() + 1 || border.source_ancestors.len() > 64
+    {
+        return None;
+    }
+    let CubicParent(parent) =
+        validate_cubic_parents(snapshot, styles, source.path.as_slice(), border, offsets)?;
+    validate_cubic_style(snapshot, styles.get(&id)?, id, parent, offsets)?;
+    validate_cubic_transforms(snapshot, border.index)
+}
+
+struct CubicParent(Option<SourceId>);
+
+fn validate_cubic_parents(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    source_path: &[usize],
+    border: &crate::layout_snapshot::SnapshotFragment,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+) -> Option<CubicParent> {
+    let mut parent = None;
+    for (depth, &ancestor) in border.source_ancestors.iter().enumerate() {
+        let captured = snapshot.source(ancestor)?;
+        let entry = styles.get(&ancestor)?;
+        if captured.path.as_slice() != &source_path[..=depth] {
             return None;
         }
-        match segment {
-            kurbo::PathSeg::Line(line) => {
-                if near_hull(q, &[line.p0, line.p1]) {
-                    return None;
-                }
-            }
-            kurbo::PathSeg::Cubic(curve) => {
-                let mut pending = vec![(curve, 0u8)];
-                while let Some((curve, depth)) = pending.pop() {
-                    if depth == 4 {
-                        if near_hull(q, &[curve.p0, curve.p1, curve.p2, curve.p3]) {
-                            return None;
-                        }
-                    } else {
-                        let (left, right) = curve.subdivide();
-                        pending.push((left, depth + 1));
-                        pending.push((right, depth + 1));
-                    }
-                }
-            }
-            kurbo::PathSeg::Quad(_) => return None,
-        }
+        validate_cubic_style(snapshot, entry, ancestor, parent, offsets)?;
+        parent = Some(ancestor);
     }
-    let winding = path.winding(q);
-    Some(if polygon.even_odd {
-        winding % 2 != 0
-    } else {
-        winding != 0
-    })
+    Some(CubicParent(parent))
+}
+
+fn validate_cubic_style(
+    snapshot: &LayoutSnapshot,
+    entry: &SourceStyle,
+    id: SourceId,
+    parent: Option<SourceId>,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+) -> Option<()> {
+    if entry.parent != parent
+        || !snapshot.matches_native_hit_style(id, &entry.style)
+        || !safe_untransformed_style(entry)
+        || offsets.get(&id).is_some_and(|offset| *offset != [0.0, 0.0])
+    {
+        return None;
+    }
+    Some(())
+}
+
+fn validate_cubic_transforms(snapshot: &LayoutSnapshot, index: usize) -> Option<()> {
+    const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let mut fragment = Some(index);
+    for _ in 0..=64 {
+        let Some(index) = fragment else { break };
+        if snapshot.native_world_transform(index)? != IDENTITY
+            || snapshot.native_hit_transform(index)? != IDENTITY
+        {
+            return None;
+        }
+        fragment = snapshot.fragments().get(index)?.parent;
+    }
+    if fragment.is_some() {
+        return None;
+    }
+    Some(())
 }
 
 fn near_hull(q: kurbo::Point, points: &[kurbo::Point]) -> bool {
@@ -959,21 +1090,10 @@ fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]
             let [ax, ay] = polygon.points[index].map(f64::from);
             let [bx, by] =
                 polygon.points[if index + 1 == end { start } else { index + 1 }].map(f64::from);
-            let cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
-            if cross == 0.0
-                && x >= ax.min(bx)
-                && x <= ax.max(bx)
-                && y >= ay.min(by)
-                && y <= ay.max(by)
-            {
+            let Some(delta) = polygon_edge_winding([ax, ay], [bx, by], [x, y]) else {
                 return true;
-            }
-            if ay <= y && by > y && cross > 0.0 {
-                winding += 1;
-            }
-            if by <= y && ay > y && cross < 0.0 {
-                winding -= 1;
-            }
+            };
+            winding += delta;
         }
     }
     if polygon.even_odd {
@@ -981,6 +1101,25 @@ fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]
     } else {
         winding != 0
     }
+}
+
+fn polygon_edge_winding([ax, ay]: [f64; 2], [bx, by]: [f64; 2], [x, y]: [f64; 2]) -> Option<i32> {
+    let cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    if cross == 0.0 && x >= ax.min(bx) && x <= ax.max(bx) && y >= ay.min(by) && y <= ay.max(by) {
+        return None;
+    }
+    Some(polygon_crossing_delta(ay, by, y, cross))
+}
+
+fn polygon_crossing_delta(ay: f64, by: f64, y: f64, cross: f64) -> i32 {
+    let mut delta = 0;
+    if ay <= y && by > y && cross > 0.0 {
+        delta += 1;
+    }
+    if by <= y && ay > y && cross < 0.0 {
+        delta -= 1;
+    }
+    delta
 }
 
 /// The region an absolutely positioned box's `clip: rect(top, right, bottom, left)`
@@ -1015,6 +1154,42 @@ fn clip_rect(style: &SourceStyle, border: Rect) -> Option<Rect> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn polygon_edge_boundaries_and_signed_crossings() {
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [4.0, 0.0], [2.0, 0.0]),
+            None
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [4.0, 0.0], [-1.0, 0.0]),
+            Some(0)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [4.0, 0.0], [5.0, 0.0]),
+            Some(0)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [0.0, 4.0], [0.0, -1.0]),
+            Some(0)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [0.0, 4.0], [0.0, 5.0]),
+            Some(0)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [0.0, 4.0], [-1.0, 2.0]),
+            Some(1)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 4.0], [0.0, 0.0], [-1.0, 2.0]),
+            Some(-1)
+        );
+        assert_eq!(
+            super::polygon_edge_winding([0.0, 0.0], [0.0, 4.0], [1.0, 2.0]),
+            Some(0)
+        );
+    }
+
     use super::*;
     #[test]
     fn glyphless_runs_do_not_claim_hits_or_seen_sources() {
@@ -1315,7 +1490,9 @@ mod clip_tests {
             ),
             ("circle(0px)", [false, false, false, false]),
         ] {
-            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>");
+            let html = format!(
+                "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>"
+            );
             let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
             let source = testing::id(&tree, "#a");
             for ((x, y), expected) in points.into_iter().zip(expected) {
@@ -1353,7 +1530,9 @@ mod clip_tests {
             ("xywh(-10px -5px 50px 40px)", [true, true, false, false]),
             ("xywh(10px 10px 0px 10px)", [false, false, false, false]),
         ] {
-            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>");
+            let html = format!(
+                "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>"
+            );
             let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
             let source = testing::id(&tree, "#a");
             for ((x, y), expected) in points.into_iter().zip(expected) {
@@ -1408,7 +1587,9 @@ mod clip_tests {
             "inset(calc(1px + 2deg))",
             "inset(calc(1px / 0))",
         ] {
-            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;clip-path:{shape}'></div>");
+            let html = format!(
+                "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;clip-path:{shape}'></div>"
+            );
             let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
             let source = testing::id(&tree, "#a");
             let hits =
@@ -1421,7 +1602,9 @@ mod clip_tests {
     fn self_intersecting_polygon_fill_rules_match_chrome158() {
         let shape = "0 0, 100% 0, 100% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 0 100%";
         for (rule, expected) in [("evenodd", false), ("nonzero", true)] {
-            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:polygon({rule}, {shape})'></div>");
+            let html = format!(
+                "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:polygon({rule}, {shape})'></div>"
+            );
             let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
             let source = testing::id(&tree, "#a");
             let hits =
@@ -1726,7 +1909,9 @@ mod clip_tests {
             "transform:scale(1);",
             "translate:1px;",
         ] {
-            let html=format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;{extra}clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div></body>");
+            let html = format!(
+                "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;{extra}clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div></body>"
+            );
             let (_, snapshot, styles) = testing::certified_clip_layout(&html);
             let point = if extra.starts_with("clip:") {
                 [40.0, 100.0]
@@ -1800,7 +1985,10 @@ mod clip_tests {
 
     #[test]
     fn cubic_hit_source_proof_budget_fails_closed() {
-        let html=format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>{}</body>","<i style='display:none'></i>".repeat(4_100));
+        let html = format!(
+            "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>{}</body>",
+            "<i style='display:none'></i>".repeat(4_100)
+        );
         let (_, snapshot, styles) = testing::certified_clip_layout(&html);
         assert_eq!(
             elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err(),

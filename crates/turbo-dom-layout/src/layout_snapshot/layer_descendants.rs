@@ -44,64 +44,23 @@ impl LayerStackSnapshot {
         &self,
         target_fragment_id: usize,
     ) -> Result<NativeDescendantBounds, NativeDescendantBoundsError> {
-        use NativeDescendantBoundsError as Error;
-        if self.work_budget_exceeded
-            || self.items_truncated
-            || self.items.len() != self.total_items
-            || self.items.len() > MAX_ITEMS
-        {
-            return Err(Error::CaptureUnavailable);
-        }
-        let mut items = HashMap::with_capacity(self.items.len());
-        let mut roots = 0usize;
-        for item in &self.items {
-            if items.insert(item.fragment_id, item).is_some() {
-                return Err(Error::InvalidAncestry);
-            }
-            roots += usize::from(item.layout_parent.is_none());
-        }
-        if !items.contains_key(&target_fragment_id) {
-            return Err(Error::TargetUnavailable);
-        }
-        if roots != 1 {
-            return Err(Error::InvalidAncestry);
-        }
+        self.validate_descendant_capture()?;
+        let (items, roots) = descendant_item_map(&self.items)?;
+        validate_descendant_target(&items, target_fragment_id, roots)?;
         let mut descendant_fragments = 0;
         let mut nonempty_descendant_fragments = 0;
         let mut union: Option<[f64; 4]> = None;
         for item in &self.items {
-            let mut current = Some(item.fragment_id);
-            let mut is_descendant = false;
-            let mut complete = false;
-            for _ in 0..=MAX_DEPTH {
-                let Some(id) = current else {
-                    complete = true;
-                    break;
-                };
-                if id == target_fragment_id && item.fragment_id != target_fragment_id {
-                    is_descendant = true;
-                }
-                current = items.get(&id).ok_or(Error::InvalidAncestry)?.layout_parent;
-            }
-            if !complete {
-                return Err(Error::InvalidAncestry);
-            }
+            let is_descendant =
+                descendant_chain_contains(&items, item.fragment_id, target_fragment_id)?;
             if !is_descendant {
                 continue;
             }
             descendant_fragments += 1;
-            let [x, y, width, height] = item.document_bounds.map(f64::from);
-            if ![x, y, width, height].iter().all(|value| value.is_finite())
-                || width < 0.0
-                || height < 0.0
-            {
-                return Err(Error::InvalidBounds);
-            }
-            if width == 0.0 || height == 0.0 {
+            let Some(rect) = descendant_item_bounds(item.document_bounds)? else {
                 continue;
-            }
+            };
             nonempty_descendant_fragments += 1;
-            let rect = [x, y, x + width, y + height];
             union = Some(match union {
                 None => rect,
                 Some(previous) => [
@@ -127,6 +86,75 @@ impl LayerStackSnapshot {
     }
 }
 
+fn validate_descendant_target(
+    items: &HashMap<usize, &super::LayerItem>,
+    target_fragment_id: usize,
+    roots: usize,
+) -> Result<(), NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    if !items.contains_key(&target_fragment_id) {
+        return Err(Error::TargetUnavailable);
+    }
+    if roots != 1 {
+        return Err(Error::InvalidAncestry);
+    }
+    Ok(())
+}
+
+fn descendant_item_bounds(
+    bounds: [f32; 4],
+) -> Result<Option<[f64; 4]>, NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    let [x, y, width, height] = bounds.map(f64::from);
+    if ![x, y, width, height].iter().all(|value| value.is_finite()) || width < 0.0 || height < 0.0 {
+        return Err(Error::InvalidBounds);
+    }
+    if width == 0.0 || height == 0.0 {
+        return Ok(None);
+    }
+    Ok(Some([x, y, x + width, y + height]))
+}
+
+fn descendant_chain_contains(
+    items: &HashMap<usize, &super::LayerItem>,
+    fragment_id: usize,
+    target_fragment_id: usize,
+) -> Result<bool, NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    let mut current = Some(fragment_id);
+    let mut is_descendant = false;
+    let mut complete = false;
+    for _ in 0..=MAX_DEPTH {
+        let Some(id) = current else {
+            complete = true;
+            break;
+        };
+        if id == target_fragment_id && fragment_id != target_fragment_id {
+            is_descendant = true;
+        }
+        current = items.get(&id).ok_or(Error::InvalidAncestry)?.layout_parent;
+    }
+    if !complete {
+        return Err(Error::InvalidAncestry);
+    }
+    Ok(is_descendant)
+}
+
+fn descendant_item_map(
+    items_input: &[super::LayerItem],
+) -> Result<(HashMap<usize, &super::LayerItem>, usize), NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    let mut items = HashMap::with_capacity(items_input.len());
+    let mut roots = 0usize;
+    for item in items_input {
+        if items.insert(item.fragment_id, item).is_some() {
+            return Err(Error::InvalidAncestry);
+        }
+        roots += usize::from(item.layout_parent.is_none());
+    }
+    Ok((items, roots))
+}
+
 /// One bounded batch in native paint order. Bounds still follow layout ancestry.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -138,13 +166,7 @@ pub struct NativeDescendantBoundsBatch {
 }
 
 impl LayerStackSnapshot {
-    /// Compute every native layout-descendant union in linear work over a complete
-    /// capture. `max_entries` limits copied output, not the bounded input scan.
-    pub fn native_descendant_fragment_bounds_batch(
-        &self,
-        max_entries: usize,
-    ) -> Result<NativeDescendantBoundsBatch, NativeDescendantBoundsError> {
-        use std::collections::VecDeque;
+    fn validate_descendant_capture(&self) -> Result<(), NativeDescendantBoundsError> {
         use NativeDescendantBoundsError as Error;
         if self.work_budget_exceeded
             || self.items_truncated
@@ -153,37 +175,21 @@ impl LayerStackSnapshot {
         {
             return Err(Error::CaptureUnavailable);
         }
+        Ok(())
+    }
+
+    /// Compute every native layout-descendant union in linear work over a complete
+    /// capture. `max_entries` limits copied output, not the bounded input scan.
+    pub fn native_descendant_fragment_bounds_batch(
+        &self,
+        max_entries: usize,
+    ) -> Result<NativeDescendantBoundsBatch, NativeDescendantBoundsError> {
+        use std::collections::VecDeque;
+        use NativeDescendantBoundsError as Error;
+        self.validate_descendant_capture()?;
         let count = self.items.len();
-        let mut indices = HashMap::with_capacity(count);
-        for (index, item) in self.items.iter().enumerate() {
-            if indices.insert(item.fragment_id, index).is_some() {
-                return Err(Error::InvalidAncestry);
-            }
-        }
-        let mut parents = vec![None; count];
-        let mut pending = vec![0usize; count];
-        let mut roots = 0usize;
-        let mut own = Vec::with_capacity(count);
-        for (index, item) in self.items.iter().enumerate() {
-            if let Some(parent) = item.layout_parent {
-                let parent = *indices.get(&parent).ok_or(Error::InvalidAncestry)?;
-                parents[index] = Some(parent);
-                pending[parent] += 1;
-            } else {
-                roots += 1;
-            }
-            let [x, y, width, height] = item.document_bounds.map(f64::from);
-            if ![x, y, width, height].iter().all(|value| value.is_finite())
-                || width < 0.0
-                || height < 0.0
-            {
-                return Err(Error::InvalidBounds);
-            }
-            own.push((width > 0.0 && height > 0.0).then_some([x, y, x + width, y + height]));
-        }
-        if roots != 1 {
-            return Err(Error::InvalidAncestry);
-        }
+        let indices = descendant_batch_indices(&self.items)?;
+        let (parents, mut pending, own) = descendant_batch_inputs(&self.items, &indices)?;
         let mut queue = pending
             .iter()
             .enumerate()
@@ -238,6 +244,47 @@ impl LayerStackSnapshot {
             entries,
         })
     }
+}
+
+fn descendant_batch_indices(
+    items: &[super::LayerItem],
+) -> Result<HashMap<usize, usize>, NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    let count = items.len();
+    let mut indices = HashMap::with_capacity(count);
+    for (index, item) in items.iter().enumerate() {
+        if indices.insert(item.fragment_id, index).is_some() {
+            return Err(Error::InvalidAncestry);
+        }
+    }
+    Ok(indices)
+}
+
+type DescendantBatchInputs = (Vec<Option<usize>>, Vec<usize>, Vec<Option<[f64; 4]>>);
+fn descendant_batch_inputs(
+    items: &[super::LayerItem],
+    indices: &HashMap<usize, usize>,
+) -> Result<DescendantBatchInputs, NativeDescendantBoundsError> {
+    use NativeDescendantBoundsError as Error;
+    let count = items.len();
+    let mut parents = vec![None; count];
+    let mut pending = vec![0usize; count];
+    let mut roots = 0usize;
+    let mut own = Vec::with_capacity(count);
+    for (index, item) in items.iter().enumerate() {
+        if let Some(parent) = item.layout_parent {
+            let parent = *indices.get(&parent).ok_or(Error::InvalidAncestry)?;
+            parents[index] = Some(parent);
+            pending[parent] += 1;
+        } else {
+            roots += 1;
+        }
+        own.push(descendant_item_bounds(item.document_bounds)?);
+    }
+    if roots != 1 {
+        return Err(Error::InvalidAncestry);
+    }
+    Ok((parents, pending, own))
 }
 
 fn union(first: Option<[f64; 4]>, second: Option<[f64; 4]>) -> Option<[f64; 4]> {

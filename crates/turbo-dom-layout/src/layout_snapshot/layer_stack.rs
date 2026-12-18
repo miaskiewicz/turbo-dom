@@ -260,7 +260,76 @@ fn capabilities() -> LayerCapabilities {
     }
 }
 
+fn base_context_reasons(native_fragment: &Fragment, root: bool) -> Vec<LayerContextReason> {
+    let mut context_reasons = Vec::new();
+    if root {
+        context_reasons.push(LayerContextReason::Root);
+    }
+    if native_fragment.is_positioned && native_fragment.z_index.is_some() {
+        context_reasons.push(LayerContextReason::PositionedZIndex);
+    }
+    if native_fragment.opacity < 1.0 {
+        context_reasons.push(LayerContextReason::Opacity);
+    }
+    if matches!(
+        &native_fragment.content,
+        FragmentContent::Box {
+            transform: Some(_),
+            ..
+        }
+    ) {
+        context_reasons.push(LayerContextReason::Transform);
+    }
+    context_reasons
+}
+
 impl LayoutSnapshot {
+    fn append_native_context_reasons(
+        &self,
+        fragment: &super::SnapshotFragment,
+        native_fragment: &Fragment,
+        native_style_context_reasons_available: bool,
+        context_reasons: &mut Vec<LayerContextReason>,
+    ) {
+        if native_fragment.establishes_stacking_context {
+            context_reasons.push(LayerContextReason::NativeContextFlag);
+            if !native_fragment.is_positioned && native_fragment.z_index.is_some() {
+                context_reasons.push(LayerContextReason::NativeInFlowZIndex);
+            }
+            if native_style_context_reasons_available {
+                use crate::layout::paint::{
+                    CONTEXT_BACKDROP_FILTER, CONTEXT_BLEND, CONTEXT_CLIP_PATH, CONTEXT_CONTAINMENT,
+                    CONTEXT_FILTER, CONTEXT_FIXED, CONTEXT_INDIVIDUAL_IDENTITY, CONTEXT_ISOLATION,
+                    CONTEXT_MASK_IMAGE, CONTEXT_PERSPECTIVE, CONTEXT_PRESENTATION, CONTEXT_STICKY,
+                    CONTEXT_WILL_CHANGE,
+                };
+                let bits = self.native_context_reasons[&fragment.layout_node_id.0].flags;
+                for (bit, reason) in [
+                    (CONTEXT_FIXED, LayerContextReason::FixedPosition),
+                    (CONTEXT_STICKY, LayerContextReason::StickyPosition),
+                    (CONTEXT_ISOLATION, LayerContextReason::Isolation),
+                    (CONTEXT_CONTAINMENT, LayerContextReason::Containment),
+                    (CONTEXT_FILTER, LayerContextReason::Filter),
+                    (CONTEXT_BACKDROP_FILTER, LayerContextReason::BackdropFilter),
+                    (CONTEXT_PERSPECTIVE, LayerContextReason::Perspective),
+                    (CONTEXT_CLIP_PATH, LayerContextReason::ClipPath),
+                    (CONTEXT_MASK_IMAGE, LayerContextReason::MaskImage),
+                    (CONTEXT_BLEND, LayerContextReason::BlendMode),
+                    (CONTEXT_WILL_CHANGE, LayerContextReason::WillChange),
+                    (CONTEXT_PRESENTATION, LayerContextReason::PresentedStyle),
+                    (
+                        CONTEXT_INDIVIDUAL_IDENTITY,
+                        LayerContextReason::IndividualIdentityTransform,
+                    ),
+                ] {
+                    if bits & bit != 0 {
+                        context_reasons.push(reason);
+                    }
+                }
+            }
+        }
+    }
+
     /// Copy at most `max_items` native paint participants, capped at 10,000.
     /// Parent/context IDs may refer to omitted records when truncated. Host-supplied
     /// identity values are not checked against the live document or frame tree.
@@ -305,25 +374,8 @@ impl LayoutSnapshot {
             .map(|item| {
                 let fragment = &self.fragments()[item.fragment_index];
                 let (native_fragment, effective_group_opacity) = native[item.fragment_index];
-                let mut context_reasons = Vec::new();
-                if item.paint_parent.is_none() {
-                    context_reasons.push(LayerContextReason::Root);
-                }
-                if native_fragment.is_positioned && native_fragment.z_index.is_some() {
-                    context_reasons.push(LayerContextReason::PositionedZIndex);
-                }
-                if native_fragment.opacity < 1.0 {
-                    context_reasons.push(LayerContextReason::Opacity);
-                }
-                if matches!(
-                    &native_fragment.content,
-                    FragmentContent::Box {
-                        transform: Some(_),
-                        ..
-                    }
-                ) {
-                    context_reasons.push(LayerContextReason::Transform);
-                }
+                let mut context_reasons =
+                    base_context_reasons(native_fragment, item.paint_parent.is_none());
                 let native_style_context_reasons_available = fragment.kind
                     == GeometryKind::BorderBox
                     && border_counts.get(&fragment.layout_node_id.0) == Some(&1)
@@ -333,44 +385,12 @@ impl LayoutSnapshot {
                         .is_some_and(|bits| {
                             (bits.flags & (1 << 12) != 0) == native_fragment.is_positioned
                         });
-                if native_fragment.establishes_stacking_context {
-                    context_reasons.push(LayerContextReason::NativeContextFlag);
-                    if !native_fragment.is_positioned && native_fragment.z_index.is_some() {
-                        context_reasons.push(LayerContextReason::NativeInFlowZIndex);
-                    }
-                    if native_style_context_reasons_available {
-                        use crate::layout::paint::{
-                            CONTEXT_BACKDROP_FILTER, CONTEXT_BLEND, CONTEXT_CLIP_PATH,
-                            CONTEXT_CONTAINMENT, CONTEXT_FILTER, CONTEXT_FIXED,
-                            CONTEXT_INDIVIDUAL_IDENTITY, CONTEXT_ISOLATION, CONTEXT_MASK_IMAGE,
-                            CONTEXT_PERSPECTIVE, CONTEXT_PRESENTATION, CONTEXT_STICKY,
-                            CONTEXT_WILL_CHANGE,
-                        };
-                        let bits = self.native_context_reasons[&fragment.layout_node_id.0].flags;
-                        for (bit, reason) in [
-                            (CONTEXT_FIXED, LayerContextReason::FixedPosition),
-                            (CONTEXT_STICKY, LayerContextReason::StickyPosition),
-                            (CONTEXT_ISOLATION, LayerContextReason::Isolation),
-                            (CONTEXT_CONTAINMENT, LayerContextReason::Containment),
-                            (CONTEXT_FILTER, LayerContextReason::Filter),
-                            (CONTEXT_BACKDROP_FILTER, LayerContextReason::BackdropFilter),
-                            (CONTEXT_PERSPECTIVE, LayerContextReason::Perspective),
-                            (CONTEXT_CLIP_PATH, LayerContextReason::ClipPath),
-                            (CONTEXT_MASK_IMAGE, LayerContextReason::MaskImage),
-                            (CONTEXT_BLEND, LayerContextReason::BlendMode),
-                            (CONTEXT_WILL_CHANGE, LayerContextReason::WillChange),
-                            (CONTEXT_PRESENTATION, LayerContextReason::PresentedStyle),
-                            (
-                                CONTEXT_INDIVIDUAL_IDENTITY,
-                                LayerContextReason::IndividualIdentityTransform,
-                            ),
-                        ] {
-                            if bits & bit != 0 {
-                                context_reasons.push(reason);
-                            }
-                        }
-                    }
-                }
+                self.append_native_context_reasons(
+                    fragment,
+                    native_fragment,
+                    native_style_context_reasons_available,
+                    &mut context_reasons,
+                );
                 let kind = match fragment.kind {
                     GeometryKind::BorderBox => LayerFragmentKind::BorderBox,
                     GeometryKind::ImagePaint => LayerFragmentKind::ImagePaint,

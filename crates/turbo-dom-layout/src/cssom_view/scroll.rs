@@ -497,10 +497,7 @@ fn contained(
         else {
             continue;
         };
-        if index > 0
-            && (has_value(&entry.style, "position", "absolute") && !absolute
-                || has_value(&entry.style, "position", "fixed") && !fixed)
-        {
+        if escapes_scroll_containment(index, &entry.style, absolute, fixed) {
             return false;
         }
         let transformed = entry
@@ -514,6 +511,17 @@ fn contained(
         fixed |= transformed;
     }
     true
+}
+
+fn escapes_scroll_containment(
+    index: usize,
+    style: &ComputedStyle,
+    absolute: bool,
+    fixed: bool,
+) -> bool {
+    index > 0
+        && (has_value(style, "position", "absolute") && !absolute
+            || has_value(style, "position", "fixed") && !fixed)
 }
 
 pub fn scroll_translation(
@@ -545,19 +553,7 @@ fn scroll_translation_impl(
     if source.excluded_from_layout {
         return Ok([0.0; 2]);
     }
-    let fragment = source
-        .fragment_indices
-        .iter()
-        .map(|&i| &snapshot.fragments()[i])
-        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
-        .or_else(|| {
-            snapshot
-                .text_runs()
-                .iter()
-                .find(|run| run.source_id == Some(id) || run.source_ancestors.contains(&id))
-                .map(|run| &snapshot.fragments()[run.fragment_index])
-        })
-        .ok_or("native scroll requires placed source provenance")?;
+    let fragment = scroll_source_fragment(snapshot, source, id)?;
     if !verified {
         verify_will_change_chain(
             snapshot,
@@ -572,15 +568,7 @@ fn scroll_translation_impl(
     let position = fragment
         .used_box
         .map_or(Position::Static, |used| used.position);
-    let fixed_cb = if position == Position::Fixed
-        && styles
-            .get(&id)
-            .is_none_or(|entry| entry.style.get("-internal-top-layer").is_none())
-    {
-        transformed_fixed_container(snapshot, styles, &fragment.source_ancestors)
-    } else {
-        None
-    };
+    let fixed_cb = scroll_fixed_container(snapshot, styles, id, fragment, position);
     if position == Position::Fixed && fixed_cb.is_none() {
         return Ok([0.0; 2]);
     }
@@ -589,7 +577,83 @@ fn scroll_translation_impl(
     } else {
         offsets.get(&VIEWPORT).copied().unwrap_or([0.0; 2])
     };
-    let containing = if position == Position::Fixed {
+    let containing = scroll_containing_index(snapshot, styles, fragment, position, fixed_cb);
+    scroll_fragment_translation(
+        snapshot, styles, id, fragment, offsets, containing, viewport,
+    )
+}
+
+fn scroll_fragment_translation(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    containing: Option<usize>,
+    viewport: [f64; 2],
+) -> Result<[f32; 2], String> {
+    let mut translation =
+        accumulate_ancestor_scroll(snapshot, offsets, &fragment.source_ancestors, containing)?;
+    // The initial containing block scrolls with the identity viewport matrix.
+    translation[0] += viewport[0] as f32;
+    translation[1] += viewport[1] as f32;
+    // Sticky boxes move against the scroll (#295).
+    let [x, y] = sticky_translation(
+        snapshot,
+        styles,
+        (id, &fragment.source_ancestors, containing),
+        offsets,
+    )?;
+    Ok([translation[0] - x, translation[1] - y])
+}
+
+fn scroll_fixed_container(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    position: Position,
+) -> Option<usize> {
+    if position == Position::Fixed
+        && styles
+            .get(&id)
+            .is_none_or(|entry| entry.style.get("-internal-top-layer").is_none())
+    {
+        transformed_fixed_container(snapshot, styles, &fragment.source_ancestors)
+    } else {
+        None
+    }
+}
+
+fn scroll_source_fragment<'a>(
+    snapshot: &'a LayoutSnapshot,
+    source: &crate::layout_snapshot::SnapshotSource,
+    id: SourceId,
+) -> Result<&'a crate::layout_snapshot::SnapshotFragment, String> {
+    let fragment = source
+        .fragment_indices
+        .iter()
+        .map(|&i| &snapshot.fragments()[i])
+        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+        .or_else(|| {
+            snapshot
+                .text_runs()
+                .iter()
+                .find(|run| run.source_id == Some(id) || run.source_ancestors.contains(&id))
+                .map(|run| &snapshot.fragments()[run.fragment_index])
+        })
+        .ok_or("native scroll requires placed source provenance")?;
+    Ok(fragment)
+}
+
+fn scroll_containing_index(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    position: Position,
+    fixed_cb: Option<usize>,
+) -> Option<usize> {
+    if position == Position::Fixed {
         fixed_cb
     } else if position == Position::Absolute {
         fragment.source_ancestors.iter().rposition(|ancestor| {
@@ -615,20 +679,7 @@ fn scroll_translation_impl(
         })
     } else {
         Some(fragment.source_ancestors.len())
-    };
-    let mut translation =
-        accumulate_ancestor_scroll(snapshot, offsets, &fragment.source_ancestors, containing)?;
-    // The initial containing block scrolls with the identity viewport matrix.
-    translation[0] += viewport[0] as f32;
-    translation[1] += viewport[1] as f32;
-    // Sticky boxes move against the scroll (#295).
-    let [x, y] = sticky_translation(
-        snapshot,
-        styles,
-        (id, &fragment.source_ancestors, containing),
-        offsets,
-    )?;
-    Ok([translation[0] - x, translation[1] - y])
+    }
 }
 
 /// Accumulate scroll offsets from each eligible source ancestor, transformed
@@ -833,34 +884,51 @@ pub(super) fn verify_will_change_chain(
         else {
             continue;
         };
-        let mut parent = None;
-        for (source, expected) in &certificate.chain {
-            let entry = styles
-                .get(source)
-                .ok_or("native will-change source evidence missing")?;
-            if entry.parent != parent
-                || (!certificate.siblings.is_empty()
-                    && (expected.native_source_order().is_none()
-                        || entry.style.native_source_order() != expected.native_source_order()))
-                || !entry.style.has_cascade_provenance()
-                || !entry.style.iter().eq(expected.iter())
-            {
-                return Err("native will-change source evidence changed".into());
-            }
-            parent = Some(*source);
+        verify_owner_chain(styles, &certificate.chain, !certificate.siblings.is_empty())?;
+        verify_owner_siblings(styles, &certificate.siblings)?;
+    }
+    Ok(())
+}
+
+fn verify_owner_chain(
+    styles: &SourceStyles,
+    chain: &[(SourceId, ComputedStyle)],
+    has_siblings: bool,
+) -> Result<(), String> {
+    let mut parent = None;
+    for (source, expected) in chain {
+        let entry = styles
+            .get(source)
+            .ok_or("native will-change source evidence missing")?;
+        if entry.parent != parent
+            || (has_siblings
+                && (expected.native_source_order().is_none()
+                    || entry.style.native_source_order() != expected.native_source_order()))
+            || !entry.style.has_cascade_provenance()
+            || !entry.style.iter().eq(expected.iter())
+        {
+            return Err("native will-change source evidence changed".into());
         }
-        for (source, expected_parent, expected) in &certificate.siblings {
-            let entry = styles
-                .get(source)
-                .ok_or("native flex sibling evidence missing")?;
-            if entry.parent != Some(*expected_parent)
-                || expected.native_source_order().is_none()
-                || entry.style.native_source_order() != expected.native_source_order()
-                || !entry.style.has_cascade_provenance()
-                || !entry.style.iter().eq(expected.iter())
-            {
-                return Err("native flex sibling evidence changed".into());
-            }
+        parent = Some(*source);
+    }
+    Ok(())
+}
+
+fn verify_owner_siblings(
+    styles: &SourceStyles,
+    siblings: &[(SourceId, SourceId, ComputedStyle)],
+) -> Result<(), String> {
+    for (source, expected_parent, expected) in siblings {
+        let entry = styles
+            .get(source)
+            .ok_or("native flex sibling evidence missing")?;
+        if entry.parent != Some(*expected_parent)
+            || expected.native_source_order().is_none()
+            || entry.style.native_source_order() != expected.native_source_order()
+            || !entry.style.has_cascade_provenance()
+            || !entry.style.iter().eq(expected.iter())
+        {
+            return Err("native flex sibling evidence changed".into());
         }
     }
     Ok(())

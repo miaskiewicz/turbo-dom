@@ -151,7 +151,11 @@ fn stale_foreign_containment_provenance_is_an_error() {
 fn transformed_fixed_descendant_scrolls_and_is_clipped() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div id='owner' style='position:absolute;top:60px;width:50px;height:50px;overflow:hidden;transform:translate(0px,0px)'><div id='target' style='position:fixed;left:40px;top:7px;width:20px;height:10px'></div></div></body>",
-        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+        "",
+        (400.0, 300.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
     let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
@@ -189,8 +193,13 @@ fn transformed_fixed_descendant_scrolls_and_is_clipped() {
 fn fullscreen_boundary_resets_fixed_scroll_ownership() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='height:100px;transform:translate(1px,0px)'><div id='modal'><div id='inside' style='height:100px;overflow:hidden'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></div></body>",
-        "", (400.0, 300.0), Some(1.0),
-        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        "",
+        (400.0, 300.0),
+        Some(1.0),
+        |tree| {
+            let modal = tree.get_element_by_id("modal").unwrap();
+            assert!(tree.set_fullscreen_stack(&[modal]));
+        },
         &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
@@ -205,8 +214,13 @@ fn fullscreen_boundary_resets_fixed_scroll_ownership() {
 fn transform_inside_fullscreen_establishes_new_fixed_scope() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='height:100px;transform:translate(1px,0px)'><div id='modal'><div id='inside' style='height:100px;overflow:hidden;transform:translate(1px,0px)'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></div></body>",
-        "", (400.0, 300.0), Some(1.0),
-        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        "",
+        (400.0, 300.0),
+        Some(1.0),
+        |tree| {
+            let modal = tree.get_element_by_id("modal").unwrap();
+            assert!(tree.set_fullscreen_stack(&[modal]));
+        },
         &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
@@ -222,8 +236,13 @@ fn transform_inside_fullscreen_establishes_new_fixed_scope() {
 fn fullscreen_clears_unsupported_outer_fixed_owners() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='height:100px;filter:blur(0px)'><div id='modal'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></body>",
-        "", (400.0, 300.0), Some(1.0),
-        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        "",
+        (400.0, 300.0),
+        Some(1.0),
+        |tree| {
+            let modal = tree.get_element_by_id("modal").unwrap();
+            assert!(tree.set_fullscreen_stack(&[modal]));
+        },
         &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
@@ -238,7 +257,11 @@ fn fullscreen_clears_unsupported_outer_fixed_owners() {
 fn containment_scroll_moves_fixed_and_absolute_siblings_together() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px'><div id='owner' style='width:100px;height:80px;overflow:hidden;contain:paint'><div id='fixed' style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div><div id='absolute' style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div></div></div></body>",
-        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+        "",
+        (400.0, 300.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
     );
     let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
     let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
@@ -574,7 +597,11 @@ fn standalone_will_change_anchors_absolute_child_without_fixed_sibling() {
 fn composed_transform_fixed_descendant_hits_and_clips_at_used_frame() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:30px;height:30px;overflow:hidden;transform:translate(1px,2px) translate(3px,4px)'><div id='target' style='position:fixed;left:25px;top:7px;width:20px;height:10px'></div></div></body>",
-        "", (200.0, 200.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+        "",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
     let offsets = BTreeMap::new();
@@ -679,7 +706,11 @@ fn planar_3d_preserve_depth_does_not_guess_hit_order() {
 fn inline_block_fixed_descendant_scrolls_and_is_clipped() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0;line-height:0;height:1000px'><span style='display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;overflow:hidden;transform:translate(10px,20px)'><span id='target' style='position:fixed;left:90px;top:7px;width:20px;height:10px'></span></span></body>",
-        "", (200.0, 200.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+        "",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
     let offsets = BTreeMap::new();
@@ -706,7 +737,11 @@ fn inline_block_fixed_descendant_scrolls_and_is_clipped() {
 fn relative_inline_block_fixed_descendant_scrolls_and_is_clipped() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0;line-height:0;height:1000px'><span style='display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;overflow:hidden;transform:translate(10px,20px)'><span id='target' style='position:fixed;left:90px;top:7px;width:20px;height:10px'></span></span></body>",
-        "", (200.0, 200.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+        "",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
     );
     let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
     let offsets = BTreeMap::new();
@@ -735,31 +770,74 @@ fn live_relative_inline_variable_insets_remain_guarded() {
     use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
     use turbo_dom::{Handle, Tree};
     for (html, css) in [
-        ("<body><span style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px);--x:1px\u{a0};left:var(--x)'><span style='position:fixed;width:20px;height:10px'></span></span></body>", ""),
-        ("<body><span id='owner' style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px)'><span style='position:fixed;width:20px;height:10px'></span></span></body>", "#owner { --x:1px\u{a0};left:var(--x) }"),
-        ("<body style='position:relative;--x:1px\u{a0};left:var(--x)'><span style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;left:inherit;transform:translate(1px,2px)'><span style='position:fixed;width:20px;height:10px'></span></span></body>", ""),
+        (
+            "<body><span style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px);--x:1px\u{a0};left:var(--x)'><span style='position:fixed;width:20px;height:10px'></span></span></body>",
+            "",
+        ),
+        (
+            "<body><span id='owner' style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px)'><span style='position:fixed;width:20px;height:10px'></span></span></body>",
+            "#owner { --x:1px\u{a0};left:var(--x) }",
+        ),
+        (
+            "<body style='position:relative;--x:1px\u{a0};left:var(--x)'><span style='display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;left:inherit;transform:translate(1px,2px)'><span style='position:fixed;width:20px;height:10px'></span></span></body>",
+            "",
+        ),
     ] {
         let tree = Tree::parse(html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
         let matched = testing::prematch(&tree, css, 200.0);
-        let origins: Vec<_> = matched.iter().map(|(origin, rules)| OriginRules { origin: *origin, rules: rules.iter().map(Some).collect() }).collect();
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
         let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
-        let style = LiveStyle { tree: LiveTree { tree: &tree, document: testing::DOCUMENT, children: &provider }, origins: &origins, scope_depth: &|_| Ok(0), inline_override: &|_| None, inline_declarations: &|text| Ok(crate::style::parse_declarations(text)) };
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
         let fonts = FontRegistry::new();
-        let images = ImageCtx { resolver: &NoImages, body_height: None };
-        let inputs = crate::layout_snapshot::SnapshotInputs { width: 200.0, height: 200.0, fonts: &fonts, images: &images };
-        let result = crate::live::snapshot(&style, &capture, &LiveOptions { layout_scale: 1.0 }, |_| Ok(()), &inputs, &mut Diagnostics::default());
-        assert!(matches!(
-            result,
-            Err(crate::live::LiveError::Snapshot(
-                crate::layout_snapshot::SvgSnapshotError::Text(
-                    crate::layout_snapshot::TextSnapshotError::Snapshot(
-                        crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = crate::live::snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(
+                result,
+                Err(crate::live::LiveError::Snapshot(
+                    crate::layout_snapshot::SvgSnapshotError::Text(
+                        crate::layout_snapshot::TextSnapshotError::Snapshot(
+                            crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+                        )
                     )
-                )
-            ))
-        ), "{html} {css}");
+                ))
+            ),
+            "{html} {css}"
+        );
     }
 }
 
@@ -809,7 +887,11 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
         } else {
             ""
         };
-        let html = format!("<!doctype html><body style='margin:0;line-height:24px;font-family:Inter;font-size:16px'>Hello<span id='owner' style='{}'>{flow}<span id='target' style='{}'></span>{absolute}</span>{after}</body>", case["owner"].as_str().unwrap(), case["fixed"].as_str().unwrap());
+        let html = format!(
+            "<!doctype html><body style='margin:0;line-height:24px;font-family:Inter;font-size:16px'>Hello<span id='owner' style='{}'>{flow}<span id='target' style='{}'></span>{absolute}</span>{after}</body>",
+            case["owner"].as_str().unwrap(),
+            case["fixed"].as_str().unwrap()
+        );
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -864,13 +946,7 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
             &mut Diagnostics::default(),
         )
         .unwrap();
-        let mut ids = vec!["owner", "target"];
-        if case["absolute"] == true {
-            ids.push("absolute");
-        }
-        if case["after"] == true {
-            ids.push("after");
-        }
+        let ids = baseline_case_ids(case);
         for (index, id) in ids.into_iter().enumerate() {
             let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
             let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
@@ -919,6 +995,17 @@ fn baseline_inline_block_requires_proof_and_matches_chrome() {
     }
 }
 
+fn baseline_case_ids(case: &Value) -> Vec<&'static str> {
+    let mut ids = vec!["owner", "target"];
+    if case["absolute"] == true {
+        ids.push("absolute");
+    }
+    if case["after"] == true {
+        ids.push("after");
+    }
+    ids
+}
+
 #[test]
 fn large_baseline_fixed_owner_is_guarded_with_proof() {
     use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
@@ -935,7 +1022,10 @@ fn large_baseline_fixed_owner_is_guarded_with_proof() {
         } else {
             ""
         };
-        let html = format!("<body><span style='display:inline-block;width:100px;height:80px;{position}transform:translate(1px,2px)'>{fixed}</span>{}</body>", "<div></div>".repeat(256));
+        let html = format!(
+            "<body><span style='display:inline-block;width:100px;height:80px;{position}transform:translate(1px,2px)'>{fixed}</span>{}</body>",
+            "<div></div>".repeat(256)
+        );
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -1017,7 +1107,11 @@ fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
         let fixed = case["fixed"]
             .as_str()
             .unwrap_or("position:fixed;left:50%;top:50%;width:20%;height:50%");
-        let html = format!("<body style='margin:0'><div style='{}'><div id='owner' style='{}'><div id='target' style='{fixed}'></div></div></div></body>", case["parent"].as_str().unwrap(), case["item"].as_str().unwrap());
+        let html = format!(
+            "<body style='margin:0'><div style='{}'><div id='owner' style='{}'><div id='target' style='{fixed}'></div></div></div></body>",
+            case["parent"].as_str().unwrap(),
+            case["item"].as_str().unwrap()
+        );
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -1129,7 +1223,9 @@ fn column_proof_does_not_change_item_without_fixed_child() {
     use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
     use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
     use turbo_dom::{Handle, Tree};
-    let tree = Tree::parse("<body style='margin:0'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:absolute;width:20px;height:10px'></div></div></div></body>");
+    let tree = Tree::parse(
+        "<body style='margin:0'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:absolute;width:20px;height:10px'></div></div></div></body>",
+    );
     let children = testing::light_children(&tree);
     let capture = testing::capture_light(&tree, &children);
     let matched = testing::prematch(&tree, "", 200.0);
@@ -1205,7 +1301,9 @@ fn column_flex_variable_and_malformed_factors_remain_guarded() {
         ("", "", "flex-basis:auto\u{a0}"),
         ("", "", "flex-grow:1."),
     ] {
-        let html = format!("<body style='{parent_style}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px);{item_style}'><div style='position:fixed;width:20px;height:10px'></div></div></div></body>");
+        let html = format!(
+            "<body style='{parent_style}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px);{item_style}'><div style='position:fixed;width:20px;height:10px'></div></div></div></body>"
+        );
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -1259,7 +1357,9 @@ fn column_flex_nested_in_flex_or_grid_remains_guarded() {
     use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
     use turbo_dom::{Handle, Tree};
     for outer in ["display:flex;width:80px", "display:grid;width:80px"] {
-        let html = format!("<body><div style='{outer}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>");
+        let html = format!(
+            "<body><div style='{outer}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>"
+        );
         let tree = Tree::parse(&html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -2528,7 +2628,9 @@ fn individual_rotate_large_reference_hit_and_scroll_match_chrome() {
         let offset = case["offset"].as_array().unwrap();
         let x = offset[0].as_f64().unwrap();
         let y = offset[1].as_f64().unwrap();
-        let css = format!("body{{margin:0;height:2000000px}}#w{{position:absolute;left:{x}px;top:{y}px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let css = format!(
+            "body{{margin:0;height:2000000px}}#w{{position:absolute;left:{x}px;top:{y}px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}"
+        );
         let html = "<body><div id=w><div id=p><div id=f></div></div></div></body>";
         let (tree, snapshot, styles) = testing::layout_with_fonts(
             html,
@@ -2595,7 +2697,9 @@ fn individual_rotate_cancelling_ancestor_transforms_match_chrome() {
         let offset = case["offset"].as_array().unwrap();
         let x = offset[0].as_f64().unwrap();
         let y = offset[1].as_f64().unwrap();
-        let css = format!("body{{margin:0;height:2000000px}}#outer{{position:absolute;left:{x}px;top:{y}px}}#w{{width:4096px;height:4096px;transform:translate(1000000px,1000000px)}}#x{{width:4096px;height:4096px;transform:translate(-1000000px,-1000000px)}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let css = format!(
+            "body{{margin:0;height:2000000px}}#outer{{position:absolute;left:{x}px;top:{y}px}}#w{{width:4096px;height:4096px;transform:translate(1000000px,1000000px)}}#x{{width:4096px;height:4096px;transform:translate(-1000000px,-1000000px)}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}"
+        );
         let html = "<body><div id=outer><div id=w><div id=x><div id=p><div id=f></div></div></div></div></div></body>";
         let (tree, snapshot, styles) = testing::layout_with_fonts(
             html,
@@ -2656,7 +2760,9 @@ fn individual_rotate_far_reference_hit_and_scroll_match_chrome() {
     .unwrap();
     for case in oracle["farHitCases"].as_array().unwrap() {
         let angle = case["angle"].as_f64().unwrap();
-        let css = format!("body{{margin:0;width:2000000px;height:2000000px}}#w{{position:absolute;left:1000000px;top:1000000px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}");
+        let css = format!(
+            "body{{margin:0;width:2000000px;height:2000000px}}#w{{position:absolute;left:1000000px;top:1000000px}}#p{{display:block;width:4096px;height:4096px;overflow:hidden;rotate:{angle}deg}}#f{{position:fixed;left:5px;top:7px;width:20px;height:10px}}"
+        );
         let html = "<body><div id=w><div id=p><div id=f></div></div></div></body>";
         let (tree, snapshot, styles) = testing::layout_with_fonts(
             html,
