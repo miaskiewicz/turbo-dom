@@ -44,8 +44,7 @@ pub(super) fn solve_grid(
         dimensions.1,
         auto_repeat,
         row_repeat,
-        row_count,
-        row_basis,
+        (row_count, row_basis),
     );
     defer_intrinsic_styles(tree, leaves, &originals);
     tree.set_style(root, probe).unwrap();
@@ -142,8 +141,7 @@ fn grid_probe(
     width: f32,
     auto_repeat: bool,
     row_repeat: bool,
-    row_count: usize,
-    row_basis: Option<f32>,
+    (row_count, row_basis): (usize, Option<f32>),
 ) -> (Style, Vec<Style>) {
     let mut probe = if auto_repeat {
         repeat::probe_style(root_style.clone(), width)
