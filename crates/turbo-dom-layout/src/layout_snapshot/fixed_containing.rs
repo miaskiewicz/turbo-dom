@@ -6474,4 +6474,257 @@ mod tests {
         assert_eq!(certificate_identity(root, &[0, 0], &ids), None);
         assert_eq!(certificate_identity(root, &[99], &ids), None);
     }
+    #[test]
+    fn reachable_coverage_ancestor_proofs_reject_uncertainty_and_nonzero_edges() {
+        assert!(safe_multi_row_ancestor(&styled(&[])));
+        for (name, value) in [
+            ("-internal-grid-owner-uncertain", "1"),
+            ("-internal-relative-inset-variable", "1"),
+            ("transform", "translate(0px,0px)"),
+            ("opacity", "0.5"),
+            ("left", "4097px"),
+            ("top", "0.01px"),
+            ("margin-left", "1px"),
+            ("padding-top", "1px"),
+            ("border-left-width", "1px"),
+        ] {
+            assert!(
+                !safe_multi_row_ancestor(&styled(&[(name, value)])),
+                "{name}"
+            );
+        }
+        assert!(safe_multi_row_ancestor(&styled(&[("left", "0.015625px")])));
+    }
+
+    #[test]
+    fn reachable_coverage_translations_require_literal_aligned_bounded_axes() {
+        assert!(multi_row_aligned_translate(&styled(&[(
+            "transform",
+            "translate(1px,0px)"
+        )])));
+        assert!(!multi_row_aligned_translate(&styled(&[])));
+        for value in [
+            "scale(1)",
+            "translate(1px,0px) scale(1)",
+            "translate(4097px,0px)",
+            "translate(0.01px,0px)",
+            "translate(1em,0px)",
+        ] {
+            assert!(
+                !multi_row_aligned_translate(&styled(&[("transform", value)])),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_column_insets_distinguish_auto_grid_and_variable_values() {
+        assert!(column_parent_insets_safe(&styled(&[])));
+        for value in ["auto", "0px", "0.015625px", "1000000px"] {
+            assert!(
+                column_parent_insets_safe(&styled(&[("position", "relative"), ("left", value)])),
+                "{value}"
+            );
+        }
+        for value in ["1%", "0.01px", "1000001px", "1e40px", "0px\u{b}"] {
+            assert!(
+                !column_parent_insets_safe(&styled(&[("position", "relative"), ("left", value)])),
+                "{value}"
+            );
+        }
+        assert!(!column_parent_insets_safe(&styled(&[
+            ("position", "relative"),
+            ("-internal-relative-inset-variable", "1")
+        ])));
+    }
+
+    #[test]
+    fn reachable_coverage_gap_literals_reject_units_without_pixel_proof() {
+        assert_eq!(row_column_gap(&styled(&[])), Some(0.0));
+        assert_eq!(row_column_gap(&styled(&[("column-gap", "0")])), Some(0.0));
+        assert_eq!(
+            row_column_gap(&styled(&[("column-gap", "1.5px")])),
+            Some(1.5)
+        );
+        for value in ["1", "1%", "-1px", "0.01px", "normal", "0px\u{b}"] {
+            assert_eq!(
+                row_column_gap(&styled(&[("column-gap", value)])),
+                None,
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_equal_wrap_items_require_one_proved_row() {
+        assert!(wrap_item_size_safe(60.0, 10.0, 100.0, None));
+        assert!(wrap_item_size_safe(60.0, 10.0, 100.0, Some((60.0, 10.0))));
+        for (w, h, width, prior) in [
+            (4097.0, 10.0, 5000.0, None),
+            (60.0, 4097.0, 100.0, None),
+            (60.5, 10.0, 100.0, None),
+            (60.0, 10.5, 100.0, None),
+            (101.0, 10.0, 100.0, None),
+            (50.0, 10.0, 100.0, None),
+            (60.0, 10.0, 100.0, Some((61.0, 10.0))),
+        ] {
+            assert!(!wrap_item_size_safe(w, h, width, prior));
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_flex_basis_keeps_auto_zero_and_alignment_contracts() {
+        assert_eq!(wrapping_basis(&styled(&[]), 20.0), Some(20.0));
+        assert_eq!(
+            wrapping_basis(&styled(&[("flex-basis", "0%")]), 20.0),
+            Some(0.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0),
+            Some(20.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0),
+            Some(0.0)
+        );
+        for value in ["4097px", "0.01px", "1em", "-1px"] {
+            assert_eq!(
+                wrapping_basis(&styled(&[("flex-basis", value)]), 20.0),
+                None,
+                "{value}"
+            );
+        }
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0),
+            None
+        );
+    }
+
+    #[test]
+    fn reachable_coverage_grid_row_width_rejects_unproved_relative_bounds() {
+        let child = styled_box("width:20px;height:10px", vec![]);
+        assert_eq!(grid_row_child_width(&child, None), Some(20.0));
+        assert_eq!(
+            grid_row_child_width(&child, Some(1.0 / 64.0)),
+            Some(1.0 / 64.0)
+        );
+        for value in [0.0, -1.0, 4097.0, 0.01, f32::NAN] {
+            assert_eq!(grid_row_child_width(&child, Some(value)), None);
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_grid_row_size_requires_track_and_cross_axis_proof() {
+        assert!(grid_row_child_size_safe(
+            None, 20.0, 10.0, 20.0, 10.0, false
+        ));
+        assert!(grid_row_child_size_safe(
+            Some(15.0),
+            15.0,
+            10.0,
+            20.0,
+            10.0,
+            false
+        ));
+        assert!(!grid_row_child_size_safe(
+            None, 19.0, 10.0, 20.0, 10.0, false
+        ));
+        assert!(!grid_row_child_size_safe(
+            None, 20.0, 11.0, 20.0, 10.0, true
+        ));
+        for height in [-1.0, 4097.0, 0.01] {
+            assert!(!grid_row_child_size_safe(
+                None, 20.0, height, 20.0, 10.0, false
+            ));
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_grid_row_percent_sizes_materialize_owned_dimensions() {
+        let child = styled_box("width:50%;height:50%", vec![]);
+        let (sized, w, h) = sized_grid_row_child(&child, 20.0, 10.0, true).unwrap();
+        assert_eq!((w, h), (10.0, 5.0));
+        assert_eq!(sized.style.get("width"), Some("10px"));
+        assert_eq!(sized.style.get("height"), Some("5px"));
+        assert_eq!(child.style.get("height"), Some("50%"));
+        let zero = styled_box("width:100%;height:0%", vec![]);
+        let (sized, _, h) = sized_grid_row_child(&zero, 20.0, 10.0, true).unwrap();
+        assert_eq!(h, 0.0);
+        assert_eq!(sized.style.get("height"), Some("1px"));
+    }
+
+    #[test]
+    fn reachable_coverage_row_dimensions_reject_tags_effects_and_variable_flex() {
+        let child = styled_box("width:20px;height:10px", vec![]);
+        assert_eq!(row_item_dimensions(&child), Some((20.0, 10.0)));
+        for (name, value) in [
+            ("flex", "1"),
+            ("-internal-column-flex-variable", "1"),
+            ("visibility", "hidden"),
+            ("width", "0.01px"),
+            ("height", "0.01px"),
+        ] {
+            let mut bad = child.clone();
+            bad.style.set(name, value.into());
+            assert_eq!(row_item_dimensions(&bad), None, "{name}");
+        }
+        let mut bad = child;
+        bad.tag = crate::Tag::Html("span".into());
+        assert_eq!(row_item_dimensions(&bad), None);
+        bad.tag = crate::Tag::Marker(crate::MarkerKind {
+            id: 0,
+            inline: false,
+        });
+        assert_eq!(row_item_dimensions(&bad), None);
+    }
+
+    #[test]
+    fn reachable_coverage_inline_inset_values_keep_css_number_contract() {
+        for value in ["auto", "0", "-0", "1px", "1e2px"] {
+            assert!(relative_inline_inset_value(value), "{value}");
+        }
+        for value in ["0\u{b}", "1", "NaNpx", "1e40px", "1.px"] {
+            assert!(!relative_inline_inset_value(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_grid_parent_flow_requires_literal_initial_keywords() {
+        assert!(grid_parent_flow_safe(&styled(&[])));
+        assert!(grid_parent_flow_safe(&styled(&[
+            ("position", " STATIC "),
+            ("float", "none"),
+            ("direction", "LTR"),
+            ("writing-mode", "horizontal-tb")
+        ])));
+        for (name, value) in [
+            ("position", "relative"),
+            ("float", "left"),
+            ("float", "none\u{b}"),
+            ("direction", "rtl"),
+            ("writing-mode", "vertical-rl"),
+        ] {
+            assert!(!grid_parent_flow_safe(&styled(&[(name, value)])), "{name}");
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_auto_proofs_do_not_cross_other_or_unsupported_owners() {
+        let child = styled_box(
+            "display:block;transform:translate(0px,0px);width:20px",
+            vec![],
+        );
+        let scope = Scope {
+            allow_auto: true,
+            ..Scope::default()
+        };
+        assert_eq!(
+            automatic_scope_proofs(&child, scope, true, true, false),
+            (false, false)
+        );
+        assert_eq!(
+            automatic_scope_proofs(&child, scope, true, false, true),
+            (false, false)
+        );
+    }
 }
