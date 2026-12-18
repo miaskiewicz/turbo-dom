@@ -6954,9 +6954,11 @@ mod tests {
         };
         child.style.set("position", "absolute".into());
         assert!(!single_grid_owner_candidate(&absolute));
-        let mut indefinite = owner.clone();
-        indefinite.style.remove("width");
-        assert!(!single_grid_owner_candidate(&indefinite));
+        let mut inferred_auto = owner.clone();
+        inferred_auto.style.remove("width");
+        assert!(single_grid_owner_candidate(&inferred_auto));
+        inferred_auto.style.set("width", "bogus".into());
+        assert!(!single_grid_owner_candidate(&inferred_auto));
     }
 
     #[test]
