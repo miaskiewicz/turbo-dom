@@ -2005,67 +2005,42 @@ fn grid_flexible_space(
     }
 }
 
-fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
-    let style = &element.style;
-    if !(1..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
-        return false;
-    }
-    let Some(width) = style.get("width").and_then(grid_literal_px) else {
-        return false;
-    };
-    let gap = |name| -> Option<f32> {
-        match style.get(name) {
-            None => Some(0.0),
-            Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
-            Some(value) if finite_nonnegative_px(value) => {
-                match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
-                    crate::layout::value::LengthPct::Px(v)
-                        if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
-                    {
-                        Some(v)
-                    }
-                    _ => None,
+fn grid_axis_gap(style: &ComputedStyle, name: &str) -> Option<f32> {
+    match style.get(name) {
+        None => Some(0.0),
+        Some(_) if initial_or(style, name, &["normal"]) => Some(0.0),
+        Some(value) if finite_nonnegative_px(value) => {
+            match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                crate::layout::value::LengthPct::Px(v)
+                    if v <= 4096.0 && (f64::from(v) * 64.0).fract() == 0.0 =>
+                {
+                    Some(v)
                 }
+                _ => None,
             }
-            _ => None,
         }
-    };
-    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
-        return false;
-    };
-    if style.get("gap").is_some() {
-        return false;
+        _ => None,
     }
-    let Some(spec) = style.get("grid-template-columns") else {
-        return false;
-    };
-    let Some((tracks, column_flex)) = resolved_grid_tracks(spec, Some(width), column_gap) else {
-        return false;
-    };
-    let root_height = style.get("height").and_then(literal_nonnegative_px);
-    let (rows, row_flex) = match style.get("grid-template-rows") {
-        Some(_) if initial_or(style, "grid-template-rows", &["none"]) => (None, false),
+}
+
+fn grid_explicit_rows(
+    style: &ComputedStyle,
+    root_height: Option<f32>,
+    row_gap: f32,
+) -> Option<(Option<Vec<f32>>, bool)> {
+    match style.get("grid-template-rows") {
+        Some(_) if initial_or(style, "grid-template-rows", &["none"]) => Some((None, false)),
         Some(value) => match resolved_grid_tracks(value, root_height, row_gap) {
-            Some((rows, flex)) => (Some(rows), flex),
-            None => return false,
+            Some((rows, flex)) => Some((Some(rows), flex)),
+            None => None,
         },
-        None => (None, false),
-    };
-    // Flexible tracks need zero intrinsic minima in this proof.
-    if (column_flex || row_flex) && element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) { return false; }
-    // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
-    if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
-        return false;
+        None => Some((None, false)),
     }
-    let mut parent = style.clone();
-    parent.set("grid-template-columns", format!("{width}px"));
-    for name in ["grid-template-rows", "column-gap", "row-gap"] {
-        parent.remove(name);
-    }
-    let auto_rows = match style.get("grid-auto-rows") {
-        None => vec![None],
+}
+
+fn grid_automatic_rows(style: &ComputedStyle) -> Option<Vec<Option<f32>>> {
+    match style.get("grid-auto-rows") {
+        None => Some(vec![None]),
         Some(value) if value.len() <= 128 && css_whitespace_only(value) => {
             let parsed: Option<Vec<_>> = value
                 .split_ascii_whitespace()
@@ -2080,16 +2055,16 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
                 })
                 .collect();
             match parsed {
-                Some(values) if !values.is_empty() => values,
-                _ => return false,
+                Some(values) if !values.is_empty() => Some(values),
+                _ => return None,
             }
         }
-        _ => return false,
-    };
-    parent.remove("grid-auto-rows");
-    // Row auto-placement creates no implicit columns in this profile.
-    parent.remove("grid-auto-columns");
-    let row_flow = style.get("grid-auto-flow").is_none_or(|value| {
+        _ => return None,
+    }
+}
+
+fn grid_row_flow(style: &ComputedStyle) -> bool {
+    style.get("grid-auto-flow").is_none_or(|value| {
         if !css_whitespace_only(value) {
             return false;
         }
@@ -2108,20 +2083,15 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             flags |= flag;
         }
         flags != 0
-    });
-    if row_flow {
-        parent.remove("grid-auto-flow");
-    }
-    parent.remove("height");
-    if !safe_grid_parent(&parent) {
-        return false;
-    }
-    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
-    let row_count = element
-        .children
-        .len()
-        .div_ceil(tracks.len())
-        .max(explicit_rows);
+    })
+}
+
+fn grid_height_proved(
+    style: &ComputedStyle,
+    explicit_rows: usize,
+    row_count: usize,
+    auto_rows: &[Option<f32>],
+) -> bool {
     if let Some(height) = style.get("height") {
         if !height.eq_ignore_ascii_case("auto")
             && (literal_nonnegative_px(height)
@@ -2132,6 +2102,17 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             return false;
         }
     }
+    true
+}
+
+fn grid_used_row_heights(
+    element: &crate::style::StyledElement,
+    tracks: &[f32],
+    rows: &Option<Vec<f32>>,
+    auto_rows: &[Option<f32>],
+    row_count: usize,
+) -> Option<Vec<f32>> {
+    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
     let mut row_heights = rows.clone().unwrap_or_default();
     row_heights.resize(row_count, 0.0_f32);
     for row in explicit_rows..row_count {
@@ -2143,155 +2124,311 @@ fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
             continue;
         }
         let StyledNode::Element(child) = node else {
-            return false;
+            return None;
         };
         if relative_grid_height(child, 0.0).is_some() {
             if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
-                return false;
+                return None;
             }
         } else {
             let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                return false;
+                return None;
             };
             row_heights[row] = row_heights[row].max(height);
         }
     }
+    Some(row_heights)
+}
+
+fn grid_row_child_width(
+    child: &crate::style::StyledElement,
+    relative_width: Option<f32>,
+) -> Option<f32> {
+    match relative_width {
+        Some(width)
+            if width > 0.0 && width <= 4096.0 && (f64::from(width) * 64.0).fract() == 0.0 =>
+        {
+            Some(width)
+        }
+        Some(_) => return None,
+        None => {
+            let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
+                return None;
+            };
+            Some(width)
+        }
+    }
+}
+
+fn grid_row_child_size_safe(
+    relative_width: Option<f32>,
+    w: f32,
+    h: f32,
+    track: f32,
+    row_height: f32,
+    row_flex: bool,
+) -> bool {
+    !((relative_width.is_none() && w != track)
+        || (row_flex && h > row_height)
+        || !(0.0..=4096.0).contains(&h)
+        || (f64::from(h) * 64.0).fract() != 0.0)
+}
+
+fn sized_grid_row_child(
+    child: &crate::style::StyledElement,
+    track: f32,
+    row_height: f32,
+    row_flex: bool,
+) -> Option<(crate::style::StyledElement, f32, f32)> {
+    let relative_width = relative_grid_width(child, track);
+    let w = grid_row_child_width(child, relative_width)?;
+
+    let relative_height = relative_grid_height(child, row_height);
+    let h = if let Some(height) = relative_height {
+        height
+    } else {
+        let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
+            return None;
+        };
+        height
+    };
+    if !grid_row_child_size_safe(relative_width, w, h, track, row_height, row_flex) {
+        return None;
+    }
+    let mut sized = child.clone();
+    if relative_width.is_some() {
+        sized.style.set("width", format!("{w}px"));
+    }
+    if relative_height.is_some() {
+        sized
+            .style
+            .set("height", format!("{}px", if h == 0.0 { 1.0 } else { h }));
+    }
+    Some((sized, w, h))
+}
+
+fn safe_grid_row_leaf(node: &StyledNode, w: f32) -> bool {
+    let StyledNode::Element(leaf) = node else {
+        return false;
+    };
+    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
+        || !leaf.children.is_empty()
+        || ["width", "height"].into_iter().any(|name| {
+            !leaf
+                .style
+                .get(name)
+                .and_then(grid_literal_px)
+                .is_some_and(|v| v <= 4096.0 && v.fract() == 0.0)
+        })
+        || !leaf
+            .style
+            .get("width")
+            .and_then(grid_literal_px)
+            .is_some_and(|width| width <= w)
+        || !initial_or(&leaf.style, "transform", &["none"])
+        || leaf.style.get("overflow").is_some()
+    {
+        return false;
+    }
+    let mut probe = leaf.clone();
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    safe_grid_item(&probe)
+}
+
+fn safe_plain_grid_row_child(child: &crate::style::StyledElement, siblings: usize, w: f32) -> bool {
+    if siblings > 2 && !child.children.is_empty() {
+        return false;
+    }
+    if child.children.len() > 1
+        || !child
+            .children
+            .iter()
+            .all(|node| safe_grid_row_leaf(node, w))
+    {
+        return false;
+    }
+    let mut probe = child.clone();
+    probe.children.clear();
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    if !safe_grid_item(&probe) {
+        return false;
+    }
+    true
+}
+
+fn grid_row_fixed_axes(child: &crate::style::StyledElement, w: f32, h: f32) -> bool {
+    for node in &child.children {
+        let StyledNode::Element(fixed) = node else {
+            return false;
+        };
+        for (name, basis) in [
+            ("left", f64::from(w)),
+            ("width", f64::from(w)),
+            ("top", f64::from(h)),
+            ("height", f64::from(h)),
+        ] {
+            let Some(value) = fixed
+                .style
+                .get(name)
+                .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+            else {
+                return false;
+            };
+            let value = match value {
+                crate::layout::value::LengthPct::Px(v) => f64::from(v),
+                crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
+                _ => return false,
+            };
+            if !value.is_finite() || value.abs() > 4096.0 || (value * 64.0).fract() != 0.0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn grid_row_owner_safe(child: &crate::style::StyledElement) -> bool {
+    if child.children.len() != 1
+        || !matches!(&child.children[0], StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
+    {
+        return false;
+    }
+    if !safe_grid_item(child)
+        || !simple_flex_item(child)
+        || !multi_row_aligned_translate(&child.style)
+    {
+        return false;
+    }
+    true
+}
+
+fn safe_grid_rows_children(
+    element: &crate::style::StyledElement,
+    tracks: &[f32],
+    row_heights: &[f32],
+    row_flex: bool,
+) -> bool {
     let mut owners = 0;
     for (index, node) in element.children.iter().enumerate() {
         let track = tracks[index % tracks.len()];
         let StyledNode::Element(child) = node else {
             return false;
         };
-        let relative_width = relative_grid_width(child, track);
-        let w = match relative_width {
-            Some(width)
-                if width > 0.0 && width <= 4096.0 && (f64::from(width) * 64.0).fract() == 0.0 =>
-            {
-                width
-            }
-            Some(_) => return false,
-            None => {
-                let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
-                    return false;
-                };
-                width
-            }
-        };
         let row_height = row_heights[index / tracks.len()];
-        let relative_height = relative_grid_height(child, row_height);
-        let h = if let Some(height) = relative_height {
-            height
-        } else {
-            let Some(height) = child.style.get("height").and_then(grid_literal_px) else {
-                return false;
-            };
-            height
-        };
-        if (relative_width.is_none() && w != track)
-            || (row_flex && h > row_height)
-            || !(0.0..=4096.0).contains(&h)
-            || (f64::from(h) * 64.0).fract() != 0.0
-        {
+        let Some((sized, w, h)) = sized_grid_row_child(child, track, row_height, row_flex) else {
             return false;
-        }
-        let mut sized = child.clone();
-        if relative_width.is_some() {
-            sized.style.set("width", format!("{w}px"));
-        }
-        if relative_height.is_some() {
-            sized
-                .style
-                .set("height", format!("{}px", if h == 0.0 { 1.0 } else { h }));
-        }
+        };
         let child = &sized;
         if initial_or(&child.style, "transform", &["none"]) {
-            if element.children.len() > 2 && !child.children.is_empty() {
-                return false;
-            }
-            if child.children.len() > 1
-                || !child.children.iter().all(|node| {
-                    let StyledNode::Element(leaf) = node else {
-                        return false;
-                    };
-                    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
-                        || !leaf.children.is_empty()
-                        || ["width", "height"].into_iter().any(|name| {
-                            !leaf
-                                .style
-                                .get(name)
-                                .and_then(grid_literal_px)
-                                .is_some_and(|v| v <= 4096.0 && v.fract() == 0.0)
-                        })
-                        || !leaf
-                            .style
-                            .get("width")
-                            .and_then(grid_literal_px)
-                            .is_some_and(|width| width <= w)
-                        || !initial_or(&leaf.style, "transform", &["none"])
-                        || leaf.style.get("overflow").is_some()
-                    {
-                        return false;
-                    }
-                    let mut probe = leaf.clone();
-                    probe
-                        .style
-                        .set("transform", "translate(0px,0px)".to_string());
-                    safe_grid_item(&probe)
-                })
-            {
-                return false;
-            }
-            let mut probe = child.clone();
-            probe.children.clear();
-            probe
-                .style
-                .set("transform", "translate(0px,0px)".to_string());
-            if !safe_grid_item(&probe) {
+            if !safe_plain_grid_row_child(child, element.children.len(), w) {
                 return false;
             }
         } else {
-            if child.children.len() != 1
-                || !matches!(&child.children[0], StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
-            {
-                return false;
-            }
-            if !safe_grid_item(child)
-                || !simple_flex_item(child)
-                || !multi_row_aligned_translate(&child.style)
-            {
+            if !grid_row_owner_safe(child) {
                 return false;
             }
             owners += 1;
-            for node in &child.children {
-                let StyledNode::Element(fixed) = node else {
-                    return false;
-                };
-                for (name, basis) in [
-                    ("left", f64::from(w)),
-                    ("width", f64::from(w)),
-                    ("top", f64::from(h)),
-                    ("height", f64::from(h)),
-                ] {
-                    let Some(value) = fixed
-                        .style
-                        .get(name)
-                        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
-                    else {
-                        return false;
-                    };
-                    let value = match value {
-                        crate::layout::value::LengthPct::Px(v) => f64::from(v),
-                        crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
-                        _ => return false,
-                    };
-                    if !value.is_finite() || value.abs() > 4096.0 || (value * 64.0).fract() != 0.0 {
-                        return false;
-                    }
-                }
+            if !grid_row_fixed_axes(child, w, h) {
+                return false;
             }
         }
     }
     owners > 0
+}
+
+fn grid_row_parent_safe(style: &ComputedStyle, width: f32) -> bool {
+    let mut parent = style.clone();
+    parent.set("grid-template-columns", format!("{width}px"));
+    for name in ["grid-template-rows", "column-gap", "row-gap"] {
+        parent.remove(name);
+    }
+    parent.remove("grid-auto-rows");
+    // Row auto-placement creates no implicit columns in this profile.
+    parent.remove("grid-auto-columns");
+    let row_flow = grid_row_flow(style);
+    if row_flow {
+        parent.remove("grid-auto-flow");
+    }
+    parent.remove("height");
+    if !safe_grid_parent(&parent) {
+        return false;
+    }
+    true
+}
+
+type GridRowAxes = (Vec<f32>, bool, Option<Vec<f32>>, bool);
+
+fn grid_row_axes(style: &ComputedStyle, width: f32) -> Option<GridRowAxes> {
+    let (Some(column_gap), Some(row_gap)) = (
+        grid_axis_gap(style, "column-gap"),
+        grid_axis_gap(style, "row-gap"),
+    ) else {
+        return None;
+    };
+    if style.get("gap").is_some() {
+        return None;
+    }
+    let spec = style.get("grid-template-columns")?;
+    let Some((tracks, column_flex)) = resolved_grid_tracks(spec, Some(width), column_gap) else {
+        return None;
+    };
+    let root_height = style.get("height").and_then(literal_nonnegative_px);
+    let Some((rows, row_flex)) = grid_explicit_rows(style, root_height, row_gap) else {
+        return None;
+    };
+    Some((tracks, column_flex, rows, row_flex))
+}
+
+fn grid_root_width_safe(width: f32) -> bool {
+    if width > 32768.0 || (f64::from(width) * 64.0).fract() != 0.0 {
+        return false;
+    }
+    true
+}
+
+fn safe_multi_grid_rows(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let style = &element.style;
+    if !(1..=64).contains(&element.children.len()) || !style.has_cascade_provenance() {
+        return false;
+    }
+    let Some(width) = style.get("width").and_then(grid_literal_px) else {
+        return false;
+    };
+    let Some((tracks, column_flex, rows, row_flex)) = grid_row_axes(style, width) else {
+        return false;
+    };
+    // Flexible tracks need zero intrinsic minima in this proof.
+    if (column_flex || row_flex) && element.children.iter().any(|node| !matches!(node, StyledNode::Element(child) if child.children.iter().all(|node| matches!(node, StyledNode::Element(leaf) if leaf.style.get("position").is_some_and(|v| v == "fixed" || v == "absolute"))))) { return false; }
+    // Fixed tracks and sub-unit fr sums may leave space or overflow the root.
+    if !grid_root_width_safe(width) {
+        return false;
+    }
+    let Some(auto_rows) = grid_automatic_rows(style) else {
+        return false;
+    };
+    if !grid_row_parent_safe(style, width) {
+        return false;
+    }
+    let explicit_rows = rows.as_ref().map_or(0, Vec::len);
+    let row_count = element
+        .children
+        .len()
+        .div_ceil(tracks.len())
+        .max(explicit_rows);
+    if !grid_height_proved(style, explicit_rows, row_count, &auto_rows) {
+        return false;
+    }
+    let Some(row_heights) = grid_used_row_heights(element, &tracks, &rows, &auto_rows, row_count)
+    else {
+        return false;
+    };
+    safe_grid_rows_children(element, &tracks, &row_heights, row_flex)
 }
 
 // The enclosing guard proves frame-free, definite block leaves. Their
