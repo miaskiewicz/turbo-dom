@@ -54,14 +54,14 @@ pub(crate) fn replay_rgba(
                                                              // Other large half ties remain unproved.
     if largest_tile > 0
         && u64::from(width) * u64::from(height) >= 4096
-        && pixels.iter().any(pattern_readback_half_tie)
+        && pixels.iter().copied().any(pattern_readback_half_tie)
     {
         return Err("canvas pattern readback half tie is unsupported".into());
     }
     Ok(pixels.iter().flat_map(|&px| unpremultiply(px)).collect())
 }
 
-fn pattern_readback_half_tie(pixel: &[u8; 4]) -> bool {
+fn pattern_readback_half_tie(pixel: [u8; 4]) -> bool {
     let alpha = u32::from(pixel[3]);
     alpha != 0
         && !alpha.is_power_of_two()
