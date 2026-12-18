@@ -6893,7 +6893,8 @@ mod tests {
 
     #[test]
     fn reachable_coverage_wrap_profile_requires_bounded_integer_container_sizes() {
-        let row = wrapping_row();
+        let mut row = wrapping_row();
+        row.style.set("align-content", "flex-start".into());
         assert!(safe_wrap_profile(&row));
         for (name, value) in [
             ("width", "4097px"),
