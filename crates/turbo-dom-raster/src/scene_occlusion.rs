@@ -1860,4 +1860,95 @@ mod reachable_profile_unit_controls {
             ));
         }
     }
+    #[test]
+    fn vector_metadata_rejects_an_incomplete_source_capture() {
+        use turbo_dom_layout::layout_snapshot::{SnapshotInputs, SourceIdentity};
+        let node = turbo_dom_layout::StyledNode::Element(turbo_dom_layout::StyledElement {
+            tag: turbo_dom_layout::Tag::Html("div".into()),
+            attrs: Vec::new(),
+            style: turbo_dom_layout::ComputedStyle::from_pairs([
+                ("display", "block"),
+                ("width", "10px"),
+                ("height", "10px"),
+            ]),
+            children: Vec::new(),
+            source: None,
+        });
+        let fonts = turbo_dom_layout::FontRegistry::new();
+        let images = turbo_dom_layout::ImageCtx {
+            resolver: &turbo_dom_layout::NoImages,
+            body_height: None,
+        };
+        let scene = PreparedPaintScene::from_styled(
+            &[node.clone(), node],
+            &[SourceIdentity {
+                id: SourceId(1),
+                path: vec![0],
+            }],
+            &SnapshotInputs {
+                width: 20.0,
+                height: 20.0,
+                fonts: &fonts,
+                images: &images,
+            },
+            crate::PaintImages::new(),
+        )
+        .unwrap();
+        assert!(!scene
+            .snapshot
+            .paint_metadata()
+            .unwrap()
+            .supports_vector_clip_paint());
+        let selected = scene.select(&scene.source(SourceId(1)).unwrap()).unwrap();
+        assert!(matches!(
+            scene.validate_vector_occlusion(&selected),
+            Err(SceneSourceError::UnknownPaintCapabilities)
+        ));
+    }
+    #[test]
+    fn translucent_later_paint_cannot_certify_an_opaque_cover() {
+        let scene=scene("<div style='position:absolute;width:20px;height:20px;background:red'></div><div style='position:absolute;width:10px;height:10px;background:rgba(0,0,255,.5)'></div>");
+        let selected = selection(&scene, &[0, 1, 0]);
+        let proof = scene
+            .component_translucent_solid_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[1, 1]])
+            .unwrap();
+        assert!(proof.samples[0].selected_alpha > 0);
+        assert_ne!(proof.samples[0].full, proof.samples[0].without_selected);
+        assert!(proof.samples[0].opaque_later_cover.is_none());
+    }
+    #[test]
+    fn cover_replay_propagates_an_invalid_native_scale() {
+        let scene = scene("<div style='width:10px;height:10px;background:red'></div>");
+        let fragments = fragments(&scene);
+        let cover = selection(&scene, &[0, 1, 0]).own_fragments[0];
+        let mut samples = [SceneOpaqueOcclusionSample {
+            device_xy: [1, 1],
+            full: [255, 0, 0, 255],
+            without_selected: [0, 0, 0, 0],
+            selected_alpha: 255,
+            opaque_later_cover: None,
+        }];
+        let result =
+            scene.record_opaque_covers(&mut samples, &[cover], &fragments, PAGE, f64::NAN, None);
+        assert!(
+            matches!(result,Err(SceneSourceError::Paint(ref text)) if text=="screenshot device scale must be finite and positive")
+        );
+        assert!(samples[0].opaque_later_cover.is_none());
+    }
+    #[test]
+    fn small_quarter_arc_reaches_the_approximation_guard_before_knot_limit() {
+        let scene=scene("<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 5 0 L10 10 Z&quot;)'></div>");
+        let spec = scene
+            .snapshot
+            .paint_metadata()
+            .unwrap()
+            .polygon_styles()
+            .values()
+            .next()
+            .unwrap();
+        assert!(spec.point_count() <= 64);
+        assert_eq!(spec.curve_slot_count(), spec.point_count());
+        assert!(spec.has_approximate_arc());
+        assert!(admit_vector_spec(spec, &mut 0, &mut 0).is_err());
+    }
 }
