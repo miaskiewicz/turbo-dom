@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnvironment,getObservableSupport} from '../src/runtime/index.mjs';
 import {installBlankFrameHost} from '../harness/dom-wpt/npm-blank-frame-host.mjs';
+import {createFrameDocumentEnvironment} from '../harness/dom-wpt/npm-frame-document.mjs';
 
 const observable=getObservableSupport().available;
 function scopedEnvironment(source){
@@ -111,5 +112,62 @@ test('frame host settles child loads before the parent load',async()=>{
     assert.equal(host.loadOrder.parentAfterChildren,true);
     assert.equal(host.loadOrder.parentLoads,1);
     assert.equal(host.loadOrder.scheduled,host.loadOrder.childLoads+host.loadOrder.discarded);
+  }finally{host.dispose();env.reset();}
+});
+
+
+test('explicit plain frame hosting keeps real child and nested documents without Observable',async()=>{
+  const env=createEnvironment('<body>',{observable:false});
+  const host=installBlankFrameHost(env,env.window,{observable:false});
+  try{
+    const frame=env.document.createElement('iframe');env.document.body.appendChild(frame);
+    const child=frame.contentWindow,doc=frame.contentDocument;
+    assert.equal(child.Observable,undefined);
+    assert.equal(doc.defaultView,child);
+    assert.notEqual(child.Object,Object);
+    assert.equal(child.frameElement,frame);
+    const nested=doc.createElement('iframe');doc.body.appendChild(nested);
+    assert.equal(nested.contentWindow.Observable,undefined);
+    assert.equal(nested.contentDocument.defaultView,nested.contentWindow);
+    await host.waitForLoads();
+  }finally{host.dispose();env.reset();}
+});
+
+test('explicit plain resource frame documents preserve MIME and opt out of Observable',()=>{
+  for(const [source,mimeType] of [
+    ['<!doctype html><body>html</body>','text/html'],
+    ['<html xmlns="http://www.w3.org/1999/xhtml"><body>xhtml</body></html>','application/xhtml+xml'],
+    ['<svg xmlns="http://www.w3.org/2000/svg"/>','image/svg+xml'],
+  ]){
+    const env=createFrameDocumentEnvironment(source,mimeType,{observable:false});
+    try{
+      assert.equal(env.window.Observable,undefined);
+      assert.equal(env.document.defaultView,env.window);
+      assert.equal(env.document.contentType,mimeType);
+    }finally{env.reset();}
+  }
+});
+
+test('default frame hosting still requires the real Observable capability',()=>{
+  const env=createEnvironment('<body>');
+  const host=installBlankFrameHost(env,env.window);
+  try{
+    const frame=env.document.createElement('iframe');env.document.body.appendChild(frame);
+    if(observable)assert.equal(typeof frame.contentWindow.Observable,'function');
+    else assert.throws(()=>frame.contentDocument,{name:'NotSupportedError'});
+  }finally{host.dispose();env.reset();}
+});
+
+
+test('explicit plain resource hosting passes its option through the real frame bridge',async()=>{
+  const env=createEnvironment('<body>',{observable:false});
+  const response={source:'<svg xmlns="http://www.w3.org/2000/svg"/>',mimeType:'image/svg+xml',url:'http://example.test/image.svg'};
+  const host=installBlankFrameHost(env,env.window,{observable:false},()=>response);
+  try{
+    const frame=env.document.createElement('iframe');frame.src=response.url;
+    env.document.body.appendChild(frame);
+    assert.equal(frame.contentDocument.contentType,'image/svg+xml');
+    assert.equal(frame.contentWindow.Observable,undefined);
+    await host.waitForLoads();
   }finally{host.dispose();env.reset();}
 });

@@ -279,7 +279,7 @@ test('borrowed calls preserve the child document lifetime after adoption', async
     await import('../harness/dom-wpt/npm-blank-frame-host.mjs');
   const env = createEnvironment('<body>'),
     { document, window } = env;
-  const host = installBlankFrameHost(env, window);
+  const host = installBlankFrameHost(env, window, { observable: false });
   try {
     const f = document.createElement('iframe');
     document.body.appendChild(f);

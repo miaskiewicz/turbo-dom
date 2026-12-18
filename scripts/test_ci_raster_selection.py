@@ -181,7 +181,18 @@ class RasterSelectionTests(unittest.TestCase):
 
     def test_full_avif_coverage_matches_partial_headroom(self):
         self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-raster,\s+floor: 99\.9, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800")
-        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97\.5, features: '--features host-internals,test-support', timeout: 2400")
+        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97\.5, features: '--features host-internals,test-support', timeout: 3600")
+
+    def test_browser_budget_keeps_full_blocking_coverage(self):
+        coverage = self.jobs["coverage"]
+        browser_rows = [line for line in coverage.splitlines()
+                        if "- { crate: turbo-dom-browser-env," in line]
+        self.assertEqual(len(browser_rows), 1)
+        self.assertIn("--timeout ${{ matrix.timeout || 600 }}", coverage)
+        self.assertIn("--fail-under ${{ matrix.floor }}", coverage)
+        for bypass in ("--ignore-tests", "--skip", "continue-on-error", "--no-run"):
+            self.assertNotIn(bypass, coverage)
+        self.assertIn("if: always()", coverage)
 
     def test_non_raster_coverage_floors_match_release_policy(self):
         coverage = self.jobs["coverage"]

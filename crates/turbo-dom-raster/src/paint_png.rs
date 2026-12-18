@@ -6795,3 +6795,58 @@ mod scheduled_polygon_contracts {
         assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
     }
 }
+
+#[cfg(test)]
+mod png11_solid_precision_contracts {
+    use super::*;
+
+    fn composited(paint: &Paint<'_>, background: [u8; 3]) -> [u8; 4] {
+        let mut pixels = Pixmap::new(1, 1).unwrap();
+        pixels.fill(tiny_skia::Color::from_rgba8(
+            background[0],
+            background[1],
+            background[2],
+            255,
+        ));
+        pixels.fill_rect(
+            tiny_skia::Rect::from_xywh(0.0, 0.0, 1.0, 1.0).unwrap(),
+            paint,
+            Transform::identity(),
+            None,
+        );
+        let pixel = pixels.pixel(0, 0).unwrap();
+        [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()]
+    }
+
+    #[test]
+    fn endpoint_alpha_keeps_automatic_pipeline_and_exact_pixels() {
+        // Endpoint paints need no precision override; partial alpha does.
+        for (alpha, high_precision, pixel) in [
+            (0, false, [71, 29, 143, 255]),
+            (1, true, [71, 29, 143, 255]),
+            (128, true, [62, 65, 170, 255]),
+            (254, true, [53, 101, 197, 255]),
+            (255, false, [53, 101, 197, 255]),
+        ] {
+            let paint = solid(Rgba::new(53, 101, 197, alpha));
+            assert_eq!(
+                paint.force_hq_pipeline, high_precision,
+                "alpha {alpha}: preserve automatic endpoint selection"
+            );
+            assert_eq!(paint.blend_mode, tiny_skia::BlendMode::SourceOver);
+            assert!(paint.anti_alias);
+            assert_eq!(composited(&paint, [71, 29, 143]), pixel, "alpha {alpha}");
+        }
+    }
+
+    #[test]
+    fn partial_alpha_uses_one_precise_source_over_rounding() {
+        let paint = solid(Rgba::new(1, 1, 1, 128));
+        // Round((1*128 + 2*127)/255) = 1 for every RGB channel.
+        assert_eq!(composited(&paint, [2, 2, 2]), [1, 1, 1, 255]);
+        // This negative control exercises the backend's integer fast path.
+        let mut automatic = paint;
+        automatic.force_hq_pipeline = false;
+        assert_eq!(composited(&automatic, [2, 2, 2]), [2, 2, 2, 255]);
+    }
+}

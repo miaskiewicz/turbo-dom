@@ -16,7 +16,7 @@ export function createFrameDocumentEnvironment(source,mimeType,options={}){
   setDocumentConformance(document,mode);
   const backend=process.env.TURBO_DOM_WPT_COLLECTION_BACKEND??options.collectionBackend??'auto';
   setDocumentCollectionBackend(document,backend,backend==='auto'&&parserAllowsOptionalNativeHost());
-  const realm=createWindow(document,{...options,observable:true});
+  const realm=createWindow(document,{...options,observable:options.observable!==false});
   initializeDocumentBase(document);
   attestDocument(document,mode);
   return {document,window:realm.window,globalKeys:realm.globalKeys,conformance:resolveDomConformance(mode),reset:()=>realm.resetGlobals()};

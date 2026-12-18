@@ -197,7 +197,10 @@ class MutationEvidenceTests(unittest.TestCase):
         workflow = (ms.ROOT / ".github/workflows/mutation-sweep.yml").read_text()
         step = workflow.split("      - name: Baseline then deterministic mutation shard", 1)[1].split("      - name:", 1)[0]
         self.assertIn("CARGO_INCREMENTAL: 1", step)
-        self.assertIn("timeout-minutes: 32", step)
+        self.assertIn("timeout-minutes: 45", step)
+        sweep = workflow.split("  sweep:", 1)[1].split("  aggregate:", 1)[0]
+        self.assertIn("    timeout-minutes: 60", sweep)
+        self.assertIn("max-parallel: 8", sweep)
 
     def test_targeted_full_recheck_covers_only_the_requested_file(self):
         jobs = ms.matrix("full", "event_handlers")["include"]

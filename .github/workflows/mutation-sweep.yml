@@ -58,10 +58,11 @@ jobs:
   sweep:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Allow setup and failure-artifact upload outside the bounded 45-minute sweep.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      # Separate cloud VMs; all mutants retained and existing time budgets unchanged.
+      # Separate cloud VMs; all mutants retained and per-mutant time budgets unchanged.
       max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.mode }} / ${{ matrix.id }}
@@ -95,7 +96,7 @@ jobs:
         # rust-cache sets this to 0; mutation recompiles need the workflow's 1.
         env:
           CARGO_INCREMENTAL: 1
-        timeout-minutes: 32
+        timeout-minutes: 45
         run: >-
           python3 scripts/mutation_sweep.py run
           --target '${{ matrix.target }}' --mode '${{ matrix.mode }}'

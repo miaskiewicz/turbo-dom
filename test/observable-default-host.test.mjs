@@ -78,11 +78,15 @@ test('cached parser switches select the actual native host and keep live collect
 test('owned globals reject explicit scope promotion with intrinsic errors',()=>{
  const result=isolated(freshSetup+`
   const {withOwnedGlobalWindow}=await import('./src/runtime/owned-global-window.mjs');
+  // Native loader bootstrap is trusted; Linux Node report generation reads global Error.
+  const {getParser}=await import('./src/runtime/parser.mjs');getParser();
+  assert.ok(loads.some(path=>path.includes('turbo-dom-parser.')));
+  const bootstrapLoads=loads.filter(path=>path.includes('turbo-dom-parser.')).length;
   const descriptor=Object.getOwnPropertyDescriptor(globalThis,'Error'),IntrinsicError=Error;
   let reads=0,error;Object.defineProperty(globalThis,'Error',{configurable:true,get(){reads++;throw new IntrinsicError('guest Error');}});
   try{withOwnedGlobalWindow(()=>createEnvironment(undefined,{parser:'native',observable:true}));}catch(value){error=value;}
   finally{Object.defineProperty(globalThis,'Error',descriptor);}
-  assert.equal(error.name,'NotSupportedError');assert.equal(Object.getPrototypeOf(error),IntrinsicError.prototype);assert.equal(reads,0);
+  assert.equal(error.name,'NotSupportedError');assert.equal(Object.getPrototypeOf(error),IntrinsicError.prototype);assert.equal(reads,0);assert.equal(loads.filter(path=>path.includes('turbo-dom-parser.')).length,bootstrapLoads);
   console.log(JSON.stringify({name:error.name,reads}));`);
  assert.deepEqual(result,{name:'NotSupportedError',reads:0});
 });

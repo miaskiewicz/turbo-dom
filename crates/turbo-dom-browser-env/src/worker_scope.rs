@@ -287,6 +287,50 @@ mod tests {
     }
 
     #[test]
+    fn worker_install_preserves_prebootstrap_hook_error() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            eval(scope, "Object.defineProperty(globalThis,'__turboDomStructuredClone',{configurable:true,set(){throw new Error('clone hook denied')}})");
+        }
+        assert_eq!(
+            browser_env::install_worker_global_scope(scope, context),
+            Err(browser_env::WorkerGlobalScopeInstallError::BootstrapFailed)
+        );
+        assert!(!browser_env::is_worker_context(context));
+        browser_env::reset();
+    }
+
+    #[test]
+    fn worker_clone_rejects_native_host_object_without_private_brand() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        browser_env::install_worker_global_scope(scope, context).unwrap();
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let template = v8::ObjectTemplate::new(scope);
+        template.set_internal_field_count(1);
+        let object = template.new_instance(scope).unwrap();
+        assert_eq!(object.internal_field_count(), 1);
+        let key = v8::String::new(scope, "payload").unwrap();
+        let value = v8::Integer::new(scope, 17);
+        object.set(scope, key.into(), value.into());
+        let global = context.global(scope);
+        let key = v8::String::new(scope, "nativeCloneInput").unwrap();
+        global.set(scope, key.into(), object.into());
+        assert_eq!(
+            eval(scope, "String(structuredClone({payload:17}).payload)"),
+            "17"
+        );
+        assert_eq!(eval(scope, "try { structuredClone(nativeCloneInput); 'accepted' } catch (error) { error.name }"), "DataCloneError");
+        browser_env::reset();
+    }
+
+    #[test]
     fn worker_bootstrap_failure_is_not_reported_as_success() {
         browser_env::tests::init_v8();
         let isolate = &mut browser_env::tests::plain_isolate();

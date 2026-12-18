@@ -29,7 +29,7 @@ export function installBlankFrameHost(env, parent, options = {}, loadResource = 
     let record = records.get(frame);
     if (!record) {
       const response=source&&source!=='about:blank'?loadResource(frame):null;
-      const child=response?createFrameDocumentEnvironment(response.source,response.mimeType,{...options,observable:true,url:response.url}):createEnvironment('<html><head></head><body></body></html>',{...options,observable:true});
+      const child=response?createFrameDocumentEnvironment(response.source,response.mimeType,{...options,observable:options.observable!==false,url:response.url}):createEnvironment('<html><head></head><body></body></html>',{...options,observable:options.observable!==false});
       const conformanceAccepted=frameModeControl(child.document);
       if(response&&conformanceAccepted!==frameModeControl(env.document))throw Error('Resource frame conformance mismatch');
       const sandbox = {};
