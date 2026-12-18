@@ -2078,4 +2078,218 @@ mod tests {
                 Err(LayerNativeHitError::UnsupportedDocument), "{markup}");
         }
     }
+    #[test]
+    fn guarded_profile_scalars_reject_nonzero_radii_display_and_float_overflow() {
+        let style = |name, value| crate::ComputedStyle::from_pairs([(name, value)]);
+        assert!(guarded_basic_style(
+            &style("display", "block"),
+            "div",
+            false
+        ));
+        assert!(!guarded_basic_style(
+            &style("display", "flex"),
+            "div",
+            false
+        ));
+        assert!(guarded_zero_radii(&style("border-radius", "0px")));
+        assert!(!guarded_zero_radii(&style("border-radius", "1px")));
+        assert!(!guarded_zero_radii(&style("border-radius", "NaN")));
+        assert_eq!(guarded_matrix_number("1e39", 0), None);
+        assert_eq!(guarded_matrix_number("1e999", 0), None);
+        assert_eq!(guarded_matrix_number("16", 0), Some(16.0));
+        assert_eq!(guarded_matrix_number("17", 0), None);
+    }
+
+    #[test]
+    fn scroll_entry_guards_reject_root_and_non_scroller_offsets() {
+        let (tree, _, styles) = testing::layout(
+            "<!doctype html><body><div id=a style='width:20px;height:20px'></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        assert_eq!(
+            validate_scroll_entry(&styles, testing::id(&tree, "body"), [1.0, 0.0]),
+            Err(LayerNativeHitError::ScrollUnavailable)
+        );
+        assert_eq!(
+            validate_scroll_entry(&styles, testing::id(&tree, "#a"), [1.0, 0.0]),
+            Err(LayerNativeHitError::ScrollUnavailable)
+        );
+        assert!(validate_scroll_entry(&styles, testing::id(&tree, "#a"), [0.0, 0.0]).is_ok());
+    }
+
+    #[test]
+    fn capture_source_join_rejects_out_of_range_and_duplicate_fragment_ids() {
+        let (_, snapshot, _) = testing::layout(
+            "<!doctype html><body><div style='width:20px;height:20px'></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let mut layers = snapshot.capture_layer_stack(identity(), 10_000);
+        assert!(capture_layer_source_ids(&layers).is_ok());
+        let old = layers.items[0].fragment_id;
+        layers.items[0].fragment_id = layers.total_items;
+        assert_eq!(
+            capture_layer_source_ids(&layers),
+            Err(LayerNativeHitError::InvalidJoin)
+        );
+        layers.items[0].fragment_id = old;
+        layers.items[1].fragment_id = old;
+        assert_eq!(
+            capture_layer_source_ids(&layers),
+            Err(LayerNativeHitError::InvalidJoin)
+        );
+    }
+
+    #[test]
+    fn capture_walk_rejects_duplicate_element_and_text_identities() {
+        let (tree, snapshot, styles) = testing::layout_with_fixture_fonts(
+            "<!doctype html><body><div id=a><span id=s>hello</span></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let element = crate::live::source_handle(testing::id(&tree, "#a"));
+        let span = crate::live::source_handle(testing::id(&tree, "#s"));
+        let text = tree.first_child(span).unwrap();
+        let mut walk = NativeCaptureWalk::new(
+            &snapshot,
+            &tree,
+            &styles,
+            testing::DOCUMENT,
+            CaptureProfile::Hit { scroll: false },
+        );
+        assert!(walk.validate_element(element).is_ok());
+        assert_eq!(
+            walk.validate_element(element),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+        assert!(walk.validate_text(text).is_ok());
+        assert_eq!(
+            walk.validate_text(text),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        assert_eq!(
+            walk.validate_text(element),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+    }
+
+    #[test]
+    fn capture_walk_enforces_cumulative_text_and_inline_scan_budgets() {
+        let (tree, snapshot, styles) = testing::layout_with_fixture_fonts(
+            "<!doctype html><body><span id=s>hello</span></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let span_id = testing::id(&tree, "#s");
+        let span = crate::live::source_handle(span_id);
+        let text = tree.first_child(span).unwrap();
+        let mut walk = NativeCaptureWalk::new(
+            &snapshot,
+            &tree,
+            &styles,
+            testing::DOCUMENT,
+            CaptureProfile::Hit { scroll: false },
+        );
+        walk.text_bytes = 65_536;
+        assert_eq!(
+            walk.validate_text(text),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+        walk.inline_fragment_scans = 65_536;
+        assert_eq!(
+            walk.validate_inline_source(span_id),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn capture_inline_count_excludes_a_foreign_block_fragment() {
+        let (tree, mut snapshot, styles) = testing::layout_with_fixture_fonts(
+            "<!doctype html><body><div id=a><span id=s>hello</span></div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let span = testing::id(&tree, "#s");
+        let block = testing::id(&tree, "#a");
+        let foreign = snapshot.source(block).unwrap().fragment_indices[0];
+        assert_eq!(snapshot.fragments()[foreign].kind, GeometryKind::BorderBox);
+        assert_eq!(snapshot.fragments()[foreign].source_id, Some(block));
+        let index = snapshot.source_index[&span];
+        snapshot.sources[index].fragment_indices.push(foreign);
+        let mut walk = NativeCaptureWalk::new(
+            &snapshot,
+            &tree,
+            &styles,
+            testing::DOCUMENT,
+            CaptureProfile::Hit { scroll: false },
+        );
+        assert!(walk.validate_inline_source(span).is_ok());
+    }
+
+    #[test]
+    fn capture_element_kind_guards_real_attribute_and_head_child_limits() {
+        let attrs = (0..129)
+            .map(|i| format!(" data-a{i}=x"))
+            .collect::<String>();
+        let tree = Tree::parse(&format!(
+            "<!doctype html><head><title>x</title></head><body><div id=a{attrs}></div></body>"
+        ));
+        let element = tree.query_selector("#a").unwrap();
+        let head = tree.query_selector("head").unwrap();
+        assert_eq!(
+            validate_capture_element_kind(&tree, element),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+        assert_eq!(
+            validate_capture_element_kind(&tree, head),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn capture_style_budget_checks_total_bytes_even_for_one_small_style() {
+        let style = crate::ComputedStyle::from_pairs([("color", "red")]);
+        let mut total = 0;
+        assert!(validate_capture_style_budget(&style, &mut total).is_ok());
+        assert_eq!(total, "color".len() + "red".len());
+        total = 65_536;
+        assert_eq!(
+            validate_capture_style_budget(&style, &mut total),
+            Err(LayerNativeHitError::UnsupportedStyle)
+        );
+    }
+
+    #[test]
+    fn capture_text_provenance_requires_path_length_and_original_units() {
+        let (tree, mut snapshot, _) = testing::layout_with_fixture_fonts(
+            "<!doctype html><body><div id=a>hello</div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let parent_id = testing::id(&tree, "#a");
+        let parent_node = crate::live::source_handle(parent_id);
+        let text = tree.first_child(parent_node).unwrap();
+        let id = crate::live::source_id(testing::DOCUMENT, text);
+        let mut source = snapshot.source(id).unwrap().clone();
+        let parent = snapshot.source(parent_id).unwrap().clone();
+        assert!(valid_capture_text_provenance(
+            &snapshot, &tree, text, id, &source, &parent
+        ));
+        source.path.push(0);
+        assert!(!valid_capture_text_provenance(
+            &snapshot, &tree, text, id, &source, &parent
+        ));
+        assert_eq!(source.path.pop(), Some(0));
+        assert!(snapshot.original_text_units.remove(&id).is_some());
+        assert!(!valid_capture_text_provenance(
+            &snapshot, &tree, text, id, &source, &parent
+        ));
+    }
 }
