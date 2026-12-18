@@ -3212,4 +3212,407 @@ mod tests {
         assert!(!clipped.is_empty());
         assert!(finish_viewport_polygon(clipped, false).unwrap().is_empty());
     }
+    fn reject_item_edit(edit: fn(&mut LayerItem)) {
+        let mut item = root_item();
+        edit(&mut item);
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![item])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+    }
+
+    #[test]
+    fn malformed_fragment_numbers_and_geometry_fail_closed() {
+        let edits: [fn(&mut LayerItem); 10] = [
+            |i| i.fragment_id = 1,
+            |i| i.own_opacity = f32::NAN,
+            |i| i.effective_group_opacity = f32::INFINITY,
+            |i| i.world_transform[0] = f32::NAN,
+            |i| i.document_bounds[0] = f32::NAN,
+            |i| i.border_or_fragment_rect[0] = f32::INFINITY,
+            |i| i.content_rect = Some([f32::NAN; 4]),
+            |i| i.layout_parent = Some(0),
+            |i| i.layout_parent = Some(1),
+            |i| i.paint_parent = Some(1),
+        ];
+        for edit in edits {
+            reject_item_edit(edit);
+        }
+    }
+
+    #[test]
+    fn malformed_context_and_native_style_claims_fail_closed() {
+        use crate::layout_snapshot::{LayerNativeZIndexApplicability, LayerNativeZIndexStyle};
+        let edits: [fn(&mut LayerItem); 5] = [
+            |i| i.context_reasons.clear(),
+            |i| i.own_opacity = 0.5,
+            |i| i.native_z_index_style = LayerNativeZIndexStyle::Value("0".into()),
+            |i| i.native_z_index_applicability = LayerNativeZIndexApplicability::Applies,
+            |i| i.native_z_index_style = LayerNativeZIndexStyle::Value("1".repeat(129)),
+        ];
+        for edit in edits {
+            reject_item_edit(edit);
+        }
+    }
+
+    #[test]
+    fn duplicate_fragments_and_incomplete_roots_fail_closed() {
+        let mut a = root_item();
+        let mut b = a.clone();
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![a.clone(), b.clone()])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+        b.fragment_id = 1;
+        b.context_id = 1;
+        b.layout_parent = Some(0);
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![a.clone(), b.clone()])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+        a.layout_parent = Some(1);
+        b.layout_parent = Some(0);
+        b.paint_parent = Some(0);
+        b.creates_context = false;
+        b.context_id = 0;
+        b.context_reasons.clear();
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![a, b])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+    }
+
+    fn reject_layer_edit(edit: fn(&mut LayerStackSnapshot)) {
+        let mut frame = frame_with_items(vec![root_item()]);
+        let FrameLayerContent::Captured(stack) = &mut frame.content else {
+            panic!("capture")
+        };
+        edit(stack);
+        assert_eq!(
+            coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::IdentityMismatch(1))
+        );
+    }
+
+    #[test]
+    fn layer_capture_identity_and_work_claims_are_checked_separately() {
+        for edit in [
+            |l: &mut LayerStackSnapshot| l.schema_version = 2,
+            |l: &mut LayerStackSnapshot| l.identity.frame_id = 2,
+            |l: &mut LayerStackSnapshot| l.identity.document_id = 999,
+            |l: &mut LayerStackSnapshot| l.total_items = 0,
+            |l: &mut LayerStackSnapshot| l.work_budget_exceeded = true,
+        ] {
+            reject_layer_edit(edit);
+        }
+        let mut empty = captured(1, None);
+        let FrameLayerContent::Captured(stack) = &mut empty.content else {
+            panic!("capture")
+        };
+        stack.work_budget_exceeded = true;
+        assert!(coordinate_frame_layers(7, vec![empty], FrameLayerScope::RootWithFrames).is_ok());
+    }
+
+    #[test]
+    fn per_item_and_capture_capacity_guards_are_independent() {
+        let edits: [fn(&mut LayerItem); 2] = [
+            |i| i.source_ancestors = vec![0; 65],
+            |i| i.replayed_clip_fragments = vec![0; 65],
+        ];
+        for edit in edits {
+            let mut item = root_item();
+            edit(&mut item);
+            assert_eq!(
+                coordinate_frame_layers(
+                    7,
+                    vec![frame_with_items(vec![item])],
+                    FrameLayerScope::RootWithFrames
+                ),
+                Err(FrameLayerError::ItemBudget)
+            );
+        }
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![captured(1, None); MAX_FRAMES + 1],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::FrameBudget)
+        );
+        let frame = frame_with_items(vec![root_item(); 10_001]);
+        assert_eq!(
+            coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::ItemBudget)
+        );
+        let mut host = TestHost {
+            descriptors: vec![descriptor(&captured(1, None)); MAX_FRAMES + 1],
+            ..TestHost::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 0),
+            Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget))
+        ));
+    }
+
+    #[test]
+    fn tree_depth_and_unrooted_cycles_fail_closed() {
+        let mut records = vec![captured(1, None)];
+        for id in 2..=67 {
+            records.push(captured(id, Some((id - 1, id + 100))));
+        }
+        assert_eq!(
+            coordinate_frame_layers(7, records, FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidTree)
+        );
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![
+                    captured(1, None),
+                    captured(2, Some((3, 20))),
+                    captured(3, Some((2, 30)))
+                ],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidTree)
+        );
+    }
+
+    #[test]
+    fn clipper_rejects_degenerate_and_nonfinite_clip_edges() {
+        let square = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        for clip in [
+            [[0.0; 2]; 4],
+            [
+                [0.0, 0.0],
+                [f64::MAX, 0.0],
+                [f64::MAX, f64::MAX],
+                [0.0, f64::MAX],
+            ],
+        ] {
+            assert_eq!(
+                frame_polygon_clip(square.to_vec(), clip),
+                Err(FrameViewportIntersectionError::InvalidGeometry)
+            );
+        }
+        assert_eq!(
+            frame_polygon_clip(vec![[0.0, 0.0], [0.0, f64::INFINITY]], square),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+    }
+
+    #[test]
+    fn native_top_layer_records_need_provenance_but_not_optional_host_ranks() {
+        use crate::layout_snapshot::{
+            LayerNativeTopLayerBox, LayerNativeVisibility, LayerNativeZIndexApplicability,
+            LayerNativeZIndexStyle,
+        };
+        let mut item = root_item();
+        let top = LayerNativeTopLayerBox {
+            ordinal: 0,
+            owner_layout_node_id: item.layout_node_id,
+            is_backdrop: false,
+            host_rank: None,
+            host_ranks_applied: false,
+        };
+        item.native_top_layer = Some(top);
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![item.clone()])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+        item.native_style_context_reasons_available = true;
+        item.native_visibility = LayerNativeVisibility::Visible;
+        item.native_z_index_style = LayerNativeZIndexStyle::Value("0".into());
+        item.native_z_index_applicability = LayerNativeZIndexApplicability::DoesNotApply;
+        assert!(coordinate_frame_layers(
+            7,
+            vec![frame_with_items(vec![item])],
+            FrameLayerScope::RootWithFrames
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn paint_parent_context_must_match_only_for_non_context_children() {
+        let root = root_item();
+        let mut parent = root.clone();
+        parent.fragment_id = 1;
+        parent.context_id = 1;
+        parent.layout_parent = Some(0);
+        parent.paint_parent = Some(0);
+        parent.own_opacity = 0.5;
+        parent.context_reasons = vec![LayerContextReason::Opacity];
+        let mut child = root.clone();
+        child.fragment_id = 2;
+        child.layout_parent = Some(0);
+        child.paint_parent = Some(1);
+        child.creates_context = false;
+        child.context_reasons.clear();
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![
+                    root.clone(),
+                    parent.clone(),
+                    child.clone()
+                ])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+        child.creates_context = true;
+        child.context_id = 2;
+        child.own_opacity = 0.5;
+        child.context_reasons = vec![LayerContextReason::Opacity];
+        assert!(coordinate_frame_layers(
+            7,
+            vec![frame_with_items(vec![root, parent, child])],
+            FrameLayerScope::RootWithFrames
+        )
+        .is_ok());
+    }
+
+    fn root_viewport_snapshot() -> HostFrameLayerSnapshot {
+        HostFrameLayerSnapshot {
+            host_epoch: 9,
+            layers: coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![root_item()])],
+                FrameLayerScope::RootWithFrames,
+            )
+            .unwrap(),
+        }
+    }
+
+    #[test]
+    fn mutable_owned_viewport_capture_revalidates_each_identity_field() {
+        let edits: [fn(&mut LayerStackSnapshot); 7] = [
+            |s| s.work_budget_exceeded = true,
+            |s| s.items = vec![root_item(); 10_001],
+            |s| s.total_items = 2,
+            |s| s.identity.snapshot_id = 99,
+            |s| s.identity.frame_id = 99,
+            |s| s.identity.document_id = 99,
+            |s| s.identity.revision = 99,
+        ];
+        for edit in edits {
+            let mut snapshot = root_viewport_snapshot();
+            let FrameLayerContent::Captured(stack) = &mut snapshot.layers.frames[0].content else {
+                panic!("capture")
+            };
+            edit(stack);
+            assert_eq!(
+                snapshot.intersect_native_quad_with_frame_viewports(1, 0, &[], &[]),
+                Err(FrameViewportIntersectionError::FragmentUnavailable)
+            );
+        }
+    }
+
+    fn test_frame_transform() -> HostFrameTransform {
+        HostFrameTransform {
+            snapshot_id: 7,
+            host_epoch: 9,
+            child_frame_id: 2,
+            child_document_id: 102,
+            child_revision: 3,
+            parent_frame_id: 1,
+            parent_document_id: 101,
+            parent_revision: 3,
+            embedding_source_id: 10,
+            child_document_to_parent_document: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        }
+    }
+
+    #[test]
+    fn viewport_host_geometry_rejects_singular_overflow_and_out_of_budget_input() {
+        let snapshot = root_viewport_snapshot();
+        assert_eq!(
+            snapshot.intersect_native_quad_with_frame_viewports(
+                1,
+                0,
+                &vec![test_frame_transform(); MAX_FRAME_DEPTH + 1],
+                &[]
+            ),
+            Err(FrameViewportIntersectionError::WorkBudget)
+        );
+        for matrix in [[0.0; 6], [1e200, 0.0, 0.0, 1e200, 0.0, 0.0]] {
+            let mut t = test_frame_transform();
+            t.child_document_to_parent_document = matrix;
+            assert_eq!(
+                validate_viewport_transforms(&[t]),
+                Err(FrameViewportIntersectionError::InvalidGeometry)
+            );
+        }
+        assert_eq!(
+            validate_viewport_rect([0.0, 0.0, 1.0, -1.0]),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+        assert_eq!(
+            validate_projected_polygon(&[
+                [2e9, 0.0],
+                [2e9 + 1.0, 0.0],
+                [2e9 + 1.0, 1.0],
+                [2e9, 1.0]
+            ]),
+            Err(FrameViewportIntersectionError::InvalidGeometry)
+        );
+    }
+
+    #[test]
+    fn zero_height_viewport_has_no_visible_region() {
+        let snapshot = root_viewport_snapshot();
+        let viewport = HostFrameViewport {
+            snapshot_id: 7,
+            host_epoch: 9,
+            frame_id: 1,
+            document_id: 101,
+            revision: 3,
+            document_rect: [0.0, 0.0, 1.0, 0.0],
+        };
+        assert!(snapshot
+            .intersect_native_quad_with_frame_viewports(1, 0, &[], &[viewport])
+            .unwrap()
+            .root_document_polygon
+            .is_empty());
+    }
+    #[test]
+    fn complete_layer_requires_a_paint_root_even_with_one_layout_root() {
+        let mut a = root_item();
+        a.own_opacity = 0.5;
+        a.context_reasons = vec![LayerContextReason::Opacity];
+        a.paint_parent = Some(1);
+        let mut b = a.clone();
+        b.fragment_id = 1;
+        b.context_id = 1;
+        b.layout_parent = Some(0);
+        b.paint_parent = Some(0);
+        assert_eq!(
+            coordinate_frame_layers(
+                7,
+                vec![frame_with_items(vec![a, b])],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        );
+    }
 }
