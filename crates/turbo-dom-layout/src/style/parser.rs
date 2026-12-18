@@ -148,28 +148,13 @@ pub fn strip_comments(css: &str) -> String {
     out
 }
 
-/// Parse a single declaration like `font-weight: 700 !important`.
-fn parse_declaration(text: &str) -> Option<Declaration> {
-    let mut input = cssparser::ParserInput::new(text);
-    let mut parser = cssparser::Parser::new(&mut input);
-    let name = parser.expect_ident_cloned().ok()?;
-    parser.expect_colon().ok()?;
-    let raw_val = &text[parser.position().byte_index()..];
-    let property = if name.starts_with("--") {
-        name.to_string()
-    } else {
-        name.to_ascii_lowercase()
-    };
-    if property.is_empty() {
-        // tarpaulin::unreachable: successful CSS identifier token always has nonempty text
-        return None;
-    }
-    let (value, important) = if property.starts_with("--")
+fn preserves_css_space(property: &str) -> bool {
+    property.starts_with("--")
         || property.starts_with("margin")
         || property.starts_with("padding")
         || property.starts_with("border")
         || matches!(
-            property.as_str(),
+            property,
             "left"
                 | "right"
                 | "top"
@@ -224,7 +209,26 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
                 | "column-gap"
                 | "row-gap"
                 | "gap"
-        ) {
+        )
+}
+
+/// Parse a single declaration like `font-weight: 700 !important`.
+fn parse_declaration(text: &str) -> Option<Declaration> {
+    let mut input = cssparser::ParserInput::new(text);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let name = parser.expect_ident_cloned().ok()?;
+    parser.expect_colon().ok()?;
+    let raw_val = &text[parser.position().byte_index()..];
+    let property = if name.starts_with("--") {
+        name.to_string()
+    } else {
+        name.to_ascii_lowercase()
+    };
+    if property.is_empty() {
+        // tarpaulin::unreachable: successful CSS identifier token always has nonempty text
+        return None;
+    }
+    let (value, important) = if preserves_css_space(&property) {
         fn css_trim(s: &str) -> &str {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
         }
@@ -352,42 +356,51 @@ struct Scan {
 
 impl Scan {
     fn feed(&mut self, ch: char, chunks: &mut Vec<Chunk>) {
-        if self.depth == 0 {
-            if self.prelude_escape {
-                self.prelude_escape = false;
-                self.prelude.push(ch);
-                return;
-            }
-            if ch == '\\' {
-                self.prelude_escape = true;
-                self.prelude.push(ch);
-                return;
-            }
-            if let Some(quote) = self.prelude_quote {
-                if ch == quote {
-                    self.prelude_quote = None;
-                }
-                self.prelude.push(ch);
-                return;
-            }
-            if matches!(ch, '\'' | '"') {
-                self.prelude_quote = Some(ch);
-                self.prelude.push(ch);
-                return;
-            }
-            match ch {
-                '(' | '[' => self.prelude_nesting += 1,
-                ')' | ']' => self.prelude_nesting = self.prelude_nesting.saturating_sub(1),
-                ';' if self.prelude_nesting == 0 && self.prelude.trim_start().starts_with('@') => {
-                    if let Some(chunk) = finish_chunk(&self.prelude, "", true) {
-                        chunks.push(chunk);
-                    }
-                    self.prelude.clear();
-                    return;
-                }
-                _ => {}
-            }
+        if self.depth == 0 && self.feed_prelude(ch, chunks) {
+            return;
         }
+        self.feed_body(ch, chunks);
+    }
+
+    fn feed_prelude(&mut self, ch: char, chunks: &mut Vec<Chunk>) -> bool {
+        if self.prelude_escape {
+            self.prelude_escape = false;
+            self.prelude.push(ch);
+            return true;
+        }
+        if ch == '\\' {
+            self.prelude_escape = true;
+            self.prelude.push(ch);
+            return true;
+        }
+        if let Some(quote) = self.prelude_quote {
+            if ch == quote {
+                self.prelude_quote = None;
+            }
+            self.prelude.push(ch);
+            return true;
+        }
+        if matches!(ch, '\'' | '"') {
+            self.prelude_quote = Some(ch);
+            self.prelude.push(ch);
+            return true;
+        }
+        match ch {
+            '(' | '[' => self.prelude_nesting += 1,
+            ')' | ']' => self.prelude_nesting = self.prelude_nesting.saturating_sub(1),
+            ';' if self.prelude_nesting == 0 && self.prelude.trim_start().starts_with('@') => {
+                if let Some(chunk) = finish_chunk(&self.prelude, "", true) {
+                    chunks.push(chunk);
+                }
+                self.prelude.clear();
+                return true;
+            }
+            _ => {}
+        }
+        false
+    }
+
+    fn feed_body(&mut self, ch: char, chunks: &mut Vec<Chunk>) {
         match ch {
             '{' if self.depth == 0 => self.depth = 1,
             '{' => self.push_nested(ch, true),

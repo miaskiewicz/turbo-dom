@@ -861,6 +861,61 @@ fn layer_marker(
     *order += 1;
 }
 
+fn group_layer_names(
+    at: &AtRule,
+    statement: bool,
+) -> Option<Vec<Vec<layer_order::LayerComponent>>> {
+    use layer_order::LayerComponent;
+    let names = if at.prelude.trim().is_empty() && !statement {
+        static NEXT_ANONYMOUS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        vec![vec![LayerComponent::Anonymous(
+            NEXT_ANONYMOUS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        )]]
+    } else {
+        let names = parse_layer_names(&at.prelude)?;
+        if !statement && names.len() != 1 {
+            return None;
+        }
+        names
+            .into_iter()
+            .map(|name| name.into_iter().map(LayerComponent::Named).collect())
+            .collect()
+    };
+    Some(names)
+}
+
+fn add_named_layers(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    at: &AtRule,
+    statement: bool,
+    path: &[layer_order::LayerComponent],
+    registration_only: bool,
+) {
+    let Some(names) = group_layer_names(at, statement) else {
+        return;
+    };
+    for name in names {
+        if path.len().saturating_add(name.len()) > 256 {
+            continue;
+        }
+        let mut nested = path.to_vec();
+        nested.extend(name);
+        layer_marker(rules, order, level, nested.clone());
+        if !statement {
+            add_layered_sheet(
+                rules,
+                order,
+                level,
+                parse_stylesheet(&at.body),
+                &nested,
+                registration_only,
+            );
+        }
+    }
+}
+
 fn add_group(
     rules: &mut Vec<LeveledRule>,
     order: &mut usize,
@@ -870,44 +925,8 @@ fn add_group(
     path: &[layer_order::LayerComponent],
     registration_only: bool,
 ) {
-    use layer_order::LayerComponent;
     if at.name == "layer" {
-        let names = if at.prelude.trim().is_empty() && !statement {
-            static NEXT_ANONYMOUS: std::sync::atomic::AtomicU64 =
-                std::sync::atomic::AtomicU64::new(0);
-            vec![vec![LayerComponent::Anonymous(
-                NEXT_ANONYMOUS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-            )]]
-        } else {
-            let Some(names) = parse_layer_names(&at.prelude) else {
-                return;
-            };
-            if !statement && names.len() != 1 {
-                return;
-            }
-            names
-                .into_iter()
-                .map(|name| name.into_iter().map(LayerComponent::Named).collect())
-                .collect()
-        };
-        for name in names {
-            if path.len().saturating_add(name.len()) > 256 {
-                continue;
-            }
-            let mut nested = path.to_vec();
-            nested.extend(name);
-            layer_marker(rules, order, level, nested.clone());
-            if !statement {
-                add_layered_sheet(
-                    rules,
-                    order,
-                    level,
-                    parse_stylesheet(&at.body),
-                    &nested,
-                    registration_only,
-                );
-            }
-        }
+        add_named_layers(rules, order, level, at, statement, path, registration_only);
         return;
     }
     if matches!(at.name.as_str(), "container" | "scope" | "starting-style") && !statement {
@@ -1273,6 +1292,10 @@ fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> 
             Some(true)
         };
     }
+    media_feature(input, width, height, env)
+}
+
+fn media_feature(input: &str, width: f32, height: f32, env: MediaEnvironment) -> Option<bool> {
     match input {
         "all" | "screen" => return Some(true),
         "print" => return Some(false),
@@ -1301,20 +1324,24 @@ fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> 
             _ => None,
         },
         "min-width" | "max-width" | "min-height" | "max-height" => {
-            let bound = feature_len(input, name)?;
-            let axis = if name.ends_with("width") {
-                width
-            } else {
-                height
-            };
-            Some(if name.starts_with("min-") {
-                axis >= bound
-            } else {
-                axis <= bound
-            })
+            media_dimension(input, name, width, height)
         }
         _ => None,
     }
+}
+
+fn media_dimension(input: &str, name: &str, width: f32, height: f32) -> Option<bool> {
+    let bound = feature_len(input, name)?;
+    let axis = if name.ends_with("width") {
+        width
+    } else {
+        height
+    };
+    Some(if name.starts_with("min-") {
+        axis >= bound
+    } else {
+        axis <= bound
+    })
 }
 
 // Support the finite pixel range form emitted when CSS media queries are
@@ -1332,22 +1359,7 @@ fn media_range(input: &str, width: f32, height: f32) -> Option<bool> {
     let (operator, value) = [">=", "<=", ">", "<", "="]
         .into_iter()
         .find_map(|op| rest.strip_prefix(op).map(|value| (op, value.trim())))?;
-    let number = if value == "0" {
-        value
-    } else {
-        value.strip_suffix("px")?
-    };
-    if number.is_empty()
-        || !number.as_bytes().last()?.is_ascii_digit()
-        || number.bytes().filter(|&b| b == b'.').count() > 1
-        || !number.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-    {
-        return None;
-    }
-    let bound = number.parse::<f32>().ok()?;
-    if !bound.is_finite() {
-        return None;
-    }
+    let bound = media_range_bound(value)?;
     Some(match operator {
         ">=" => axis >= bound,
         "<=" => axis <= bound,
@@ -1356,6 +1368,31 @@ fn media_range(input: &str, width: f32, height: f32) -> Option<bool> {
         "=" => axis == bound,
         _ => return None,
     })
+}
+
+fn validate_media_number(number: &str) -> Option<()> {
+    if number.is_empty()
+        || !number.as_bytes().last()?.is_ascii_digit()
+        || number.bytes().filter(|&b| b == b'.').count() > 1
+        || !number.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+    {
+        return None;
+    }
+    Some(())
+}
+
+fn media_range_bound(value: &str) -> Option<f32> {
+    let number = if value == "0" {
+        value
+    } else {
+        value.strip_suffix("px")?
+    };
+    validate_media_number(number)?;
+    let bound = number.parse::<f32>().ok()?;
+    if !bound.is_finite() {
+        return None;
+    }
+    Some(bound)
 }
 
 /// The px value of a `(min-width: …)` / `(max-width: …)` feature in `clause`.

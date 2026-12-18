@@ -160,7 +160,11 @@ impl ComputedStyle {
             && self.variable_error == other.variable_error
             && self.initial_dimensions == other.initial_dimensions
             && self.presentation_context == other.presentation_context
-            && self.html_clip_reference == other.html_clip_reference
+            && self.same_native_storage(other)
+    }
+
+    fn same_native_storage(&self, other: &Self) -> bool {
+        self.html_clip_reference == other.html_clip_reference
             && self.native_clip_zoom == other.native_clip_zoom
             && self.native_top_layer_order == other.native_top_layer_order
             && self.native_top_layer_backdrop == other.native_top_layer_backdrop
@@ -2296,6 +2300,35 @@ fn mark_uncertain_flex_gap(mut style: ComputedStyle, present: bool) -> ComputedS
     style
 }
 
+fn grid_owner_family(name: &str) -> bool {
+    name.starts_with("grid-")
+        || name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+}
+
+#[derive(Clone, Copy)]
+struct GridOwnerConditions {
+    shorthand: bool,
+    relevant: bool,
+    frame: bool,
+    bad_space: bool,
+}
+
+fn grid_owner_uncertain(cand: &Cand, conditions: GridOwnerConditions) -> bool {
+    let GridOwnerConditions {
+        shorthand,
+        relevant,
+        frame,
+        bad_space,
+    } = conditions;
+    shorthand
+        || (frame && bad_space)
+        || cand.property == "inset"
+        || cand.property.starts_with("inset-")
+        || (relevant && may_reference_vars(&cand.value))
+}
+
 fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
     parent.get("-internal-grid-owner-uncertain").is_some()
         || cands.iter().any(|cand| {
@@ -2312,10 +2345,7 @@ fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
                     | "place-self"
             );
             let relevant = shorthand
-                || name.starts_with("grid-")
-                || name.starts_with("margin")
-                || name.starts_with("padding")
-                || name.starts_with("border")
+                || grid_owner_family(name)
                 || matches!(
                     name,
                     "display"
@@ -2349,11 +2379,15 @@ fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
                 .value
                 .chars()
                 .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
-            shorthand
-                || (frame && non_css_whitespace)
-                || name == "inset"
-                || name.starts_with("inset-")
-                || (relevant && may_reference_vars(&cand.value))
+            grid_owner_uncertain(
+                cand,
+                GridOwnerConditions {
+                    shorthand,
+                    relevant,
+                    frame,
+                    bad_space: non_css_whitespace,
+                },
+            )
         })
 }
 
