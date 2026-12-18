@@ -135,3 +135,89 @@ fn keyframe_parser_rejects_bad_selector_and_recovers_at_next_block() {
         "0%"
     );
 }
+
+#[test]
+fn counter_comparisons_order_signed_zero_and_propagate_nan() {
+    let cases: [(f64, f64, f64, f64); 12] = [
+        (0.0, 0.0, 0.0, 0.0),
+        (-0.0, 0.0, -0.0, 0.0),
+        (0.0, -0.0, -0.0, 0.0),
+        (-0.0, -0.0, -0.0, -0.0),
+        (-2.0, 3.0, -2.0, 3.0),
+        (3.0, -2.0, -2.0, 3.0),
+        (2.0, 2.0, 2.0, 2.0),
+        (0.0, 1.0, 0.0, 1.0),
+        (1.0, 0.0, 0.0, 1.0),
+        (-0.0, -1.0, -1.0, -0.0),
+        (-1.0, -0.0, -1.0, -0.0),
+        (
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::INFINITY,
+        ),
+    ];
+    for (left, right, min, max) in cases {
+        assert_eq!(
+            counter_calc_extreme(left, right, true).to_bits(),
+            min.to_bits()
+        );
+        assert_eq!(
+            counter_calc_extreme(left, right, false).to_bits(),
+            max.to_bits()
+        );
+    }
+    for (left, right) in [(f64::NAN, 1.0), (1.0, f64::NAN), (f64::NAN, f64::NAN)] {
+        assert!(counter_calc_extreme(left, right, true).is_nan());
+        assert!(counter_calc_extreme(left, right, false).is_nan());
+    }
+}
+
+#[test]
+fn counter_math_keeps_zero_sign_inside_min_max_and_clamp() {
+    for (expression, negative) in [
+        ("1 / min(-0,0)", true),
+        ("1 / min(0,-0)", true),
+        ("1 / max(-0,0)", false),
+        ("1 / max(0,-0)", false),
+        ("1 / min(-0,-0)", true),
+        ("1 / max(-0,-0)", true),
+        ("1 / clamp(-0,0,1)", false),
+        ("1 / clamp(0,-0,1)", false),
+        ("1 / clamp(-0,-0,0)", true),
+        ("1 / clamp(-1,0,-0)", true),
+    ] {
+        let mut source = ParserInput::new(expression);
+        let mut parser = Parser::new(&mut source);
+        let mut budget = CounterCalcBudget {
+            remaining: COUNTER_DESCRIPTOR_WORK,
+            exceptional: false,
+        };
+        let value = counter_calc_sum(&mut parser, 0, &mut budget).unwrap();
+        parser.expect_exhausted().unwrap();
+        assert!(value.is_infinite(), "{expression}: {value}");
+        assert_eq!(value.is_sign_negative(), negative, "{expression}");
+        assert!(budget.exceptional, "{expression}");
+    }
+    for expression in [
+        "min(NaN,1)",
+        "max(1,NaN)",
+        "clamp(NaN,0,1)",
+        "clamp(0,NaN,1)",
+        "clamp(0,1,NaN)",
+    ] {
+        let mut source = ParserInput::new(expression);
+        let mut parser = Parser::new(&mut source);
+        let mut budget = CounterCalcBudget {
+            remaining: COUNTER_DESCRIPTOR_WORK,
+            exceptional: false,
+        };
+        assert!(
+            counter_calc_sum(&mut parser, 0, &mut budget)
+                .unwrap()
+                .is_nan(),
+            "{expression}"
+        );
+        parser.expect_exhausted().unwrap();
+    }
+}
