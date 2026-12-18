@@ -443,10 +443,10 @@ impl<'a> NativeCaptureWalk<'a> {
 
     fn queue_children(
         &self,
-        node: u32,
+        node: turbo_dom::Handle,
         depth: usize,
         visited: usize,
-        pending: &mut Vec<(u32, usize)>,
+        pending: &mut Vec<(turbo_dom::Handle, usize)>,
     ) -> Result<(), LayerNativeHitError> {
         let mut child = self.tree.first_child(node);
         while let Some(current) = child {
@@ -459,7 +459,7 @@ impl<'a> NativeCaptureWalk<'a> {
         Ok(())
     }
 
-    fn validate_node(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+    fn validate_node(&mut self, node: turbo_dom::Handle) -> Result<(), LayerNativeHitError> {
         match self.tree.node_type_id(node) {
             9 | 10 => Ok(()),
             1 => self.validate_element(node),
@@ -468,7 +468,7 @@ impl<'a> NativeCaptureWalk<'a> {
         }
     }
 
-    fn validate_element(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+    fn validate_element(&mut self, node: turbo_dom::Handle) -> Result<(), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         validate_capture_element_kind(self.tree, node)?;
         let id = crate::live::source_id(self.document, node);
@@ -489,7 +489,7 @@ impl<'a> NativeCaptureWalk<'a> {
 
     fn validate_element_identity(
         &self,
-        node: u32,
+        node: turbo_dom::Handle,
         id: SourceId,
         entry: &crate::cssom_view::scroll::SourceStyle,
     ) -> Result<(), LayerNativeHitError> {
@@ -538,7 +538,7 @@ impl<'a> NativeCaptureWalk<'a> {
         Ok(())
     }
 
-    fn validate_text(&mut self, node: u32) -> Result<(), LayerNativeHitError> {
+    fn validate_text(&mut self, node: turbo_dom::Handle) -> Result<(), LayerNativeHitError> {
         use LayerNativeHitError as Error;
         let id = crate::live::source_id(self.document, node);
         let Some(value) = self.tree.node_value_borrowed(node) else {
@@ -554,7 +554,7 @@ impl<'a> NativeCaptureWalk<'a> {
 
     fn validate_text_identity(
         &mut self,
-        node: u32,
+        node: turbo_dom::Handle,
         id: SourceId,
     ) -> Result<(), LayerNativeHitError> {
         use LayerNativeHitError as Error;
@@ -582,7 +582,10 @@ impl<'a> NativeCaptureWalk<'a> {
     }
 }
 
-fn validate_capture_element_kind(tree: &Tree, node: u32) -> Result<(), LayerNativeHitError> {
+fn validate_capture_element_kind(
+    tree: &Tree,
+    node: turbo_dom::Handle,
+) -> Result<(), LayerNativeHitError> {
     if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
         || !matches!(
             tree.local_name(node),
@@ -617,7 +620,7 @@ fn validate_capture_style_budget(
 fn valid_capture_text_provenance(
     snapshot: &LayoutSnapshot,
     tree: &Tree,
-    node: u32,
+    node: turbo_dom::Handle,
     id: SourceId,
     source: &super::SnapshotSource,
     parent_source: &super::SnapshotSource,
