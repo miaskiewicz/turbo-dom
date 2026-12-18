@@ -664,6 +664,8 @@ OWNED="$OWNED image_png.rs image_png.js image_png_probe.js image_png_chrome158.j
 OWNED="$OWNED platform_clone_probe.js platform_clone_chrome158.json worker_platform_probe.js worker_platform_chrome158.json text_decoder_fatal_probe.js text_decoder_fatal_chrome158.json performance_replaceable_chrome158.json storage_event_capture_chrome158.json fragment_target.rs"
 OWNED="$OWNED cssom_parser_boundary_tests.rs css_policy_boundary_tests.rs frame_conformance_tests.rs frame_lifecycle_coverage_tests.rs conformance_tests.rs incoming_node_contract_tests.rs browser_public_paths_tests.rs event_listener_boundary_tests.rs"
 
+OWNED="$OWNED browser_env/svg_geometry_mac_arm64.rs browser_env/svg_geometry_unsupported.rs"
+
 work=$(mktemp -d "${TMPDIR:-/tmp}/verify-copied.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 
@@ -716,6 +718,7 @@ current)
   # they are excluded from the comparison below.
   for path in $OWNED; do
     if [ -f "$work/rev/$CRATE_SRC/$path" ] && [ "$path" != lib.rs ]; then
+      mkdir -p "$(dirname "$derived/$path")"
       cp "$work/rev/$CRATE_SRC/$path" "$derived/$path"
     fi
   done
