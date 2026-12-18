@@ -53,23 +53,29 @@ fn bounds(rect: [f32; 4]) -> Result<[f64; 4], LayerBoxOverlapError> {
     Ok([x, y, x + width, y + height])
 }
 
+fn intersection(target: [f64; 4], candidate: [f64; 4]) -> Option<[f64; 4]> {
+    let left = target[0].max(candidate[0]);
+    let top = target[1].max(candidate[1]);
+    let right = target[2].min(candidate[2]);
+    let bottom = target[3].min(candidate[3]);
+    (left < right && top < bottom).then_some([left, top, right - left, bottom - top])
+}
+
 impl LayerStackSnapshot {
-    /// Find later captured paint items with overlapping transformed fragment bounds.
-    ///
-    /// This uses axis-aligned bounds, not exact polygons, clips or painted pixels.
-    /// It may omit shadows, outlines and effects outside fragment bounds. Returned
-    /// order is native paint order; results are scoped to this frame and capture.
-    pub fn box_overlap_candidates(
-        &self,
-        target_fragment_id: usize,
-        max_candidates: usize,
-    ) -> Result<LayerBoxOverlaps, LayerBoxOverlapError> {
+    fn validate_overlap_capture(&self) -> Result<(), LayerBoxOverlapError> {
         if self.work_budget_exceeded
             || self.items.len() > MAX_CAPTURED_ITEMS
             || self.items.len() > self.total_items
         {
             return Err(LayerBoxOverlapError::CaptureUnavailable);
         }
+        Ok(())
+    }
+
+    fn overlap_target(
+        &self,
+        target_fragment_id: usize,
+    ) -> Result<(usize, &super::LayerItem), LayerBoxOverlapError> {
         let mut matches = self
             .items
             .iter()
@@ -81,23 +87,34 @@ impl LayerStackSnapshot {
         if matches.next().is_some() {
             return Err(LayerBoxOverlapError::TargetUnavailable);
         }
+        Ok((target_paint_index, target))
+    }
+
+    /// Find later captured paint items with overlapping transformed fragment bounds.
+    ///
+    /// This uses axis-aligned bounds, not exact polygons, clips or painted pixels.
+    /// It may omit shadows, outlines and effects outside fragment bounds. Returned
+    /// order is native paint order; results are scoped to this frame and capture.
+    pub fn box_overlap_candidates(
+        &self,
+        target_fragment_id: usize,
+        max_candidates: usize,
+    ) -> Result<LayerBoxOverlaps, LayerBoxOverlapError> {
+        self.validate_overlap_capture()?;
+        let (target_paint_index, target) = self.overlap_target(target_fragment_id)?;
         let target = bounds(target.document_bounds)?;
         let mut candidates = Vec::new();
         let mut total_captured_candidates = 0;
         for (paint_index, item) in self.items.iter().enumerate().skip(target_paint_index + 1) {
             let candidate = bounds(item.document_bounds)?;
-            let left = target[0].max(candidate[0]);
-            let top = target[1].max(candidate[1]);
-            let right = target[2].min(candidate[2]);
-            let bottom = target[3].min(candidate[3]);
-            if left < right && top < bottom {
+            if let Some(bounds_intersection) = intersection(target, candidate) {
                 total_captured_candidates += 1;
                 if candidates.len() < max_candidates.min(MAX_CANDIDATES) {
                     candidates.push(LayerBoxOverlapCandidate {
                         fragment_id: item.fragment_id,
                         source_id: item.source_id,
                         paint_index,
-                        bounds_intersection: [left, top, right - left, bottom - top],
+                        bounds_intersection,
                     });
                 }
             }

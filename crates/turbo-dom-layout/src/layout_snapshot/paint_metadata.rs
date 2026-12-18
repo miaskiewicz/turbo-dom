@@ -91,6 +91,25 @@ impl SnapshotPaintMetadata {
         self.remap_inner(f, owners, direct, &counts);
     }
 
+    fn remap_shadow_layers(&mut self, f: &Fragment, owners: &HashMap<NodeId, Option<SourceId>>) {
+        if let FragmentContent::Box {
+            shadow: Some(first),
+            ..
+        } = &f.content
+        {
+            let owner = owners.get(&f.node_id).copied().flatten();
+            if let Some(layers) = owner.and_then(|id| self.source_shadows.get(&id)) {
+                if layers.first() == Some(first) {
+                    self.layers.insert(f.node_id, layers.clone());
+                } else {
+                    self.complete_layers = false;
+                }
+            } else {
+                self.complete_layers = false;
+            }
+        }
+    }
+
     fn remap_inner(
         &mut self,
         f: &Fragment,
@@ -116,22 +135,7 @@ impl SnapshotPaintMetadata {
                 );
             }
         }
-        if let FragmentContent::Box {
-            shadow: Some(first),
-            ..
-        } = &f.content
-        {
-            let owner = owners.get(&f.node_id).copied().flatten();
-            if let Some(layers) = owner.and_then(|id| self.source_shadows.get(&id)) {
-                if layers.first() == Some(first) {
-                    self.layers.insert(f.node_id, layers.clone());
-                } else {
-                    self.complete_layers = false;
-                }
-            } else {
-                self.complete_layers = false;
-            }
-        }
+        self.remap_shadow_layers(f, owners);
         for child in &f.children {
             self.remap_inner(child, owners, direct, counts);
         }

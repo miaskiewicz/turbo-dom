@@ -103,6 +103,15 @@ fn native_fragments<'a>(fragment: &'a Fragment, out: &mut Vec<&'a Fragment>) {
     }
 }
 
+fn text_budget_exceeded(
+    units: usize,
+    glyphs: usize,
+    remaining_units: usize,
+    remaining_glyphs: usize,
+) -> bool {
+    units > remaining_units || glyphs > remaining_glyphs
+}
+
 impl LayoutSnapshot {
     /// Capture layers and their actual native text/style inputs together.
     /// At most 10,000 paint items, 65,536 combined source/shaped/glyph-text UTF-16 units,
@@ -159,7 +168,8 @@ impl LayoutSnapshot {
                         requested.insert(super::SourceId(id));
                     }
                     let units = text.encode_utf16().count();
-                    if units > remaining_units || glyphs.len() > remaining_glyphs {
+                    if text_budget_exceeded(units, glyphs.len(), remaining_units, remaining_glyphs)
+                    {
                         LayerPaintContentKind::BudgetExceeded
                     } else if !font_size.is_finite()
                         || glyphs.iter().any(|g| {

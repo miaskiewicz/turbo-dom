@@ -128,18 +128,8 @@ fn capture_source(
     if !tree.is_live(node) {
         return Unavailable(Omission::MissingSource);
     }
-    let mut ancestor = node;
-    let mut depth = 0usize;
-    while ancestor != tree.root() {
-        if *remaining_nodes == 0 || depth >= 256 {
-            return Unavailable(Omission::BudgetExceeded);
-        }
-        *remaining_nodes -= 1;
-        depth += 1;
-        let Some(parent) = tree.parent(ancestor) else {
-            return Unavailable(Omission::DetachedOrShadow);
-        };
-        ancestor = parent;
+    if let Err(reason) = attached_source(tree, node, remaining_nodes) {
+        return Unavailable(reason);
     }
     let limit = (*remaining_units).min(4096);
     let units = match tree.node_type_id(node) {
@@ -174,6 +164,58 @@ fn capture_source(
     }
 }
 
+fn attached_source(
+    tree: &Tree,
+    node: Handle,
+    remaining_nodes: &mut usize,
+) -> Result<(), LayerStructuralOmission> {
+    use LayerStructuralOmission as Omission;
+    let mut ancestor = node;
+    let mut depth = 0usize;
+    while ancestor != tree.root() {
+        if *remaining_nodes == 0 || depth >= 256 {
+            return Err(Omission::BudgetExceeded);
+        }
+        *remaining_nodes -= 1;
+        depth += 1;
+        let Some(parent) = tree.parent(ancestor) else {
+            return Err(Omission::DetachedOrShadow);
+        };
+        ancestor = parent;
+    }
+    Ok(())
+}
+
+fn serializable_element(tree: &Tree, node: Handle) -> Result<(), LayerStructuralOmission> {
+    use LayerStructuralOmission as Omission;
+    if tree.node_type_id(node) == 1 {
+        if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml") {
+            return Err(Omission::ForeignNamespace);
+        }
+        match tree.local_name(node) {
+            Some("template") => return Err(Omission::TemplateContents),
+            Some("noscript") => return Err(Omission::NoscriptSerialization),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn serializable_attributes(
+    tree: &Tree,
+    node: Handle,
+    attribute_count: usize,
+) -> Result<(), LayerStructuralOmission> {
+    use LayerStructuralOmission as Omission;
+    if attribute_count > 128 {
+        return Err(Omission::BudgetExceeded);
+    }
+    if tree.has_namespaced_attributes(node) {
+        return Err(Omission::NamespacedAttributes);
+    }
+    Ok(())
+}
+
 fn html_preflight(
     tree: &Tree,
     root: Handle,
@@ -190,16 +232,7 @@ fn html_preflight(
         }
         *remaining_nodes -= 1;
         nodes += 1;
-        if tree.node_type_id(node) == 1 {
-            if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml") {
-                return Err(Omission::ForeignNamespace);
-            }
-            match tree.local_name(node) {
-                Some("template") => return Err(Omission::TemplateContents),
-                Some("noscript") => return Err(Omission::NoscriptSerialization),
-                _ => {}
-            }
-        }
+        serializable_element(tree, node)?;
         let mut bytes = tree
             .qualified_name(node)
             .map_or(0, str::len)
@@ -208,12 +241,7 @@ fn html_preflight(
             .saturating_add(tree.processing_instruction_target(node).map_or(0, str::len))
             .saturating_add(tree.doctype_name(node).map_or(0, str::len));
         let attribute_count = tree.local_attributes(node).take(129).count();
-        if attribute_count > 128 {
-            return Err(Omission::BudgetExceeded);
-        }
-        if tree.has_namespaced_attributes(node) {
-            return Err(Omission::NamespacedAttributes);
-        }
+        serializable_attributes(tree, node, attribute_count)?;
         tree.for_each_attr_full(node, |prefix, name, value| {
             bytes = bytes
                 .saturating_add(prefix.len())
