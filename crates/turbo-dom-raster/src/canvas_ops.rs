@@ -1103,6 +1103,7 @@ mod tests {
         for (name, args) in [
             ("translate", serde_json::json!([1])),
             ("scale", serde_json::json!([1, 2])),
+            ("scale", serde_json::json!([2, 1])),
             ("transform", serde_json::json!([1, 1, 0, 1, 0, 0])),
             ("setTransform", serde_json::json!([1, 0, 1, 1, 0, 0])),
             ("transform", serde_json::json!([1, 0, 0, 1, 0])),
