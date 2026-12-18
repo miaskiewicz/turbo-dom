@@ -391,25 +391,23 @@ pub fn snapshot_with_stacking_contexts_no_generated_content<T>(
     )
 }
 
-// Only the authoritative pre-hook live tree may authorize the grid path.
-// A bounded exact witness rejects changed paths, styles, attributes and source IDs.
-fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<Vec<StyledNode>> {
+const GRID_WITNESS_MAX_NODES: usize = 4096;
+const GRID_WITNESS_MAX_DEPTH: usize = 128;
+const GRID_WITNESS_MAX_PATH_UNITS: usize = 32768;
+
+fn grid_identity_paths(
+    capture: &LiveCapture,
+) -> Option<std::collections::BTreeMap<&[usize], SourceId>> {
     use std::collections::{BTreeMap, BTreeSet};
-    const MAX_NODES: usize = 4096;
-    const MAX_DEPTH: usize = 128;
-    const MAX_PATH_UNITS: usize = 32768;
-    if capture.identities.len() > MAX_NODES || styled.len() > MAX_NODES {
-        return None;
-    }
     let mut ids = BTreeMap::new();
     let mut identity_units = 0usize;
     let mut unique = BTreeSet::new();
     for identity in &capture.identities {
-        if identity.path.len() > MAX_DEPTH {
+        if identity.path.len() > GRID_WITNESS_MAX_DEPTH {
             return None;
         }
         identity_units = identity_units.checked_add(identity.path.len())?;
-        if identity_units > MAX_PATH_UNITS {
+        if identity_units > GRID_WITNESS_MAX_PATH_UNITS {
             return None;
         }
         if !unique.insert(identity.id)
@@ -418,6 +416,71 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
             return None;
         }
     }
+    Some(ids)
+}
+fn grid_source_matches(
+    node: &StyledNode,
+    path: &[usize],
+    capture: &LiveCapture,
+    ids: &std::collections::BTreeMap<&[usize], SourceId>,
+    seen: usize,
+) -> bool {
+    if seen > GRID_WITNESS_MAX_NODES {
+        return false;
+    }
+    let source = match node {
+        StyledNode::Element(element) => element.source,
+        StyledNode::Text(text) => text.source,
+    };
+    source.is_some_and(|source| ids.get(path).copied() == Some(source_id(capture.document, source)))
+}
+fn grid_witness_element(element: &crate::StyledElement) -> bool {
+    let display = crate::layout::value::display_of(&element.style);
+    matches!(
+        display,
+        crate::layout::value::Display::Grid | crate::layout::value::Display::InlineGrid
+    ) || (display == crate::layout::value::Display::Flex
+        && (crate::layout_snapshot::fixed_containing::safe_wrapping_flex_parent(element)
+            || crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
+            || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(element)))
+        || (display == crate::layout::value::Display::InlineFlex
+            && crate::layout_snapshot::fixed_containing::safe_inline_flex_parent(element))
+}
+fn enqueue_grid_children<'a>(
+    element: &'a crate::StyledElement,
+    path: &[usize],
+    pending: &mut Vec<(&'a StyledNode, Vec<usize>)>,
+    seen: usize,
+    path_units: &mut usize,
+) -> Option<()> {
+    if element.children.len()
+        > GRID_WITNESS_MAX_NODES.saturating_sub(seen.saturating_add(pending.len()))
+    {
+        return None;
+    }
+    let depth = path.len().checked_add(1)?;
+    if !element.children.is_empty() && depth > GRID_WITNESS_MAX_DEPTH {
+        return None;
+    }
+    *path_units = path_units.checked_add(depth.checked_mul(element.children.len())?)?;
+    if *path_units > GRID_WITNESS_MAX_PATH_UNITS {
+        return None;
+    }
+    for (index, child) in element.children.iter().enumerate() {
+        let mut child_path = path.to_vec();
+        child_path.push(index);
+        pending.push((child, child_path));
+    }
+    Some(())
+}
+
+// Only the authoritative pre-hook live tree may authorize the grid path.
+// A bounded exact witness rejects changed paths, styles, attributes and source IDs.
+fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<Vec<StyledNode>> {
+    if capture.identities.len() > GRID_WITNESS_MAX_NODES || styled.len() > GRID_WITNESS_MAX_NODES {
+        return None;
+    }
+    let ids = grid_identity_paths(capture)?;
     let mut pending: Vec<_> = styled
         .iter()
         .enumerate()
@@ -428,47 +491,12 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
     let mut has_grid = false;
     while let Some((node, path)) = pending.pop() {
         seen += 1;
-        if seen > MAX_NODES {
-            // tarpaulin::unreachable: child queue admission preserves visited plus pending node budget
-            return None;
-        }
-        let source = match node {
-            StyledNode::Element(element) => element.source,
-            StyledNode::Text(text) => text.source,
-        }?;
-        if ids.get(path.as_slice()).copied() != Some(source_id(capture.document, source)) {
+        if !grid_source_matches(node, &path, capture, &ids, seen) {
             return None;
         }
         if let StyledNode::Element(element) = node {
-            let display = crate::layout::value::display_of(&element.style);
-            has_grid |= matches!(
-                display,
-                crate::layout::value::Display::Grid | crate::layout::value::Display::InlineGrid
-            ) || (display == crate::layout::value::Display::Flex
-                && (crate::layout_snapshot::fixed_containing::safe_wrapping_flex_parent(element)
-                    || crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
-                    || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(
-                        element,
-                    )))
-                || (display == crate::layout::value::Display::InlineFlex
-                    && crate::layout_snapshot::fixed_containing::safe_inline_flex_parent(element));
-            if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len()))
-            {
-                return None;
-            }
-            let depth = path.len().checked_add(1)?;
-            if !element.children.is_empty() && depth > MAX_DEPTH {
-                return None;
-            }
-            path_units = path_units.checked_add(depth.checked_mul(element.children.len())?)?;
-            if path_units > MAX_PATH_UNITS {
-                return None;
-            }
-            for (index, child) in element.children.iter().enumerate() {
-                let mut child_path = path.clone();
-                child_path.push(index);
-                pending.push((child, child_path));
-            }
+            has_grid |= grid_witness_element(element);
+            enqueue_grid_children(element, &path, &mut pending, seen, &mut path_units)?;
         }
     }
     has_grid.then(|| styled.to_vec())
@@ -494,6 +522,24 @@ fn stamp_source_order(nodes: &mut [StyledNode], document: u32) {
     walk(nodes, document, &mut Vec::new());
 }
 
+fn styled_snapshot_input(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    layers: Option<&[Vec<Option<usize>>]>,
+) -> Result<Vec<StyledNode>, LiveError> {
+    let styled = if let Some(layers) = layers {
+        style::style_with_layers(style, capture, Some(layers))?
+    } else {
+        style::style(style, capture)?
+    };
+    if crate::style::has_variable_failure(&styled) {
+        return Err(LiveError::Snapshot(
+            crate::layout_snapshot::SnapshotError::VariableComputation.into(),
+        ));
+    }
+    Ok(styled)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn snapshot_with_optional_layers<T>(
     style: &LiveStyle,
@@ -508,16 +554,7 @@ fn snapshot_with_optional_layers<T>(
     capture_paint: bool,
 ) -> Result<(LayoutSnapshot, T), LiveError> {
     let contexts = validated_contexts(style, capture, context_sources)?;
-    let mut styled = if let Some(layers) = layers {
-        style::style_with_layers(style, capture, Some(layers))?
-    } else {
-        style::style(style, capture)?
-    };
-    if crate::style::has_variable_failure(&styled) {
-        return Err(LiveError::Snapshot(
-            crate::layout_snapshot::SnapshotError::VariableComputation.into(),
-        ));
-    }
+    let mut styled = styled_snapshot_input(style, capture, layers)?;
     let mut grid_witness = no_generated_content
         .then(|| grid_capture_witness(&styled, capture))
         .flatten();
@@ -626,3 +663,80 @@ mod list_marker_chrome_tests;
 pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod witness_identity_controls {
+    use super::*;
+
+    #[test]
+    fn extracted_source_guard_rejects_missing_stale_and_over_budget_identity() {
+        let capture = LiveCapture::empty(0, 0);
+        let path = [0];
+        let ids = std::collections::BTreeMap::from([(path.as_slice(), SourceId(1))]);
+        let mut text = crate::StyledText {
+            text: "x".into(),
+            source: Some(Handle::from_raw(1)),
+        };
+        assert!(grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            4097
+        ));
+        text.source = Some(Handle::from_raw(2));
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+        text.source = None;
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+    }
+
+    #[test]
+    fn extracted_identity_map_rejects_duplicate_sources_paths_and_depth() {
+        let first = SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        };
+        let mut capture = LiveCapture::empty(0, 0);
+        capture.identities.push(first.clone());
+        assert_eq!(
+            grid_identity_paths(&capture).unwrap().get(&[0][..]),
+            Some(&SourceId(1))
+        );
+        capture.identities.push(SourceIdentity {
+            id: SourceId(1),
+            path: vec![1],
+        });
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities[1] = SourceIdentity {
+            id: SourceId(2),
+            path: vec![0],
+        };
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities[1] = SourceIdentity {
+            id: SourceId(2),
+            path: vec![0; 129],
+        };
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities = vec![first];
+        assert!(grid_identity_paths(&capture).is_some());
+    }
+}
