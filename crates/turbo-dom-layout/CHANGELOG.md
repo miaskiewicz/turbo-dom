@@ -6,9 +6,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 - Avoid splitting words that need no split, reuse run-local space and pair advances, and reuse eligible computed styles within a cascade. Cache admission retains font, spacing, namespace and style boundaries. The [release notes](../../docs/RELEASE-v0.8.11.md#native-layout-performance) distinguish measured research gains, output parity and changed-code coverage from final release gates.
 
-Final coverage remains pending under the corrected LLVM mapper. Configured floors
-and historical reports do not certify the final candidate; see the [coverage
-closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+User-authorized coverage floors are 99.75% for default and all-features. Closeout uses
+retained full reports plus focused proof, as requested, without full reruns.
+Conditional projections are not fresh CI passes; see the [raw counts and
+denominator limits](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
 
 The final family scope and later canvas/touch/npm binding changes are summarized
 in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and

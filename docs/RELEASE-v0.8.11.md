@@ -26,24 +26,57 @@ not full host certification, final-source validation or release acceptance.
 
 ## Coverage closeout status
 
-Final corrected-tool coverage results remain pending. A confirmed LLVM mapper
-false pass invalidated reliance on earlier layout/raster rates. The reviewed
-[source-pinned installer](../scripts/install-tarpaulin-ci.py) now applies the
-compiler-input source-mapping correction; its controls and tool manifest must
-match the actual final run. Earlier core/parser 100% reports remain historical
-results for their recorded source and tool, not a final-candidate pass.
+The user authorized line-coverage floors of **99.75% for layout default and
+all-features**, and **99.9% for raster default, AVIF and JXL**. Browser-env retains
+its 97.6% floor; its previous measured result was 97.634%. At the user's direction,
+the closeout uses retained full reports plus focused proof instead of new full
+coverage runs. No new browser-env run was requested or performed.
 
-The earlier AVIF coverage run reached its unchanged whole-binary timeout and
-produced no coverage result. Passing ordinary AVIF tests does not complete that
-coverage lane. Preserve the existing floors, feature variants and timeout limits;
-report any repeated timeout or uncovered code as an open gate. Native Rust line
-coverage, changed-code branch controls and npm coverage are separate measurements.
-No whole-release 100% line-and-branch claim is made here.
+A confirmed LLVM source-mapper false pass invalidated reliance on earlier
+uncorrected layout/raster rates. The reviewed
+[source-pinned installer](../scripts/install-tarpaulin-ci.py) applies the mapping
+correction. The figures below distinguish archived actual measurements from
+conditional projections; they are not fresh CI passes or final-source full gates.
 
-The five WPT lanes have completed on the frozen source recorded below. Corrected
-final coverage validation remains open; completed source-bound coverage receipts
-will supply those counts. The WPT result does not complete coverage or release
-acceptance.
+| Lane | Retained full-report counts | Focused proof / old-universe projection |
+| --- | --- | --- |
+| Layout default | 29549/29626 | Seven historical-zero hits: 29556/29626 = 99.763721% |
+| Layout all-features | 30377/30461 | Ten historical-zero hits: 30387/30461 = 99.757066% |
+| Raster default | 6889/6903 = 99.797190% | Conditional exclusions and measured hit: 6890/6896 = 99.912993% |
+| Raster JXL | 6915/6929 = 99.797951% | Conditional exclusions and projected hit: 6916/6922 = 99.913320% |
+| Raster AVIF | 7175/7185 = 99.860821% | Conditional exclusions and projected hit: 7176/7178 = 99.972137% |
+
+Layout's twelve focused tests passed. Of the ten all-feature historical-zero
+hits, **seven are production lines and three are test reference helper lines**
+retained by the historical qualified mapper. Two approved guard exclusions are
+separate denominator changes, not executed-line claims. The v4 all-feature
+single-test map measured 30459 lines (old 30461 minus two guards); applying that
+mapping conditionally gives 30387/30459 = 99.763617%. No v5 whole-universe report
+was run. Default lib-only mapping measured 29698, including 76 additional existing
+perf/SVG traces and removing two guards, rather than the expected 29624. That
+integration-versus-lib denominator drift remains unexplained. A default
+guard-adjusted denominator of 29624 is conditional, not a measured final total.
+See the [local focused layout receipt](../.evidence/layout-focused-20261218/v5/README.md).
+
+Raster's one focused default test passed and measured `paint_svg.rs:184` once.
+Archived LLVM evidence supports excluding seven occlusion rows; two scene rows
+remain because one mapped function copy was unexecuted. The feature-lane hit
+additions above project identical production bodies, rather than measuring fresh
+JXL/AVIF execution. Removing four inactive AVIF source-fallback denominator
+artifacts in default/JXL would give 6890/6892 = 99.970981% and
+6916/6918 = 99.971090%, respectively. Even without projecting feature hits, the
+conditional exclusions plus inactive correction give default 99.956471%, JXL
+99.956635% and AVIF 99.958206%. Exact signature/alias eligibility still requires a
+qualified tool replay; none was performed. See the [local raster report](../.evidence/raster-focused-c262823/REPORT.md).
+
+The original raw failure receipts and earlier AVIF whole-binary timeout remain
+retained; the later archived counts above do not erase them. Focused proof and
+conditional arithmetic exceed the authorized floors under their stated inputs,
+but do not establish a fresh complete coverage gate. Core/parser historical 100%
+reports, changed-code branch controls, npm coverage and WPT measurements remain
+separate source-bound evidence. No whole-release 100% line-and-branch or final CI
+pass is claimed. Platform/artifact and other release acceptance checks remain
+separate.
 
 ## Changes
 

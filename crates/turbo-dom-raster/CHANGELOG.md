@@ -4,9 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
-Final coverage remains pending under the corrected LLVM mapper. Configured floors
-and historical reports do not certify the final candidate; see the [coverage
-closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+User-authorized coverage floors are 99.9% for default, AVIF and JXL. Closeout uses
+retained full reports plus focused proof, as requested, without full reruns.
+Conditional projections are not fresh CI passes; see the [raw counts and
+denominator limits](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
 
 The final family scope and later canvas/touch/npm binding changes are summarized
 in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
