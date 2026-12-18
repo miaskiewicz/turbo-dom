@@ -888,3 +888,48 @@ mod arc_admission_contracts {
         );
     }
 }
+
+#[cfg(test)]
+mod retained_arc_boundary_units {
+    use super::*;
+
+    fn prepared() -> PreparedScreenshot {
+        PreparedScreenshot::new("<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;)'></div>",
+            "", Viewport { width:20, height:20 }, &ImageAssets::new(), &ScreenshotOptions::default())
+    }
+    fn arc_fragment(prepared: &PreparedScreenshot) -> Fragment {
+        let id = *prepared.polygon_styles.keys().next().unwrap();
+        let mut pending = vec![&prepared.galley];
+        while let Some(fragment) = pending.pop() {
+            if fragment.node_id == id {
+                return fragment.clone();
+            }
+            pending.extend(&fragment.children);
+        }
+        panic!("retained arc has a reference fragment");
+    }
+    #[test]
+    fn retained_arc_scale_rejects_nonfinite_zero_and_negative_values() {
+        let mut scene = prepared();
+        for scale in [f64::NAN, 0.0, -1.0] {
+            scene.scale = scale;
+            assert_eq!(
+                scene.ensure_arc_clips_available().unwrap_err(),
+                "arc clip scale unavailable"
+            );
+        }
+    }
+    #[test]
+    fn retained_arc_origin_rejects_nonfinite_coordinates() {
+        let scene = prepared();
+        let mut fragment = arc_fragment(&scene);
+        for (x, y) in [(f32::NAN, 0.0), (0.0, f32::NAN)] {
+            fragment.x = x;
+            fragment.y = y;
+            assert_eq!(
+                scene.ensure_arc_origin_available(&fragment).unwrap_err(),
+                "arc clip origin unavailable"
+            );
+        }
+    }
+}

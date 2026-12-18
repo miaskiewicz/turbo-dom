@@ -273,3 +273,41 @@ fn leaf_measure_cannot_silently_admit_an_unexpanded_pattern() {
     });
     let _ = content_bytes(&content);
 }
+
+#[test]
+fn geometry_only_import_admits_no_polygon_payload() {
+    use turbo_dom_layout::layout_snapshot::{snapshot_styled_tree, SnapshotInputs};
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &turbo_dom_layout::NoImages,
+        body_height: None,
+    };
+    let snapshot = snapshot_styled_tree(
+        &[],
+        &[],
+        &SnapshotInputs {
+            width: 20.0,
+            height: 20.0,
+            fonts: &fonts,
+            images: &images,
+        },
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(snapshot.paint_metadata().is_none());
+    let scene = PreparedPaintScene::new(snapshot, crate::PaintSceneResources::default()).unwrap();
+    let scene = PreparedScene::new(
+        &SceneOwner::new(),
+        Rc::new(scene),
+        CanvasDescriptor {
+            width: 20,
+            height: 20,
+            scale: 1.0,
+            background: Rgba::BLACK,
+        },
+    )
+    .unwrap();
+    let mut bytes = 7;
+    admit_polygons(&scene, &mut bytes, 7).unwrap();
+    assert_eq!(bytes, 7);
+}

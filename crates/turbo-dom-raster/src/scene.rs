@@ -1010,3 +1010,34 @@ mod pixel_pair_guard_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod difference_summary_unit_controls {
+    use super::*;
+    #[test]
+    fn native_difference_summary_counts_changed_and_unchanged_pixels() {
+        let page = crate::Viewport {
+            width: 20,
+            height: 20,
+        };
+        for (background, count) in [("red", 100), ("transparent", 0)] {
+            let scene=PreparedPaintScene::from_html(&format!("<body style='margin:0'><div style='width:10px;height:10px;background:{background}'></div></body>"),
+                "",page,&crate::ImageAssets::new(),&crate::ScreenshotOptions::default()).unwrap();
+            let selected = scene
+                .select(&scene.source_at_path(&[0, 1, 0]).unwrap())
+                .unwrap();
+            let summary = scene
+                .component_pixel_difference_summary(&selected, page, 1.0)
+                .unwrap();
+            assert_eq!(summary.device_size, [20, 20]);
+            assert_eq!(summary.changed_pixels, count);
+            let expected = (count > 0).then_some(crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: 10,
+                height: 10,
+            });
+            assert_eq!(summary.changed_bounds, expected);
+        }
+    }
+}

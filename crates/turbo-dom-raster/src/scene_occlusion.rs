@@ -1577,3 +1577,287 @@ mod extracted_guard_tests {
         assert!(solid_box_content(&fragment(), true, true));
     }
 }
+
+#[cfg(test)]
+mod reachable_profile_unit_controls {
+    use super::*;
+    use turbo_dom_layout::layout::value::BorderEdges;
+    use turbo_dom_layout::{BorderRadii, NodeId, Rgba};
+
+    const PAGE: Viewport = Viewport {
+        width: 20,
+        height: 20,
+    };
+    fn scene(body: &str) -> PreparedPaintScene {
+        PreparedPaintScene::from_html(
+            &format!("<body style='margin:0'>{body}</body>"),
+            "",
+            PAGE,
+            &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        )
+        .unwrap()
+    }
+    fn fragment() -> Fragment {
+        Fragment::new(
+            NodeId(0),
+            0.0,
+            0.0,
+            8.0,
+            8.0,
+            FragmentContent::Box {
+                background: None,
+                border: BorderEdges::default(),
+                border_radius: BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        )
+    }
+    fn selection(scene: &PreparedPaintScene, path: &[usize]) -> SceneSelection {
+        scene.select(&scene.source_at_path(path).unwrap()).unwrap()
+    }
+    fn fragments(scene: &PreparedPaintScene) -> Vec<&Fragment> {
+        let mut output = Vec::new();
+        assert!(solid_boxes(
+            scene.snapshot.galley(),
+            &mut output,
+            true,
+            true,
+            true
+        ));
+        output
+    }
+    #[test]
+    fn solid_profile_refuses_each_paint_kind_it_cannot_certify() {
+        for case in 0..7 {
+            let mut f = fragment();
+            if let FragmentContent::Box {
+                background,
+                border,
+                border_radius,
+                shadow,
+                gradient,
+                transform,
+            } = &mut f.content
+            {
+                match case {
+                    0 => *background = Some(Rgba::new(0, 0, 0, 128)),
+                    1 => border_radius.top_left = turbo_dom_layout::CornerRadii::circle(2.0),
+                    2 => border.top.width = 1,
+                    3 => {
+                        *shadow = Some(turbo_dom_layout::BoxShadow {
+                            offset_x: 0,
+                            offset_y: 0,
+                            blur: 1,
+                            spread: 0,
+                            color: Rgba::BLACK,
+                            inset: false,
+                        })
+                    }
+                    4 => {
+                        *gradient = Some(turbo_dom_layout::LinearGradient {
+                            angle_deg: 0.0,
+                            stops: Vec::new(),
+                        })
+                    }
+                    5 => {
+                        *transform = Some(turbo_dom_layout::Transform2D {
+                            matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                            origin_x: 0.0,
+                            origin_y: 0.0,
+                        })
+                    }
+                    _ => {}
+                }
+            }
+            if case == 6 {
+                f.content = FragmentContent::Marker(turbo_dom_layout::tag::MarkerKind {
+                    id: 1,
+                    inline: false,
+                });
+            }
+            assert!(!solid_box_content(&f, false, false), "case {case}");
+            assert!(
+                !solid_boxes(&f, &mut Vec::new(), false, false, false),
+                "case {case}"
+            );
+        }
+    }
+    #[test]
+    fn solid_walk_rejects_bad_geometry_and_unadmitted_clips() {
+        let mut f = fragment();
+        f.width = -1.0;
+        assert!(!solid_boxes(&f, &mut Vec::new(), false, false, false));
+        f.width = 8.0;
+        f.clip = Some(turbo_dom_layout::ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 8.0,
+            height: 8.0,
+            radii: BorderRadii::ZERO,
+        });
+        assert!(!solid_boxes(&f, &mut Vec::new(), false, false, false));
+    }
+    #[test]
+    fn fragment_join_refuses_wrong_index_node_and_rect() {
+        let scene = scene("<div style='width:10px;height:10px;background:red'></div>");
+        let f = scene.snapshot.galley();
+        let original = scene.snapshot.fragments()[0].clone();
+        assert!(matching_fragment_record(
+            0,
+            f,
+            &original,
+            SceneOpaqueOcclusionProfile::PlainSolidBoxes
+        ));
+        let mut record = original.clone();
+        record.index += 1;
+        assert!(!matching_fragment_record(
+            0,
+            f,
+            &record,
+            SceneOpaqueOcclusionProfile::PlainSolidBoxes
+        ));
+        record = original.clone();
+        record.layout_node_id = NodeId(u32::MAX);
+        assert!(!matching_fragment_record(
+            0,
+            f,
+            &record,
+            SceneOpaqueOcclusionProfile::PlainSolidBoxes
+        ));
+        record = original;
+        record.rect.width += 1.0;
+        assert!(!matching_fragment_record(
+            0,
+            f,
+            &record,
+            SceneOpaqueOcclusionProfile::PlainSolidBoxes
+        ));
+    }
+    #[test]
+    fn later_group_is_not_an_unattenuated_top_level_cover() {
+        let scene=scene("<div style='position:absolute;width:10px;height:10px;opacity:.5'><div style='width:10px;height:10px;background:red'></div></div><div style='position:absolute;width:10px;height:10px;opacity:.5'><div style='width:10px;height:10px;background:blue'></div></div><div style='position:absolute;width:10px;height:10px;background:black'></div>");
+        let selected = selection(&scene, &[0, 1, 0, 0]);
+        let tail = selection(&scene, &[0, 1, 2]).own_fragments[0];
+        let receipt = scene
+            .component_group_solid_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[1, 1]])
+            .unwrap();
+        assert_eq!(group_eligible(&receipt.paint_events, &selected), vec![tail]);
+    }
+    #[test]
+    fn replay_cover_skips_transparent_samples_and_existing_receipts() {
+        let scene=scene("<div style='position:absolute;width:20px;height:20px;background:red'></div><div style='position:absolute;width:10px;height:10px;background:blue'></div>");
+        let fragments = fragments(&scene);
+        let cover = selection(&scene, &[0, 1, 1]).own_fragments[0];
+        let mut samples = [
+            SceneOpaqueOcclusionSample {
+                device_xy: [1, 1],
+                full: [0, 0, 255, 255],
+                without_selected: [0, 0, 255, 255],
+                selected_alpha: 255,
+                opaque_later_cover: None,
+            },
+            SceneOpaqueOcclusionSample {
+                device_xy: [15, 15],
+                full: [255, 0, 0, 255],
+                without_selected: [0, 0, 0, 0],
+                selected_alpha: 255,
+                opaque_later_cover: None,
+            },
+            SceneOpaqueOcclusionSample {
+                device_xy: [1, 1],
+                full: [0, 0, 255, 255],
+                without_selected: [0, 0, 255, 255],
+                selected_alpha: 0,
+                opaque_later_cover: None,
+            },
+        ];
+        scene
+            .record_opaque_covers(&mut samples, &[0, cover], &fragments, PAGE, 1.0, None)
+            .unwrap();
+        assert!(samples[0].opaque_later_cover.is_some());
+        assert!(samples[1].opaque_later_cover.is_none());
+        assert!(samples[2].opaque_later_cover.is_none());
+        let first = samples[0].clone();
+        scene
+            .record_opaque_covers(&mut samples, &[cover], &fragments, PAGE, 1.0, None)
+            .unwrap();
+        assert_eq!(samples[0], first);
+    }
+    #[test]
+    fn vector_profile_retains_real_polygon_inputs_and_rejects_incomplete_walks() {
+        let scene=scene("<div style='position:absolute;width:10px;height:10px;background:red;clip-path:polygon(0 0,10px 0,0 10px)'></div><div style='position:absolute;width:10px;height:10px;background:blue;clip-path:polygon(0 0,10px 0,0 10px)'></div>");
+        let selected = selection(&scene, &[0, 1, 0]);
+        let receipt = scene
+            .component_vector_opaque_occlusion_samples(&selected, PAGE, 1.0, &[[1, 1]])
+            .unwrap();
+        assert_eq!(receipt.vector_clips.len(), 2);
+        assert_eq!(receipt.vector_clips[0].points.len(), 3);
+        let collected = fragments(&scene);
+        assert!(scene
+            .occlusion_vector_clips(&collected[..collected.len() - 1])
+            .is_err());
+        let no_clips = self::scene("<div style='width:10px;height:10px;background:red'></div>");
+        assert!(no_clips
+            .occlusion_vector_clips(&fragments(&no_clips))
+            .is_err());
+    }
+    #[test]
+    fn vector_input_refuses_an_arc_even_with_matching_native_bounds() {
+        let scene=scene("<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;)'></div>");
+        let fragments = fragments(&scene);
+        let (index, fragment) = fragments
+            .iter()
+            .enumerate()
+            .find(|(_, f)| {
+                scene
+                    .snapshot
+                    .paint_metadata()
+                    .unwrap()
+                    .polygon_styles()
+                    .contains_key(&f.node_id)
+            })
+            .unwrap();
+        let spec = &scene.snapshot.paint_metadata().unwrap().polygon_styles()[&fragment.node_id];
+        assert!(spec.has_approximate_arc());
+        assert!(scene.occlusion_vector_input(index, fragment, spec).is_err());
+        assert!(admit_vector_spec(spec, &mut 0, &mut 0).is_err());
+    }
+    #[test]
+    fn vector_counters_refuse_excess_contours_and_arithmetic_overflow() {
+        let path = "M0 0 L1 0 L0 1 Z ".repeat(17);
+        let scene = scene(&format!(
+            "<div style='width:10px;height:10px;clip-path:path(&quot;{path}&quot;)'></div>"
+        ));
+        let spec = scene
+            .snapshot
+            .paint_metadata()
+            .unwrap()
+            .polygon_styles()
+            .values()
+            .next()
+            .unwrap();
+        assert_eq!(spec.contour_count(), 17);
+        assert!(admit_vector_spec(spec, &mut 0, &mut 0).is_err());
+        let mut overflowing = usize::MAX;
+        let mut zero = 0;
+        assert!(admit_vector_spec(spec, &mut overflowing, &mut zero).is_err());
+        overflowing = usize::MAX;
+        zero = 0;
+        assert!(admit_vector_spec(spec, &mut zero, &mut overflowing).is_err());
+    }
+    #[test]
+    fn vector_profile_refuses_unsupported_effects_and_effect_count() {
+        for count in [1, 33] {
+            let scene =
+                scene(&"<div style='filter:blur(1px);width:1px;height:1px'></div>".repeat(count));
+            let selected = selection(&scene, &[0, 1, 0]);
+            assert!(matches!(
+                scene.validate_vector_occlusion(&selected),
+                Err(SceneSourceError::UnknownPaintCapabilities)
+            ));
+        }
+    }
+}
