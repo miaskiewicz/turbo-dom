@@ -875,11 +875,11 @@ jobs:
           # for the whole binary with headroom, keeping every case and the 99.9% floor.
           - { crate: turbo-dom-raster,      floor: 99.9, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800 }
           - { crate: turbo-dom-raster,      floor: 99.9, features: '--features jxl', label: turbo-dom-raster-jxl }
-          # timeout: tarpaulin's --timeout bounds a WHOLE test binary's run, not one test. The
-          # browser-env lib binary (~555 V8 tests) takes ~600s instrumented on ubuntu-latest, so the
-          # old 600 cut it off mid-run ("Timed out waiting for test response" on whichever test was
-          # running at exactly +600s; turbo-dom#235). Not a hang.
-          - { crate: turbo-dom-browser-env, floor: 97.5, features: '--features host-internals,test-support', timeout: 2400 }
+          # --timeout bounds a whole binary, not one test. Run 50231405235
+          # completed 1712 of 2067 lib outcomes before the exact 2400s boundary,
+          # with passing tests 33s before cancellation. Allow one hour for the
+          # growing serial instrumented suite; keep every test and the floor.
+          - { crate: turbo-dom-browser-env, floor: 97.5, features: '--features host-internals,test-support', timeout: 3600 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

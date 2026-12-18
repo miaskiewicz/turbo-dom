@@ -774,7 +774,7 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 5994
+        "line": 6000
       },
       "additionalCode": [
         {
@@ -897,7 +897,7 @@
       "rationale": "Selectors Level4 requires s and S to force case-sensitive attribute-value matching independent of HTML defaults. Pinned Chrome158 rejects the direct syntax. The selected private policy preserves this Chrome admission behavior and admits the standard flag in spec DOM queries.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 4422
+        "line": 4428
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/rust-legacy-selector/README.md"

@@ -165,6 +165,19 @@ AVIF coverage timeout produced no measurement. See the [current closeout status]
 
 AVIF coverage now has a 4800-second (80-minute) whole-binary budget in both CI matrices and the local helper. Native validation took about 50-54 minutes; this gives about 50% headroom over the slower run while keeping the full corrupt corpus and the 99.9% raster floor. Normal CI uses unfiltered `cargo test -p turbo-dom-raster --features avif` with no explicit command timeout; it does not inherit Tarpaulin’s limit. The earlier 2400-second timeout remains a failed attempt, not a coverage result.
 
+Browser-env coverage has a 3600-second whole-binary budget. In
+[run 50231405235](https://github.com/miaskiewicz/turbo-dom/actions/runs/50231405235),
+the library started at 05:27:09.860 UTC and was stopped at 06:07:09.964 UTC,
+exactly 2400.10 seconds later. It had completed 1712 of 2067 outcomes
+(1704 passing, eight ignored), with its last successful test 32.57 seconds before
+the cutoff. Three earlier perf controls each took about 162 seconds, and a sampler
+refresh control took 119 seconds. This records steady progress, not an observed
+hang. The partial run produced no coverage measurement. The one-hour cap gives
+50% headroom over the cutoff and about 700 seconds over a simple count-based
+projection; that projection is not a completion guarantee. All cases, features,
+the 97.5% floor and failure-artifact upload remain in place. A future timeout
+still fails and needs its own progress review.
+
 The gates are the line coverage reached by the coverage phase (tarpaulin 0.37.5, LLVM
 engine, `--include-files 'crates/<crate>/src/*'`; measured on macOS arm64, gated in CI on
 ubuntu), rounded down. They block the workflow (and so `publish.yml`):
