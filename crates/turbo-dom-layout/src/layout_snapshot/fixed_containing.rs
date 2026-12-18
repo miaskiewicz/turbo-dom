@@ -1048,7 +1048,7 @@ fn row_parent_profile_safe(
 ) -> bool {
     let style = &element.style;
     if !row_parent_identity_safe(element, minimum)
-        || !safe_column_parent(&parent_style)
+        || !safe_column_parent(parent_style)
         || style.get("-internal-flex-gap-uncertain").is_some()
         || !initial_or(style, "flex-direction", &["row", "row-reverse"])
         || !initial_or(style, "writing-mode", &["horizontal-tb"])
