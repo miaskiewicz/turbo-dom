@@ -2240,9 +2240,10 @@ mod tests {
 
     #[test]
     fn capture_element_kind_guards_real_attribute_and_head_child_limits() {
-        let attrs = (0..129)
-            .map(|i| format!(" data-a{i}=x"))
-            .collect::<String>();
+        let attrs = (0..129).fold(String::new(), |mut attrs, i| {
+            std::fmt::Write::write_fmt(&mut attrs, format_args!(" data-a{i}=x")).unwrap();
+            attrs
+        });
         let tree = Tree::parse(&format!(
             "<!doctype html><head><title>x</title></head><body><div id=a{attrs}></div></body>"
         ));
