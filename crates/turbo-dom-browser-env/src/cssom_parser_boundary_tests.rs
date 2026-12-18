@@ -138,7 +138,7 @@ fn keyframe_parser_rejects_bad_selector_and_recovers_at_next_block() {
 
 #[test]
 fn counter_comparisons_order_signed_zero_and_propagate_nan() {
-    let cases: [(f64, f64, f64, f64); 8] = [
+    let cases: [(f64, f64, f64, f64); 12] = [
         (0.0, 0.0, 0.0, 0.0),
         (-0.0, 0.0, -0.0, 0.0),
         (0.0, -0.0, -0.0, 0.0),
@@ -146,6 +146,10 @@ fn counter_comparisons_order_signed_zero_and_propagate_nan() {
         (-2.0, 3.0, -2.0, 3.0),
         (3.0, -2.0, -2.0, 3.0),
         (2.0, 2.0, 2.0, 2.0),
+        (0.0, 1.0, 0.0, 1.0),
+        (1.0, 0.0, 0.0, 1.0),
+        (-0.0, -1.0, -1.0, -0.0),
+        (-1.0, -0.0, -1.0, -0.0),
         (
             f64::NEG_INFINITY,
             f64::INFINITY,
