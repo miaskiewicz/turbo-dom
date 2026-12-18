@@ -533,3 +533,58 @@ mod malformed_priority_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod mapped_scanner_controls {
+    use super::*;
+
+    #[test]
+    fn quoted_preludes_keep_semicolons_braces_and_escaped_quotes() {
+        let chunks =
+            split_chunks(r#"@import url("a;{b}.css");[data-x='{;}'][data-y="a\"b"]{color:red}"#);
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0].prelude, r#"@import url("a;{b}.css")"#);
+        assert!(chunks[0].is_at_rule);
+        assert!(chunks[0].statement);
+        assert!(chunks[0].body.is_empty());
+        assert_eq!(chunks[1].prelude, r#"[data-x='{;}'][data-y="a\"b"]"#);
+        assert_eq!(chunks[1].body, "color:red");
+        assert!(!chunks[1].statement);
+    }
+
+    #[test]
+    fn escaped_opening_brace_stays_in_the_qualified_prelude() {
+        let chunks = split_chunks(r".a\{x{color:red}");
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].prelude, r".a\{x");
+        assert_eq!(chunks[0].body, "color:red");
+        assert!(!chunks[0].is_at_rule);
+    }
+
+    #[test]
+    fn only_top_level_at_rule_semicolons_end_statement_chunks() {
+        let chunks =
+            split_chunks("@supports (name: a;b) {.x{a:b}} @layer a;@unknown; .x; .y {color:blue}");
+        assert_eq!(chunks.len(), 4);
+        assert_eq!(chunks[0].prelude, "@supports (name: a;b)");
+        assert_eq!(chunks[0].body, ".x{a:b}");
+        assert!(!chunks[0].statement);
+        assert_eq!(chunks[1].prelude, "@layer a");
+        assert!(chunks[1].statement);
+        assert_eq!(chunks[2].prelude, "@unknown");
+        assert!(chunks[2].statement);
+        assert_eq!(chunks[3].prelude, ".x; .y");
+        assert!(!chunks[3].is_at_rule);
+        assert_eq!(chunks[3].body, "color:blue");
+    }
+
+    #[test]
+    fn whitespace_chunks_and_missing_identifiers_do_not_create_rules_or_declarations() {
+        assert!(finish_chunk(" \t\n", "color:red", false).is_none());
+        assert!(split_chunks(" {} ").is_empty());
+        assert!(parse_declaration(":red").is_none());
+        let declaration = parse_declaration(r"\63 olor: red").unwrap();
+        assert_eq!(declaration.property, "color");
+        assert_eq!(declaration.value, "red");
+    }
+}

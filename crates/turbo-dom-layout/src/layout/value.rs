@@ -6007,3 +6007,14 @@ mod mapped_branch_controls {
         }
     }
 }
+
+#[cfg(test)]
+mod mapped_vertex_budget_control {
+    #[test]
+    fn parser_vertex_budget_rejects_vertex_257_before_the_command_budget() {
+        let data = format!("M0 0{}", "L1 0".repeat(255));
+        let accepted = super::path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
+        assert_eq!(accepted.points.len(), 256);
+        assert!(super::path_clip_spec(&format!("'{data}L2 0'"), 1.0).is_none());
+    }
+}
