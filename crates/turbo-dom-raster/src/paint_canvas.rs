@@ -524,6 +524,120 @@ mod tests {
     }
 
     #[test]
+    fn integer_pattern_scales_reject_fractional_sheared_and_unequal_axes() {
+        assert!(integer_pattern_scale([2., 0., 0., 2., 0., 0.]));
+        for matrix in [
+            [2.5, 0., 0., 2.5, 0., 0.],
+            [2., 1., 0., 2., 0., 0.],
+            [2., 0., 1., 2., 0., 0.],
+            [2., 0., 0., 3., 0., 0.],
+        ] {
+            assert!(!integer_pattern_scale(matrix), "{matrix:?}");
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn nearest_pattern_right_angles_require_exact_axes() {
+        for matrix in [
+            [0., 1., -1., 0., 0., 0.],
+            [0., -1., 1., 0., 0., 0.],
+            [-1., 0., 0., -1., 0., 0.],
+        ] {
+            assert!(orthogonal_pattern_matrix(matrix));
+            assert!(check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_ok());
+        }
+        for [a, b, c, d] in [
+            [0., 1., -1., 1.],
+            [0., 1., 1., 0.],
+            [0., -1., -1., 0.],
+            [0., 2., 1., 0.],
+            [-1., 1., 0., -1.],
+            [-1., 0., 1., -1.],
+            [-1., 0., 0., 1.],
+        ] {
+            assert!(!right_angle_pattern_axes(a, b, c, d), "{a} {b} {c} {d}");
+        }
+    }
+
+    #[test]
+    fn pattern_translation_and_ctm_guards_reject_nonfinite_and_nonidentity_axes() {
+        for matrix in [
+            [1., 1., 0., 1., 0., 0.],
+            [1., 0., 1., 1., 0., 0.],
+            [1., 0., 0., 2., 0., 0.],
+        ] {
+            assert!(!supported_pattern_matrix(matrix), "{matrix:?}");
+            assert!(check_pattern_transform(
+                Matrix(matrix),
+                Some(([1., 0., 0., 1., 0., 0.], false)),
+                1.
+            )
+            .is_err());
+        }
+        assert!(!bounded_pattern_translation(f32::NAN, 0.));
+        assert!(!bounded_pattern_translation(0., f32::INFINITY));
+        assert!(bounded_pattern_translation(-1_048_576., 1_048_576.));
+    }
+
+    #[test]
+    fn pattern_readback_distinguishes_transparent_power_two_and_half_tie_alpha() {
+        assert!(!pattern_readback_half_tie([0, 0, 0, 0]));
+        assert!(!pattern_readback_half_tie([64, 32, 16, 128]));
+        assert!(!pattern_readback_half_tie([255, 0, 0, 255]));
+        assert!(pattern_readback_half_tie([18, 51, 13, 68]));
+    }
+
+    #[test]
+    fn large_opaque_pattern_readback_keeps_every_pixel() {
+        let pattern = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![255, 0, 0, 255].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let pixels = replay_rgba(
+            64,
+            64,
+            &[Op::FillPattern(pattern), Op::FillRect(0., 0., 64., 64.)],
+        )
+        .unwrap();
+        assert_eq!(pixels, [255, 0, 0, 255].repeat(4096));
+    }
+
+    #[test]
+    fn solid_stroke_after_pattern_switch_keeps_color_alpha_and_hollow_center() {
+        let pattern = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![0, 0, 255, 255].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let pixels = replay_rgba(
+            8,
+            8,
+            &[
+                Op::StrokePattern(pattern),
+                Op::StrokeStyle(Rgba::new(255, 0, 0, 255)),
+                Op::GlobalAlpha(0.5),
+                Op::StrokeRect(1.5, 1.5, 4., 4.),
+            ],
+        )
+        .unwrap();
+        assert_eq!(&pixels[(8 + 2) * 4..(8 + 3) * 4], &[255, 0, 0, 128]);
+        assert_eq!(&pixels[(3 * 8 + 3) * 4..(3 * 8 + 4) * 4], &[0, 0, 0, 0]);
+        assert_eq!(&pixels[..4], &[0, 0, 0, 0]);
+    }
+
+    #[test]
     fn pattern_state_transforms_and_stroke_dispatch_render_pixels() {
         let pattern = red_pattern();
         let prefix = [Op::FillPattern(pattern.clone()), Op::StrokePattern(pattern)];

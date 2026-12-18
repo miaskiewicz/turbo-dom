@@ -1099,6 +1099,33 @@ mod tests {
     }
 
     #[test]
+    fn pattern_transform_arguments_reject_missing_components_and_shear() {
+        for (name, args) in [
+            ("translate", serde_json::json!([1])),
+            ("scale", serde_json::json!([1, 2])),
+            ("transform", serde_json::json!([1, 1, 0, 1, 0, 0])),
+            ("setTransform", serde_json::json!([1, 0, 1, 1, 0, 0])),
+            ("transform", serde_json::json!([1, 0, 0, 1, 0])),
+        ] {
+            let log = serde_json::json!([[name, args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            let error = parse_ops(&log.to_string()).unwrap_err();
+            assert!(error.contains("pattern transform"), "{name}: {error}");
+        }
+    }
+
+    #[test]
+    fn json_pattern_numeric_domain_excludes_nonfinite_values() {
+        // Number's safe constructors/parser cannot supply a nonfinite f64 to
+        // exact_pattern_arguments. Its finite=false arm is unreachable here.
+        for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(serde_json::Number::from_f64(number).is_none());
+        }
+        assert!(serde_json::from_str::<serde_json::Value>("[1e400]").is_err());
+        assert!(!exact_pattern_arguments(&[serde_json::Value::Null], 1));
+        assert!(exact_pattern_arguments(&[serde_json::json!(1.0)], 1));
+    }
+
+    #[test]
     fn pattern_snapshot_rejects_bad_dimensions_repetition_matrix_and_quality() {
         for (field, value) in [
             ("width", serde_json::json!(0)),
