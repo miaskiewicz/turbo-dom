@@ -720,3 +720,31 @@ fn canvas_guard_svg_overflowing_conic_and_arc_do_not_return_invalid_coordinates(
         assert!(arc_box([0.0; 2], [0.01, 0.0], 101.0, 101.0, 0.0, false, true).is_some());
     }
 }
+
+#[test]
+fn cubic_backtrack_keeps_pinned_angle_rounding_at_both_scales() {
+    // Rows 13 and 43 of the independently captured Chrome 158 control.
+    let source = "M16 -87 C116 -55 117 -103 -119 33";
+    for scale in [1.0, 1.0 / 64.0] {
+        let path: BezPath = parse(source)
+            .iter()
+            .map(|element| match element {
+                PathEl::MoveTo(p) => PathEl::MoveTo(Point::new(p.x * scale, p.y * scale)),
+                PathEl::CurveTo(a, b, c) => PathEl::CurveTo(
+                    Point::new(a.x * scale, a.y * scale),
+                    Point::new(b.x * scale, b.y * scale),
+                    Point::new(c.x * scale, c.y * scale),
+                ),
+                _ => unreachable!(),
+            })
+            .collect();
+        let length = cubic_path_length(&path).unwrap();
+        assert_eq!(f64::from(length), 290.6336975097656 * scale);
+        let target = (f64::from(length) * 0.75) as f32;
+        let actual = cubic_path_walk(&path, Some(target)).unwrap().1.unwrap();
+        assert_eq!(f64::from(actual[0]), -55.52593231201172 * scale);
+        assert_eq!(f64::from(actual[1]), -2.3537988662719727 * scale);
+        // A one-ULP angle error must remain visible; no geometry tolerance.
+        assert_ne!(f64::from(actual[1]), -2.3537983894348145 * scale);
+    }
+}
