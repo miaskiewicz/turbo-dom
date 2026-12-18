@@ -1,5 +1,12 @@
 # Historical README benchmark notes
 
+The [final 0.8.11 host npm comparison](css-npm-4ad6519a-2026-12-17.md)
+measures exact source `4ad6519a` with native-only JavaScript versus Rust CSS in
+packed Vitest, heavy 9,600-call getComputedStyle Vitest and synthetic 200-card
+cold/warm workloads. All common assertions passed; Rust was slower in all three.
+JavaScript stays the default. The report retains the richer Rust CSS sentinel
+success, JavaScript's existing sentinel failure and host/platform limits.
+
 Archived on 2026-12-02 from the README at `dfce660f`. These are historical
 workloads, candidates and target statements, not current defaults or release
 acceptance. Do not combine gains from different studies. Use the
