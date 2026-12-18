@@ -252,6 +252,10 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/promise-host-tools" --no-save --ignore-scripts --no-audit --no-fund node-gyp@12.4.0
           node "$RUNNER_TEMP/promise-host-tools/node_modules/node-gyp/bin/node-gyp.js" install --target=26.11.0 --devdir "$RUNNER_TEMP/promise-host-headers"
+      - name: Stage verified Windows import library for explicit header prefix
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python scripts/prepare-promise-host-windows.py "$RUNNER_TEMP/promise-host-headers/26.11.0"
       - name: Build only the optional species-free host
         shell: bash
         run: node scripts/build-promise-host.mjs "$RUNNER_TEMP/promise-host-headers/26.11.0" "$RUNNER_TEMP/promise-host-tools/node_modules/node-gyp/bin/node-gyp.js" --require-capability
