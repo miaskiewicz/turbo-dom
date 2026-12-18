@@ -35,37 +35,42 @@ fn decode_value(value: &str, spec: bool) -> Option<Vec<u16>> {
         }
         let end = rest.find(';')?;
         let reference = &rest[1..end];
-        let decoded = match reference {
-            "amp" => '&',
-            "lt" => '<',
-            "gt" => '>',
-            "quot" => '"',
-            "apos" => '\'',
-            _ => {
-                let (digits, radix) = if let Some(hex) = reference.strip_prefix("#x") {
-                    (hex, 16)
-                } else {
-                    (reference.strip_prefix('#')?, 10)
-                };
-                if digits.is_empty()
-                    || !digits.bytes().all(|b| match radix {
-                        16 => b.is_ascii_hexdigit(),
-                        _ => b.is_ascii_digit(),
-                    })
-                {
-                    return None;
-                }
-                let decoded = char::from_u32(u32::from_str_radix(digits, radix).ok()?)?;
-                if !xml_char(decoded) {
-                    return None;
-                }
-                decoded
-            }
-        };
+        let decoded = decode_reference(reference)?;
         out.push(decoded);
         rest = &rest[end + 1..];
     }
     Some(out.encode_utf16().collect())
+}
+fn decode_reference(reference: &str) -> Option<char> {
+    let decoded = match reference {
+        "amp" => '&',
+        "lt" => '<',
+        "gt" => '>',
+        "quot" => '"',
+        "apos" => '\'',
+        _ => return decode_numeric_reference(reference),
+    };
+    Some(decoded)
+}
+fn decode_numeric_reference(reference: &str) -> Option<char> {
+    let (digits, radix) = if let Some(hex) = reference.strip_prefix("#x") {
+        (hex, 16)
+    } else {
+        (reference.strip_prefix('#')?, 10)
+    };
+    if digits.is_empty()
+        || !digits.bytes().all(|b| match radix {
+            16 => b.is_ascii_hexdigit(),
+            _ => b.is_ascii_digit(),
+        })
+    {
+        return None;
+    }
+    let decoded = char::from_u32(u32::from_str_radix(digits, radix).ok()?)?;
+    if !xml_char(decoded) {
+        return None;
+    }
+    Some(decoded)
 }
 #[cfg(test)]
 pub(super) fn parse(units: &[u16]) -> Attributes {
@@ -95,10 +100,8 @@ pub(super) fn parse_with_profile(
     let mut at = 0;
     let mut attrs = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    while at < bytes.len() && space(bytes[at]) {
-        at += 1;
-    }
-    while let Some(first) = text[at..].chars().next() {
+    skip_space(bytes, &mut at);
+    while at < bytes.len() {
         // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
         if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
             return if strict_terminator {
@@ -107,60 +110,73 @@ pub(super) fn parse_with_profile(
                 finish(attrs, standard_order)
             };
         }
-        let start = at;
-        if !name_start(first) {
+        let Some(name) = parse_name(&text, &mut at) else {
             return Vec::new();
-        }
-        at += first.len_utf8();
-        while at < bytes.len() {
-            let c = text[at..].chars().next().unwrap();
-            if !name_char(c) {
-                break;
-            }
-            at += c.len_utf8();
-        }
-        let name: Vec<u16> = text[start..at].encode_utf16().collect();
+        };
         if !seen.insert(name.clone()) {
             return Vec::new();
         }
-        while at < bytes.len() && space(bytes[at]) {
-            at += 1;
-        }
-        if bytes.get(at) != Some(&b'=') {
-            return Vec::new();
-        }
-        at += 1;
-        while at < bytes.len() && space(bytes[at]) {
-            at += 1;
-        }
-        let Some(&quote @ (b'\'' | b'"')) = bytes.get(at) else {
-            return Vec::new();
-        };
-        at += 1;
-        let start = at;
-        while at < bytes.len() && bytes[at] != quote {
-            at += 1;
-        }
-        if at == bytes.len() {
-            return Vec::new();
-        }
-        let Some(value) = decode_value(&text[start..at], spec) else {
+        let Some(value) = parse_value(&text, &mut at, spec) else {
             return Vec::new();
         };
         attrs.push((name, value));
         at += 1;
-        if at < bytes.len()
-            && !space(bytes[at])
-            && bytes[at] != b'>'
-            && bytes.get(at..at + 2) != Some(b"/>")
-        {
+        if !attribute_boundary(bytes, at) {
             return Vec::new();
         }
-        while at < bytes.len() && space(bytes[at]) {
-            at += 1;
-        }
+        skip_space(bytes, &mut at);
     }
     finish(attrs, standard_order)
+}
+fn skip_space(bytes: &[u8], at: &mut usize) {
+    while *at < bytes.len() && space(bytes[*at]) {
+        *at += 1;
+    }
+}
+fn attribute_boundary(bytes: &[u8], at: usize) -> bool {
+    at == bytes.len()
+        || space(bytes[at])
+        || bytes[at] == b'>'
+        || bytes.get(at..at + 2) == Some(b"/>")
+}
+fn parse_name(text: &str, at: &mut usize) -> Option<Vec<u16>> {
+    let bytes = text.as_bytes();
+    let start = *at;
+    let first = text[*at..].chars().next().unwrap();
+    if !name_start(first) {
+        return None;
+    }
+    *at += first.len_utf8();
+    while *at < bytes.len() {
+        let c = text[*at..].chars().next().unwrap();
+        if !name_char(c) {
+            break;
+        }
+        *at += c.len_utf8();
+    }
+    let name: Vec<u16> = text[start..*at].encode_utf16().collect();
+    Some(name)
+}
+fn parse_value(text: &str, at: &mut usize, spec: bool) -> Option<Vec<u16>> {
+    let bytes = text.as_bytes();
+    skip_space(bytes, at);
+    if bytes.get(*at) != Some(&b'=') {
+        return None;
+    }
+    *at += 1;
+    skip_space(bytes, at);
+    let Some(&quote @ (b'\'' | b'"')) = bytes.get(*at) else {
+        return None;
+    };
+    *at += 1;
+    let start = *at;
+    while *at < bytes.len() && bytes[*at] != quote {
+        *at += 1;
+    }
+    if *at == bytes.len() {
+        return None;
+    }
+    decode_value(&text[start..*at], spec)
 }
 pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool, spec: bool) -> Vec<u16> {
     let mut out = Vec::new();

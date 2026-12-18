@@ -127,6 +127,25 @@ fn namespace_code(namespace: Option<&str>) -> Result<u32, &'static str> {
         _ => Err("Unsupported PI namespace"),
     }
 }
+fn pack_unit_attributes(
+    output: &mut Vec<u32>,
+    attributes: Vec<UnitAttribute>,
+) -> Result<(), &'static str> {
+    for attribute in attributes {
+        output.extend([
+            namespace_code(attribute.namespace.as_deref())?,
+            u32::try_from(attribute.name_units.len()).map_err(|_| "PI attribute name too large")?,
+            u32::try_from(attribute.value_units.len())
+                .map_err(|_| "PI attribute value too large")?,
+        ]);
+        output.extend(attribute.name_units);
+        output.extend(attribute.value_units);
+        if output.len() > MAX_UNIT_WORDS {
+            return Err("PI result too large");
+        }
+    }
+    Ok(())
+}
 fn pack_units(result: UnitResult) -> Result<Vec<u32>, &'static str> {
     let mut output = vec![
         0x5049_3136,
@@ -149,20 +168,7 @@ fn pack_units(result: UnitResult) -> Result<Vec<u32>, &'static str> {
         ]);
         output.extend(node.name_units);
         output.extend(node.value_units);
-        for attribute in node.attributes {
-            output.extend([
-                namespace_code(attribute.namespace.as_deref())?,
-                u32::try_from(attribute.name_units.len())
-                    .map_err(|_| "PI attribute name too large")?,
-                u32::try_from(attribute.value_units.len())
-                    .map_err(|_| "PI attribute value too large")?,
-            ]);
-            output.extend(attribute.name_units);
-            output.extend(attribute.value_units);
-            if output.len() > MAX_UNIT_WORDS {
-                return Err("PI result too large");
-            }
-        }
+        pack_unit_attributes(&mut output, node.attributes)?;
         if output.len() > MAX_UNIT_WORDS {
             return Err("PI result too large");
         }
@@ -323,6 +329,20 @@ fn pi_fragment_tree(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn attribute_wire_budget_rejects_an_oversized_result() {
+        let mut output = vec![0; MAX_UNIT_WORDS];
+        let attribute = UnitAttribute {
+            name_units: vec![],
+            value_units: vec![],
+            namespace: None,
+        };
+        assert_eq!(
+            pack_unit_attributes(&mut output, vec![attribute]),
+            Err("PI result too large")
+        );
+    }
+
     use super::*;
 
     #[test]

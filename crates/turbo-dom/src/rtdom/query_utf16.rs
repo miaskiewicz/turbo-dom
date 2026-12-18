@@ -34,8 +34,11 @@ impl UnitAttrMatch {
         self.matches_case(got, false)
     }
     pub(super) fn matches_case(&self, got: &[u16], implicit: bool) -> bool {
-        let value = &self.value;
         let insensitive = self.insensitive || (implicit && !self.sensitive);
+        self.matches_operator(got, insensitive)
+    }
+    fn matches_operator(&self, got: &[u16], insensitive: bool) -> bool {
+        let value = &self.value;
         let equal = |a: &[u16], b: &[u16]| equal_units(a, b, insensitive);
         match self.op {
             0 => true,

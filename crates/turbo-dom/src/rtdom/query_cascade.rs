@@ -955,21 +955,26 @@ fn check_compound(compound: &mut Compound, nested: bool) -> Result<(), SelectorE
     Ok(())
 }
 
+fn check_host_argument(compound: &mut Compound) -> Result<(), SelectorError> {
+    check_compound(compound, true)?;
+    let mut argument = Complex {
+        first: compound.clone(),
+        rest: Vec::new(),
+    };
+    if !compound_only(&mut argument, false) {
+        return Err(invalid("complex selector inside :host()"));
+    }
+    *compound = argument.first;
+    Ok(())
+}
+
 fn check_pseudo(pseudo: &mut Pseudo) -> Result<(), SelectorError> {
     match pseudo {
         Pseudo::Unknown(unknown) => *pseudo = cascade_pseudo(unknown)?,
         // a DOM-API extension (the JS runtime's `:selected`); not a CSS pseudo-class
         Pseudo::Selected => return Err(SelectorError::UnknownPseudoClass("selected".into())),
         Pseudo::HostArgument(compound) => {
-            check_compound(compound, true)?;
-            let mut argument = Complex {
-                first: (**compound).clone(),
-                rest: Vec::new(),
-            };
-            if !compound_only(&mut argument, false) {
-                return Err(invalid("complex selector inside :host()"));
-            }
-            **compound = argument.first;
+            check_host_argument(compound)?;
         }
         Pseudo::Is(list) | Pseudo::Where(list) => forgive(list),
         Pseudo::Not(list) | Pseudo::NthChildOf(_, _, list) | Pseudo::NthLastChildOf(_, _, list) => {

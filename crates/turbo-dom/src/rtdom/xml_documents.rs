@@ -359,21 +359,24 @@ impl<'a> StartTags<'a> {
                 self.skip(">");
                 return;
             }
-            if markup.starts_with("<!--") {
-                self.skip("-->");
-            } else if markup.starts_with("<?") {
-                self.skip("?>");
-            } else if let Some(declaration) = markup.strip_prefix("<!ENTITY") {
-                self.rest = declaration;
-                self.entity();
-            } else if let Some(declaration) = markup.strip_prefix("<!ATTLIST") {
-                self.rest = declaration;
-                self.attlist();
-            } else if markup.starts_with('%') {
-                self.skip(";");
-            } else {
-                self.skip_quoted(&['>']);
-            }
+            self.doctype_declaration(markup);
+        }
+    }
+    fn doctype_declaration(&mut self, markup: &'a str) {
+        if markup.starts_with("<!--") {
+            self.skip("-->");
+        } else if markup.starts_with("<?") {
+            self.skip("?>");
+        } else if let Some(declaration) = markup.strip_prefix("<!ENTITY") {
+            self.rest = declaration;
+            self.entity();
+        } else if let Some(declaration) = markup.strip_prefix("<!ATTLIST") {
+            self.rest = declaration;
+            self.attlist();
+        } else if markup.starts_with('%') {
+            self.skip(";");
+        } else {
+            self.skip_quoted(&['>']);
         }
     }
     /// After `<!ENTITY`: record a general entity's literal replacement text (the first
@@ -993,6 +996,22 @@ fn escape(out: &mut String, value: &str, attribute: bool) {
 
 #[cfg(test)]
 mod invariant_tests {
+    #[test]
+    fn doctype_declaration_dispatch_preserves_next_markup() {
+        for (source, tail) in [
+            ("<!-- x -->rest", "rest"),
+            ("<?p x?>rest", "rest"),
+            ("<!ENTITY e 'value'>rest", "rest"),
+            ("<!ATTLIST r a CDATA 'v'>rest", "rest"),
+            ("%parameter;rest", "rest"),
+            ("<!OTHER x='>'>rest", "rest"),
+        ] {
+            let mut tags = StartTags::new(source);
+            tags.doctype_declaration(source);
+            assert_eq!(tags.rest, tail, "{source}");
+        }
+    }
+
     use super::*;
 
     #[test]

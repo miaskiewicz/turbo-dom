@@ -642,6 +642,16 @@ pub fn parse_html_pi_soa(html: &str) -> Soa {
 }
 
 #[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+fn pi_reference_digit(byte: u8, hex: bool) -> Option<u32> {
+    match byte {
+        b'0'..=b'9' => Some(u32::from(byte - b'0')),
+        b'a'..=b'f' if hex => Some(u32::from(byte - b'a') + 10),
+        b'A'..=b'F' if hex => Some(u32::from(byte - b'A') + 10),
+        _ => None,
+    }
+}
+
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
 fn mentions_pi_escape_reference(html: &str) -> bool {
     let bytes = html.as_bytes();
     let mut i = 0;
@@ -659,11 +669,8 @@ fn mentions_pi_escape_reference(html: &str) -> bool {
         let mut value = 0u32;
         let mut digits = 0;
         while let Some(&byte) = bytes.get(i) {
-            let digit = match byte {
-                b'0'..=b'9' => u32::from(byte - b'0'),
-                b'a'..=b'f' if hex => u32::from(byte - b'a') + 10,
-                b'A'..=b'F' if hex => u32::from(byte - b'A') + 10,
-                _ => break,
+            let Some(digit) = pi_reference_digit(byte, hex) else {
+                break;
             };
             value = value.saturating_mul(base).saturating_add(digit);
             digits += 1;
@@ -1514,6 +1521,12 @@ mod conformance_tests;
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pi_reference_digits_reject_hex_letters_in_decimal_mode() {
+        assert_eq!(pi_reference_digit(b'a', false), None);
+        assert_eq!(pi_reference_digit(b'F', false), None);
+    }
+
     use super::*;
 
     fn first<'a>(n: &'a Node, pred: &dyn Fn(&Node) -> bool) -> Option<&'a Node> {

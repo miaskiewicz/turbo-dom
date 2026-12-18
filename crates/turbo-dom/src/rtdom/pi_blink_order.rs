@@ -32,62 +32,9 @@ fn hash(data: &[u8]) -> u32 {
     let len = data.len();
     let mut state = SEED ^ mix(SEED ^ SECRET[0], SECRET[1]) ^ len as u64;
     let (a, b) = if len <= 16 {
-        if len >= 4 {
-            let delta = if len >= 8 { 4 } else { 0 };
-            (
-                (read32(data, 0) << 32) | read32(data, len - 4),
-                (read32(data, delta) << 32) | read32(data, len - 4 - delta),
-            )
-        } else if len != 0 {
-            (
-                (u64::from(data[0]) << 56)
-                    | (u64::from(data[len / 2]) << 32)
-                    | u64::from(data[len - 1]),
-                0,
-            )
-        } else {
-            (0, 0)
-        }
+        small_hash_words(data)
     } else {
-        let mut offset = 0;
-        let mut remaining = len;
-        if remaining > 48 {
-            let mut other = state;
-            let mut third = state;
-            loop {
-                state = mix(
-                    read64(data, offset) ^ SECRET[0],
-                    read64(data, offset + 8) ^ state,
-                );
-                other = mix(
-                    read64(data, offset + 16) ^ SECRET[1],
-                    read64(data, offset + 24) ^ other,
-                );
-                third = mix(
-                    read64(data, offset + 32) ^ SECRET[2],
-                    read64(data, offset + 40) ^ third,
-                );
-                offset += 48;
-                remaining -= 48;
-                if remaining < 48 {
-                    break;
-                }
-            }
-            state ^= other ^ third;
-        }
-        if remaining > 16 {
-            state = mix(
-                read64(data, offset) ^ SECRET[2],
-                read64(data, offset + 8) ^ state ^ SECRET[1],
-            );
-            if remaining > 32 {
-                state = mix(
-                    read64(data, offset + 16) ^ SECRET[2],
-                    read64(data, offset + 24) ^ state,
-                );
-            }
-        }
-        (read64(data, len - 16), read64(data, len - 8))
+        large_hash_words(data, &mut state)
     };
     let (low, high) = multiply(a ^ SECRET[1], b ^ state);
     let result = (mix(low ^ SECRET[0] ^ len as u64, high ^ SECRET[1]) & 0x00ff_ffff) as u32;
@@ -96,6 +43,67 @@ fn hash(data: &[u8]) -> u32 {
     } else {
         result
     }
+}
+fn small_hash_words(data: &[u8]) -> (u64, u64) {
+    let len = data.len();
+    if len >= 4 {
+        let delta = if len >= 8 { 4 } else { 0 };
+        (
+            (read32(data, 0) << 32) | read32(data, len - 4),
+            (read32(data, delta) << 32) | read32(data, len - 4 - delta),
+        )
+    } else if len != 0 {
+        (
+            (u64::from(data[0]) << 56)
+                | (u64::from(data[len / 2]) << 32)
+                | u64::from(data[len - 1]),
+            0,
+        )
+    } else {
+        (0, 0)
+    }
+}
+fn large_hash_words(data: &[u8], state: &mut u64) -> (u64, u64) {
+    let len = data.len();
+    let mut offset = 0;
+    let mut remaining = len;
+    if remaining > 48 {
+        let mut other = *state;
+        let mut third = *state;
+        loop {
+            *state = mix(
+                read64(data, offset) ^ SECRET[0],
+                read64(data, offset + 8) ^ *state,
+            );
+            other = mix(
+                read64(data, offset + 16) ^ SECRET[1],
+                read64(data, offset + 24) ^ other,
+            );
+            third = mix(
+                read64(data, offset + 32) ^ SECRET[2],
+                read64(data, offset + 40) ^ third,
+            );
+            offset += 48;
+            remaining -= 48;
+            if remaining < 48 {
+                break;
+            }
+        }
+        *state ^= other ^ third;
+    }
+    if remaining > 16 {
+        *state = mix(
+            read64(data, offset) ^ SECRET[2],
+            read64(data, offset + 8) ^ *state ^ SECRET[1],
+        );
+        if remaining > 32 {
+            *state = mix(
+                read64(data, offset + 16) ^ SECRET[2],
+                read64(data, offset + 24) ^ *state,
+            );
+        }
+    }
+    (read64(data, len - 16), read64(data, len - 8))
 }
 fn name_hash(name: &[u16]) -> u32 {
     let mut bytes = Vec::new();
