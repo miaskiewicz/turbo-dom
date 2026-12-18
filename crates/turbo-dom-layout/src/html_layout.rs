@@ -1292,3 +1292,24 @@ mod tests {
         assert!(super::block_children(&BoxKind::Marker(kind)).is_empty());
     }
 }
+
+#[cfg(test)]
+mod final_coverage_edge_tests {
+    #[test]
+    fn final_coverage_edge_geometry_keeps_clipped_document_boxes() {
+        let tree = super::parse_html_tree("<div style='height:80px;background:red'></div>");
+        let styled = super::style_html_tree(&tree, "", 100.0, &super::HtmlOptions::default());
+        let fonts = crate::test_support::fixture_fonts();
+        let geometry = super::lay_out_document(
+            styled,
+            (100.0, 20.0),
+            &fonts,
+            &crate::ImageCtx::none(),
+            crate::LayoutOptions::default(),
+            true,
+            false,
+            &mut crate::Diagnostics::default(),
+        );
+        assert!(geometry.height >= 80.0);
+    }
+}

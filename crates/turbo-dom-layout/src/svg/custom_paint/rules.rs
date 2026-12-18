@@ -298,3 +298,30 @@ pub(super) fn node_has_references(
     }
     Ok(false)
 }
+
+#[cfg(test)]
+mod final_coverage_edge_tests {
+    use super::*;
+
+    #[test]
+    fn final_coverage_edge_ignored_rules_and_resource_errors_are_explicit() {
+        let mut rules = Rules::default();
+        rules
+            .absorb(vec![SheetRule::Ignored], &Policy::new("svg"))
+            .unwrap();
+        assert!(rules.rules.is_empty());
+        assert!(!rules.uncertain);
+        assert_eq!(
+            sheet_error(SheetError::RuleCount),
+            SvgResourceError::CustomPropertyBytes
+        );
+        assert_eq!(
+            sheet_error(SheetError::SourceUnits),
+            SvgResourceError::CustomPropertyBytes
+        );
+        assert_eq!(
+            sheet_error(SheetError::GroupDepth),
+            SvgResourceError::CustomPropertyNesting
+        );
+    }
+}

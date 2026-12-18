@@ -506,3 +506,17 @@ mod relative_inset_whitespace_tests {
         assert_eq!(sizes[2].value, "translate(1px,0px)\u{a0}");
     }
 }
+
+#[cfg(test)]
+mod malformed_priority_tests {
+    #[test]
+    fn unmatched_close_after_priority_keeps_the_unproved_value() {
+        for value in ["red!important )", "red!important ]", "red!important }"] {
+            assert_eq!(super::split_css_important(value), (value.to_owned(), false));
+        }
+        assert_eq!(
+            super::split_css_important("red!important"),
+            ("red".to_owned(), true)
+        );
+    }
+}

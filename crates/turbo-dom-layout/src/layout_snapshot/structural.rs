@@ -363,6 +363,10 @@ mod tests {
         let div = empty.query_selector("div").unwrap();
         assert!(html_preflight(&empty, div, &mut 100, 68).is_ok());
         assert_eq!(
+            html_preflight(&empty, div, &mut 0, 68),
+            Err(LayerStructuralOmission::BudgetExceeded)
+        );
+        assert_eq!(
             html_preflight(&empty, div, &mut 100, 67),
             Err(LayerStructuralOmission::BudgetExceeded)
         );

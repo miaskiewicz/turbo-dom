@@ -1004,6 +1004,7 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
         return false;
     };
     if !aligned(parent_width) || !aligned(parent_height) {
+        // tarpaulin::unreachable: parsed dimensions already satisfy the same alignment bounds
         return false;
     }
     let gap = match style.get("column-gap") {
@@ -3951,6 +3952,30 @@ fn angle(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn focused_row_proof_rejects_nonquantized_parent_axes() {
+        let row = certified_row();
+        assert!(safe_multi_row_parent(&row));
+        for axis in ["width", "height"] {
+            let mut fractional = row.clone();
+            fractional.style.set(axis, "0.1px".into());
+            assert!(!safe_multi_row_parent(&fractional), "{axis}");
+        }
+    }
+
+    #[test]
+    fn percentage_translate_rejects_an_unproved_reference_box() {
+        let style = styled(&[
+            ("translate", "50% 0px"),
+            ("width", "80px"),
+            ("height", "40px"),
+        ]);
+        assert_eq!(individual_translate_px(&style), Some([40.0, 0.0]));
+        let mut alternate_box = style;
+        alternate_box.set("transform-box", "content-box".into());
+        assert_eq!(individual_translate_px(&alternate_box), None);
+    }
+
     #[test]
     fn literal_grid_tracks_need_a_definite_relative_axis_and_exact_units() {
         assert_eq!(

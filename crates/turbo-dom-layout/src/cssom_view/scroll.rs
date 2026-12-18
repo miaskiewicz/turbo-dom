@@ -1934,3 +1934,31 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod focused_missing_style_tests {
+    use super::*;
+
+    #[test]
+    fn focused_fixed_container_does_not_infer_missing_ancestor_style() {
+        let (tree, snapshot, mut styles) = crate::live::testing::layout(
+            "<body><div id=owner style='transform:translate(1px,0px)'>text</div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let owner = crate::live::source_id(
+            crate::live::testing::DOCUMENT,
+            tree.query_selector("#owner").unwrap(),
+        );
+        assert_eq!(
+            transformed_fixed_container(&snapshot, &styles, &[owner]),
+            Some(0)
+        );
+        styles.remove(&owner);
+        assert_eq!(
+            transformed_fixed_container(&snapshot, &styles, &[owner]),
+            None
+        );
+    }
+}

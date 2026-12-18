@@ -89,8 +89,9 @@ fn word_fast_path_matches_general_split_for_policies_and_sources() {
         "",
         "  abc",
         "a\tb",
+        "first\nsecond",
     ] {
-        for mode in 0..6 {
+        for mode in 0..7 {
             let mut r = run(text);
             r.word_breaking.break_all = mode == 1;
             r.word_breaking.emergency = mode == 2;
@@ -102,6 +103,7 @@ fn word_fast_path_matches_general_split_for_policies_and_sources() {
             };
             r.nowrap = mode == 4;
             r.preserve_spaces = mode == 5;
+            r.forced_newlines = mode == 6;
             let runs = [r];
             let cs = chars(&runs);
             let actual = build_words(&cs, &runs, true, true);

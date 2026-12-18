@@ -866,6 +866,7 @@ fn native_hit_style_proofs(
         count: &mut usize,
     ) -> bool {
         if path.len() > 64 {
+            // tarpaulin::unreachable: identity paths are capped at 64 before recursion
             return false;
         }
         for (index, node) in nodes.iter().enumerate() {
@@ -1221,5 +1222,29 @@ mod text_budget_contracts {
             checked_text_capture(snapshot, capture.exceeded),
             Err(TextSnapshotError::Budget)
         ));
+    }
+}
+
+#[cfg(test)]
+mod focused_context_budget_tests {
+    use super::*;
+
+    #[test]
+    fn focused_context_inventory_discards_over_budget_real_boxes() {
+        let leaf = StyledNode::Element(crate::style::StyledElement {
+            tag: crate::Tag::Html("div".into()),
+            attrs: vec![],
+            style: crate::ComputedStyle::from_pairs([("display", "block")]),
+            children: vec![],
+            source: None,
+        });
+        for (children, allowed) in [(9_999, true), (10_000, false)] {
+            let root = crate::layout::boxgen::build_box_tree(&vec![leaf.clone(); children]);
+            let context = native_context_reasons(&root);
+            assert_eq!(context.is_empty(), !allowed, "{children}");
+            if allowed {
+                assert_eq!(context.len(), 10_000);
+            }
+        }
     }
 }

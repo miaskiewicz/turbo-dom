@@ -239,3 +239,14 @@ fn nonpaint_reference(value: &str, policy: &Policy) -> Result<bool, SvgResourceE
         .map_err(kernel_error)?;
     Ok(environment || has_reference(value, policy)?)
 }
+
+#[cfg(test)]
+mod rollback_tests {
+    #[test]
+    fn nonpaint_rollback_values_are_rejected_without_variable_references() {
+        for value in ["revert", " ReVeRt-LaYeR "] {
+            assert!(super::forbidden_property("opacity", value));
+        }
+        assert!(!super::forbidden_property("opacity", "0.5"));
+    }
+}

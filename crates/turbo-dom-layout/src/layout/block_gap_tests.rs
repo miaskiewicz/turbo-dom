@@ -98,3 +98,68 @@ fn missing_fixed_owner_rejects_refinement_instead_of_accepting_partial_metrics()
     );
     assert!(result.is_none());
 }
+
+#[test]
+fn zero_height_anchor_helper_distinguishes_in_flow_and_positioned_boxes() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx::none();
+    let mut diags = Diagnostics::default();
+    let mut ctx = Ctx {
+        auto_min_nodes: HashMap::new(),
+        writing: super::super::writing::WritingMode::default(),
+        fonts: &fonts,
+        images: &images,
+        diags: &mut diags,
+        abs_cb_x: 0.0,
+        abs_cb_y: 0.0,
+        abs_cb_w: 100.0,
+        abs_cb_h: 0.0,
+        abs_cb_h_known: true,
+        cb_h: 0.0,
+        cb_h_known: true,
+        quirks_parent: None,
+        root_w: 100.0,
+        root_h: 100.0,
+        icb_h: 100.0,
+        abs_cb_icb: true,
+        fixed_cb: None,
+        fixed_heights: None,
+        live_geometry: true,
+        planar_static_safe: false,
+        planar_live_enabled: false,
+        will_change_owner_enabled: false,
+        no_generated_content: false,
+        fixed_descendants: HashMap::new(),
+        used_metrics: Some(HashMap::new()),
+        text_capture: None,
+        html_font_metrics: false,
+        html_font_scale: None,
+        original_units: None,
+        native_transforms: Some(HashMap::new()),
+        table_rows: None,
+        floats: Vec::new(),
+        dropped_end_margins: HashSet::new(),
+        sticky_pending: Vec::new(),
+        sticky: super::super::sticky::StickyState::recording(true),
+    };
+    let mut style = resolve_box_style(
+        &ComputedStyle::default(),
+        ResolveCtx {
+            parent_font_size: 16.0,
+            cb_width: 100.0,
+        },
+    );
+    // Test the helper's full input contract; callers normally pass positioned boxes.
+    style.position = Position::Static;
+    assert!(!can_anchor_bottom(&style, &ctx, 0.0));
+    style.position = Position::Absolute;
+    assert!(can_anchor_bottom(&style, &ctx, 0.0));
+    ctx.abs_cb_h_known = false;
+    assert!(!can_anchor_bottom(&style, &ctx, 0.0));
+    style.position = Position::Fixed;
+    assert!(can_anchor_bottom(&style, &ctx, 0.0));
+    ctx.root_h = 0.0;
+    assert!(!can_anchor_bottom(&style, &ctx, 0.0));
+    ctx.fixed_cb = Some((0.0, 0.0, 100.0, 0.0));
+    assert!(can_anchor_bottom(&style, &ctx, 0.0));
+}
