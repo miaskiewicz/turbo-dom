@@ -93,21 +93,10 @@ fn linear_relation(
             let a = input.points[i].map(f64::from);
             let b = input.points[if i + 1 == end { start } else { i + 1 }].map(f64::from);
             let cross = (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]);
-            if cross == 0.0
-                && point[0] >= a[0].min(b[0])
-                && point[0] <= a[0].max(b[0])
-                && point[1] >= a[1].min(b[1])
-                && point[1] <= a[1].max(b[1])
-            {
+            if on_linear_edge(cross, point, a, b) {
                 return NativeLayerVectorPointRelation::OnVectorEdge;
             }
-            if a[1] <= point[1] {
-                if b[1] > point[1] && cross > 0.0 {
-                    winding += 1;
-                }
-            } else if b[1] <= point[1] && cross < 0.0 {
-                winding -= 1;
-            }
+            winding += winding_step(a, b, point, cross);
         }
     }
     if if input.even_odd {
@@ -190,20 +179,7 @@ impl PreparedVectorInputs {
             let mut first_excluding_clip = None;
             let mut first_vector_edge_clip = None;
             for (index, shape) in self.shapes.iter().enumerate() {
-                let relation = if !shape.contains(shifted(point, clip_translations[index]))? {
-                    NativeLayerVectorPointRelation::Outside
-                } else if let Some(vector) = self.indices[index] {
-                    let p = shape.local_point(shifted(point, clip_translations[index]))?;
-                    let origin = self.batch.chain.clips[index]
-                        .owner_border_origin
-                        .map(f64::from);
-                    linear_relation(
-                        &self.batch.linear_inputs[vector],
-                        [p[0] - origin[0], p[1] - origin[1]],
-                    )
-                } else {
-                    NativeLayerVectorPointRelation::Inside
-                };
+                let relation = self.clip_relation(index, shape, point, clip_translations[index])?;
                 match relation {
                     NativeLayerVectorPointRelation::Outside => {
                         first_excluding_clip.get_or_insert(index);
@@ -230,6 +206,28 @@ impl PreparedVectorInputs {
             });
         }
         Ok(samples)
+    }
+    fn clip_relation(
+        &self,
+        index: usize,
+        shape: &Shape,
+        point: [f64; 2],
+        translation: [f32; 2],
+    ) -> Result<NativeLayerVectorPointRelation, NativeLayerVectorClipPointError> {
+        Ok(if !shape.contains(shifted(point, translation))? {
+            NativeLayerVectorPointRelation::Outside
+        } else if let Some(vector) = self.indices[index] {
+            let p = shape.local_point(shifted(point, translation))?;
+            let origin = self.batch.chain.clips[index]
+                .owner_border_origin
+                .map(f64::from);
+            linear_relation(
+                &self.batch.linear_inputs[vector],
+                [p[0] - origin[0], p[1] - origin[1]],
+            )
+        } else {
+            NativeLayerVectorPointRelation::Inside
+        })
     }
 }
 
@@ -259,12 +257,7 @@ impl LayoutSnapshot {
         if points.iter().flatten().any(|v| !v.is_finite()) {
             return Err(NativeLayerClipPointError::InvalidPoint.into());
         }
-        if self.fragments().len() > 10_000 || self.sources().len() > 4096 {
-            return Err(NativeLayerVectorClipPointError::CaptureUnavailable);
-        }
-        if self.paint_metadata().is_none() {
-            return Err(NativeLayerVectorClipPointError::PaintMetadataUnavailable);
-        }
+        self.validate_vector_capture()?;
         let layers = self.capture_layer_stack(identity, 10_000);
         let mut prepared = self.prepare_native_linear_vector_inputs(&layers, target_fragment_id)?;
         prepared.batch.samples =
@@ -378,6 +371,15 @@ impl LayoutSnapshot {
         })
     }
 
+    fn validate_vector_capture(&self) -> Result<(), NativeLayerVectorClipPointError> {
+        if self.fragments().len() > 10_000 || self.sources().len() > 4096 {
+            return Err(NativeLayerVectorClipPointError::CaptureUnavailable);
+        }
+        if self.paint_metadata().is_none() {
+            return Err(NativeLayerVectorClipPointError::PaintMetadataUnavailable);
+        }
+        Ok(())
+    }
     pub(super) fn native_vector_paint_metadata(
         &self,
     ) -> Result<&super::SnapshotPaintMetadata, NativeLayerVectorClipPointError> {
@@ -428,77 +430,11 @@ impl LayoutSnapshot {
             [[0.0; 2]; 4],
             target.world_transform,
         )?;
-        let mut shapes = Vec::with_capacity(chain.clips.len());
-        let mut indices = Vec::with_capacity(chain.clips.len());
-        let mut linear_inputs = Vec::new();
-        let mut vertices = 0_usize;
-        let mut contours = 0_usize;
-        for (index, entry) in chain.clips.iter().enumerate() {
-            let owner = owners
-                .get(&entry.owner_fragment_id)
-                .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
-            let [x, y, w, h] = entry.clip.rect.map(f64::from);
-            shapes.push(Shape::new(
-                [
-                    x + f64::from(entry.owner_border_origin[0]),
-                    y + f64::from(entry.owner_border_origin[1]),
-                    w,
-                    h,
-                ],
-                entry.clip.radii.map(|r| r.map(f64::from)),
-                entry.owner_layout_transform,
-            )?);
-            let spec = if entry.kind == NativeLayerClipKind::SelfClip {
-                metadata
-                    .polygon_styles()
-                    .get(&crate::NodeId(owner.layout_node_id))
-            } else {
-                None
-            };
-            if let Some(spec) = spec {
-                vertices = vertices.saturating_add(spec.point_count());
-                contours = contours.saturating_add(spec.contour_count());
-                if vertices > MAX_VECTOR_POINTS || contours > MAX_CONTOURS {
-                    return Err(NativeLayerVectorClipPointError::VectorBudget);
-                }
-                let polygon = spec
-                    .resolve(
-                        owner.border_or_fragment_rect[2],
-                        owner.border_or_fragment_rect[3],
-                        1.0,
-                    )
-                    .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
-                if polygon.approximate_arc || polygon.curves.iter().any(Option::is_some) {
-                    return Err(NativeLayerVectorClipPointError::CurvedVectorUnsupported);
-                }
-                if polygon.curves.len() != polygon.points.len()
-                    || polygon.contour_starts.first() != Some(&0)
-                    || polygon.contour_starts.windows(2).any(|p| p[0] >= p[1])
-                    || polygon
-                        .contour_starts
-                        .last()
-                        .is_none_or(|&start| start >= polygon.points.len())
-                {
-                    return Err(NativeLayerVectorClipPointError::VectorInputUnavailable);
-                }
-                indices.push(Some(linear_inputs.len()));
-                linear_inputs.push(NativeLayerLinearClipInput {
-                    clip_index: index,
-                    owner_fragment_id: entry.owner_fragment_id,
-                    owner_source_id: owner
-                        .source_id
-                        .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?,
-                    points: polygon.points,
-                    contour_starts: polygon.contour_starts,
-                    even_odd: polygon.even_odd,
-                });
-            } else {
-                indices.push(None);
-            }
-        }
-        if linear_inputs.is_empty() {
-            return Err(NativeLayerVectorClipPointError::NoVectorInputs);
-        }
+        let VectorShapes {
+            shapes,
+            indices,
+            linear_inputs,
+        } = prepare_vector_shapes(metadata, &chain, &owners)?;
         Ok(PreparedVectorInputs {
             batch: NativeLayerVectorClipPointBatch {
                 chain,
@@ -512,6 +448,127 @@ impl LayoutSnapshot {
             indices,
         })
     }
+}
+
+fn invalid_contours(polygon: &crate::layout::value::PolygonClip) -> bool {
+    polygon.curves.len() != polygon.points.len()
+        || polygon.contour_starts.first() != Some(&0)
+        || polygon.contour_starts.windows(2).any(|p| p[0] >= p[1])
+        || polygon
+            .contour_starts
+            .last()
+            .is_none_or(|&start| start >= polygon.points.len())
+}
+
+fn resolve_vector_polygon(
+    spec: &crate::layout::value::PolygonSpec,
+    owner: &super::LayerItem,
+    vertices: &mut usize,
+    contours: &mut usize,
+) -> Result<crate::layout::value::PolygonClip, NativeLayerVectorClipPointError> {
+    *vertices = vertices.saturating_add(spec.point_count());
+    *contours = contours.saturating_add(spec.contour_count());
+    if *vertices > MAX_VECTOR_POINTS || *contours > MAX_CONTOURS {
+        return Err(NativeLayerVectorClipPointError::VectorBudget);
+    }
+    let polygon = spec
+        .resolve(
+            owner.border_or_fragment_rect[2],
+            owner.border_or_fragment_rect[3],
+            1.0,
+        )
+        .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
+    if polygon.approximate_arc || polygon.curves.iter().any(Option::is_some) {
+        return Err(NativeLayerVectorClipPointError::CurvedVectorUnsupported);
+    }
+    if invalid_contours(&polygon) {
+        return Err(NativeLayerVectorClipPointError::VectorInputUnavailable);
+    }
+    Ok(polygon)
+}
+
+struct VectorShapes {
+    shapes: Vec<Shape>,
+    indices: Vec<Option<usize>>,
+    linear_inputs: Vec<NativeLayerLinearClipInput>,
+}
+fn prepare_vector_shapes(
+    metadata: &super::SnapshotPaintMetadata,
+    chain: &super::NativeLayerClipChain,
+    owners: &BTreeMap<usize, &super::LayerItem>,
+) -> Result<VectorShapes, NativeLayerVectorClipPointError> {
+    let mut shapes = Vec::with_capacity(chain.clips.len());
+    let mut indices = Vec::with_capacity(chain.clips.len());
+    let mut linear_inputs = Vec::new();
+    let mut vertices = 0_usize;
+    let mut contours = 0_usize;
+    for (index, entry) in chain.clips.iter().enumerate() {
+        let owner = owners
+            .get(&entry.owner_fragment_id)
+            .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
+        let [x, y, w, h] = entry.clip.rect.map(f64::from);
+        shapes.push(Shape::new(
+            [
+                x + f64::from(entry.owner_border_origin[0]),
+                y + f64::from(entry.owner_border_origin[1]),
+                w,
+                h,
+            ],
+            entry.clip.radii.map(|r| r.map(f64::from)),
+            entry.owner_layout_transform,
+        )?);
+        let spec = if entry.kind == NativeLayerClipKind::SelfClip {
+            metadata
+                .polygon_styles()
+                .get(&crate::NodeId(owner.layout_node_id))
+        } else {
+            None
+        };
+        if let Some(spec) = spec {
+            let polygon = resolve_vector_polygon(spec, owner, &mut vertices, &mut contours)?;
+            indices.push(Some(linear_inputs.len()));
+            linear_inputs.push(NativeLayerLinearClipInput {
+                clip_index: index,
+                owner_fragment_id: entry.owner_fragment_id,
+                owner_source_id: owner
+                    .source_id
+                    .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?,
+                points: polygon.points,
+                contour_starts: polygon.contour_starts,
+                even_odd: polygon.even_odd,
+            });
+        } else {
+            indices.push(None);
+        }
+    }
+    if linear_inputs.is_empty() {
+        return Err(NativeLayerVectorClipPointError::NoVectorInputs);
+    }
+    Ok(VectorShapes {
+        shapes,
+        indices,
+        linear_inputs,
+    })
+}
+
+fn on_linear_edge(cross: f64, point: [f64; 2], a: [f64; 2], b: [f64; 2]) -> bool {
+    cross == 0.0
+        && point[0] >= a[0].min(b[0])
+        && point[0] <= a[0].max(b[0])
+        && point[1] >= a[1].min(b[1])
+        && point[1] <= a[1].max(b[1])
+}
+
+fn winding_step(a: [f64; 2], b: [f64; 2], point: [f64; 2], cross: f64) -> i32 {
+    let mut winding = 0;
+    if a[1] <= point[1] {
+        if b[1] > point[1] && cross > 0.0 {
+            winding += 1;
+        }
+    } else if b[1] <= point[1] && cross < 0.0 {
+        winding -= 1;
+    }
+    winding
 }
 
 #[cfg(test)]

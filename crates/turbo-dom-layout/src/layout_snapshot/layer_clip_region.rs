@@ -89,33 +89,7 @@ fn intersect(
     for i in 0..clip.len() {
         let a = clip[i];
         let b = clip[(i + 1) % clip.len()];
-        let mut output = Vec::new();
-        if let Some(&last) = subject.last() {
-            let mut previous = last;
-            let mut previous_side = cross(a, b, previous);
-            for &current in &subject {
-                let current_side = cross(a, b, current);
-                if !previous_side.is_finite() || !current_side.is_finite() {
-                    return Err(NativeLayerClipRegionError::InvalidGeometry);
-                }
-                if (previous_side >= 0.0) != (current_side >= 0.0) {
-                    let t = previous_side / (previous_side - current_side);
-                    let point = [
-                        previous[0] + t * (current[0] - previous[0]),
-                        previous[1] + t * (current[1] - previous[1]),
-                    ];
-                    if point.iter().any(|v| !v.is_finite()) {
-                        return Err(NativeLayerClipRegionError::InvalidGeometry);
-                    }
-                    output.push(point);
-                }
-                if current_side >= 0.0 {
-                    output.push(current);
-                }
-                previous = current;
-                previous_side = current_side;
-            }
-        }
+        let output = intersect_edge(&subject, a, b)?;
         if output.len() > MAX_VERTICES {
             return Err(NativeLayerClipRegionError::VertexBudget);
         }
@@ -153,35 +127,8 @@ impl LayerStackSnapshot {
             target.border_or_fragment_rect.map(f64::from),
             target.world_transform,
         )?;
-        for entry in &chain.clips {
-            if entry
-                .clip
-                .radii
-                .iter()
-                .flatten()
-                .any(|&radius| radius != 0.0)
-            {
-                return Err(NativeLayerClipRegionError::RoundedClip);
-            }
-            let [x, y, w, h] = entry.clip.rect.map(f64::from);
-            let clip = quad(
-                [
-                    x + f64::from(entry.owner_border_origin[0]),
-                    y + f64::from(entry.owner_border_origin[1]),
-                    w,
-                    h,
-                ],
-                entry.owner_layout_transform,
-            )?;
-            polygon = intersect(polygon, &clip)?;
-        }
-        let area = area(&polygon);
-        if !area.is_finite() {
-            return Err(NativeLayerClipRegionError::InvalidGeometry);
-        }
-        if area == 0.0 {
-            polygon.clear();
-        }
+        polygon = intersect_clips(polygon, &chain.clips)?;
+        let area = finish_polygon(&mut polygon)?;
         Ok(NativeLayerClipRegion {
             identity: self.identity.clone(),
             target_fragment_id,
@@ -190,6 +137,80 @@ impl LayerStackSnapshot {
             clips_examined: chain.clips.len(),
         })
     }
+}
+
+fn intersect_edge(
+    subject: &[Point],
+    a: Point,
+    b: Point,
+) -> Result<Vec<Point>, NativeLayerClipRegionError> {
+    let mut output = Vec::new();
+    if let Some(&last) = subject.last() {
+        let mut previous = last;
+        let mut previous_side = cross(a, b, previous);
+        for &current in subject {
+            let current_side = cross(a, b, current);
+            if !previous_side.is_finite() || !current_side.is_finite() {
+                return Err(NativeLayerClipRegionError::InvalidGeometry);
+            }
+            if (previous_side >= 0.0) != (current_side >= 0.0) {
+                let t = previous_side / (previous_side - current_side);
+                let point = [
+                    previous[0] + t * (current[0] - previous[0]),
+                    previous[1] + t * (current[1] - previous[1]),
+                ];
+                if point.iter().any(|v| !v.is_finite()) {
+                    return Err(NativeLayerClipRegionError::InvalidGeometry);
+                }
+                output.push(point);
+            }
+            if current_side >= 0.0 {
+                output.push(current);
+            }
+            previous = current;
+            previous_side = current_side;
+        }
+    }
+    Ok(output)
+}
+fn intersect_clips(
+    mut polygon: Vec<Point>,
+    clips: &[super::NativeLayerClipEntry],
+) -> Result<Vec<Point>, NativeLayerClipRegionError> {
+    for entry in clips {
+        if entry
+            .clip
+            .radii
+            .iter()
+            .flatten()
+            .any(|&radius| radius != 0.0)
+        {
+            return Err(NativeLayerClipRegionError::RoundedClip);
+        }
+        let [x, y, w, h] = entry.clip.rect.map(f64::from);
+        let clip = quad(
+            [
+                x + f64::from(entry.owner_border_origin[0]),
+                y + f64::from(entry.owner_border_origin[1]),
+                w,
+                h,
+            ],
+            entry.owner_layout_transform,
+        )?;
+        polygon = intersect(polygon, &clip)?;
+    }
+    Ok(polygon)
+}
+
+fn finish_polygon(polygon: &mut Vec<Point>) -> Result<f64, NativeLayerClipRegionError> {
+    let area = area(polygon);
+    if !area.is_finite() {
+        return Err(NativeLayerClipRegionError::InvalidGeometry);
+    }
+    if area == 0.0 {
+        polygon.clear();
+    }
+    Ok(area)
 }
 
 #[cfg(test)]
