@@ -240,47 +240,11 @@ fn solid_boxes<'a>(
     translucent: bool,
     groups: bool,
 ) -> bool {
-    if output.len() == 32
-        || ![fragment.x, fragment.y, fragment.width, fragment.height]
-            .iter()
-            .all(|value| value.is_finite())
-        || fragment.width < 0.0
-        || fragment.height < 0.0
-        || if groups {
-            !fragment.opacity.is_finite() || !(0.0..=1.0).contains(&fragment.opacity)
-        } else {
-            fragment.opacity != 1.0
-        }
-        || (!clipped && (fragment.clip.is_some() || fragment.overflow_clip.is_some()))
-        || fragment.clip.is_some_and(|clip| {
-            !clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii)
-        })
-        || fragment.overflow_clip.is_some_and(|clip| {
-            !clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii)
-        })
+    if !solid_box_geometry(fragment, output.len(), groups)
+        || !solid_box_clips(fragment, clipped)
+        || !solid_box_content(fragment, clipped, translucent)
     {
         return false;
-    }
-    match &fragment.content {
-        FragmentContent::Box {
-            background,
-            border,
-            border_radius,
-            shadow,
-            gradient,
-            transform,
-        } if (translucent || background.is_none_or(|color| color.a == 0 || color.a == 255))
-            && !border.any_visible()
-            && (clipped || !border_radius.is_rounded())
-            && (!clipped
-                || clip_geometry(
-                    [fragment.x, fragment.y, fragment.width, fragment.height],
-                    *border_radius,
-                ))
-            && shadow.is_none()
-            && gradient.is_none()
-            && (clipped || transform.is_none()) => {}
-        _ => return false,
     }
     output.push(fragment);
     fragment.paint_order().into_iter().all(|index| {
@@ -292,6 +256,50 @@ fn solid_boxes<'a>(
             groups,
         )
     })
+}
+
+fn solid_box_geometry(fragment: &Fragment, count: usize, groups: bool) -> bool {
+    count != 32
+        && [fragment.x, fragment.y, fragment.width, fragment.height]
+            .iter()
+            .all(|v| v.is_finite())
+        && fragment.width >= 0.0
+        && fragment.height >= 0.0
+        && if groups {
+            fragment.opacity.is_finite() && (0.0..=1.0).contains(&fragment.opacity)
+        } else {
+            fragment.opacity == 1.0
+        }
+}
+fn solid_box_clips(fragment: &Fragment, clipped: bool) -> bool {
+    (clipped || (fragment.clip.is_none() && fragment.overflow_clip.is_none()))
+        && fragment
+            .clip
+            .is_none_or(|clip| clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii))
+        && fragment
+            .overflow_clip
+            .is_none_or(|clip| clip_geometry([clip.x, clip.y, clip.width, clip.height], clip.radii))
+}
+fn solid_box_content(fragment: &Fragment, clipped: bool, translucent: bool) -> bool {
+    match &fragment.content {
+        FragmentContent::Box {
+            background,
+            border,
+            border_radius,
+            shadow,
+            gradient,
+            transform,
+        } => {
+            let fill = translucent || solid_alpha(*background);
+            let rounding = solid_box_rounding(fragment, *border_radius, clipped);
+            fill && rounding
+                && !border.any_visible()
+                && shadow.is_none()
+                && gradient.is_none()
+                && (clipped || transform.is_none())
+        }
+        _ => false,
+    }
 }
 
 fn clip_geometry(rect: [f32; 4], radii: turbo_dom_layout::BorderRadii) -> bool {
@@ -490,27 +498,11 @@ impl PreparedPaintScene {
             else {
                 continue;
             };
-            if shared.is_empty()
-                || selected_events.is_empty()
-                || !selected_events
-                    .iter()
-                    .all(|(_, active)| active.starts_with(shared))
-            {
+            if !shares_selected_groups(shared, &selected_events) {
                 continue;
             }
-            let mut last_effect = selected_events
-                .iter()
-                .map(|(position, _)| *position)
-                .max()
-                .expect("nonempty selected events");
-            for (position, event) in events.iter().enumerate() {
-                if let SceneGroupPaintEvent::OpacityGroupComposited { fragment_index } = event {
-                    if selected_groups.contains(fragment_index) && !shared.contains(fragment_index)
-                    {
-                        last_effect = last_effect.max(position);
-                    }
-                }
-            }
+            let last_effect =
+                last_shared_effect(events, &selected_events, &selected_groups, shared);
             if position <= last_effect {
                 continue;
             }
@@ -531,26 +523,7 @@ impl PreparedPaintScene {
                 page,
                 scale,
             )?;
-            for sample in samples
-                .iter_mut()
-                .filter(|sample| sample.selected_alpha > 0 && sample.inner_group_cover.is_none())
-            {
-                let color = rgba(&pixels, sample.device_xy);
-                if color[3] == 255 {
-                    if sample.full != sample.without_selected {
-                        // tarpaulin::unreachable: one fully covered opaque fill overwrites all selected effects inside the shared opacity group
-                        return Err(SceneSourceError::Paint(
-                            "inner-group overwrite disagrees with native counterfactual".into(),
-                        ));
-                    }
-                    sample.inner_group_cover = Some(SceneInnerGroupCover {
-                        fragment_index: *fragment_index,
-                        source_id: self.snapshot.fragments()[*fragment_index].source_id,
-                        shared_opacity_groups: shared.clone(),
-                        unattenuated_replay_rgba: color,
-                    });
-                }
-            }
+            self.record_inner_cover(&mut samples, &pixels, *fragment_index, shared)?;
         }
         Ok(SceneInnerGroupOcclusionEvidence {
             device_size: grouped.occlusion.device_size,
@@ -561,53 +534,132 @@ impl PreparedPaintScene {
         })
     }
 
-    fn opaque_occlusion_profile(
+    fn record_inner_cover(
+        &self,
+        samples: &mut [SceneInnerGroupOcclusionSample],
+        pixels: &tiny_skia::Pixmap,
+        fragment_index: usize,
+        shared: &[usize],
+    ) -> Result<(), SceneSourceError> {
+        for sample in samples
+            .iter_mut()
+            .filter(|sample| sample.selected_alpha > 0 && sample.inner_group_cover.is_none())
+        {
+            let color = rgba(pixels, sample.device_xy);
+            if color[3] == 255 {
+                if sample.full != sample.without_selected {
+                    // tarpaulin::unreachable: one fully covered opaque fill overwrites all selected effects inside the shared opacity group
+                    return Err(SceneSourceError::Paint(
+                        "inner-group overwrite disagrees with native counterfactual".into(),
+                    ));
+                }
+                sample.inner_group_cover = Some(SceneInnerGroupCover {
+                    fragment_index,
+                    source_id: self.snapshot.fragments()[fragment_index].source_id,
+                    shared_opacity_groups: shared.to_vec(),
+                    unattenuated_replay_rgba: color,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_vector_occlusion(
         &self,
         selection: &SceneSelection,
+    ) -> Result<(), SceneSourceError> {
+        self.validate(&selection.source)?;
+        if let Some(source) = self.snapshot.sources().iter().find(|source| {
+            self.snapshot
+                .unsupported_inline_geometry(source.id)
+                .is_some()
+                || self.snapshot.unsupported_svg_source_geometry(source.id)
+        }) {
+            return Err(SceneSourceError::UnsupportedNativeGeometry(source.id));
+        }
+        let valid = self.snapshot.paint_metadata().is_some_and(|metadata| {
+            metadata.supports_vector_clip_paint()
+                && metadata.unsupported_effects().len() <= 32
+                && metadata
+                    .unsupported_effects()
+                    .iter()
+                    .all(|effect| effect.property == "clip-path" && effect.value.len() <= 65_536)
+        });
+        if !valid {
+            return Err(SceneSourceError::UnknownPaintCapabilities);
+        }
+        Ok(())
+    }
+
+    fn occlusion_vector_input(
+        &self,
+        index: usize,
+        fragment: &Fragment,
+        spec: &turbo_dom_layout::layout::value::PolygonSpec,
+    ) -> Result<SceneVectorClipInput, SceneSourceError> {
+        let fail = occlusion_profile_error;
+        let clip = fragment.clip.ok_or_else(fail)?;
+        if !spec.matches_clip_bounds(clip, fragment.width, fragment.height) {
+            return Err(fail());
+        }
+        let input = spec
+            .resolve(fragment.width, fragment.height, 1.0)
+            .ok_or_else(fail)?;
+        if input.approximate_arc
+            || !input
+                .points
+                .iter()
+                .flatten()
+                .chain(input.curves.iter().flatten().flatten().flatten())
+                .all(|v| v.is_finite() && v.abs() <= 131_072.0)
+        {
+            return Err(fail());
+        }
+        Ok(SceneVectorClipInput {
+            fragment_index: index,
+            source_id: self.snapshot.fragments()[index]
+                .source_id
+                .ok_or_else(fail)?,
+            points: input.points,
+            cubic_controls: input.curves,
+            contour_starts: input.contour_starts,
+            even_odd: input.even_odd,
+        })
+    }
+
+    fn occlusion_vector_clips(
+        &self,
+        fragments: &[&Fragment],
+    ) -> Result<Vec<SceneVectorClipInput>, SceneSourceError> {
+        let metadata = self.snapshot.paint_metadata().expect("validated metadata");
+        let fail = occlusion_profile_error;
+        let mut vector_clips = Vec::new();
+        let (mut knots, mut contours) = (0usize, 0usize);
+        for (index, fragment) in fragments.iter().enumerate() {
+            let Some(spec) = metadata.polygon_styles().get(&fragment.node_id) else {
+                continue;
+            };
+            admit_vector_spec(spec, &mut knots, &mut contours)?;
+            vector_clips.push(self.occlusion_vector_input(index, fragment, spec)?);
+        }
+        if vector_clips.is_empty() || vector_clips.len() != metadata.polygon_styles().len() {
+            return Err(fail());
+        }
+        Ok(vector_clips)
+    }
+
+    fn admit_occlusion_fragments(
+        &self,
         page: Viewport,
         scale: f64,
         points: &[[u32; 2]],
         profile: SceneOpaqueOcclusionProfile,
-    ) -> Result<NativeOpaqueReceipt, SceneSourceError> {
-        let vector = profile == SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes;
+    ) -> Result<(u32, u32, Vec<&Fragment>), SceneSourceError> {
+        let fail = occlusion_profile_error;
         let groups = profile == SceneOpaqueOcclusionProfile::GroupSolidBoxes;
-        if vector {
-            self.validate(&selection.source)?;
-            if let Some(source) = self.snapshot.sources().iter().find(|source| {
-                self.snapshot
-                    .unsupported_inline_geometry(source.id)
-                    .is_some()
-                    || self.snapshot.unsupported_svg_source_geometry(source.id)
-            }) {
-                return Err(SceneSourceError::UnsupportedNativeGeometry(source.id));
-            }
-            let valid = self.snapshot.paint_metadata().is_some_and(|metadata| {
-                metadata.supports_vector_clip_paint()
-                    && metadata.unsupported_effects().len() <= 32
-                    && metadata.unsupported_effects().iter().all(|effect| {
-                        effect.property == "clip-path" && effect.value.len() <= 65_536
-                    })
-            });
-            if !valid {
-                return Err(SceneSourceError::UnknownPaintCapabilities);
-            }
-        } else {
-            self.validate_component(selection)?;
-        }
-        let fail = || {
-            SceneSourceError::Paint(
-                "opaque overwrite profile is unsupported or exceeds bounds".into(),
-            )
-        };
         let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
             .map_err(SceneSourceError::Paint)?;
-        if self.snapshot.fragments().len() > 32
-            || points.len() > 128
-            || u64::from(width) * u64::from(height) > 65_536
-            || points.iter().any(|[x, y]| *x >= width || *y >= height)
-        {
-            return Err(fail());
-        }
+        admit_occlusion_size(self.snapshot.fragments().len(), points, width, height)?;
         let mut fragments = Vec::new();
         if !solid_boxes(
             self.snapshot.galley(),
@@ -634,83 +686,76 @@ impl PreparedPaintScene {
             .zip(self.snapshot.fragments())
             .enumerate()
             .any(|(index, (fragment, record))| {
-                let m = record.world_transform;
-                record.index != index
-                    || (profile != SceneOpaqueOcclusionProfile::PlainSolidBoxes
-                        && (!m.iter().all(|v| v.is_finite())
-                            || m[..4].iter().any(|v| v.abs() > 16.0)
-                            || m[4..].iter().any(|v| v.abs() > 131_072.0)
-                            || (f64::from(m[0]) * f64::from(m[3])
-                                - f64::from(m[1]) * f64::from(m[2]))
-                            .abs()
-                                < 1.0 / 4096.0))
-                    || record.layout_node_id != fragment.node_id
-                    || [
-                        record.rect.x,
-                        record.rect.y,
-                        record.rect.width,
-                        record.rect.height,
-                    ] != [fragment.x, fragment.y, fragment.width, fragment.height]
+                !matching_fragment_record(index, fragment, record, profile)
             })
         {
             return Err(fail());
         }
+        Ok((width, height, fragments))
+    }
+
+    fn record_opaque_covers(
+        &self,
+        samples: &mut [SceneOpaqueOcclusionSample],
+        eligible: &[usize],
+        fragments: &[&Fragment],
+        page: Viewport,
+        scale: f64,
+        polygons: Option<&crate::shadow_layers::PolygonStyles>,
+    ) -> Result<(), SceneSourceError> {
+        let fail = occlusion_profile_error;
         let metadata = self.snapshot.paint_metadata().expect("validated metadata");
-        if !metadata.shadow_layers().is_empty() {
-            // tarpaulin::unreachable: fresh metadata maps shadows only from fragments already proved shadow free
-            return Err(fail());
-        }
-        let mut vector_clips = Vec::new();
-        if vector {
-            let (mut knots, mut contours) = (0usize, 0usize);
-            for (index, fragment) in fragments.iter().enumerate() {
-                let Some(spec) = metadata.polygon_styles().get(&fragment.node_id) else {
+        {
+            for &index in eligible.iter().rev() {
+                let fragment = fragments[index];
+                if !matches!(fragment.content,FragmentContent::Box { background: Some(color),.. } if color.a == 255)
+                {
                     continue;
-                };
-                knots = knots.checked_add(spec.point_count()).ok_or_else(fail)?;
-                contours = contours
-                    .checked_add(spec.contour_count())
-                    .ok_or_else(fail)?;
-                if knots > 64
-                    || contours > 16
-                    || spec.curve_slot_count() != spec.point_count()
-                    || spec.has_approximate_arc()
-                {
-                    return Err(fail());
                 }
-                let clip = fragment.clip.ok_or_else(fail)?;
-                if !spec.matches_clip_bounds(clip, fragment.width, fragment.height) {
-                    return Err(fail());
+                let pixels = self.paint_context(
+                    &SelectedPaint {
+                        resources: &self.resources,
+                        layers: metadata.shadow_layers(),
+                        polygons,
+                        own: HashSet::from([std::ptr::from_ref(fragment) as usize]),
+                    },
+                    page,
+                    scale,
+                )?;
+                for sample in samples.iter_mut().filter(|sample| {
+                    sample.selected_alpha > 0 && sample.opaque_later_cover.is_none()
+                }) {
+                    let color = rgba(&pixels, sample.device_xy);
+                    if color[3] == 255 {
+                        if sample.full != sample.without_selected {
+                            // tarpaulin::unreachable: one later fully covered opaque fill overwrites all completed selected effects
+                            return Err(fail());
+                        }
+                        sample.opaque_later_cover = Some(SceneOpaqueCover {
+                            fragment_index: index,
+                            source_id: self.snapshot.fragments()[index].source_id,
+                            premultiplied_rgba: color,
+                        });
+                    }
                 }
-                let input = spec
-                    .resolve(fragment.width, fragment.height, 1.0)
-                    .ok_or_else(fail)?;
-                if input.approximate_arc
-                    || !input
-                        .points
-                        .iter()
-                        .flatten()
-                        .chain(input.curves.iter().flatten().flatten().flatten())
-                        .all(|v| v.is_finite() && v.abs() <= 131_072.0)
-                {
-                    return Err(fail());
-                }
-                vector_clips.push(SceneVectorClipInput {
-                    fragment_index: index,
-                    source_id: self.snapshot.fragments()[index]
-                        .source_id
-                        .ok_or_else(fail)?,
-                    points: input.points,
-                    cubic_controls: input.curves,
-                    contour_starts: input.contour_starts,
-                    even_odd: input.even_odd,
-                });
-            }
-            if vector_clips.is_empty() || vector_clips.len() != metadata.polygon_styles().len() {
-                return Err(fail());
             }
         }
-        let polygons = vector.then_some(metadata.polygon_styles());
+        Ok(())
+    }
+
+    fn paint_occlusion_evidence(
+        &self,
+        selection: &SceneSelection,
+        (page, scale): (Viewport, f64),
+        points: &[[u32; 2]],
+        fragments: &[&Fragment],
+        profile: SceneOpaqueOcclusionProfile,
+    ) -> Result<OcclusionPaintEvidence, SceneSourceError> {
+        let metadata = self.snapshot.paint_metadata().expect("validated metadata");
+        let polygons = (profile == SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes)
+            .then_some(metadata.polygon_styles());
+        let groups = profile == SceneOpaqueOcclusionProfile::GroupSolidBoxes;
+        let fail = occlusion_profile_error;
         let addresses: HashMap<_, _> = fragments
             .iter()
             .enumerate()
@@ -737,40 +782,7 @@ impl PreparedPaintScene {
         let order = trace.order.into_inner();
         let events = trace.events.into_inner();
         let eligible: Vec<usize> = if groups {
-            let mut selected_groups = HashSet::new();
-            let mut last_effect = None;
-            for (position, event) in events.iter().enumerate() {
-                match event {
-                    SceneGroupPaintEvent::OwnPaint {
-                        fragment_index,
-                        active_opacity_groups,
-                    } if selection.own_fragments.contains(fragment_index) => {
-                        last_effect = Some(position);
-                        selected_groups.extend(active_opacity_groups.iter().copied());
-                    }
-                    SceneGroupPaintEvent::OpacityGroupComposited { fragment_index }
-                        if selected_groups.contains(fragment_index) =>
-                    {
-                        last_effect = Some(position);
-                    }
-                    _ => {}
-                }
-            }
-            events
-                .iter()
-                .enumerate()
-                .filter_map(|(position, event)| match event {
-                    SceneGroupPaintEvent::OwnPaint {
-                        fragment_index,
-                        active_opacity_groups,
-                    } if last_effect.is_some_and(|last| position > last)
-                        && active_opacity_groups.is_empty() =>
-                    {
-                        Some(*fragment_index)
-                    }
-                    _ => None,
-                })
-                .collect()
+            group_eligible(&events, selection)
         } else {
             order
                 .iter()
@@ -814,41 +826,46 @@ impl PreparedPaintScene {
                 opaque_later_cover: None,
             })
             .collect();
-        {
-            for &index in eligible.iter().rev() {
-                let fragment = fragments[index];
-                if !matches!(fragment.content,FragmentContent::Box { background: Some(color),.. } if color.a == 255)
-                {
-                    continue;
-                }
-                let pixels = self.paint_context(
-                    &SelectedPaint {
-                        resources: &self.resources,
-                        layers: metadata.shadow_layers(),
-                        polygons,
-                        own: HashSet::from([std::ptr::from_ref(fragment) as usize]),
-                    },
-                    page,
-                    scale,
-                )?;
-                for sample in samples.iter_mut().filter(|sample| {
-                    sample.selected_alpha > 0 && sample.opaque_later_cover.is_none()
-                }) {
-                    let color = rgba(&pixels, sample.device_xy);
-                    if color[3] == 255 {
-                        if sample.full != sample.without_selected {
-                            // tarpaulin::unreachable: one later fully covered opaque fill overwrites all completed selected effects
-                            return Err(fail());
-                        }
-                        sample.opaque_later_cover = Some(SceneOpaqueCover {
-                            fragment_index: index,
-                            source_id: self.snapshot.fragments()[index].source_id,
-                            premultiplied_rgba: color,
-                        });
-                    }
-                }
-            }
+        self.record_opaque_covers(&mut samples, &eligible, fragments, page, scale, polygons)?;
+        Ok(OcclusionPaintEvidence {
+            samples,
+            events,
+            order,
+        })
+    }
+
+    fn opaque_occlusion_profile(
+        &self,
+        selection: &SceneSelection,
+        page: Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+        profile: SceneOpaqueOcclusionProfile,
+    ) -> Result<NativeOpaqueReceipt, SceneSourceError> {
+        let vector = profile == SceneOpaqueOcclusionProfile::VectorClippedAffineSolidBoxes;
+        if vector {
+            self.validate_vector_occlusion(selection)?;
+        } else {
+            self.validate_component(selection)?;
         }
+        let fail = occlusion_profile_error;
+        let (width, height, fragments) =
+            self.admit_occlusion_fragments(page, scale, points, profile)?;
+        let metadata = self.snapshot.paint_metadata().expect("validated metadata");
+        if !metadata.shadow_layers().is_empty() {
+            // tarpaulin::unreachable: fresh metadata maps shadows only from fragments already proved shadow free
+            return Err(fail());
+        }
+        let vector_clips = if vector {
+            self.occlusion_vector_clips(&fragments)?
+        } else {
+            Vec::new()
+        };
+        let OcclusionPaintEvidence {
+            samples,
+            events,
+            order,
+        } = self.paint_occlusion_evidence(selection, (page, scale), points, &fragments, profile)?;
         Ok(NativeOpaqueReceipt {
             vector_clips,
             paint_events: events,
@@ -862,6 +879,162 @@ impl PreparedPaintScene {
             },
         })
     }
+}
+
+fn group_eligible(events: &[SceneGroupPaintEvent], selection: &SceneSelection) -> Vec<usize> {
+    let mut selected_groups = HashSet::new();
+    let mut last_effect = None;
+    for (position, event) in events.iter().enumerate() {
+        match event {
+            SceneGroupPaintEvent::OwnPaint {
+                fragment_index,
+                active_opacity_groups,
+            } if selection.own_fragments.contains(fragment_index) => {
+                last_effect = Some(position);
+                selected_groups.extend(active_opacity_groups.iter().copied());
+            }
+            SceneGroupPaintEvent::OpacityGroupComposited { fragment_index }
+                if selected_groups.contains(fragment_index) =>
+            {
+                last_effect = Some(position);
+            }
+            _ => {}
+        }
+    }
+    events
+        .iter()
+        .enumerate()
+        .filter_map(|(position, event)| match event {
+            SceneGroupPaintEvent::OwnPaint {
+                fragment_index,
+                active_opacity_groups,
+            } if last_effect.is_some_and(|last| position > last)
+                && active_opacity_groups.is_empty() =>
+            {
+                Some(*fragment_index)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn matching_fragment_record(
+    index: usize,
+    fragment: &Fragment,
+    record: &turbo_dom_layout::layout_snapshot::SnapshotFragment,
+    profile: SceneOpaqueOcclusionProfile,
+) -> bool {
+    record.index == index
+        && (profile == SceneOpaqueOcclusionProfile::PlainSolidBoxes
+            || valid_world_transform(record.world_transform))
+        && record.layout_node_id == fragment.node_id
+        && [
+            record.rect.x,
+            record.rect.y,
+            record.rect.width,
+            record.rect.height,
+        ] == [fragment.x, fragment.y, fragment.width, fragment.height]
+}
+fn valid_world_transform(m: [f32; 6]) -> bool {
+    m.iter().all(|v| v.is_finite())
+        && m[..4].iter().all(|v| v.abs() <= 16.0)
+        && m[4..].iter().all(|v| v.abs() <= 131_072.0)
+        && (f64::from(m[0]) * f64::from(m[3]) - f64::from(m[1]) * f64::from(m[2])).abs()
+            >= 1.0 / 4096.0
+}
+
+fn occlusion_profile_error() -> SceneSourceError {
+    SceneSourceError::Paint("opaque overwrite profile is unsupported or exceeds bounds".into())
+}
+
+fn solid_alpha(background: Option<turbo_dom_layout::Rgba>) -> bool {
+    background.is_none_or(|color| color.a == 0 || color.a == 255)
+}
+
+fn last_shared_effect(
+    events: &[SceneGroupPaintEvent],
+    selected_events: &[(usize, &Vec<usize>)],
+    selected_groups: &HashSet<usize>,
+    shared: &[usize],
+) -> usize {
+    let mut last_effect = selected_events
+        .iter()
+        .map(|(position, _)| *position)
+        .max()
+        .expect("nonempty selected events");
+    for (position, event) in events.iter().enumerate() {
+        if let SceneGroupPaintEvent::OpacityGroupComposited { fragment_index } = event {
+            if selected_groups.contains(fragment_index) && !shared.contains(fragment_index) {
+                last_effect = last_effect.max(position);
+            }
+        }
+    }
+    last_effect
+}
+
+fn solid_box_rounding(
+    fragment: &Fragment,
+    border_radius: turbo_dom_layout::BorderRadii,
+    clipped: bool,
+) -> bool {
+    if clipped {
+        clip_geometry(
+            [fragment.x, fragment.y, fragment.width, fragment.height],
+            border_radius,
+        )
+    } else {
+        !border_radius.is_rounded()
+    }
+}
+
+fn shares_selected_groups(shared: &[usize], selected: &[(usize, &Vec<usize>)]) -> bool {
+    !shared.is_empty()
+        && !selected.is_empty()
+        && selected
+            .iter()
+            .all(|(_, active)| active.starts_with(shared))
+}
+
+fn admit_vector_spec(
+    spec: &turbo_dom_layout::layout::value::PolygonSpec,
+    knots: &mut usize,
+    contours: &mut usize,
+) -> Result<(), SceneSourceError> {
+    let fail = occlusion_profile_error;
+    *knots = knots.checked_add(spec.point_count()).ok_or_else(fail)?;
+    *contours = contours
+        .checked_add(spec.contour_count())
+        .ok_or_else(fail)?;
+    if *knots > 64
+        || *contours > 16
+        || spec.curve_slot_count() != spec.point_count()
+        || spec.has_approximate_arc()
+    {
+        return Err(fail());
+    }
+    Ok(())
+}
+
+fn admit_occlusion_size(
+    count: usize,
+    points: &[[u32; 2]],
+    width: u32,
+    height: u32,
+) -> Result<(), SceneSourceError> {
+    if count > 32
+        || points.len() > 128
+        || u64::from(width) * u64::from(height) > 65_536
+        || points.iter().any(|[x, y]| *x >= width || *y >= height)
+    {
+        return Err(occlusion_profile_error());
+    }
+    Ok(())
+}
+
+struct OcclusionPaintEvidence {
+    samples: Vec<SceneOpaqueOcclusionSample>,
+    events: Vec<SceneGroupPaintEvent>,
+    order: Vec<usize>,
 }
 
 #[cfg(test)]
@@ -1010,7 +1183,7 @@ mod bounded_profile_contracts {
     #[test]
     fn inner_group_refuses_earlier_opaque_and_later_translucent_covers() {
         let (scene, _) = scene(
-            "<div style='opacity:.5;position:relative;width:10px;height:10px;background:blue'><div style='width:10px;height:10px;background:red'></div><div style='position:absolute;left:0;top:0;width:10px;height:10px;background:rgba(0,0,255,.25)'></div></div>"
+            "<div style='opacity:.5;position:relative;width:10px;height:10px;background:blue'><div style='width:10px;height:10px;background:red'></div><div style='position:absolute;left:0;top:0;width:10px;height:10px;background:rgba(0,0,255,.25)'></div></div>",
         );
         let selected = scene
             .select(&scene.source_at_path(&[0, 1, 0, 0]).unwrap())
@@ -1083,7 +1256,9 @@ mod bounded_profile_contracts {
             scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
             Err(SceneSourceError::Paint(_))
         ));
-        let (scene, selected) = self::scene("<div style='width:10px;height:10px;clip-path:polygon(0 0,10px 0,0 10px)'><span style='vertical-align:top'>inline</span></div>");
+        let (scene, selected) = self::scene(
+            "<div style='width:10px;height:10px;clip-path:polygon(0 0,10px 0,0 10px)'><span style='vertical-align:top'>inline</span></div>",
+        );
         assert!(matches!(
             scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
             Err(SceneSourceError::UnsupportedNativeGeometry(_))
@@ -1091,7 +1266,9 @@ mod bounded_profile_contracts {
     }
     #[test]
     fn vector_profile_refuses_large_cubic_controls_with_bounded_curve_extrema() {
-        let (scene, selected) = scene("<div style='width:10px;height:10px;background:red;clip-path:path(&quot;M0 0 C200000 0 -200000 0 0 10 Z&quot;)'></div>");
+        let (scene, selected) = scene(
+            "<div style='width:10px;height:10px;background:red;clip-path:path(&quot;M0 0 C200000 0 -200000 0 0 10 Z&quot;)'></div>",
+        );
         let result = scene.component_vector_opaque_occlusion_samples(
             &selected,
             Viewport {
@@ -1122,7 +1299,9 @@ mod bounded_profile_contracts {
                         } else {
                             red.to_owned()
                         };
-                        let html = format!("<div style='position:relative;width:10px;height:10px;opacity:{opacity};transform:{transform};{clip}'>{selected}<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></div>");
+                        let html = format!(
+                            "<div style='position:relative;width:10px;height:10px;opacity:{opacity};transform:{transform};{clip}'>{selected}<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></div>"
+                        );
                         let (scene, _) = scene(&html);
                         let path: &[usize] = if nested {
                             &[0, 1, 0, 0, 0]
@@ -1157,5 +1336,244 @@ mod bounded_profile_contracts {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod extracted_guard_tests {
+    use super::*;
+    use turbo_dom_layout::layout::value::BorderEdges;
+    use turbo_dom_layout::{BorderRadii, NodeId, Rgba};
+
+    fn fragment() -> Fragment {
+        Fragment::new(
+            NodeId(0),
+            0.0,
+            0.0,
+            8.0,
+            8.0,
+            FragmentContent::Box {
+                background: None,
+                border: BorderEdges::default(),
+                border_radius: BorderRadii::ZERO,
+                shadow: None,
+                gradient: None,
+                transform: None,
+            },
+        )
+    }
+    fn scene() -> PreparedPaintScene {
+        PreparedPaintScene::from_html(
+            "<body style='margin:0'><div style='width:10px;height:10px;background:red'></div></body>",
+            "", Viewport { width: 20, height: 20 }, &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        ).unwrap()
+    }
+    #[test]
+    fn inner_cover_rejects_counterfactual_that_disagrees_with_opaque_replay() {
+        let scene = scene();
+        let mut pixels = tiny_skia::Pixmap::new(1, 1).unwrap();
+        pixels.fill(tiny_skia::Color::from_rgba8(255, 0, 0, 255));
+        let mut samples = [SceneInnerGroupOcclusionSample {
+            device_xy: [0, 0],
+            full: [255, 0, 0, 255],
+            without_selected: [0, 0, 0, 0],
+            selected_alpha: 255,
+            inner_group_cover: None,
+        }];
+        let result = scene.record_inner_cover(&mut samples, &pixels, 0, &[0]);
+        assert!(
+            matches!(result, Err(SceneSourceError::Paint(ref error)) if error == "inner-group overwrite disagrees with native counterfactual")
+        );
+        assert!(samples[0].inner_group_cover.is_none());
+        samples[0].without_selected = samples[0].full;
+        scene
+            .record_inner_cover(&mut samples, &pixels, 0, &[0])
+            .unwrap();
+        assert_eq!(
+            samples[0]
+                .inner_group_cover
+                .as_ref()
+                .unwrap()
+                .unattenuated_replay_rgba,
+            [255, 0, 0, 255]
+        );
+    }
+    #[test]
+    fn outer_cover_rejects_counterfactual_that_disagrees_with_native_replay() {
+        let scene = scene();
+        let mut fragments = Vec::new();
+        assert!(solid_boxes(
+            scene.snapshot.galley(),
+            &mut fragments,
+            false,
+            false,
+            false
+        ));
+        let index = fragments.iter().position(|f| matches!(f.content, FragmentContent::Box { background: Some(color), .. } if color.a == 255)).unwrap();
+        let mut samples = [SceneOpaqueOcclusionSample {
+            device_xy: [1, 1],
+            full: [255, 0, 0, 255],
+            without_selected: [0, 0, 0, 0],
+            selected_alpha: 255,
+            opaque_later_cover: None,
+        }];
+        let result = scene.record_opaque_covers(
+            &mut samples,
+            &[index],
+            &fragments,
+            Viewport {
+                width: 20,
+                height: 20,
+            },
+            1.0,
+            None,
+        );
+        assert!(
+            matches!(result, Err(SceneSourceError::Paint(ref error)) if error == "opaque overwrite profile is unsupported or exceeds bounds")
+        );
+        assert!(samples[0].opaque_later_cover.is_none());
+        samples[0].without_selected = samples[0].full;
+        scene
+            .record_opaque_covers(
+                &mut samples,
+                &[index],
+                &fragments,
+                Viewport {
+                    width: 20,
+                    height: 20,
+                },
+                1.0,
+                None,
+            )
+            .unwrap();
+        assert_eq!(
+            samples[0]
+                .opaque_later_cover
+                .as_ref()
+                .unwrap()
+                .premultiplied_rgba,
+            [255, 0, 0, 255]
+        );
+    }
+
+    #[test]
+    fn solid_geometry_limits_and_group_opacity_stay_independent() {
+        let base = fragment();
+        assert!(solid_box_geometry(&base, 31, false));
+        assert!(!solid_box_geometry(&base, 32, false));
+        for bad in [f32::NAN, f32::INFINITY, -1.0] {
+            let mut f = fragment();
+            f.width = bad;
+            assert!(!solid_box_geometry(&f, 0, true));
+            let mut f = fragment();
+            f.height = bad;
+            assert!(!solid_box_geometry(&f, 0, true));
+        }
+        for alpha in [0.0, 0.5, 1.0] {
+            let mut f = fragment();
+            f.opacity = alpha;
+            assert!(solid_box_geometry(&f, 0, true));
+            assert_eq!(solid_box_geometry(&f, 0, false), alpha == 1.0);
+        }
+        for alpha in [f32::NAN, -0.1, 1.1] {
+            let mut f = fragment();
+            f.opacity = alpha;
+            assert!(!solid_box_geometry(&f, 0, true));
+        }
+    }
+    #[test]
+    fn clips_are_rejected_when_disallowed_and_validated_when_allowed() {
+        let mut f = fragment();
+        assert!(solid_box_clips(&f, false));
+        f.clip = Some(turbo_dom_layout::ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 8.0,
+            height: 8.0,
+            radii: BorderRadii::ZERO,
+        });
+        assert!(!solid_box_clips(&f, false));
+        assert!(solid_box_clips(&f, true));
+        f.clip.as_mut().unwrap().width = -1.0;
+        assert!(!solid_box_clips(&f, true));
+        f.clip = None;
+        f.overflow_clip = Some(turbo_dom_layout::OverflowClip {
+            x: 0.0,
+            y: 0.0,
+            width: 8.0,
+            height: 8.0,
+            radii: BorderRadii::ZERO,
+        });
+        assert!(!solid_box_clips(&f, false));
+        assert!(solid_box_clips(&f, true));
+        f.overflow_clip.as_mut().unwrap().x = f32::NAN;
+        assert!(!solid_box_clips(&f, true));
+    }
+    #[test]
+    fn sample_budget_checks_count_pixels_and_both_axes() {
+        assert!(admit_occlusion_size(32, &[[1, 1]], 2, 2).is_ok());
+        assert!(admit_occlusion_size(33, &[], 2, 2).is_err());
+        assert!(admit_occlusion_size(1, &[[0, 0]; 129], 2, 2).is_err());
+        assert!(admit_occlusion_size(1, &[], 257, 256).is_err());
+        assert!(admit_occlusion_size(1, &[[2, 0]], 2, 2).is_err());
+        assert!(admit_occlusion_size(1, &[[0, 2]], 2, 2).is_err());
+    }
+    #[test]
+    fn transform_guard_rejects_nonfinite_large_and_singular_values() {
+        assert!(valid_world_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]));
+        for transform in [
+            [f32::NAN, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [17.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [1.0, 0.0, 0.0, 1.0, 131073.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        ] {
+            assert!(!valid_world_transform(transform));
+        }
+    }
+    #[test]
+    fn selected_shared_groups_require_nonempty_prefixes() {
+        let active = vec![1, 2];
+        assert!(shares_selected_groups(&[1], &[(0, &active)]));
+        assert!(!shares_selected_groups(&[], &[(0, &active)]));
+        assert!(!shares_selected_groups(&[1], &[]));
+        assert!(!shares_selected_groups(&[2], &[(0, &active)]));
+        let events = [
+            SceneGroupPaintEvent::OwnPaint {
+                fragment_index: 0,
+                active_opacity_groups: active.clone(),
+            },
+            SceneGroupPaintEvent::OpacityGroupComposited { fragment_index: 3 },
+            SceneGroupPaintEvent::OpacityGroupComposited { fragment_index: 1 },
+            SceneGroupPaintEvent::OpacityGroupComposited { fragment_index: 2 },
+        ];
+        assert_eq!(
+            last_shared_effect(&events, &[(0, &active)], &HashSet::from([1, 2]), &[1]),
+            3
+        );
+        assert_eq!(
+            last_shared_effect(&events, &[(0, &active)], &HashSet::new(), &[1]),
+            0
+        );
+    }
+    #[test]
+    fn solid_fill_alpha_admission_keeps_translucent_profile_separate() {
+        assert!(solid_alpha(None));
+        for a in [0, 255] {
+            assert!(solid_alpha(Some(Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a
+            })));
+        }
+        assert!(!solid_alpha(Some(Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 128
+        })));
+        assert!(solid_box_content(&fragment(), false, false));
+        assert!(solid_box_content(&fragment(), true, true));
     }
 }

@@ -323,39 +323,49 @@ impl PreparedScreenshot {
             .values()
             .any(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
         {
-            if !self.scale.is_finite() || self.scale <= 0.0 || self.scale > 1.0 {
-                return Err("arc clip scale unavailable".into());
+            self.ensure_arc_clips_available()?;
+        }
+        Ok(())
+    }
+
+    fn ensure_arc_clips_available(&self) -> Result<(), String> {
+        if !self.scale.is_finite() || self.scale <= 0.0 || self.scale > 1.0 {
+            return Err("arc clip scale unavailable".into());
+        }
+        let mut pending = vec![&self.galley];
+        let mut visited = 0usize;
+        while let Some(fragment) = pending.pop() {
+            visited += 1;
+            // Queue admission below keeps visited + pending at most 100,000.
+            if matches!(
+                &fragment.content,
+                FragmentContent::Box {
+                    transform: Some(_),
+                    ..
+                }
+            ) {
+                return Err("arc clip transform unavailable".into());
             }
-            let mut pending = vec![&self.galley];
-            let mut visited = 0usize;
-            while let Some(fragment) = pending.pop() {
-                visited += 1;
-                // Queue admission below keeps visited + pending at most 100,000.
-                if matches!(
-                    &fragment.content,
-                    FragmentContent::Box {
-                        transform: Some(_),
-                        ..
-                    }
-                ) {
-                    return Err("arc clip transform unavailable".into());
-                }
-                if self
-                    .polygon_styles
-                    .get(&fragment.node_id)
-                    .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
-                    && (!fragment.x.is_finite()
-                        || !fragment.y.is_finite()
-                        || fragment.x.abs() > 512.0
-                        || fragment.y.abs() > 512.0)
-                {
-                    return Err("arc clip origin unavailable".into());
-                }
-                if fragment.children.len() > 100_000usize.saturating_sub(visited + pending.len()) {
-                    return Err("arc clip transform budget exceeded".into());
-                }
-                pending.extend(&fragment.children);
+            self.ensure_arc_origin_available(fragment)?;
+            if fragment.children.len() > 100_000usize.saturating_sub(visited + pending.len()) {
+                return Err("arc clip transform budget exceeded".into());
             }
+            pending.extend(&fragment.children);
+        }
+        Ok(())
+    }
+
+    fn ensure_arc_origin_available(&self, fragment: &Fragment) -> Result<(), String> {
+        if self
+            .polygon_styles
+            .get(&fragment.node_id)
+            .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
+            && (!fragment.x.is_finite()
+                || !fragment.y.is_finite()
+                || fragment.x.abs() > 512.0
+                || fragment.y.abs() > 512.0)
+        {
+            return Err("arc clip origin unavailable".into());
         }
         Ok(())
     }
@@ -835,7 +845,14 @@ mod arc_admission_contracts {
     fn arc_admission_rejects_retained_transforms_and_wide_fragment_trees() {
         let mut prepared = PreparedScreenshot::new(
             "<div style='width:10px;height:10px;clip-path:path(&quot;M0 5 A5 5 0 0 1 10 5 L10 10 Z&quot;)'></div>",
-            "", Viewport { width: 20, height: 20 }, &ImageAssets::new(), &ScreenshotOptions::default());
+            "",
+            Viewport {
+                width: 20,
+                height: 20,
+            },
+            &ImageAssets::new(),
+            &ScreenshotOptions::default(),
+        );
         assert!(prepared.ensure_polygon_clips_available().is_ok());
         let leaf = Fragment::new(
             turbo_dom_layout::NodeId(999),

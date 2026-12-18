@@ -2298,31 +2298,13 @@ fn translucent_solid_overwrite_keeps_opaque_witness_and_matches_chrome() {
         assert!(captured
             .component_clipped_affine_opaque_occlusion_samples(&selected, PAGE, 1.0, &points)
             .is_err());
-        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
-            let png: Vec<u8> = case[key]
-                .as_array()
-                .unwrap()
+        assert_occlusion_chrome_pixels(
+            case,
+            proof
+                .samples
                 .iter()
-                .map(|n| n.as_u64().unwrap() as u8)
-                .collect();
-            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
-            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
-            for sample in &proof.samples {
-                let c = chrome
-                    .pixel(sample.device_xy[0], sample.device_xy[1])
-                    .unwrap();
-                assert_eq!(
-                    if key == "full" {
-                        sample.full
-                    } else {
-                        sample.without_selected
-                    },
-                    [c.red(), c.green(), c.blue(), c.alpha()],
-                    "{} {key}",
-                    case["name"]
-                );
-            }
-        }
+                .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
+        );
         let last_selected = proof
             .own_paint_order
             .iter()
@@ -2554,31 +2536,13 @@ fn group_overwrite_uses_real_composite_events_and_matches_chrome() {
         assert!(captured
             .component_translucent_solid_opaque_occlusion_samples(&selection, PAGE, 1.0, &points)
             .is_err());
-        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
-            let png: Vec<u8> = case[key]
-                .as_array()
-                .unwrap()
+        assert_occlusion_chrome_pixels(
+            case,
+            proof
+                .samples
                 .iter()
-                .map(|v| v.as_u64().unwrap() as u8)
-                .collect();
-            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
-            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
-            for sample in &proof.samples {
-                let c = chrome
-                    .pixel(sample.device_xy[0], sample.device_xy[1])
-                    .unwrap();
-                assert_eq!(
-                    if key == "full" {
-                        sample.full
-                    } else {
-                        sample.without_selected
-                    },
-                    [c.red(), c.green(), c.blue(), c.alpha()],
-                    "{} {key}",
-                    case["name"]
-                );
-            }
-        }
+                .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
+        );
         let mut active = Vec::new();
         let mut own = Vec::new();
         let mut selected_groups = std::collections::HashSet::new();
@@ -2856,31 +2820,13 @@ fn inner_group_overwrite_keeps_shared_buffer_scope_and_matches_chrome() {
             receipt.selected_own_fragments,
             selection.own_fragment_indices()
         );
-        for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
-            let png: Vec<u8> = case[key]
-                .as_array()
-                .unwrap()
+        assert_occlusion_chrome_pixels(
+            case,
+            receipt
+                .samples
                 .iter()
-                .map(|v| v.as_u64().unwrap() as u8)
-                .collect();
-            assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
-            let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
-            for sample in &receipt.samples {
-                let c = chrome
-                    .pixel(sample.device_xy[0], sample.device_xy[1])
-                    .unwrap();
-                assert_eq!(
-                    if key == "full" {
-                        sample.full
-                    } else {
-                        sample.without_selected
-                    },
-                    [c.red(), c.green(), c.blue(), c.alpha()],
-                    "{} {key}",
-                    case["name"]
-                );
-            }
-        }
+                .map(|sample| (sample.device_xy, sample.full, sample.without_selected)),
+        );
         let selected_events: Vec<_> = receipt
             .paint_events
             .iter()
@@ -2919,15 +2865,12 @@ fn inner_group_overwrite_keeps_shared_buffer_scope_and_matches_chrome() {
                     .iter()
                     .flat_map(|(_, active)| active.iter().copied())
                     .collect();
-                for (composite_position, event) in receipt.paint_events.iter().enumerate() {
-                    if let Event::OpacityGroupComposited { fragment_index } = event {
-                        if groups.contains(fragment_index)
-                            && !cover.shared_opacity_groups.contains(fragment_index)
-                        {
-                            assert!(composite_position < position);
-                        }
-                    }
-                }
+                assert_inner_group_composite_order(
+                    &receipt.paint_events,
+                    &groups,
+                    &cover.shared_opacity_groups,
+                    position,
+                );
                 let original = captured
                     .select(&captured.source(cover.source_id.unwrap()).unwrap())
                     .unwrap();
@@ -3051,5 +2994,48 @@ fn inner_group_overwrite_keeps_profile_and_budget_guards() {
                 .is_err(),
             "{extra:?}"
         );
+    }
+}
+
+fn assert_occlusion_chrome_pixels(
+    case: &serde_json::Value,
+    samples: impl Iterator<Item = ([u32; 2], [u8; 4], [u8; 4])> + Clone,
+) {
+    use sha2::{Digest, Sha256};
+    for (key, hash_key) in [("full", "fullSha256"), ("without", "withoutSha256")] {
+        let png: Vec<u8> = case[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap() as u8)
+            .collect();
+        assert_eq!(case[hash_key], format!("{:x}", Sha256::digest(&png)));
+        let chrome = tiny_skia::Pixmap::decode_png(&png).unwrap();
+        for (xy, full, without) in samples.clone() {
+            let c = chrome.pixel(xy[0], xy[1]).unwrap();
+            let actual = if key == "full" { full } else { without };
+            assert_eq!(
+                actual,
+                [c.red(), c.green(), c.blue(), c.alpha()],
+                "{} {key}",
+                case["name"]
+            );
+        }
+    }
+}
+
+fn assert_inner_group_composite_order(
+    events: &[turbo_dom_raster::SceneGroupPaintEvent],
+    groups: &std::collections::HashSet<usize>,
+    shared: &[usize],
+    position: usize,
+) {
+    use turbo_dom_raster::SceneGroupPaintEvent as Event;
+    for (composite_position, event) in events.iter().enumerate() {
+        if let Event::OpacityGroupComposited { fragment_index } = event {
+            if groups.contains(fragment_index) && !shared.contains(fragment_index) {
+                assert!(composite_position < position);
+            }
+        }
     }
 }
