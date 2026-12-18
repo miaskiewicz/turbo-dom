@@ -3615,4 +3615,46 @@ mod tests {
             Err(FrameLayerError::InvalidLayerReferences(1))
         );
     }
+    #[test]
+    fn empty_frame_capture_is_not_a_valid_root_tree() {
+        assert_eq!(
+            coordinate_frame_layers(7, Vec::new(), FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::FrameBudget)
+        );
+    }
+
+    #[test]
+    fn defensive_complete_reference_guard_rejects_each_missing_target() {
+        let frame = frame_with_items(vec![root_item()]);
+        let FrameLayerContent::Captured(mut layer) = frame.content.clone() else {
+            panic!("capture")
+        };
+        let root = root_item();
+        let fragments = BTreeMap::from([(0, (0, &root))]);
+        let edits: [fn(&mut LayerItem); 4] = [
+            |i| i.context_id = 1,
+            |i| i.layout_parent = Some(1),
+            |i| i.paint_parent = Some(1),
+            |i| i.replayed_clip_fragments.push(1),
+        ];
+        for edit in edits {
+            let mut item = root.clone();
+            edit(&mut item);
+            assert_eq!(
+                validate_complete_layer_links(&frame, &layer, &fragments, &item),
+                Err(FrameLayerError::InvalidLayerReferences(1))
+            );
+        }
+        // Truncated captures intentionally permit targets omitted from the map.
+        layer.items_truncated = true;
+        let mut item = root.clone();
+        item.context_id = 1;
+        item.layout_parent = Some(2);
+        item.paint_parent = Some(3);
+        item.replayed_clip_fragments.push(4);
+        assert_eq!(
+            validate_complete_layer_links(&frame, &layer, &fragments, &item),
+            Ok(())
+        );
+    }
 }
