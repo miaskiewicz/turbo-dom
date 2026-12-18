@@ -530,7 +530,7 @@ mod tests {
     #[test]
     fn prepared_owner_projection_requires_one_translation_per_shape() {
         let (_, snapshot, target) = capture(
-            r#"<!doctype html><body style='margin:0'><div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></body>"#,
+            r"<!doctype html><body style='margin:0'><div id=t style='width:100px;height:100px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></body>",
             true,
         );
         let layers = snapshot.capture_layer_stack(identity(), 10_000);

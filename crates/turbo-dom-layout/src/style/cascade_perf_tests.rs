@@ -53,7 +53,7 @@ fn indexed_styles_match_full_cascade_with_hints_layers_and_scope_inputs() {
 fn style_cache_caps_fall_back_without_changing_results() {
     let mut html = String::from("<body>");
     for i in 0..40 {
-        html.push_str(&format!("<x-{i} id=x{i}></x-{i}>"));
+        write!(html, "<x-{i} id=x{i}></x-{i}>").unwrap();
     }
     html.push_str("<x-0 id=again></x-0><é-tag></é-tag></body>");
     let tree = crate::parse_html_tree(&html);
