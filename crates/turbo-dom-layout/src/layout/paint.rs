@@ -105,6 +105,22 @@ pub(crate) const CONTEXT_WILL_CHANGE: u16 = 1 << 10;
 pub(crate) const CONTEXT_PRESENTATION: u16 = 1 << 11;
 pub(crate) const CONTEXT_INDIVIDUAL_IDENTITY: u16 = 1 << 13;
 
+fn effect_context_reasons(style: &ComputedStyle) -> u16 {
+    let mut bits = 0;
+    for (name, bit) in [
+        ("filter", CONTEXT_FILTER),
+        ("backdrop-filter", CONTEXT_BACKDROP_FILTER),
+        ("perspective", CONTEXT_PERSPECTIVE),
+        ("clip-path", CONTEXT_CLIP_PATH),
+        ("mask-image", CONTEXT_MASK_IMAGE),
+    ] {
+        if style.get(name).is_some_and(|value| value != "none") {
+            bits |= bit;
+        }
+    }
+    bits
+}
+
 pub(crate) fn style_context_reasons(style: &ComputedStyle, position: Position) -> u16 {
     let mut bits = 0;
     if style.has_stacking_context() {
@@ -130,17 +146,7 @@ pub(crate) fn style_context_reasons(style: &ComputedStyle, position: Position) -
     if containment_context(style.get("contain").unwrap_or("")) {
         bits |= CONTEXT_CONTAINMENT;
     }
-    for (name, bit) in [
-        ("filter", CONTEXT_FILTER),
-        ("backdrop-filter", CONTEXT_BACKDROP_FILTER),
-        ("perspective", CONTEXT_PERSPECTIVE),
-        ("clip-path", CONTEXT_CLIP_PATH),
-        ("mask-image", CONTEXT_MASK_IMAGE),
-    ] {
-        if style.get(name).is_some_and(|value| value != "none") {
-            bits |= bit;
-        }
-    }
+    bits |= effect_context_reasons(style);
     if style
         .get("mix-blend-mode")
         .is_some_and(|value| value != "normal")
