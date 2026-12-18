@@ -141,105 +141,9 @@ impl LayerStackSnapshot {
         {
             return Err(NativeLayerClipChainError::CaptureUnavailable);
         }
-        let mut items = BTreeMap::new();
-        let mut root_count = 0usize;
-        for (index, item) in self.items.iter().enumerate() {
-            if items.insert(item.fragment_id, (index, item)).is_some() {
-                return Err(NativeLayerClipChainError::InvalidReferences);
-            }
-            root_count += usize::from(item.paint_parent.is_none());
-        }
-        if root_count != 1 {
-            return Err(NativeLayerClipChainError::InvalidReferences);
-        }
-        let mut path = Vec::new();
-        let mut visited = BTreeSet::new();
-        let mut current = target_fragment_id;
-        loop {
-            if path.len() >= MAX_DEPTH {
-                return Err(NativeLayerClipChainError::ChainBudget);
-            }
-            if !visited.insert(current) {
-                return Err(NativeLayerClipChainError::InvalidReferences);
-            }
-            let (index, item) = items.get(&current).copied().ok_or(if path.is_empty() {
-                NativeLayerClipChainError::TargetUnavailable
-            } else {
-                NativeLayerClipChainError::InvalidReferences
-            })?;
-            if item.replayed_clips_truncated || item.replayed_clip_fragments.len() > MAX_DEPTH {
-                return Err(NativeLayerClipChainError::CaptureUnavailable);
-            }
-            path.push((index, item));
-            match item.paint_parent {
-                Some(parent) => {
-                    let (parent_index, _) = items
-                        .get(&parent)
-                        .copied()
-                        .ok_or(NativeLayerClipChainError::InvalidReferences)?;
-                    if parent_index >= index {
-                        return Err(NativeLayerClipChainError::InvalidReferences);
-                    }
-                    current = parent;
-                }
-                None => break,
-            }
-        }
-        path.reverse();
-        let mut clips = Vec::new();
-        for (path_index, (_, item)) in path.iter().enumerate() {
-            let mut replayed = BTreeSet::new();
-            for id in &item.replayed_clip_fragments {
-                if !replayed.insert(*id) || !is_layout_ancestor(&items, *id, item)? {
-                    return Err(NativeLayerClipChainError::InvalidReferences);
-                }
-                let (_, owner) = items
-                    .get(id)
-                    .copied()
-                    .ok_or(NativeLayerClipChainError::InvalidReferences)?;
-                if owner.self_clip.is_none() && owner.descendant_overflow_clip.is_none() {
-                    return Err(NativeLayerClipChainError::InvalidReferences);
-                }
-                if let Some(clip) = &owner.self_clip {
-                    push_clip(
-                        &mut clips,
-                        owner,
-                        clip,
-                        NativeLayerClipKind::SelfClip,
-                        NativeLayerClipOrigin::ReplayedForPromotion,
-                    )?;
-                }
-                if let Some(clip) = &owner.descendant_overflow_clip {
-                    push_clip(
-                        &mut clips,
-                        owner,
-                        clip,
-                        NativeLayerClipKind::DescendantOverflow,
-                        NativeLayerClipOrigin::ReplayedForPromotion,
-                    )?;
-                }
-            }
-            if let Some(clip) = &item.self_clip {
-                push_clip(
-                    &mut clips,
-                    item,
-                    clip,
-                    NativeLayerClipKind::SelfClip,
-                    NativeLayerClipOrigin::PaintAncestry,
-                )?;
-            }
-            if path_index + 1 < path.len() {
-                if let Some(clip) = &item.descendant_overflow_clip {
-                    push_clip(
-                        &mut clips,
-                        item,
-                        clip,
-                        NativeLayerClipKind::DescendantOverflow,
-                        NativeLayerClipOrigin::PaintAncestry,
-                    )?;
-                }
-            }
-        }
+        let items = clip_items(&self.items)?;
+        let path = clip_path(&items, target_fragment_id)?;
+        let clips = path_clips(&items, &path)?;
         Ok(NativeLayerClipChain {
             identity: self.identity.clone(),
             target_fragment_id,
@@ -250,6 +154,157 @@ impl LayerStackSnapshot {
             pixel_visibility_established: false,
         })
     }
+}
+
+type ClipItems<'a> = BTreeMap<usize, (usize, &'a LayerItem)>;
+fn clip_items(input: &[LayerItem]) -> Result<ClipItems<'_>, NativeLayerClipChainError> {
+    let mut items = BTreeMap::new();
+    let mut root_count = 0usize;
+    for (index, item) in input.iter().enumerate() {
+        if items.insert(item.fragment_id, (index, item)).is_some() {
+            return Err(NativeLayerClipChainError::InvalidReferences);
+        }
+        root_count += usize::from(item.paint_parent.is_none());
+    }
+    if root_count != 1 {
+        return Err(NativeLayerClipChainError::InvalidReferences);
+    }
+    Ok(items)
+}
+fn clip_path<'a>(
+    items: &ClipItems<'a>,
+    target_fragment_id: usize,
+) -> Result<Vec<(usize, &'a LayerItem)>, NativeLayerClipChainError> {
+    let mut path = Vec::new();
+    let mut visited = BTreeSet::new();
+    let mut current = target_fragment_id;
+    loop {
+        if path.len() >= MAX_DEPTH {
+            return Err(NativeLayerClipChainError::ChainBudget);
+        }
+        if !visited.insert(current) {
+            return Err(NativeLayerClipChainError::InvalidReferences);
+        }
+        let (index, item) = items.get(&current).copied().ok_or(if path.is_empty() {
+            NativeLayerClipChainError::TargetUnavailable
+        } else {
+            NativeLayerClipChainError::InvalidReferences
+        })?;
+        if item.replayed_clips_truncated || item.replayed_clip_fragments.len() > MAX_DEPTH {
+            return Err(NativeLayerClipChainError::CaptureUnavailable);
+        }
+        path.push((index, item));
+        let Some(parent) = clip_parent(items, item, index)? else {
+            break;
+        };
+        current = parent;
+    }
+    path.reverse();
+    Ok(path)
+}
+fn clip_parent(
+    items: &ClipItems<'_>,
+    item: &LayerItem,
+    index: usize,
+) -> Result<Option<usize>, NativeLayerClipChainError> {
+    match item.paint_parent {
+        Some(parent) => {
+            let (parent_index, _) = items
+                .get(&parent)
+                .copied()
+                .ok_or(NativeLayerClipChainError::InvalidReferences)?;
+            if parent_index >= index {
+                return Err(NativeLayerClipChainError::InvalidReferences);
+            }
+            Ok(Some(parent))
+        }
+        None => Ok(None),
+    }
+}
+fn replay_clips(
+    clips: &mut Vec<NativeLayerClipEntry>,
+    items: &ClipItems<'_>,
+    item: &LayerItem,
+) -> Result<(), NativeLayerClipChainError> {
+    let mut replayed = BTreeSet::new();
+    for id in &item.replayed_clip_fragments {
+        if !replayed.insert(*id) || !is_layout_ancestor(items, *id, item)? {
+            return Err(NativeLayerClipChainError::InvalidReferences);
+        }
+        replay_owner(clips, items, *id)?;
+    }
+    Ok(())
+}
+
+fn path_clips(
+    items: &ClipItems<'_>,
+    path: &[(usize, &LayerItem)],
+) -> Result<Vec<NativeLayerClipEntry>, NativeLayerClipChainError> {
+    let mut clips = Vec::new();
+    for (path_index, (_, item)) in path.iter().enumerate() {
+        replay_clips(&mut clips, items, item)?;
+        ancestry_clips(&mut clips, item, path_index + 1 < path.len())?;
+    }
+    Ok(clips)
+}
+fn ancestry_clips(
+    clips: &mut Vec<NativeLayerClipEntry>,
+    item: &LayerItem,
+    has_descendant: bool,
+) -> Result<(), NativeLayerClipChainError> {
+    if let Some(clip) = &item.self_clip {
+        push_clip(
+            clips,
+            item,
+            clip,
+            NativeLayerClipKind::SelfClip,
+            NativeLayerClipOrigin::PaintAncestry,
+        )?;
+    }
+    if has_descendant {
+        if let Some(clip) = &item.descendant_overflow_clip {
+            push_clip(
+                clips,
+                item,
+                clip,
+                NativeLayerClipKind::DescendantOverflow,
+                NativeLayerClipOrigin::PaintAncestry,
+            )?;
+        }
+    }
+    Ok(())
+}
+fn replay_owner(
+    clips: &mut Vec<NativeLayerClipEntry>,
+    items: &ClipItems<'_>,
+    id: usize,
+) -> Result<(), NativeLayerClipChainError> {
+    let (_, owner) = items
+        .get(&id)
+        .copied()
+        .ok_or(NativeLayerClipChainError::InvalidReferences)?;
+    if owner.self_clip.is_none() && owner.descendant_overflow_clip.is_none() {
+        return Err(NativeLayerClipChainError::InvalidReferences);
+    }
+    if let Some(clip) = &owner.self_clip {
+        push_clip(
+            clips,
+            owner,
+            clip,
+            NativeLayerClipKind::SelfClip,
+            NativeLayerClipOrigin::ReplayedForPromotion,
+        )?;
+    }
+    if let Some(clip) = &owner.descendant_overflow_clip {
+        push_clip(
+            clips,
+            owner,
+            clip,
+            NativeLayerClipKind::DescendantOverflow,
+            NativeLayerClipOrigin::ReplayedForPromotion,
+        )?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

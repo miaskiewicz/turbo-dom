@@ -176,27 +176,20 @@ impl LayoutSnapshot {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn scrolled_clip_point_observations_impl(
+    fn admit_clip_scroll(
         &self,
-        layers: &LayerStackSnapshot,
-        tree: &Tree,
-        document: u32,
-        styles: &SourceStyles,
-        identity: &LayerCaptureIdentity,
-        observed_revision: u64,
-        scroll: &LayerNativeHitScroll,
-        target_fragment_id: usize,
-        points: &[[f64; 2]],
-        allow_rounded: bool,
-        allow_matrix: bool,
-    ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
-        if points.len() > 256 {
-            return Err(NativeLayerClipPointError::PointBudget.into());
-        }
-        if points.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(NativeLayerClipPointError::InvalidPoint.into());
-        }
+        input: ClipScrollAdmission<'_>,
+        [allow_rounded, allow_matrix]: [bool; 2],
+    ) -> Result<BTreeMap<SourceId, [f64; 2]>, NativeLayerScrolledClipPointError> {
+        let ClipScrollAdmission {
+            layers,
+            tree,
+            document,
+            styles,
+            identity,
+            observed_revision,
+            scroll,
+        } = input;
         let offsets = if allow_matrix {
             self.native_layer_affine_clip_scroll_admission(
                 layers,
@@ -236,6 +229,37 @@ impl LayoutSnapshot {
                 .chain(std::iter::once((VIEWPORT, scroll.viewport)))
                 .collect::<BTreeMap<_, _>>()
         };
+        Ok(offsets)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn scrolled_clip_point_observations_impl(
+        &self,
+        layers: &LayerStackSnapshot,
+        tree: &Tree,
+        document: u32,
+        styles: &SourceStyles,
+        identity: &LayerCaptureIdentity,
+        observed_revision: u64,
+        scroll: &LayerNativeHitScroll,
+        target_fragment_id: usize,
+        points: &[[f64; 2]],
+        allow_rounded: bool,
+        allow_matrix: bool,
+    ) -> Result<NativeLayerScrolledClipPointBatch, NativeLayerScrolledClipPointError> {
+        validate_scrolled_points(points)?;
+        let offsets = self.admit_clip_scroll(
+            ClipScrollAdmission {
+                layers,
+                tree,
+                document,
+                styles,
+                identity,
+                observed_revision,
+                scroll,
+            },
+            [allow_rounded, allow_matrix],
+        )?;
         let chain = layers.native_rect_clip_chain(target_fragment_id)?;
         let target = layers
             .items
@@ -255,45 +279,14 @@ impl LayoutSnapshot {
             target.world_transform,
         )?;
         let owners: BTreeMap<_, _> = layers.items.iter().map(|i| (i.fragment_id, i)).collect();
-        let mut shapes = Vec::with_capacity(chain.clips.len());
-        let mut clip_scroll_translations = Vec::with_capacity(chain.clips.len());
-        for entry in &chain.clips {
-            let owner = owners
-                .get(&entry.owner_fragment_id)
-                .ok_or(NativeLayerScrolledClipPointError::ProjectionUnavailable)?;
-            clip_scroll_translations.push(project(owner.source_id)?);
-            let [x, y, w, h] = entry.clip.rect.map(f64::from);
-            shapes.push(Shape::new(
-                [
-                    x + f64::from(entry.owner_border_origin[0]),
-                    y + f64::from(entry.owner_border_origin[1]),
-                    w,
-                    h,
-                ],
-                entry.clip.radii.map(|r| r.map(f64::from)),
-                entry.owner_layout_transform,
-            )?);
-        }
-        let mut samples = Vec::with_capacity(points.len());
-        for &point in points {
-            let target_contains_point =
-                target_shape.contains(shifted(point, target_scroll_translation))?;
-            let mut first_excluding_clip = None;
-            for (index, (shape, translation)) in
-                shapes.iter().zip(&clip_scroll_translations).enumerate()
-            {
-                if !shape.contains(shifted(point, *translation))? {
-                    first_excluding_clip = Some(index);
-                    break;
-                }
-            }
-            samples.push(NativeLayerScrolledClipPoint {
-                point_viewport_css_px: point,
-                target_contains_point,
-                clips_contain_point: first_excluding_clip.is_none(),
-                first_excluding_clip,
-            });
-        }
+        let (shapes, clip_scroll_translations) = scrolled_shapes(&chain, &owners, project)?;
+        let samples = scrolled_samples(
+            points,
+            &target_shape,
+            target_scroll_translation,
+            &shapes,
+            &clip_scroll_translations,
+        )?;
         Ok(NativeLayerScrolledClipPointBatch {
             chain,
             target_rect: target.border_or_fragment_rect,
@@ -313,6 +306,81 @@ impl LayoutSnapshot {
             samples,
         })
     }
+}
+
+fn scrolled_samples(
+    points: &[[f64; 2]],
+    target_shape: &Shape,
+    target_scroll_translation: [f32; 2],
+    shapes: &[Shape],
+    clip_scroll_translations: &[[f32; 2]],
+) -> Result<Vec<NativeLayerScrolledClipPoint>, NativeLayerScrolledClipPointError> {
+    let mut samples = Vec::with_capacity(points.len());
+    for &point in points {
+        let target_contains_point =
+            target_shape.contains(shifted(point, target_scroll_translation))?;
+        let mut first_excluding_clip = None;
+        for (index, (shape, translation)) in shapes.iter().zip(clip_scroll_translations).enumerate()
+        {
+            if !shape.contains(shifted(point, *translation))? {
+                first_excluding_clip = Some(index);
+                break;
+            }
+        }
+        samples.push(NativeLayerScrolledClipPoint {
+            point_viewport_css_px: point,
+            target_contains_point,
+            clips_contain_point: first_excluding_clip.is_none(),
+            first_excluding_clip,
+        });
+    }
+    Ok(samples)
+}
+fn scrolled_shapes(
+    chain: &super::NativeLayerClipChain,
+    owners: &BTreeMap<usize, &super::LayerItem>,
+    project: impl Fn(Option<u64>) -> Result<[f32; 2], NativeLayerScrolledClipPointError>,
+) -> Result<(Vec<Shape>, Vec<[f32; 2]>), NativeLayerScrolledClipPointError> {
+    let mut shapes = Vec::with_capacity(chain.clips.len());
+    let mut clip_scroll_translations = Vec::with_capacity(chain.clips.len());
+    for entry in &chain.clips {
+        let owner = owners
+            .get(&entry.owner_fragment_id)
+            .ok_or(NativeLayerScrolledClipPointError::ProjectionUnavailable)?;
+        clip_scroll_translations.push(project(owner.source_id)?);
+        let [x, y, w, h] = entry.clip.rect.map(f64::from);
+        shapes.push(Shape::new(
+            [
+                x + f64::from(entry.owner_border_origin[0]),
+                y + f64::from(entry.owner_border_origin[1]),
+                w,
+                h,
+            ],
+            entry.clip.radii.map(|r| r.map(f64::from)),
+            entry.owner_layout_transform,
+        )?);
+    }
+    Ok((shapes, clip_scroll_translations))
+}
+
+#[derive(Clone, Copy)]
+struct ClipScrollAdmission<'a> {
+    layers: &'a LayerStackSnapshot,
+    tree: &'a Tree,
+    document: u32,
+    styles: &'a SourceStyles,
+    identity: &'a LayerCaptureIdentity,
+    observed_revision: u64,
+    scroll: &'a LayerNativeHitScroll,
+}
+fn validate_scrolled_points(points: &[[f64; 2]]) -> Result<(), NativeLayerScrolledClipPointError> {
+    if points.len() > 256 {
+        return Err(NativeLayerClipPointError::PointBudget.into());
+    }
+    if points.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(NativeLayerClipPointError::InvalidPoint.into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

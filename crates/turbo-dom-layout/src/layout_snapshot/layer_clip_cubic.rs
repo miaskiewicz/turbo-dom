@@ -251,20 +251,7 @@ impl PreparedCubicInputs {
             let mut first_excluding_clip = None;
             let mut first_near_edge_clip = None;
             for (index, shape) in self.shapes.iter().enumerate() {
-                let relation = if !shape
-                    .contains(shifted(point, clip_translations[index]))
-                    .map_err(NativeLayerVectorClipPointError::from)?
-                {
-                    NativeLayerCubicPointRelation::Outside
-                } else if let Some(vector) = self.indices[index] {
-                    let p = shape
-                        .local_point(shifted(point, clip_translations[index]))
-                        .map_err(NativeLayerVectorClipPointError::from)?;
-                    let o = self.chain.clips[index].owner_border_origin.map(f64::from);
-                    self.vectors[vector].relation([p[0] - o[0], p[1] - o[1]])
-                } else {
-                    NativeLayerCubicPointRelation::Inside
-                };
+                let relation = self.clip_relation(index, shape, point, clip_translations[index])?;
                 match relation {
                     NativeLayerCubicPointRelation::Outside => {
                         first_excluding_clip.get_or_insert(index);
@@ -303,6 +290,30 @@ impl PreparedCubicInputs {
             input_segment_count: self.actual_segment_count,
             samples,
         }
+    }
+    fn clip_relation(
+        &self,
+        index: usize,
+        shape: &Shape,
+        point: [f64; 2],
+        translation: [f32; 2],
+    ) -> Result<NativeLayerCubicPointRelation, NativeLayerCubicClipPointError> {
+        Ok(
+            if !shape
+                .contains(shifted(point, translation))
+                .map_err(NativeLayerVectorClipPointError::from)?
+            {
+                NativeLayerCubicPointRelation::Outside
+            } else if let Some(vector) = self.indices[index] {
+                let p = shape
+                    .local_point(shifted(point, translation))
+                    .map_err(NativeLayerVectorClipPointError::from)?;
+                let o = self.chain.clips[index].owner_border_origin.map(f64::from);
+                self.vectors[vector].relation([p[0] - o[0], p[1] - o[1]])
+            } else {
+                NativeLayerCubicPointRelation::Inside
+            },
+        )
     }
 }
 
@@ -482,83 +493,11 @@ impl LayoutSnapshot {
             target.world_transform,
         )
         .map_err(NativeLayerVectorClipPointError::from)?;
-        let mut shapes = Vec::new();
-        let mut indices = Vec::new();
-        let mut vectors = Vec::new();
-        let mut segments = 0_usize;
-        let mut contours = 0_usize;
-        let mut has_cubic = false;
-        for (index, entry) in chain.clips.iter().enumerate() {
-            let owner = owners
-                .get(&entry.owner_fragment_id)
-                .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
-            let [x, y, w, h] = entry.clip.rect.map(f64::from);
-            shapes.push(
-                Shape::new(
-                    [
-                        x + f64::from(entry.owner_border_origin[0]),
-                        y + f64::from(entry.owner_border_origin[1]),
-                        w,
-                        h,
-                    ],
-                    entry.clip.radii.map(|r| r.map(f64::from)),
-                    entry.owner_layout_transform,
-                )
-                .map_err(NativeLayerVectorClipPointError::from)?,
-            );
-            let spec = if entry.kind == NativeLayerClipKind::SelfClip {
-                metadata
-                    .polygon_styles()
-                    .get(&crate::NodeId(owner.layout_node_id))
-            } else {
-                None
-            };
-            if let Some(spec) = spec {
-                segments = segments.saturating_add(spec.point_count());
-                contours = contours.saturating_add(spec.contour_count());
-                if segments > MAX_SEGMENTS || contours > MAX_CONTOURS {
-                    return Err(NativeLayerCubicClipPointError::SegmentBudget);
-                }
-                let polygon = spec
-                    .resolve(
-                        owner.border_or_fragment_rect[2],
-                        owner.border_or_fragment_rect[3],
-                        1.0,
-                    )
-                    .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
-                if polygon.approximate_arc {
-                    return Err(NativeLayerVectorClipPointError::CurvedVectorUnsupported.into());
-                }
-                if polygon.curves.len() != polygon.points.len()
-                    || polygon.contour_starts.first() != Some(&0)
-                    || polygon.contour_starts.windows(2).any(|p| p[0] >= p[1])
-                    || polygon
-                        .contour_starts
-                        .last()
-                        .is_none_or(|&start| start >= polygon.points.len())
-                {
-                    return Err(NativeLayerVectorClipPointError::VectorInputUnavailable.into());
-                }
-                has_cubic |= polygon.curves.iter().any(Option::is_some);
-                indices.push(Some(vectors.len()));
-                vectors.push(CurveInput::new(NativeLayerCubicClipInput {
-                    clip_index: index,
-                    owner_fragment_id: entry.owner_fragment_id,
-                    owner_source_id: owner
-                        .source_id
-                        .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?,
-                    points: polygon.points,
-                    cubic_controls: polygon.curves,
-                    contour_starts: polygon.contour_starts,
-                    even_odd: polygon.even_odd,
-                }));
-            } else {
-                indices.push(None);
-            }
-        }
-        if !has_cubic {
-            return Err(NativeLayerCubicClipPointError::NoCubicInputs);
-        }
+        let CubicShapes {
+            shapes,
+            indices,
+            vectors,
+        } = prepare_cubic_shapes(metadata, &chain, &owners)?;
         let actual_segment_count = vectors.iter().map(|v| v.path.segments().count()).sum();
         Ok(PreparedCubicInputs {
             chain,
@@ -571,6 +510,113 @@ impl LayoutSnapshot {
             actual_segment_count,
         })
     }
+}
+
+fn invalid_contours(polygon: &crate::layout::value::PolygonClip) -> bool {
+    polygon.curves.len() != polygon.points.len()
+        || polygon.contour_starts.first() != Some(&0)
+        || polygon.contour_starts.windows(2).any(|p| p[0] >= p[1])
+        || polygon
+            .contour_starts
+            .last()
+            .is_none_or(|&start| start >= polygon.points.len())
+}
+
+fn resolve_cubic_polygon(
+    spec: &crate::layout::value::PolygonSpec,
+    owner: &super::LayerItem,
+    segments: &mut usize,
+    contours: &mut usize,
+) -> Result<crate::layout::value::PolygonClip, NativeLayerCubicClipPointError> {
+    *segments = segments.saturating_add(spec.point_count());
+    *contours = contours.saturating_add(spec.contour_count());
+    if *segments > MAX_SEGMENTS || *contours > MAX_CONTOURS {
+        return Err(NativeLayerCubicClipPointError::SegmentBudget);
+    }
+    let polygon = spec
+        .resolve(
+            owner.border_or_fragment_rect[2],
+            owner.border_or_fragment_rect[3],
+            1.0,
+        )
+        .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
+    if polygon.approximate_arc {
+        return Err(NativeLayerVectorClipPointError::CurvedVectorUnsupported.into());
+    }
+    if invalid_contours(&polygon) {
+        return Err(NativeLayerVectorClipPointError::VectorInputUnavailable.into());
+    }
+    Ok(polygon)
+}
+
+struct CubicShapes {
+    shapes: Vec<Shape>,
+    indices: Vec<Option<usize>>,
+    vectors: Vec<CurveInput>,
+}
+fn prepare_cubic_shapes(
+    metadata: &super::SnapshotPaintMetadata,
+    chain: &super::NativeLayerClipChain,
+    owners: &BTreeMap<usize, &super::LayerItem>,
+) -> Result<CubicShapes, NativeLayerCubicClipPointError> {
+    let mut shapes = Vec::new();
+    let mut indices = Vec::new();
+    let mut vectors = Vec::new();
+    let mut segments = 0_usize;
+    let mut contours = 0_usize;
+    let mut has_cubic = false;
+    for (index, entry) in chain.clips.iter().enumerate() {
+        let owner = owners
+            .get(&entry.owner_fragment_id)
+            .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?;
+        let [x, y, w, h] = entry.clip.rect.map(f64::from);
+        shapes.push(
+            Shape::new(
+                [
+                    x + f64::from(entry.owner_border_origin[0]),
+                    y + f64::from(entry.owner_border_origin[1]),
+                    w,
+                    h,
+                ],
+                entry.clip.radii.map(|r| r.map(f64::from)),
+                entry.owner_layout_transform,
+            )
+            .map_err(NativeLayerVectorClipPointError::from)?,
+        );
+        let spec = if entry.kind == NativeLayerClipKind::SelfClip {
+            metadata
+                .polygon_styles()
+                .get(&crate::NodeId(owner.layout_node_id))
+        } else {
+            None
+        };
+        if let Some(spec) = spec {
+            let polygon = resolve_cubic_polygon(spec, owner, &mut segments, &mut contours)?;
+            has_cubic |= polygon.curves.iter().any(Option::is_some);
+            indices.push(Some(vectors.len()));
+            vectors.push(CurveInput::new(NativeLayerCubicClipInput {
+                clip_index: index,
+                owner_fragment_id: entry.owner_fragment_id,
+                owner_source_id: owner
+                    .source_id
+                    .ok_or(NativeLayerVectorClipPointError::VectorInputUnavailable)?,
+                points: polygon.points,
+                cubic_controls: polygon.curves,
+                contour_starts: polygon.contour_starts,
+                even_odd: polygon.even_odd,
+            }));
+        } else {
+            indices.push(None);
+        }
+    }
+    if !has_cubic {
+        return Err(NativeLayerCubicClipPointError::NoCubicInputs);
+    }
+    Ok(CubicShapes {
+        shapes,
+        indices,
+        vectors,
+    })
 }
 
 #[cfg(test)]

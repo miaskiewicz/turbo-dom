@@ -72,36 +72,8 @@ impl Shape {
         {
             return Err(NativeLayerClipPointError::InvalidGeometry);
         }
-        // A positive rectangle whose projected axes collapse cannot support
-        // a reliable point observation at this floating-point precision.
-        if rect[2] > 0.0 && rect[3] > 0.0 {
-            let project = |x, y| [a * x + c * y + matrix[4], b * x + d * y + matrix[5]];
-            let origin = project(rect[0], rect[1]);
-            let right = project(rect[0] + rect[2], rect[1]);
-            let bottom = project(rect[0], rect[1] + rect[3]);
-            let area = (right[0] - origin[0]) * (bottom[1] - origin[1])
-                - (right[1] - origin[1]) * (bottom[0] - origin[0]);
-            if !area.is_finite() || area == 0.0 {
-                return Err(NativeLayerClipPointError::InvalidGeometry);
-            }
-        }
-        if radii.iter().flatten().any(|r| !r.is_finite() || *r < 0.0) {
-            return Err(NativeLayerClipPointError::InvalidRadii);
-        }
-        // A CSS corner with either zero radius is square.
-        for corner in &mut radii {
-            if corner[0] == 0.0 || corner[1] == 0.0 {
-                *corner = [0.0; 2];
-            }
-        }
-        let [tl, tr, br, bl] = radii;
-        if tl[0] + tr[0] > rect[2]
-            || bl[0] + br[0] > rect[2]
-            || tl[1] + bl[1] > rect[3]
-            || tr[1] + br[1] > rect[3]
-        {
-            return Err(NativeLayerClipPointError::InvalidRadii);
-        }
+        validate_projection(rect, matrix)?;
+        validate_radii(rect, &mut radii)?;
         Ok(Self {
             rect,
             radii,
@@ -132,25 +104,30 @@ impl Shape {
         if width == 0.0 || height == 0.0 || x < left || x > right || y < top || y > bottom {
             return Ok(false);
         }
+        Ok(self.contains_corners(x, y, left, top, right, bottom))
+    }
+    fn contains_corners(
+        &self,
+        x: f64,
+        y: f64,
+        left: f64,
+        top: f64,
+        right: f64,
+        bottom: f64,
+    ) -> bool {
         for (i, [rx, ry]) in self.radii.into_iter().enumerate() {
             if rx == 0.0 || ry == 0.0 {
                 continue;
             }
-            let cx = if i == 0 || i == 3 {
-                left + rx
-            } else {
-                right - rx
-            };
-            let cy = if i < 2 { top + ry } else { bottom - ry };
-            let in_x = if i == 0 || i == 3 { x < cx } else { x > cx };
-            let in_y = if i < 2 { y < cy } else { y > cy };
+            let (cx, cy, in_x, in_y) =
+                corner_position(i, [rx, ry], [x, y], [left, top, right, bottom]);
             if in_x && in_y {
                 let dx = (x - cx) / rx;
                 let dy = (y - cy) / ry;
-                return Ok(dx * dx + dy * dy <= 1.0);
+                return dx * dx + dy * dy <= 1.0;
             }
         }
-        Ok(true)
+        true
     }
 }
 
@@ -171,18 +148,8 @@ impl LayerStackSnapshot {
         root_scroll: [f64; 2],
         nested_scroll: LayerNestedScrollEvidence,
     ) -> Result<NativeLayerClipPointBatch, NativeLayerClipPointError> {
-        if identity != &self.identity {
-            return Err(NativeLayerClipPointError::IdentityMismatch);
-        }
-        if root_scroll != [0.0, 0.0] || nested_scroll != LayerNestedScrollEvidence::AllZero {
-            return Err(NativeLayerClipPointError::ScrollUnavailable);
-        }
-        if points.len() > MAX_POINTS {
-            return Err(NativeLayerClipPointError::PointBudget);
-        }
-        if points.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(NativeLayerClipPointError::InvalidPoint);
-        }
+        validate_capture(identity, &self.identity, root_scroll, nested_scroll)?;
+        validate_points(points)?;
         let chain = self.native_rect_clip_chain(target_fragment_id)?;
         let target = self
             .items
@@ -194,40 +161,8 @@ impl LayerStackSnapshot {
             [[0.0; 2]; 4],
             target.world_transform,
         )?;
-        let shapes = chain
-            .clips
-            .iter()
-            .map(|entry| {
-                let [x, y, w, h] = entry.clip.rect.map(f64::from);
-                Shape::new(
-                    [
-                        x + f64::from(entry.owner_border_origin[0]),
-                        y + f64::from(entry.owner_border_origin[1]),
-                        w,
-                        h,
-                    ],
-                    entry.clip.radii.map(|r| r.map(f64::from)),
-                    entry.owner_layout_transform,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let mut samples = Vec::with_capacity(points.len());
-        for &point in points {
-            let target_contains_point = target_shape.contains(point)?;
-            let mut first_excluding_clip = None;
-            for (index, shape) in shapes.iter().enumerate() {
-                if !shape.contains(point)? {
-                    first_excluding_clip = Some(index);
-                    break;
-                }
-            }
-            samples.push(NativeLayerClipPoint {
-                point_css_px: point,
-                target_contains_point,
-                clips_contain_point: first_excluding_clip.is_none(),
-                first_excluding_clip,
-            });
-        }
+        let shapes = rounded_shapes(&chain)?;
+        let samples = rounded_samples(points, &target_shape, &shapes)?;
         Ok(NativeLayerClipPointBatch {
             chain,
             target_rect: target.border_or_fragment_rect,
@@ -235,6 +170,135 @@ impl LayerStackSnapshot {
             samples,
         })
     }
+}
+
+fn validate_projection(rect: [f64; 4], matrix: [f64; 6]) -> Result<(), NativeLayerClipPointError> {
+    let [a, b, c, d, _, _] = matrix;
+    // A positive rectangle whose projected axes collapse cannot support
+    // a reliable point observation at this floating-point precision.
+    if rect[2] > 0.0 && rect[3] > 0.0 {
+        let project = |x, y| [a * x + c * y + matrix[4], b * x + d * y + matrix[5]];
+        let origin = project(rect[0], rect[1]);
+        let right = project(rect[0] + rect[2], rect[1]);
+        let bottom = project(rect[0], rect[1] + rect[3]);
+        let area = (right[0] - origin[0]) * (bottom[1] - origin[1])
+            - (right[1] - origin[1]) * (bottom[0] - origin[0]);
+        if !area.is_finite() || area == 0.0 {
+            return Err(NativeLayerClipPointError::InvalidGeometry);
+        }
+    }
+    Ok(())
+}
+fn validate_radii(
+    rect: [f64; 4],
+    radii: &mut [[f64; 2]; 4],
+) -> Result<(), NativeLayerClipPointError> {
+    if radii.iter().flatten().any(|r| !r.is_finite() || *r < 0.0) {
+        return Err(NativeLayerClipPointError::InvalidRadii);
+    }
+    // A CSS corner with either zero radius is square.
+    for corner in radii.iter_mut() {
+        if corner[0] == 0.0 || corner[1] == 0.0 {
+            *corner = [0.0; 2];
+        }
+    }
+    let [tl, tr, br, bl] = *radii;
+    if tl[0] + tr[0] > rect[2]
+        || bl[0] + br[0] > rect[2]
+        || tl[1] + bl[1] > rect[3]
+        || tr[1] + br[1] > rect[3]
+    {
+        return Err(NativeLayerClipPointError::InvalidRadii);
+    }
+    Ok(())
+}
+fn corner_position(
+    i: usize,
+    [rx, ry]: [f64; 2],
+    [x, y]: [f64; 2],
+    [left, top, right, bottom]: [f64; 4],
+) -> (f64, f64, bool, bool) {
+    let cx = if i == 0 || i == 3 {
+        left + rx
+    } else {
+        right - rx
+    };
+    let cy = if i < 2 { top + ry } else { bottom - ry };
+    let in_x = if i == 0 || i == 3 { x < cx } else { x > cx };
+    let in_y = if i < 2 { y < cy } else { y > cy };
+    (cx, cy, in_x, in_y)
+}
+fn rounded_samples(
+    points: &[[f64; 2]],
+    target_shape: &Shape,
+    shapes: &[Shape],
+) -> Result<Vec<NativeLayerClipPoint>, NativeLayerClipPointError> {
+    let mut samples = Vec::with_capacity(points.len());
+    for &point in points {
+        let target_contains_point = target_shape.contains(point)?;
+        let mut first_excluding_clip = None;
+        for (index, shape) in shapes.iter().enumerate() {
+            if !shape.contains(point)? {
+                first_excluding_clip = Some(index);
+                break;
+            }
+        }
+        samples.push(NativeLayerClipPoint {
+            point_css_px: point,
+            target_contains_point,
+            clips_contain_point: first_excluding_clip.is_none(),
+            first_excluding_clip,
+        });
+    }
+    Ok(samples)
+}
+
+fn validate_points(points: &[[f64; 2]]) -> Result<(), NativeLayerClipPointError> {
+    if points.len() > MAX_POINTS {
+        return Err(NativeLayerClipPointError::PointBudget);
+    }
+    if points.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(NativeLayerClipPointError::InvalidPoint);
+    }
+    Ok(())
+}
+
+fn rounded_shapes(
+    chain: &super::NativeLayerClipChain,
+) -> Result<Vec<Shape>, NativeLayerClipPointError> {
+    let shapes = chain
+        .clips
+        .iter()
+        .map(|entry| {
+            let [x, y, w, h] = entry.clip.rect.map(f64::from);
+            Shape::new(
+                [
+                    x + f64::from(entry.owner_border_origin[0]),
+                    y + f64::from(entry.owner_border_origin[1]),
+                    w,
+                    h,
+                ],
+                entry.clip.radii.map(|r| r.map(f64::from)),
+                entry.owner_layout_transform,
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(shapes)
+}
+
+fn validate_capture(
+    identity: &LayerCaptureIdentity,
+    actual: &LayerCaptureIdentity,
+    root_scroll: [f64; 2],
+    nested_scroll: LayerNestedScrollEvidence,
+) -> Result<(), NativeLayerClipPointError> {
+    if identity != actual {
+        return Err(NativeLayerClipPointError::IdentityMismatch);
+    }
+    if root_scroll != [0.0, 0.0] || nested_scroll != LayerNestedScrollEvidence::AllZero {
+        return Err(NativeLayerClipPointError::ScrollUnavailable);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

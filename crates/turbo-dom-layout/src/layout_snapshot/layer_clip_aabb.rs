@@ -1,6 +1,7 @@
 //! Conservative AABB relations for native rectangle clip inputs.
 use super::{
     LayerCaptureIdentity, LayerNestedScrollEvidence, LayerStackSnapshot, NativeLayerClipChainError,
+    NativeLayerClipEntry,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,79 +64,128 @@ impl LayerStackSnapshot {
             .find(|item| item.fragment_id == target_fragment_id)
             .ok_or(NativeLayerClipChainError::TargetUnavailable)?;
         let [x, y, width, height] = target.document_bounds.map(f64::from);
-        if [x, y, width, height]
-            .into_iter()
-            .any(|value| !value.is_finite())
-            || width < 0.0
-            || height < 0.0
-        {
-            return Err(NativeLayerClipAabbError::InvalidGeometry);
-        }
-        let mut relation = if width == 0.0 || height == 0.0 {
-            NativeLayerClipAabbRelation::EmptyTarget
-        } else if chain.clips.is_empty() {
-            NativeLayerClipAabbRelation::NoClip
-        } else {
-            NativeLayerClipAabbRelation::IntersectsAll
-        };
-        let target_right = x + width;
-        let target_bottom = y + height;
-        if !target_right.is_finite() || !target_bottom.is_finite() {
-            return Err(NativeLayerClipAabbError::InvalidGeometry);
-        }
-        let mut examined = 0;
-        for entry in &chain.clips {
-            examined += 1;
-            let [cx, cy, cw, ch] = entry.clip.rect.map(f64::from);
-            if cw == 0.0 || ch == 0.0 {
-                if relation != NativeLayerClipAabbRelation::EmptyTarget {
-                    relation = NativeLayerClipAabbRelation::EmptyClip;
-                }
-                continue;
-            }
-            let [a, b, c, d, e, f] = entry.owner_layout_transform.map(f64::from);
-            let determinant = a * d - b * c;
-            if !determinant.is_finite() || determinant == 0.0 {
-                return Err(NativeLayerClipAabbError::InvalidGeometry);
-            }
-            let left = f64::from(entry.owner_border_origin[0]) + cx;
-            let top = f64::from(entry.owner_border_origin[1]) + cy;
-            let mut min_x = f64::INFINITY;
-            let mut min_y = f64::INFINITY;
-            let mut max_x = f64::NEG_INFINITY;
-            let mut max_y = f64::NEG_INFINITY;
-            for [px, py] in [
-                [left, top],
-                [left + cw, top],
-                [left + cw, top + ch],
-                [left, top + ch],
-            ] {
-                let xx = a * px + c * py + e;
-                let yy = b * px + d * py + f;
-                if !xx.is_finite() || !yy.is_finite() {
-                    return Err(NativeLayerClipAabbError::InvalidGeometry);
-                }
-                min_x = min_x.min(xx);
-                min_y = min_y.min(yy);
-                max_x = max_x.max(xx);
-                max_y = max_y.max(yy);
-            }
-            if min_x >= max_x || min_y >= max_y {
-                return Err(NativeLayerClipAabbError::InvalidGeometry);
-            }
-            if relation == NativeLayerClipAabbRelation::IntersectsAll
-                && (max_x <= x || max_y <= y || min_x >= target_right || min_y >= target_bottom)
-            {
-                relation = NativeLayerClipAabbRelation::OutsideAny;
-            }
-        }
+        validate_bounds([x, y, width, height])?;
+        let (mut relation, target_right, target_bottom) =
+            initial_relation(width, height, x, y, chain.clips.is_empty())?;
+        relation = observe_clips(&chain.clips, relation, [x, y, target_right, target_bottom])?;
         Ok(NativeLayerClipAabbObservation {
             identity: self.identity.clone(),
             target_fragment_id,
             relation,
-            clips_examined: examined,
+            clips_examined: chain.clips.len(),
         })
     }
+}
+
+fn validate_bounds([x, y, width, height]: [f64; 4]) -> Result<(), NativeLayerClipAabbError> {
+    if [x, y, width, height]
+        .into_iter()
+        .any(|value| !value.is_finite())
+        || width < 0.0
+        || height < 0.0
+    {
+        return Err(NativeLayerClipAabbError::InvalidGeometry);
+    }
+    Ok(())
+}
+
+fn initial_relation(
+    width: f64,
+    height: f64,
+    x: f64,
+    y: f64,
+    no_clips: bool,
+) -> Result<(NativeLayerClipAabbRelation, f64, f64), NativeLayerClipAabbError> {
+    let relation = if width == 0.0 || height == 0.0 {
+        NativeLayerClipAabbRelation::EmptyTarget
+    } else if no_clips {
+        NativeLayerClipAabbRelation::NoClip
+    } else {
+        NativeLayerClipAabbRelation::IntersectsAll
+    };
+    let target_right = x + width;
+    let target_bottom = y + height;
+    if !target_right.is_finite() || !target_bottom.is_finite() {
+        return Err(NativeLayerClipAabbError::InvalidGeometry);
+    }
+    Ok((relation, target_right, target_bottom))
+}
+
+fn clip_bounds(
+    entry: &NativeLayerClipEntry,
+    cx: f64,
+    cy: f64,
+    cw: f64,
+    ch: f64,
+) -> Result<[f64; 4], NativeLayerClipAabbError> {
+    let [a, b, c, d, e, f] = entry.owner_layout_transform.map(f64::from);
+    let determinant = a * d - b * c;
+    if !determinant.is_finite() || determinant == 0.0 {
+        return Err(NativeLayerClipAabbError::InvalidGeometry);
+    }
+    let left = f64::from(entry.owner_border_origin[0]) + cx;
+    let top = f64::from(entry.owner_border_origin[1]) + cy;
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for [px, py] in [
+        [left, top],
+        [left + cw, top],
+        [left + cw, top + ch],
+        [left, top + ch],
+    ] {
+        let xx = a * px + c * py + e;
+        let yy = b * px + d * py + f;
+        if !xx.is_finite() || !yy.is_finite() {
+            return Err(NativeLayerClipAabbError::InvalidGeometry);
+        }
+        min_x = min_x.min(xx);
+        min_y = min_y.min(yy);
+        max_x = max_x.max(xx);
+        max_y = max_y.max(yy);
+    }
+    if min_x >= max_x || min_y >= max_y {
+        return Err(NativeLayerClipAabbError::InvalidGeometry);
+    }
+    Ok([min_x, min_y, max_x, max_y])
+}
+
+fn observe_clips(
+    clips: &[NativeLayerClipEntry],
+    mut relation: NativeLayerClipAabbRelation,
+    target: [f64; 4],
+) -> Result<NativeLayerClipAabbRelation, NativeLayerClipAabbError> {
+    for entry in clips {
+        relation = observe_clip(entry, relation, target)?;
+    }
+    Ok(relation)
+}
+fn observe_clip(
+    entry: &NativeLayerClipEntry,
+    mut relation: NativeLayerClipAabbRelation,
+    target: [f64; 4],
+) -> Result<NativeLayerClipAabbRelation, NativeLayerClipAabbError> {
+    let [cx, cy, cw, ch] = entry.clip.rect.map(f64::from);
+    if cw == 0.0 || ch == 0.0 {
+        if relation != NativeLayerClipAabbRelation::EmptyTarget {
+            relation = NativeLayerClipAabbRelation::EmptyClip;
+        }
+        return Ok(relation);
+    }
+    let [min_x, min_y, max_x, max_y] = clip_bounds(entry, cx, cy, cw, ch)?;
+    if is_outside(relation, [min_x, min_y, max_x, max_y], target) {
+        relation = NativeLayerClipAabbRelation::OutsideAny;
+    }
+    Ok(relation)
+}
+fn is_outside(
+    relation: NativeLayerClipAabbRelation,
+    [min_x, min_y, max_x, max_y]: [f64; 4],
+    [x, y, target_right, target_bottom]: [f64; 4],
+) -> bool {
+    relation == NativeLayerClipAabbRelation::IntersectsAll
+        && (max_x <= x || max_y <= y || min_x >= target_right || min_y >= target_bottom)
 }
 
 #[cfg(test)]
