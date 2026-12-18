@@ -99,6 +99,22 @@ fn spacing(
     f64::from(options.letter_spacing * chars + options.word_spacing * spaces)
 }
 
+fn canvas_segment_options(segment: &str, options: CanvasTextOptions) -> CanvasTextOptions {
+    let arabic_only = segment.chars().next().is_some_and(|ch| {
+        ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
+    }) && segment.chars().all(|ch| {
+        ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{065f}').contains(&ch)
+    });
+    if arabic_only {
+        CanvasTextOptions {
+            letter_spacing: 0.0,
+            ..options
+        }
+    } else {
+        options
+    }
+}
+
 impl FontFace {
     /// Canvas `measureText(text)` at `font_size` px with default text attributes
     /// ([`Self::canvas_text_metrics_with`]).
@@ -125,44 +141,10 @@ impl FontFace {
             _ => super::canvas_words(text).collect(),
         };
         for segment in segments {
-            let arabic_only = segment.chars().next().is_some_and(|ch| {
-                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
-            }) && segment.chars().all(|ch| {
-                ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{065f}').contains(&ch)
-            });
-            let segment_options = if arabic_only {
-                CanvasTextOptions {
-                    letter_spacing: 0.0,
-                    ..options
-                }
-            } else {
-                options
-            };
+            let segment_options = canvas_segment_options(segment, options);
             let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
-            let rtl_clusters = if options.letter_spacing != 0.0
-                && segment.len() <= 8192
-                && segment
-                    .chars()
-                    .next()
-                    .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
-                && (options.shaping != CanvasShaping::NoKerning
-                    || !segment
-                        .chars()
-                        .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
-                    || self.canvas_hebrew_marks_no_kern_safe(segment))
-                && segment.chars().all(|ch| {
-                    ('\u{05d0}'..='\u{05ea}').contains(&ch)
-                        || ('\u{05b0}'..='\u{05bd}').contains(&ch)
-                }) {
-                let mut clusters: Vec<_> =
-                    glyphs.iter().map(|glyph| glyph.cluster as usize).collect();
-                clusters.sort_unstable();
-                clusters.dedup();
-                Some(clusters)
-            } else {
-                None
-            };
+            let rtl_clusters = self.canvas_rtl_clusters(segment, options, &glyphs);
             for (index, glyph) in glyphs.iter().enumerate() {
                 if let Some(rect) = self.glyph_ink(glyph, pen as f32, font_size) {
                     ink = Some(union(ink, rect));
@@ -190,6 +172,36 @@ impl FontFace {
             font_descent: font.descent,
             em_ascent,
             em_descent,
+        }
+    }
+
+    fn canvas_rtl_clusters(
+        &self,
+        segment: &str,
+        options: CanvasTextOptions,
+        glyphs: &[super::ShapedGlyph],
+    ) -> Option<Vec<usize>> {
+        if options.letter_spacing != 0.0
+            && segment.len() <= 8192
+            && segment
+                .chars()
+                .next()
+                .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            && (options.shaping != CanvasShaping::NoKerning
+                || !segment
+                    .chars()
+                    .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
+                || self.canvas_hebrew_marks_no_kern_safe(segment))
+            && segment.chars().all(|ch| {
+                ('\u{05d0}'..='\u{05ea}').contains(&ch) || ('\u{05b0}'..='\u{05bd}').contains(&ch)
+            })
+        {
+            let mut clusters: Vec<_> = glyphs.iter().map(|glyph| glyph.cluster as usize).collect();
+            clusters.sort_unstable();
+            clusters.dedup();
+            Some(clusters)
+        } else {
+            None
         }
     }
 
@@ -343,6 +355,21 @@ impl FontFace {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_segment_options_change_only_pure_arabic_letter_spacing() {
+        let options = super::CanvasTextOptions {
+            letter_spacing: 2.0,
+            word_spacing: 3.0,
+            shaping: super::CanvasShaping::NoKerning,
+        };
+        let arabic = super::canvas_segment_options("اب", options);
+        assert_eq!(arabic.letter_spacing, 0.0);
+        assert_eq!(arabic.word_spacing, options.word_spacing);
+        assert_eq!(arabic.shaping, options.shaping);
+        assert_eq!(super::canvas_segment_options("ابA", options), options);
+        assert_eq!(super::canvas_segment_options("", options), options);
+    }
+
     use super::{CanvasTextMetrics, FontFace};
 
     fn inter() -> FontFace {

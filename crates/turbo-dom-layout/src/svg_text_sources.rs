@@ -159,19 +159,7 @@ impl SvgTextSourceMap {
         x: f32,
         y: f32,
     ) -> Result<Option<(SvgTextSimpleGeometry, Vec<f64>)>, SvgTextSourceError> {
-        if !size.is_finite()
-            || size < 0.0
-            || size.fract() != 0.0
-            || (size < 3.0 && (x.fract() != 0.0 || y.fract() != 0.0))
-            || size > 512.0
-            || !x.is_finite()
-            || x.abs() > 100_000.0
-            || (x * 64.0).fract() != 0.0
-            || !y.is_finite()
-            || y.abs() > 100_000.0
-            || (y * 64.0).fract() != 0.0
-            || !self.text.bytes().all(|b| b.is_ascii_alphanumeric())
-        {
+        if !simple_geometry_input(size, x, y, &self.text) {
             return Ok(None);
         }
         if self.text.chars().any(|ch| !face.has_glyph(ch)) {
@@ -182,11 +170,7 @@ impl SvgTextSourceMap {
             return Ok(None);
         }
         let metrics = face.html_metrics(size);
-        if !metrics.ascent.is_finite()
-            || !metrics.descent.is_finite()
-            || metrics.ascent < 0.0
-            || metrics.descent < 0.0
-        {
+        if !valid_simple_metrics(metrics.ascent, metrics.descent) {
             return Ok(None);
         }
         let mut cursor = f64::from(x);
@@ -194,19 +178,13 @@ impl SvgTextSourceMap {
         let mut characters = Vec::with_capacity(glyphs.len());
         let mut hit_ends = Vec::with_capacity(glyphs.len());
         for (index, glyph) in glyphs.into_iter().enumerate() {
-            if glyph.glyph.cluster as usize != index
-                || glyph.glyph.x_offset != 0
-                || glyph.glyph.y_offset != 0
-                || glyph.glyph.x_advance < 0
-                || glyph.sources.len() != 1
-                || glyph.sources[0].end - glyph.sources[0].start != 1
-            {
+            if !simple_character_glyph(&glyph, index) {
                 return Ok(None);
             }
             let start_x = (cursor * 64.0).floor() / 64.0;
             cursor += face.blink_glyph_advance(size, glyph.glyph.x_advance);
             let end_x = (cursor * 64.0).ceil() / 64.0;
-            if !cursor.is_finite() || !start_x.is_finite() || !end_x.is_finite() {
+            if ![cursor, start_x, end_x].into_iter().all(f64::is_finite) {
                 return Ok(None);
             }
             hit_ends.push(cursor);
@@ -219,34 +197,8 @@ impl SvgTextSourceMap {
                 extent_height: f64::from(metrics.ascent + metrics.descent),
             });
         }
-        let bbox = if size == 0.0 && !characters.is_empty() {
-            [f64::from(x), f64::from(y), 0.0, 0.0]
-        } else if let (Some(first), Some(last)) = (characters.first(), characters.last()) {
-            let ink = face.canvas_text_metrics(&self.text, size);
-            if ![ink.ink_left, ink.ink_right, ink.ink_ascent, ink.ink_descent]
-                .into_iter()
-                .all(f32::is_finite)
-            {
-                return Ok(None);
-            }
-            let left = x.min(x - ink.ink_left);
-            let right = (last.end_x as f32).max(x + ink.ink_right);
-            let top = (first.extent_y as f32).min(y - ink.ink_ascent);
-            let bottom = ((first.extent_y + first.extent_height) as f32).max(y + ink.ink_descent);
-            if ![left, right, top, bottom, right - left, bottom - top]
-                .into_iter()
-                .all(f32::is_finite)
-            {
-                return Ok(None);
-            }
-            [
-                f64::from(left),
-                f64::from(top),
-                f64::from(right - left),
-                f64::from(bottom - top),
-            ]
-        } else {
-            [0.0; 4]
+        let Some(bbox) = self.simple_bbox(face, size, x, y, &characters) else {
+            return Ok(None);
         };
         Ok(Some((
             SvgTextSimpleGeometry {
@@ -256,6 +208,82 @@ impl SvgTextSourceMap {
             },
             hit_ends,
         )))
+    }
+
+    fn simple_bbox(
+        &self,
+        face: &FontFace,
+        size: f32,
+        x: f32,
+        y: f32,
+        characters: &[SvgTextSimpleCharacter],
+    ) -> Option<[f64; 4]> {
+        Some(if size == 0.0 && !characters.is_empty() {
+            [f64::from(x), f64::from(y), 0.0, 0.0]
+        } else if let (Some(first), Some(last)) = (characters.first(), characters.last()) {
+            let ink = face.canvas_text_metrics(&self.text, size);
+            if ![ink.ink_left, ink.ink_right, ink.ink_ascent, ink.ink_descent]
+                .into_iter()
+                .all(f32::is_finite)
+            {
+                return None;
+            }
+            let left = x.min(x - ink.ink_left);
+            let right = (last.end_x as f32).max(x + ink.ink_right);
+            let top = (first.extent_y as f32).min(y - ink.ink_ascent);
+            let bottom = ((first.extent_y + first.extent_height) as f32).max(y + ink.ink_descent);
+            if ![left, right, top, bottom, right - left, bottom - top]
+                .into_iter()
+                .all(f32::is_finite)
+            {
+                return None;
+            }
+            [
+                f64::from(left),
+                f64::from(top),
+                f64::from(right - left),
+                f64::from(bottom - top),
+            ]
+        } else {
+            [0.0; 4]
+        })
+    }
+
+    fn cluster_starts(&self, glyphs: &[ShapedGlyph]) -> Result<Vec<usize>, SvgTextSourceError> {
+        let mut starts = BTreeSet::new();
+        for glyph in glyphs {
+            let byte = glyph.cluster as usize;
+            if byte >= self.text.len() || !self.byte_units.contains_key(&byte) {
+                return Err(SvgTextSourceError::InvalidCluster);
+            }
+            starts.insert(byte);
+        }
+        if starts.first().copied() != Some(0) {
+            return Err(SvgTextSourceError::InvalidCluster);
+        }
+        Ok(starts.into_iter().collect())
+    }
+
+    fn cluster_sources(&self, start: usize, end: usize) -> Vec<SvgTextSourceRange> {
+        let mut covered = Vec::new();
+        let first = self
+            .sources
+            .partition_point(|&(_, _, source_end)| source_end <= start);
+        for &(id, source_start, source_end) in &self.sources[first..] {
+            if source_start >= end {
+                break;
+            }
+            let a = start.max(source_start);
+            let b = end.min(source_end);
+            if a < b {
+                covered.push(SvgTextSourceRange {
+                    id,
+                    start: a - source_start,
+                    end: b - source_start,
+                });
+            }
+        }
+        covered
     }
 
     /// Map glyphs in their original visual order. Repeated cluster offsets share
@@ -274,41 +302,13 @@ impl SvgTextSourceMap {
                 Err(SvgTextSourceError::InvalidCluster)
             };
         }
-        let mut starts = BTreeSet::new();
-        for glyph in glyphs {
-            let byte = glyph.cluster as usize;
-            if byte >= self.text.len() || !self.byte_units.contains_key(&byte) {
-                return Err(SvgTextSourceError::InvalidCluster);
-            }
-            starts.insert(byte);
-        }
-        if starts.first().copied() != Some(0) {
-            return Err(SvgTextSourceError::InvalidCluster);
-        }
-        let starts: Vec<_> = starts.into_iter().collect();
+        let starts = self.cluster_starts(glyphs)?;
         let mut spans = BTreeMap::new();
         for (index, &byte) in starts.iter().enumerate() {
             let end_byte = starts.get(index + 1).copied().unwrap_or(self.text.len());
             let start = self.byte_units[&byte];
             let end = self.byte_units[&end_byte];
-            let mut covered = Vec::new();
-            let first = self
-                .sources
-                .partition_point(|&(_, _, source_end)| source_end <= start);
-            for &(id, source_start, source_end) in &self.sources[first..] {
-                if source_start >= end {
-                    break;
-                }
-                let a = start.max(source_start);
-                let b = end.min(source_end);
-                if a < b {
-                    covered.push(SvgTextSourceRange {
-                        id,
-                        start: a - source_start,
-                        end: b - source_start,
-                    });
-                }
-            }
+            let covered = self.cluster_sources(start, end);
             spans.insert(byte, covered);
         }
         let mut total_ranges = 0usize;
@@ -328,10 +328,53 @@ impl SvgTextSourceMap {
     }
 }
 
+fn simple_geometry_input(size: f32, x: f32, y: f32, text: &str) -> bool {
+    valid_simple_size(size, x, y)
+        && valid_simple_coordinate(x)
+        && valid_simple_coordinate(y)
+        && text.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
+fn valid_simple_size(size: f32, x: f32, y: f32) -> bool {
+    size.is_finite()
+        && size >= 0.0
+        && size.fract() == 0.0
+        && !(size < 3.0 && (x.fract() != 0.0 || y.fract() != 0.0))
+        && size <= 512.0
+}
+
+fn valid_simple_coordinate(value: f32) -> bool {
+    value.is_finite() && value.abs() <= 100_000.0 && (value * 64.0).fract() == 0.0
+}
+
+fn valid_simple_metrics(ascent: f32, descent: f32) -> bool {
+    ascent.is_finite() && descent.is_finite() && ascent >= 0.0 && descent >= 0.0
+}
+
+fn simple_character_glyph(glyph: &SvgTextMappedGlyph, index: usize) -> bool {
+    glyph.glyph.cluster as usize == index
+        && glyph.glyph.x_offset == 0
+        && glyph.glyph.y_offset == 0
+        && glyph.glyph.x_advance >= 0
+        && glyph.sources.len() == 1
+        && glyph.sources[0].end - glyph.sources[0].start == 1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use sha2::Digest;
+    #[test]
+    fn split_simple_geometry_guards_keep_grid_and_small_font_limits() {
+        assert!(!simple_geometry_input(2.0, 0.5, 0.0, "A"));
+        assert!(simple_geometry_input(3.0, 0.5, 0.0, "A"));
+        assert!(simple_geometry_input(512.0, 100000.0, -100000.0, "AZ09"));
+        assert!(!simple_geometry_input(513.0, 0.0, 0.0, "A"));
+        assert!(valid_simple_coordinate(1.0 / 64.0));
+        assert!(!valid_simple_coordinate(0.01));
+        assert!(!simple_geometry_input(16.0, 0.0, 0.0, "é"));
+    }
+
     fn glyph(cluster: u32) -> ShapedGlyph {
         ShapedGlyph {
             glyph_id: 1,
