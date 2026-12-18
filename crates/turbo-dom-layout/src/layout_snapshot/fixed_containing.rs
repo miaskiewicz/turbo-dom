@@ -132,10 +132,7 @@ fn will_change_certificates(
     identities: &[SourceIdentity],
 ) -> Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>> {
     const MAX_NODES: usize = 4096;
-    const MAX_ANCESTRY_UNITS: usize = 32768;
-    if nodes.len() > MAX_NODES || identities.len() > MAX_NODES {
-        return None;
-    }
+    admit_certificate_roots(nodes.len(), identities.len())?;
     let ids: std::collections::BTreeMap<&[usize], SourceId> = identities
         .iter()
         .map(|id| (id.path.as_slice(), id.id))
@@ -162,54 +159,39 @@ fn will_change_certificates(
             // tarpaulin::unreachable: initial roots and child queue admission bound seen plus pending nodes
             return None;
         }
-        let StyledNode::Element(element) = node else {
+        let Some((element, display)) = visible_certificate_element(node) else {
             continue;
         };
-        let display = display_of(&element.style);
-        if display == Display::None {
-            continue;
-        }
         let id = ids.get(path.as_slice()).copied();
-        if supported_will_change_owner(&element.style, display, false) {
-            if unsafe_ancestor || !complete {
-                return None;
-            }
-            let id = id?;
-            let mut chain = ancestors.clone();
-            chain.push((id, element.style.clone()));
-            ancestry_units = ancestry_units.checked_add(chain.len())?;
-            if ancestry_units > MAX_ANCESTRY_UNITS {
-                return None;
-            }
-            certificates.insert(
-                id,
-                WillChangeCertificate {
-                    chain,
-                    siblings: Vec::new(),
-                },
-            );
-        }
-        let safe_parent = element.style.has_cascade_provenance()
-            && element.style.get("-internal-top-layer").is_none()
-            && safe_will_change_ancestor(&element.style)
-            && display == Display::Block
-            && element
-                .style
-                .get("display")
-                .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"));
+        let visit = CertificateVisit {
+            element,
+            display,
+            id,
+            path: &path,
+            ancestors: &ancestors,
+            unsafe_ancestor,
+            complete,
+            unsafe_multi_ancestor: false,
+        };
+        let mut state = CertificateState {
+            ids: &ids,
+            units: &mut ancestry_units,
+            out: &mut certificates,
+        };
+        certify_will_change_owner(&visit, &mut state)?;
+        let safe_parent = safe_will_change_certificate_parent(element, display);
         let complete = complete && id.is_some();
         let mut next_ancestors = ancestors;
         if let Some(id) = id {
             next_ancestors.push((id, element.style.clone()));
         }
-        if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len())) {
-            return None;
-        }
-        let added = next_ancestors.len().checked_mul(element.children.len())?;
-        ancestry_units = ancestry_units.checked_add(added)?;
-        if ancestry_units > MAX_ANCESTRY_UNITS {
-            return None;
-        }
+        admit_certificate_children(
+            element.children.len(),
+            seen,
+            pending.len(),
+            next_ancestors.len(),
+            &mut ancestry_units,
+        )?;
         for (index, child) in element.children.iter().enumerate() {
             let mut child_path = path.clone();
             child_path.push(index);
@@ -217,7 +199,7 @@ fn will_change_certificates(
                 child,
                 child_path,
                 next_ancestors.clone(),
-                unsafe_ancestor || !safe_parent,
+                unsafe_certificate_parent(unsafe_ancestor, safe_parent),
                 complete,
             ));
         }
@@ -231,10 +213,7 @@ fn grid_certificates(
     identities: &[SourceIdentity],
 ) -> Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>> {
     const MAX_NODES: usize = 4096;
-    const MAX_ANCESTRY_UNITS: usize = 32768;
-    if nodes.len() > MAX_NODES || identities.len() > MAX_NODES {
-        return None;
-    }
+    admit_certificate_roots(nodes.len(), identities.len())?;
     let ids: std::collections::BTreeMap<&[usize], SourceId> = identities
         .iter()
         .map(|id| (id.path.as_slice(), id.id))
@@ -264,196 +243,42 @@ fn grid_certificates(
             // tarpaulin::unreachable: initial roots and child queue admission bound seen plus pending nodes
             return None;
         }
-        let StyledNode::Element(element) = node else {
+        let Some((element, display)) = visible_certificate_element(node) else {
             continue;
         };
-        let display = display_of(&element.style);
-        if display == Display::None {
-            continue;
-        }
         let id = ids.get(path.as_slice()).copied();
         // The live witness already checked each full document-qualified ID.
-        let valid_source = id.is_some() && element.source.is_some();
-        let complete = complete && valid_source;
-        if display == Display::Grid && safe_single_grid_parent(element) {
-            let items: Vec<_> = element
-                .children
-                .iter()
-                .enumerate()
-                .filter(|(_, node)| !ignored_whitespace(element, node))
-                .collect();
-            if let [(owner_index, StyledNode::Element(owner))] = items.as_slice() {
-                if ((simple_flex_item(owner) && safe_grid_item(owner)) || safe_inferred_grid_item(owner)) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed")))) {
-                    if unsafe_ancestor || !complete { return None; }
-                    let id = id?;
-                    let mut owner_path = path.clone(); owner_path.push(*owner_index);
-                    let owner_id = *ids.get(owner_path.as_slice())?;
-                    if owner.source.is_none_or(|source| owner_id.0 as u32 != source.raw()) { return None; }
-                    let mut chain = ancestors.clone(); chain.push((id, element.style.clone())); chain.push((owner_id, owner.style.clone()));
-                    units = units.checked_add(chain.len())?;
-                    if units > MAX_ANCESTRY_UNITS { return None; }
-                    out.insert(owner_id, WillChangeCertificate { chain: chain.clone(), siblings: Vec::new() });
-                    for (index, node) in owner.children.iter().enumerate() {
-                        let StyledNode::Element(child) = node else { if css_whitespace_node(node) { continue; } return None };
-                        let mut child_path = owner_path.clone(); child_path.push(index);
-                        let child_id = *ids.get(child_path.as_slice())?;
-                        if child.source.is_none_or(|source| child_id.0 as u32 != source.raw()) { return None; }
-                        let mut child_chain = chain.clone(); child_chain.push((child_id, child.style.clone()));
-                        units = units.checked_add(child_chain.len())?;
-                        if units > MAX_ANCESTRY_UNITS { return None; }
-                        out.insert(child_id, WillChangeCertificate { chain: child_chain, siblings: Vec::new() });
-                    }
-                }
-            }
-        }
-        if (display == Display::Flex
-            && (safe_multi_row_parent(element)
-                || safe_multi_column_parent(element)
-                || safe_wrapping_flex_parent(element)))
-            || (display == Display::InlineFlex && safe_inline_flex_parent(element))
-            || (matches!(display, Display::Grid | Display::InlineGrid)
-                && safe_multi_grid_parent(element)
-                && (display == Display::InlineGrid || !safe_single_grid_parent(element)))
-        {
-            if unsafe_ancestor
-                || unsafe_multi_ancestor
-                || !complete
-                || ancestors
-                    .iter()
-                    .any(|(_, style)| !safe_multi_row_ancestor(style))
-            {
-                return None;
-            }
-            let parent_id = id?;
-            let mut siblings = Vec::new();
-            for (index, node) in element.children.iter().enumerate() {
-                let StyledNode::Element(child) = node else {
-                    if css_whitespace_node(node) {
-                        continue;
-                    }
-                    return None;
-                };
-                let mut child_path = path.clone();
-                child_path.push(index);
-                let child_id = *ids.get(child_path.as_slice())?;
-                if child
-                    .source
-                    .is_none_or(|source| child_id.0 as u32 != source.raw())
-                {
-                    return None;
-                }
-                siblings.push((child_id, parent_id, child.style.clone()));
-                if initial_or(&child.style, "transform", &["none"]) {
-                    for (subindex, node) in child.children.iter().enumerate() {
-                        let StyledNode::Element(leaf) = node else {
-                            if css_whitespace_node(node) {
-                                continue;
-                            }
-                            return None;
-                        };
-                        let mut leaf_path = child_path.clone();
-                        leaf_path.push(subindex);
-                        let leaf_id = *ids.get(leaf_path.as_slice())?;
-                        if leaf
-                            .source
-                            .is_none_or(|source| leaf_id.0 as u32 != source.raw())
-                        {
-                            return None;
-                        }
-                        siblings.push((leaf_id, child_id, leaf.style.clone()));
-                    }
-                }
-            }
-            for (index, node) in element.children.iter().enumerate() {
-                let StyledNode::Element(child) = node else {
-                    if css_whitespace_node(node) {
-                        continue;
-                    }
-                    return None;
-                };
-                let mut child_path = path.clone();
-                child_path.push(index);
-                let child_id = *ids.get(child_path.as_slice())?;
-                if child
-                    .source
-                    .is_none_or(|source| child_id.0 as u32 != source.raw())
-                {
-                    return None;
-                }
-                let mut chain = ancestors.clone();
-                chain.push((parent_id, element.style.clone()));
-                chain.push((child_id, child.style.clone()));
-                units = units.checked_add(chain.len().checked_add(siblings.len())?)?;
-                if units > MAX_ANCESTRY_UNITS {
-                    return None;
-                }
-                out.insert(
-                    child_id,
-                    WillChangeCertificate {
-                        chain: chain.clone(),
-                        siblings: siblings.clone(),
-                    },
-                );
-                for (subindex, descendant) in child.children.iter().enumerate() {
-                    let StyledNode::Element(descendant) = descendant else {
-                        if css_whitespace_node(descendant) {
-                            continue;
-                        }
-                        return None;
-                    };
-                    let mut descendant_path = child_path.clone();
-                    descendant_path.push(subindex);
-                    let descendant_id = *ids.get(descendant_path.as_slice())?;
-                    if descendant
-                        .source
-                        .is_none_or(|source| descendant_id.0 as u32 != source.raw())
-                    {
-                        return None;
-                    }
-                    let mut descendant_chain = chain.clone();
-                    descendant_chain.push((descendant_id, descendant.style.clone()));
-                    units =
-                        units.checked_add(descendant_chain.len().checked_add(siblings.len())?)?;
-                    if units > MAX_ANCESTRY_UNITS {
-                        return None;
-                    }
-                    out.insert(
-                        descendant_id,
-                        WillChangeCertificate {
-                            chain: descendant_chain,
-                            siblings: siblings.clone(),
-                        },
-                    );
-                }
-            }
-        }
-        let safe_parent = element.style.has_cascade_provenance()
-            && element.style.get("-internal-top-layer").is_none()
-            && safe_grid_ancestor(&element.style)
-            && display == Display::Block
-            && element
-                .style
-                .get("display")
-                .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"));
+        let complete = complete_grid_certificate(complete, id, element);
+        let visit = CertificateVisit {
+            element,
+            display,
+            id,
+            path: &path,
+            ancestors: &ancestors,
+            unsafe_ancestor,
+            complete,
+            unsafe_multi_ancestor,
+        };
+        let mut state = CertificateState {
+            ids: &ids,
+            units: &mut units,
+            out: &mut out,
+        };
+        certify_single_grid(&visit, &mut state)?;
+        certify_multi_grid(&visit, &mut state)?;
+        let safe_parent = safe_grid_certificate_parent(element, display);
         let mut next = ancestors;
         if let Some(id) = id {
             next.push((id, element.style.clone()));
         }
-        if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len())) {
-            return None;
-        }
-        units = units.checked_add(next.len().checked_mul(element.children.len())?)?;
-        if units > MAX_ANCESTRY_UNITS {
-            return None;
-        }
-        let visible_children = element
-            .children
-            .iter()
-            .filter(|child| match child {
-                StyledNode::Element(child) => display_of(&child.style) != Display::None,
-                StyledNode::Text(_) => !ignored_whitespace(element, child),
-            })
-            .count();
+        admit_certificate_children(
+            element.children.len(),
+            seen,
+            pending.len(),
+            next.len(),
+            &mut units,
+        )?;
+        let visible_children = visible_certificate_children(element);
         for (index, child) in element.children.iter().enumerate() {
             let mut child_path = path.clone();
             child_path.push(index);
@@ -461,9 +286,9 @@ fn grid_certificates(
                 child,
                 child_path,
                 next.clone(),
-                unsafe_ancestor || !safe_parent,
+                unsafe_certificate_parent(unsafe_ancestor, safe_parent),
                 complete,
-                unsafe_multi_ancestor || visible_children > 1,
+                unsafe_certificate_multi_parent(unsafe_multi_ancestor, visible_children),
             ));
         }
     }
@@ -480,136 +305,713 @@ fn validate_nodes(
         let StyledNode::Element(element) = node else {
             continue;
         };
-        let display = display_of(&element.style);
-        if display == Display::None {
-            continue;
-        }
-        // Top-layer boxes are hoisted out of their DOM ancestors' containing blocks.
-        let scope = if element.style.get("-internal-top-layer").is_some() {
-            Scope {
-                allow_auto: scope.allow_auto,
-                allow_will_change: scope.allow_will_change,
-                allow_grid: scope.allow_grid,
-                ..Scope::default()
-            }
-        } else {
-            scope
-        };
-        let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
-        let relative_grid = scope.parent_grid && safe_inferred_grid_item(element);
-        let safe_flex = scope.parent_simple_flex
-            && (simple_flex_item(element) || relative_grid)
-            && (!scope.parent_column || safe_column_flex_item(element))
-            && (!scope.parent_grid || safe_grid_item(element) || relative_grid);
-        let contained = (supported_containment_owner(&element.style, display, safe_flex)
-            && (!scope.parent_flex_or_grid || safe_flex))
-            || (scope.allow_will_change
-                && supported_will_change_owner(&element.style, display, scope.parent_flex_or_grid));
-        let flex_here = matches!(
-            display,
-            Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
-        );
-        let complex_context = scope.complex_context
-            || complex_layout(&element.style, display)
-            || (flex_here && scope.transformed && !establishes_transform(&element.style))
-            || (other_owner && !contained);
-        if is_transformed_fixed(&element.style, scope.transformed)
-            && (scope.unsupported || complex_context)
-        {
-            return Err(SnapshotError::UnsupportedFixedContainingBlock);
-        }
-        let malformed_transform = element
-            .style
-            .get("transform")
-            .is_some_and(|v| !css_whitespace_only(v));
-        let unsupported_owner = (has_individual_transform(&element.style)
-            && !redundant_individual_transforms(&element.style)
-            && !(scope.allow_will_change
-                && supported_will_change_owner(
-                    &element.style,
-                    display,
-                    scope.parent_flex_or_grid,
-                )))
-            || (other_owner && !contained)
-            || malformed_transform;
-        let css_transform = establishes_transform(&element.style);
-        let transform = css_transform || other_owner || unsupported_owner || contained;
-        let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
-        // Generated boxes can change the inline-block baseline and its position.
-        let unsupported_baseline = css_transform
-            && (!scope.allow_auto || planar_too_large)
-            && display == Display::InlineBlock
-            && element
-                .style
-                .get("vertical-align")
-                .is_none_or(|v| v.trim().eq_ignore_ascii_case("baseline"));
-        let unsupported_relative = planar_too_large
-            && css_transform
-            && safe_inline_block(&element.style)
-            && element
-                .style
-                .get("position")
-                .is_some_and(|v| v.trim().eq_ignore_ascii_case("relative"));
-        let unsupported_planar = has_planar_3d(&element.style)
-            && (planar_too_large
-                || preserve_3d
-                || !safe_descendants[&(std::ptr::from_ref(element) as usize)]);
-        let auto_direct = scope.allow_auto
-            && css_transform
-            && !other_owner
-            && !unsupported_owner
-            && supported_auto_direct(element);
-        let auto_nested = scope.allow_auto
-            && css_transform
-            && !other_owner
-            && !unsupported_owner
-            && supported_auto_block_tree(element);
-        let supported_transform = !unsupported_owner
-            && (contained || css_transform)
-            && (!css_transform
-                || supported_containing_block(&element.style)
-                || (scope.parent_grid && safe_flex));
-        validate_nodes(
-            &element.children,
-            Scope {
-                transformed: scope.transformed || transform,
-                unsupported: scope.unsupported
-                    || scope.auto_direct_only
-                    || unsupported_planar
-                    || unsupported_relative
-                    || unsupported_baseline
-                    || (scope.parent_flex_or_grid && !safe_flex)
-                    || (transform && !supported_transform && !auto_direct && !auto_nested),
-                complex_context,
-                preserve_3d,
-                auto_direct_only: auto_direct && !auto_nested,
-                allow_auto: scope.allow_auto,
-                allow_will_change: scope.allow_will_change,
-                allow_grid: scope.allow_grid,
-                parent_flex_or_grid: flex_here,
-                parent_simple_flex: (scope.allow_grid
-                    || !matches!(
-                        display,
-                        Display::Grid | Display::InlineGrid | Display::InlineFlex
-                    ))
-                    && (!matches!(display, Display::Flex | Display::InlineFlex)
-                        || formatting_child_count(element) <= 1
-                        || scope.allow_grid)
-                    && simple_flex_parent(element, display, scope.allow_auto),
-                parent_grid: matches!(display, Display::Grid | Display::InlineGrid),
-                parent_column: matches!(display, Display::Flex | Display::InlineFlex)
-                    && element
-                        .style
-                        .get("flex-direction")
-                        .is_some_and(|v| matches!(v.trim(), "column" | "column-reverse")),
-            },
-            safe_descendants,
-            planar_too_large,
-        )?;
+        validate_element(element, scope, safe_descendants, planar_too_large)?;
     }
     Ok(())
 }
 
+const MAX_ANCESTRY_UNITS: usize = 32768;
+type CertificateChain = Vec<(SourceId, ComputedStyle)>;
+type CertificateMap = std::collections::BTreeMap<SourceId, WillChangeCertificate>;
+type CertificateIds<'a> = std::collections::BTreeMap<&'a [usize], SourceId>;
+
+struct CertificateVisit<'a> {
+    element: &'a crate::style::StyledElement,
+    display: Display,
+    id: Option<SourceId>,
+    path: &'a [usize],
+    ancestors: &'a CertificateChain,
+    unsafe_ancestor: bool,
+    complete: bool,
+    unsafe_multi_ancestor: bool,
+}
+struct CertificateState<'a, 'b> {
+    ids: &'a CertificateIds<'b>,
+    units: &'a mut usize,
+    out: &'a mut CertificateMap,
+}
+
+fn certify_will_change_owner(visit: &CertificateVisit, state: &mut CertificateState) -> Option<()> {
+    let CertificateVisit {
+        element,
+        display,
+        id,
+        ancestors,
+        unsafe_ancestor,
+        complete,
+        ..
+    } = *visit;
+
+    if supported_will_change_owner(&element.style, display, false) {
+        if unsafe_ancestor || !complete {
+            return None;
+        }
+        let id = id?;
+        let mut chain = ancestors.clone();
+        chain.push((id, element.style.clone()));
+        *state.units = state.units.checked_add(chain.len())?;
+        if *state.units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        state.out.insert(
+            id,
+            WillChangeCertificate {
+                chain,
+                siblings: Vec::new(),
+            },
+        );
+    }
+
+    Some(())
+}
+
+fn safe_will_change_certificate_parent(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    element.style.has_cascade_provenance()
+        && element.style.get("-internal-top-layer").is_none()
+        && safe_will_change_ancestor(&element.style)
+        && display == Display::Block
+        && element
+            .style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
+}
+
+fn certify_single_grid(visit: &CertificateVisit, state: &mut CertificateState) -> Option<()> {
+    let CertificateVisit {
+        element, display, ..
+    } = *visit;
+
+    if display == Display::Grid && safe_single_grid_parent(element) {
+        let items: Vec<_> = element
+            .children
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| !ignored_whitespace(element, node))
+            .collect();
+        if let [(owner_index, StyledNode::Element(owner))] = items.as_slice() {
+            if single_grid_owner_candidate(owner) {
+                certify_single_grid_owner(owner, *owner_index, visit, state)?;
+            }
+        }
+    }
+
+    Some(())
+}
+
+fn certify_multi_grid(visit: &CertificateVisit, state: &mut CertificateState) -> Option<()> {
+    let CertificateVisit {
+        element,
+        display,
+        id,
+        ancestors,
+        unsafe_ancestor,
+        complete,
+        unsafe_multi_ancestor,
+        ..
+    } = *visit;
+
+    if multi_grid_candidate(element, display) {
+        if unsafe_ancestor
+            || unsafe_multi_ancestor
+            || !complete
+            || ancestors
+                .iter()
+                .any(|(_, style)| !safe_multi_row_ancestor(style))
+        {
+            return None;
+        }
+        let parent_id = id?;
+        let siblings = collect_grid_siblings(visit, state)?;
+        certify_grid_siblings(element, parent_id, &siblings, visit, state)?;
+    }
+
+    Some(())
+}
+
+fn safe_grid_certificate_parent(element: &crate::style::StyledElement, display: Display) -> bool {
+    element.style.has_cascade_provenance()
+        && element.style.get("-internal-top-layer").is_none()
+        && safe_grid_ancestor(&element.style)
+        && display == Display::Block
+        && element
+            .style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
+}
+
+fn validate_element(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+    safe_descendants: &std::collections::HashMap<usize, bool>,
+    planar_too_large: bool,
+) -> Result<(), SnapshotError> {
+    let display = display_of(&element.style);
+    if display == Display::None {
+        return Ok(());
+    }
+    let scope = top_layer_scope(element, scope);
+    let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
+    let relative_grid = scope.parent_grid && safe_inferred_grid_item(element);
+    let safe_flex = safe_flex_scope(element, scope, relative_grid);
+    let contained = contained_scope(element, display, scope, safe_flex);
+    let flex_here = matches!(
+        display,
+        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+    );
+    let complex_context = complex_scope(element, display, scope, flex_here, other_owner, contained);
+    if is_transformed_fixed(&element.style, scope.transformed)
+        && (scope.unsupported || complex_context)
+    {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    let unsupported_owner =
+        unsupported_scope_owner(element, display, scope, other_owner, contained);
+    let css_transform = establishes_transform(&element.style);
+    let transform =
+        scope_establishes_transform(css_transform, other_owner, unsupported_owner, contained);
+    let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
+    let (unsupported_baseline, unsupported_relative, unsupported_planar) =
+        unsupported_scope_geometry(
+            element,
+            display,
+            scope,
+            css_transform,
+            planar_too_large,
+            preserve_3d,
+            safe_descendants,
+        );
+    let (auto_direct, auto_nested) = automatic_scope_proofs(
+        element,
+        scope,
+        css_transform,
+        other_owner,
+        unsupported_owner,
+    );
+    let supported_transform = supported_scope_transform(
+        element,
+        scope,
+        unsupported_owner,
+        contained,
+        css_transform,
+        safe_flex,
+    );
+    validate_nodes(
+        &element.children,
+        Scope {
+            transformed: scope.transformed || transform,
+            unsupported: unsupported_child_scope(
+                scope,
+                (
+                    unsupported_planar,
+                    unsupported_relative,
+                    unsupported_baseline,
+                ),
+                safe_flex,
+                (transform, supported_transform, auto_direct, auto_nested),
+            ),
+            complex_context,
+            preserve_3d,
+            auto_direct_only: auto_direct && !auto_nested,
+            allow_auto: scope.allow_auto,
+            allow_will_change: scope.allow_will_change,
+            allow_grid: scope.allow_grid,
+            parent_flex_or_grid: flex_here,
+            parent_simple_flex: simple_flex_scope_parent(element, display, scope),
+            parent_grid: matches!(display, Display::Grid | Display::InlineGrid),
+            parent_column: column_scope_parent(element, display),
+        },
+        safe_descendants,
+        planar_too_large,
+    )
+}
+
+fn safe_flex_scope(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+    relative_grid: bool,
+) -> bool {
+    scope.parent_simple_flex
+        && (simple_flex_item(element) || relative_grid)
+        && (!scope.parent_column || safe_column_flex_item(element))
+        && (!scope.parent_grid || safe_grid_item(element) || relative_grid)
+}
+fn contained_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+    safe_flex: bool,
+) -> bool {
+    (supported_containment_owner(&element.style, display, safe_flex)
+        && (!scope.parent_flex_or_grid || safe_flex))
+        || (scope.allow_will_change
+            && supported_will_change_owner(&element.style, display, scope.parent_flex_or_grid))
+}
+
+fn complex_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+    flex_here: bool,
+    other_owner: bool,
+    contained: bool,
+) -> bool {
+    scope.complex_context
+        || complex_layout(&element.style, display)
+        || (flex_here && scope.transformed && !establishes_transform(&element.style))
+        || (other_owner && !contained)
+}
+
+fn unsupported_scope_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+    other_owner: bool,
+    contained: bool,
+) -> bool {
+    let malformed_transform = element
+        .style
+        .get("transform")
+        .is_some_and(|v| !css_whitespace_only(v));
+    (has_individual_transform(&element.style)
+        && !redundant_individual_transforms(&element.style)
+        && !(scope.allow_will_change
+            && supported_will_change_owner(&element.style, display, scope.parent_flex_or_grid)))
+        || (other_owner && !contained)
+        || malformed_transform
+}
+
+fn unsupported_scope_geometry(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+    css_transform: bool,
+    planar_too_large: bool,
+    preserve_3d: bool,
+    safe_descendants: &std::collections::HashMap<usize, bool>,
+) -> (bool, bool, bool) {
+    // Generated boxes can change the inline-block baseline and its position.
+    let unsupported_baseline = css_transform
+        && (!scope.allow_auto || planar_too_large)
+        && display == Display::InlineBlock
+        && element
+            .style
+            .get("vertical-align")
+            .is_none_or(|v| v.trim().eq_ignore_ascii_case("baseline"));
+    let unsupported_relative = planar_too_large
+        && css_transform
+        && safe_inline_block(&element.style)
+        && element
+            .style
+            .get("position")
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("relative"));
+    let unsupported_planar =
+        unsupported_planar_scope(element, planar_too_large, preserve_3d, safe_descendants);
+    (
+        unsupported_baseline,
+        unsupported_relative,
+        unsupported_planar,
+    )
+}
+
+fn automatic_scope_proofs(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+    css_transform: bool,
+    other_owner: bool,
+    unsupported_owner: bool,
+) -> (bool, bool) {
+    let auto_direct = scope.allow_auto
+        && css_transform
+        && !other_owner
+        && !unsupported_owner
+        && supported_auto_direct(element);
+    let auto_nested = scope.allow_auto
+        && css_transform
+        && !other_owner
+        && !unsupported_owner
+        && supported_auto_block_tree(element);
+
+    (auto_direct, auto_nested)
+}
+
+fn supported_scope_transform(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+    unsupported_owner: bool,
+    contained: bool,
+    css_transform: bool,
+    safe_flex: bool,
+) -> bool {
+    !unsupported_owner
+        && (contained || css_transform)
+        && (!css_transform
+            || supported_containing_block(&element.style)
+            || (scope.parent_grid && safe_flex))
+}
+
+fn simple_flex_scope_parent(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    (scope.allow_grid
+        || !matches!(
+            display,
+            Display::Grid | Display::InlineGrid | Display::InlineFlex
+        ))
+        && (!matches!(display, Display::Flex | Display::InlineFlex)
+            || formatting_child_count(element) <= 1
+            || scope.allow_grid)
+        && simple_flex_parent(element, display, scope.allow_auto)
+}
+
+fn unsupported_child_scope(
+    scope: Scope,
+    (unsupported_planar, unsupported_relative, unsupported_baseline): (bool, bool, bool),
+    safe_flex: bool,
+    (transform, supported_transform, auto_direct, auto_nested): (bool, bool, bool, bool),
+) -> bool {
+    scope.unsupported
+        || scope.auto_direct_only
+        || unsupported_planar
+        || unsupported_relative
+        || unsupported_baseline
+        || (scope.parent_flex_or_grid && !safe_flex)
+        || unsupported_child_transform(transform, supported_transform, auto_direct, auto_nested)
+}
+
+const MAX_NODES: usize = 4096;
+fn admit_certificate_children(
+    children: usize,
+    seen: usize,
+    pending: usize,
+    ancestors: usize,
+    units: &mut usize,
+) -> Option<()> {
+    if children > MAX_NODES.saturating_sub(seen.saturating_add(pending)) {
+        return None;
+    }
+    *units = units.checked_add(ancestors.checked_mul(children)?)?;
+    if *units > MAX_ANCESTRY_UNITS {
+        return None;
+    }
+
+    Some(())
+}
+
+fn visible_certificate_children(element: &crate::style::StyledElement) -> usize {
+    element
+        .children
+        .iter()
+        .filter(|child| match child {
+            StyledNode::Element(child) => display_of(&child.style) != Display::None,
+            StyledNode::Text(_) => !ignored_whitespace(element, child),
+        })
+        .count()
+}
+
+fn admit_certificate_roots(nodes: usize, identities: usize) -> Option<()> {
+    if nodes > MAX_NODES || identities > MAX_NODES {
+        return None;
+    }
+    Some(())
+}
+
+fn single_grid_owner_candidate(owner: &crate::style::StyledElement) -> bool {
+    ((simple_flex_item(owner) && safe_grid_item(owner)) || safe_inferred_grid_item(owner)) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"))))
+}
+
+fn certify_single_grid_owner(
+    owner: &crate::style::StyledElement,
+    owner_index: usize,
+    visit: &CertificateVisit,
+    state: &mut CertificateState,
+) -> Option<()> {
+    let CertificateVisit {
+        element,
+        id,
+        path,
+        ancestors,
+        unsafe_ancestor,
+        complete,
+        ..
+    } = *visit;
+    let ids = state.ids;
+
+    if unsafe_ancestor || !complete {
+        return None;
+    }
+    let id = id?;
+    let mut owner_path = path.to_vec();
+    owner_path.push(owner_index);
+    let owner_id = certificate_identity(owner, &owner_path, ids)?;
+    let mut chain = ancestors.clone();
+    chain.push((id, element.style.clone()));
+    chain.push((owner_id, owner.style.clone()));
+    *state.units = state.units.checked_add(chain.len())?;
+    if *state.units > MAX_ANCESTRY_UNITS {
+        return None;
+    }
+    state.out.insert(
+        owner_id,
+        WillChangeCertificate {
+            chain: chain.clone(),
+            siblings: Vec::new(),
+        },
+    );
+    certify_single_grid_descendants(owner, &owner_path, &chain, state)?;
+
+    Some(())
+}
+
+fn multi_grid_candidate(element: &crate::style::StyledElement, display: Display) -> bool {
+    multi_flex_candidate(element, display)
+        || (display == Display::InlineFlex && safe_inline_flex_parent(element))
+        || (matches!(display, Display::Grid | Display::InlineGrid)
+            && safe_multi_grid_parent(element)
+            && (display == Display::InlineGrid || !safe_single_grid_parent(element)))
+}
+
+fn collect_grid_siblings(
+    visit: &CertificateVisit,
+    state: &CertificateState,
+) -> Option<Vec<(SourceId, SourceId, ComputedStyle)>> {
+    let CertificateVisit { element, path, .. } = *visit;
+    let ids = state.ids;
+
+    let parent_id = visit.id?;
+    let mut siblings = Vec::new();
+    for (index, node) in element.children.iter().enumerate() {
+        let Some(child) = certificate_element(node)? else {
+            continue;
+        };
+        let mut child_path = path.to_vec();
+        child_path.push(index);
+        let child_id = certificate_identity(child, &child_path, ids)?;
+        siblings.push((child_id, parent_id, child.style.clone()));
+        if initial_or(&child.style, "transform", &["none"]) {
+            for (subindex, node) in child.children.iter().enumerate() {
+                let Some(leaf) = certificate_element(node)? else {
+                    continue;
+                };
+                let mut leaf_path = child_path.to_vec();
+                leaf_path.push(subindex);
+                let leaf_id = certificate_identity(leaf, &leaf_path, ids)?;
+                siblings.push((leaf_id, child_id, leaf.style.clone()));
+            }
+        }
+    }
+
+    Some(siblings)
+}
+
+fn certificate_element(node: &StyledNode) -> Option<Option<&crate::style::StyledElement>> {
+    match node {
+        StyledNode::Element(child) => Some(Some(child)),
+        _ if css_whitespace_node(node) => Some(None),
+        _ => None,
+    }
+}
+fn certificate_identity(
+    child: &crate::style::StyledElement,
+    path: &[usize],
+    ids: &CertificateIds,
+) -> Option<SourceId> {
+    let id = *ids.get(path)?;
+    if child
+        .source
+        .is_none_or(|source| id.0 as u32 != source.raw())
+    {
+        return None;
+    }
+    Some(id)
+}
+
+fn certify_grid_siblings(
+    element: &crate::style::StyledElement,
+    parent_id: SourceId,
+    siblings: &[(SourceId, SourceId, ComputedStyle)],
+    visit: &CertificateVisit,
+    state: &mut CertificateState,
+) -> Option<()> {
+    let path = visit.path;
+    let ancestors = visit.ancestors;
+    let ids = state.ids;
+    for (index, node) in element.children.iter().enumerate() {
+        let Some(child) = certificate_element(node)? else {
+            continue;
+        };
+        let mut child_path = path.to_vec();
+        child_path.push(index);
+        let child_id = certificate_identity(child, &child_path, ids)?;
+        let mut chain = ancestors.clone();
+        chain.push((parent_id, element.style.clone()));
+        chain.push((child_id, child.style.clone()));
+        *state.units = state
+            .units
+            .checked_add(chain.len().checked_add(siblings.len())?)?;
+        if *state.units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        state.out.insert(
+            child_id,
+            WillChangeCertificate {
+                chain: chain.clone(),
+                siblings: siblings.to_vec(),
+            },
+        );
+        certify_grid_descendants(child, &child_path, &chain, siblings, state)?;
+    }
+    Some(())
+}
+
+fn top_layer_scope(element: &crate::style::StyledElement, scope: Scope) -> Scope {
+    // Top-layer boxes are hoisted out of their DOM ancestors' containing blocks.
+    if element.style.get("-internal-top-layer").is_some() {
+        Scope {
+            allow_auto: scope.allow_auto,
+            allow_will_change: scope.allow_will_change,
+            allow_grid: scope.allow_grid,
+            ..Scope::default()
+        }
+    } else {
+        scope
+    }
+}
+
+fn scope_establishes_transform(css: bool, other: bool, unsupported: bool, contained: bool) -> bool {
+    css || other || unsupported || contained
+}
+
+fn column_scope_parent(element: &crate::style::StyledElement, display: Display) -> bool {
+    matches!(display, Display::Flex | Display::InlineFlex)
+        && element
+            .style
+            .get("flex-direction")
+            .is_some_and(|v| matches!(v.trim(), "column" | "column-reverse"))
+}
+
+fn unsupported_planar_scope(
+    element: &crate::style::StyledElement,
+    planar_too_large: bool,
+    preserve_3d: bool,
+    safe_descendants: &std::collections::HashMap<usize, bool>,
+) -> bool {
+    has_planar_3d(&element.style)
+        && (planar_too_large
+            || preserve_3d
+            || !safe_descendants[&(std::ptr::from_ref(element) as usize)])
+}
+
+fn unsupported_child_transform(
+    transform: bool,
+    supported: bool,
+    direct: bool,
+    nested: bool,
+) -> bool {
+    transform && !supported && !direct && !nested
+}
+
+fn visible_certificate_element(
+    node: &StyledNode,
+) -> Option<(&crate::style::StyledElement, Display)> {
+    let StyledNode::Element(element) = node else {
+        return None;
+    };
+    let display = display_of(&element.style);
+    (display != Display::None).then_some((element, display))
+}
+fn complete_grid_certificate(
+    complete: bool,
+    id: Option<SourceId>,
+    element: &crate::style::StyledElement,
+) -> bool {
+    let valid_source = id.is_some() && element.source.is_some();
+    complete && valid_source
+}
+fn unsafe_certificate_parent(ancestor: bool, parent_safe: bool) -> bool {
+    ancestor || !parent_safe
+}
+
+fn certify_single_grid_descendants(
+    owner: &crate::style::StyledElement,
+    owner_path: &[usize],
+    chain: &CertificateChain,
+    state: &mut CertificateState,
+) -> Option<()> {
+    let ids = state.ids;
+    for (index, node) in owner.children.iter().enumerate() {
+        let Some(child) = certificate_element(node)? else {
+            continue;
+        };
+        let mut child_path = owner_path.to_vec();
+        child_path.push(index);
+        let child_id = certificate_identity(child, &child_path, ids)?;
+        let mut child_chain = chain.clone();
+        child_chain.push((child_id, child.style.clone()));
+        *state.units = state.units.checked_add(child_chain.len())?;
+        if *state.units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        state.out.insert(
+            child_id,
+            WillChangeCertificate {
+                chain: child_chain,
+                siblings: Vec::new(),
+            },
+        );
+    }
+
+    Some(())
+}
+
+fn certify_grid_descendants(
+    child: &crate::style::StyledElement,
+    child_path: &[usize],
+    chain: &CertificateChain,
+    siblings: &[(SourceId, SourceId, ComputedStyle)],
+    state: &mut CertificateState,
+) -> Option<()> {
+    let ids = state.ids;
+    for (subindex, descendant) in child.children.iter().enumerate() {
+        let Some(descendant) = certificate_element(descendant)? else {
+            continue;
+        };
+        let mut descendant_path = child_path.to_vec();
+        descendant_path.push(subindex);
+        let descendant_id = certificate_identity(descendant, &descendant_path, ids)?;
+        let mut descendant_chain = chain.clone();
+        descendant_chain.push((descendant_id, descendant.style.clone()));
+        *state.units = state
+            .units
+            .checked_add(descendant_chain.len().checked_add(siblings.len())?)?;
+        if *state.units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        state.out.insert(
+            descendant_id,
+            WillChangeCertificate {
+                chain: descendant_chain,
+                siblings: siblings.to_vec(),
+            },
+        );
+    }
+    Some(())
+}
+
+fn multi_flex_candidate(element: &crate::style::StyledElement, display: Display) -> bool {
+    display == Display::Flex
+        && (safe_multi_row_parent(element)
+            || safe_multi_column_parent(element)
+            || safe_wrapping_flex_parent(element))
+}
+
+fn unsafe_certificate_multi_parent(ancestor: bool, visible: usize) -> bool {
+    ancestor || visible > 1
+}
 // The current positioning pass cannot yet map fixed scopes through orthogonal
 // layout or through container types which can alter a box's used height.
 fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
@@ -6025,5 +6427,37 @@ mod tests {
         }
         assert_eq!(resolved_grid_tracks("1fr", None, 0.0), None);
         assert_eq!(resolved_grid_tracks("50px 1fr", Some(40.0), 0.0), None);
+    }
+    #[test]
+    fn certificate_child_admission_preserves_exact_budgets() {
+        let mut units = MAX_ANCESTRY_UNITS - 2;
+        assert_eq!(admit_certificate_children(2, 1, 0, 1, &mut units), Some(()));
+        assert_eq!(units, MAX_ANCESTRY_UNITS);
+        assert_eq!(admit_certificate_children(1, 1, 0, 1, &mut units), None);
+        let mut units = 0;
+        assert_eq!(
+            admit_certificate_children(2, MAX_NODES - 1, 0, 1, &mut units),
+            None
+        );
+        assert_eq!(units, 0);
+    }
+
+    #[test]
+    fn certificate_identity_requires_matching_live_source_at_path() {
+        let mut nodes = [StyledNode::Element(certified_row())];
+        let identities = identify_sources(&mut nodes);
+        let ids: CertificateIds = identities
+            .iter()
+            .map(|id| (id.path.as_slice(), id.id))
+            .collect();
+        let StyledNode::Element(root) = &nodes[0] else {
+            panic!("expected root")
+        };
+        assert_eq!(
+            certificate_identity(root, &[0], &ids),
+            Some(identities[0].id)
+        );
+        assert_eq!(certificate_identity(root, &[0, 0], &ids), None);
+        assert_eq!(certificate_identity(root, &[99], &ids), None);
     }
 }
