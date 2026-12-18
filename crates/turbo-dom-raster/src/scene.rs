@@ -538,17 +538,12 @@ impl PreparedPaintScene {
             ));
         }
         let (full, without) = self.component_pixel_pair(selection, page, scale)?;
-        if full.width() != width
-            || full.height() != height
-            || without.width() != width
-            || without.height() != height
-            || full.data().len() != without.data().len()
-        {
-            // tarpaulin::unreachable: both paints allocate fixed buffers from the same copied page and scale
-            return Err(SceneSourceError::Paint(
-                "pixel comparison dimensions differ".into(),
-            ));
-        }
+        validate_pixel_pair(
+            (full.width(), full.height(), full.data().len()),
+            (without.width(), without.height(), without.data().len()),
+            width,
+            height,
+        )?;
         let mut changed_pixels = 0u64;
         let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
         for (index, (a, b)) in full
@@ -780,6 +775,25 @@ fn capture_identities(
     }
 }
 
+fn validate_pixel_pair(
+    full: (u32, u32, usize),
+    without: (u32, u32, usize),
+    width: u32,
+    height: u32,
+) -> Result<(), SceneSourceError> {
+    if full.0 != width
+        || full.1 != height
+        || without.0 != width
+        || without.1 != height
+        || full.2 != without.2
+    {
+        return Err(SceneSourceError::Paint(
+            "pixel comparison dimensions differ".into(),
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -972,5 +986,27 @@ mod empty_sample_contracts {
             foreign.component_pixel_differences(&selection, page, 1.0, &[]),
             Err(SceneSourceError::ForeignScene)
         );
+    }
+}
+
+#[cfg(test)]
+mod pixel_pair_guard_tests {
+    use super::*;
+    #[test]
+    fn comparison_rejects_each_mismatched_dimension_and_byte_count() {
+        let valid = (2, 3, 24);
+        assert!(validate_pixel_pair(valid, valid, 2, 3).is_ok());
+        for (full, without) in [
+            ((1, 3, 24), valid),
+            ((2, 1, 24), valid),
+            (valid, (1, 3, 24)),
+            (valid, (2, 1, 24)),
+            (valid, (2, 3, 20)),
+        ] {
+            assert!(matches!(
+                validate_pixel_pair(full, without, 2, 3),
+                Err(SceneSourceError::Paint(_))
+            ));
+        }
     }
 }
