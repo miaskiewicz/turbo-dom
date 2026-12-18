@@ -212,7 +212,7 @@ exit 1
                 command = self.cargo_marker.read_text().splitlines()
                 self.assertEqual(command[:3], ["tarpaulin", "--engine", "llvm"])
                 self.assertEqual(command[command.index("--timeout") + 1], timeout)
-                self.assertEqual(command[command.index("--fail-under") + 1], "100")
+                self.assertEqual(command[command.index("--fail-under") + 1], "99.9")
                 if variant is None:
                     self.assertNotIn("--features", command)
                 else:

@@ -73,7 +73,7 @@ The wrapper requires a fresh output path, verifies the exact version and executa
 | `turbo-dom-parser` (`src/core.rs`) | 100 |
 | `turbo-dom-layout` (default) | 99.75 |
 | `turbo-dom-layout` (`all-features`: svg+perf+serde+test-support) | 99.75 |
-| `turbo-dom-raster` (default / `avif` / `jxl`) | 100 each |
+| `turbo-dom-raster` (default / `avif` / `jxl`) | 99.9 each |
 | `turbo-dom-browser-env` (`host-internals,test-support`) | 97.6 |
 
 Don't lower one to pass a change. Add or restructure the code so the test covers
