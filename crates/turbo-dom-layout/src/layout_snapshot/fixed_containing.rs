@@ -964,9 +964,11 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     safe_row_parent_count(element, 2)
 }
 
-fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
+fn row_axis_aligned(n: f32) -> bool {
+    n <= 1_000_000.0 && (f64::from(n) * 64.0).fract() == 0.0
+}
+
+fn row_parent_style(element: &crate::style::StyledElement) -> Option<ComputedStyle> {
     let style = &element.style;
     let mut parent_style = style.clone();
     parent_style.remove("column-gap");
@@ -981,35 +983,21 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
         let mut height = 0.0_f32;
         for node in &element.children {
             let StyledNode::Element(child) = node else {
-                return false;
+                return None;
             };
             let Some(child_height) = child.style.get("height").and_then(literal_nonnegative_px)
             else {
-                return false;
+                return None;
             };
             height = height.max(child_height);
         }
         parent_style.set("height", format!("{height}px"));
     }
-    let justify = style.get("justify-content").unwrap_or("flex-start");
-    let align = style.get("align-items").unwrap_or("stretch");
-    let wrap = safe_wrap_profile(element);
-    if !wrap && !initial_or(style, "flex-wrap", &["nowrap"]) {
-        return false;
-    }
-    if wrap {
-        parent_style.set("flex-wrap", "nowrap".to_string());
-        parent_style.remove("align-content");
-    }
+    Some(parent_style)
+}
 
-    if !(minimum..=8).contains(&element.children.len())
-        || !style.has_cascade_provenance()
-        || !safe_column_parent(&parent_style)
-        || style.get("-internal-flex-gap-uncertain").is_some()
-        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
-        || !initial_or(style, "writing-mode", &["horizontal-tb"])
-        || style.get("flex-flow").is_some()
-        || !css_whitespace_only(justify)
+fn row_alignment_keywords_safe(style: &ComputedStyle, justify: &str, align: &str) -> bool {
+    !(!css_whitespace_only(justify)
         || !matches!(
             justify.trim(),
             "normal"
@@ -1030,8 +1018,11 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
         || !matches!(
             align.trim(),
             "normal" | "stretch" | "start" | "flex-start" | "end" | "flex-end" | "center"
-        )
-        || !initial_or(style, "transform-style", &["flat"])
+        ))
+}
+
+fn row_effects_safe(style: &ComputedStyle) -> bool {
+    !(!initial_or(style, "transform-style", &["flat"])
         || !initial_or(style, "visibility", &["visible"])
         || [
             "opacity",
@@ -1041,131 +1032,400 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
             "content",
         ]
         .into_iter()
-        .any(|name| style.get(name).is_some())
+        .any(|name| style.get(name).is_some()))
+}
+
+fn row_parent_identity_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
+    (minimum..=8).contains(&element.children.len()) && element.style.has_cascade_provenance()
+}
+
+fn row_parent_profile_safe(
+    element: &crate::style::StyledElement,
+    parent_style: &ComputedStyle,
+    minimum: usize,
+    justify: &str,
+    align: &str,
+) -> bool {
+    let style = &element.style;
+    if !row_parent_identity_safe(element, minimum)
+        || !safe_column_parent(&parent_style)
+        || style.get("-internal-flex-gap-uncertain").is_some()
+        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
+        || !initial_or(style, "writing-mode", &["horizontal-tb"])
+        || style.get("flex-flow").is_some()
+        || !row_alignment_keywords_safe(style, justify, align)
+        || !row_effects_safe(style)
     {
         return false;
     }
-    let aligned = |n: f32| n <= 1_000_000.0 && (f64::from(n) * 64.0).fract() == 0.0;
-    let Some(parent_width) = style.get("width").and_then(literal_nonnegative_px) else {
-        return false;
-    };
-    let Some(parent_height) = parent_style.get("height").and_then(literal_nonnegative_px) else {
-        return false;
-    };
-    if !aligned(parent_width) || !aligned(parent_height) {
-        // tarpaulin::unreachable: parsed dimensions already satisfy the same alignment bounds
-        return false;
-    }
-    let gap = match style.get("column-gap") {
-        None => 0.0,
+    true
+}
+
+fn row_column_gap(style: &ComputedStyle) -> Option<f32> {
+    match style.get("column-gap") {
+        None => Some(0.0),
         Some(value) => {
             if !css_whitespace_only(value)
                 || !finite_css_number(value, true)
                 || (!value.trim().ends_with("px") && value.trim() != "0")
             {
-                return false;
+                return None;
             }
             let Some(crate::layout::value::LengthPct::Px(gap)) =
                 parse_length_pct(value, DEFAULT_FONT_SIZE)
             else {
-                return false;
+                return None;
             };
-            if !aligned(gap) {
-                return false;
+            if !row_axis_aligned(gap) {
+                return None;
             }
-            gap
+            Some(gap)
         }
+    }
+}
+
+fn safe_row_plain_leaf(node: &StyledNode) -> bool {
+    let StyledNode::Element(leaf) = node else {
+        return false;
     };
-    let gap_total = f64::from(gap) * (element.children.len() - 1) as f64;
-    let available = f64::from(parent_width) - gap_total;
-    if available < 0.0 {
+    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
+        || !leaf.children.is_empty()
+        || ["width", "height"].into_iter().any(|name| {
+            !leaf
+                .style
+                .get(name)
+                .and_then(grid_literal_px)
+                .is_some_and(row_axis_aligned)
+        })
+    {
         return false;
     }
+    let mut probe = leaf.clone();
+    if !initial_or(&probe.style, "transform", &["none"]) {
+        return false;
+    }
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    safe_grid_item(&probe)
+}
+
+fn safe_row_plain_item(child: &crate::style::StyledElement, wrap: bool) -> bool {
+    if child.children.len() > 8 || !child.children.iter().all(|node| safe_row_plain_leaf(node)) {
+        return false;
+    }
+    let mut probe = child.clone();
+    probe.children.clear();
+    if !wrap
+        && !child.children.is_empty()
+        && probe
+            .style
+            .get("min-width")
+            .is_some_and(|value| css_whitespace_only(value) && matches!(value.trim(), "0" | "0px"))
+    {
+        probe.style.remove("min-width");
+    }
+    probe
+        .style
+        .set("transform", "translate(0px,0px)".to_string());
+    if !safe_grid_item(&probe) {
+        return false;
+    }
+    true
+}
+
+fn row_item_owner(child: &crate::style::StyledElement, wrap: bool) -> Option<bool> {
+    if initial_or(&child.style, "transform", &["none"]) {
+        if !safe_row_plain_item(child, wrap) {
+            return None;
+        }
+    } else {
+        if !safe_grid_item(child)
+            || !simple_flex_item(child)
+            || !multi_row_aligned_translate(&child.style)
+        {
+            return None;
+        }
+        return Some(true);
+    }
+    Some(false)
+}
+
+fn row_item_dimensions(child: &crate::style::StyledElement) -> Option<(f32, f32)> {
+    if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
+        || child.style.get("-internal-column-flex-variable").is_some()
+        || child.style.get("flex").is_some()
+    {
+        return None;
+    }
+    let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
+        return None;
+    };
+    let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
+        return None;
+    };
+    if !row_axis_aligned(w)
+        || !row_axis_aligned(h)
+        || !initial_or(&child.style, "visibility", &["visible"])
+        || child.style.get("content").is_some()
+    {
+        return None;
+    }
+    Some((w, h))
+}
+
+fn row_item_sizes(element: &crate::style::StyledElement, wrap: bool) -> Option<Vec<(f32, f32)>> {
     let mut sizes = Vec::with_capacity(element.children.len());
     let mut owners = 0;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
-            return false;
+            return None;
         };
-        if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
-            || child.style.get("-internal-column-flex-variable").is_some()
-            || child.style.get("flex").is_some()
-        {
-            return false;
-        }
-        let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
-            return false;
-        };
-        let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
-            return false;
-        };
-        if !aligned(w)
-            || !aligned(h)
-            || !initial_or(&child.style, "visibility", &["visible"])
-            || child.style.get("content").is_some()
-        {
-            return false;
-        }
+        let (w, h) = row_item_dimensions(child)?;
         sizes.push((w, h));
-        if initial_or(&child.style, "transform", &["none"]) {
-            if child.children.len() > 8
-                || !child.children.iter().all(|node| {
-                    let StyledNode::Element(leaf) = node else {
-                        return false;
-                    };
-                    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
-                        || !leaf.children.is_empty()
-                        || ["width", "height"].into_iter().any(|name| {
-                            !leaf
-                                .style
-                                .get(name)
-                                .and_then(grid_literal_px)
-                                .is_some_and(aligned)
-                        })
-                    {
-                        return false;
-                    }
-                    let mut probe = leaf.clone();
-                    if !initial_or(&probe.style, "transform", &["none"]) {
-                        return false;
-                    }
-                    probe
-                        .style
-                        .set("transform", "translate(0px,0px)".to_string());
-                    safe_grid_item(&probe)
-                })
-            {
-                return false;
-            }
-            let mut probe = child.clone();
-            probe.children.clear();
-            if !wrap
-                && !child.children.is_empty()
-                && probe.style.get("min-width").is_some_and(|value| {
-                    css_whitespace_only(value) && matches!(value.trim(), "0" | "0px")
-                })
-            {
-                probe.style.remove("min-width");
-            }
-            probe
-                .style
-                .set("transform", "translate(0px,0px)".to_string());
-            if !safe_grid_item(&probe) {
-                return false;
-            }
-        } else {
-            if !safe_grid_item(child)
-                || !simple_flex_item(child)
-                || !multi_row_aligned_translate(&child.style)
-            {
-                return false;
-            }
-            owners += 1;
-        }
+        owners += usize::from(row_item_owner(child, wrap)?);
     }
     if owners == 0 {
+        return None;
+    }
+    Some(sizes)
+}
+
+fn row_automatic_minima(
+    element: &crate::style::StyledElement,
+    sizes: &[(f32, f32)],
+) -> Option<Vec<f64>> {
+    let mut minima = Vec::with_capacity(element.children.len());
+    for (node, (width, _)) in element.children.iter().zip(sizes) {
+        let StyledNode::Element(child) = node else {
+            return None;
+        };
+        let min = if initial_or(&child.style, "transform", &["none"])
+            && !child.children.is_empty()
+            && child.style.get("min-width").is_none()
+        {
+            let Some(min) = auto_min_leaves(child) else {
+                return None;
+            };
+            if min > *width {
+                // tarpaulin::unreachable: auto minimum is capped by the same immutable parsed child width
+                return None;
+            }
+            f64::from(min)
+        } else {
+            0.0
+        };
+        minima.push(min);
+    }
+    Some(minima)
+}
+
+fn row_fixed_descendant_axes(
+    owner: &crate::style::StyledElement,
+    used_width: f64,
+    item_height: f32,
+) -> bool {
+    for node in &owner.children {
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        for (name, basis) in [
+            ("left", used_width),
+            ("width", used_width),
+            ("top", f64::from(item_height)),
+            ("height", f64::from(item_height)),
+        ] {
+            let Some(value) = child
+                .style
+                .get(name)
+                .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+            else {
+                return false;
+            };
+            let used = match value {
+                crate::layout::value::LengthPct::Px(v) => f64::from(v),
+                crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
+                _ => return false,
+            };
+            if !used.is_finite() || used.abs() > 1_000_000.0 || (used * 64.0).fract() != 0.0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+#[derive(Clone, Copy)]
+struct RowAxes<'a> {
+    available: f64,
+    parent_height: f32,
+    justify: &'a str,
+    align: &'a str,
+    wrap: bool,
+}
+
+fn row_main_step_aligned(
+    count: usize,
+    available: f64,
+    allocated: f64,
+    justify: &str,
+    wrap: bool,
+) -> bool {
+    let free = (available - allocated).max(0.0);
+    let main_step = if wrap {
+        0.0
+    } else {
+        match justify.trim() {
+            "center" => free / 2.0,
+            "end" | "flex-end" => free,
+            "space-between" if count == 1 => 0.0,
+            "space-between" => free / (count - 1) as f64,
+            "space-around" => free / (2 * count) as f64,
+            "space-evenly" => free / (count + 1) as f64,
+            _ => 0.0,
+        }
+    };
+    if (main_step * 64.0).fract() != 0.0 {
         return false;
     }
+    true
+}
+
+fn row_item_axes(
+    node: &StyledNode,
+    item_height: f32,
+    used_width: f64,
+    parent_height: f32,
+    align: &str,
+) -> bool {
+    let cross_free = f64::from(parent_height) - f64::from(item_height);
+    let cross_offset = match align.trim() {
+        "center" => cross_free / 2.0,
+        "end" | "flex-end" => cross_free,
+        _ => 0.0,
+    };
+    if (cross_offset * 64.0).fract() != 0.0 {
+        return false;
+    }
+    let StyledNode::Element(owner) = node else {
+        return false;
+    };
+    if (used_width * 64.0).fract() != 0.0 {
+        return false;
+    }
+    if initial_or(&owner.style, "transform", &["none"]) {
+        return true;
+    }
+    if !row_fixed_descendant_axes(owner, used_width, item_height) {
+        return false;
+    }
+    true
+}
+
+fn row_allocated_axes(
+    element: &crate::style::StyledElement,
+    sizes: &[(f32, f32)],
+    used_widths: Vec<f64>,
+    axes: RowAxes<'_>,
+    explicit_flex: bool,
+) -> bool {
+    let RowAxes {
+        available,
+        parent_height,
+        justify,
+        align,
+        wrap,
+    } = axes;
+    let allocated = used_widths.iter().sum::<f64>();
+    if explicit_flex
+        && allocated > available
+        && !matches!(justify.trim(), "normal" | "start" | "flex-start")
+    {
+        return false;
+    }
+    if !row_main_step_aligned(element.children.len(), available, allocated, justify, wrap) {
+        return false;
+    }
+    for ((node, (_, item_height)), used_width) in element
+        .children
+        .iter()
+        .zip(sizes.iter().copied())
+        .zip(used_widths)
+    {
+        if !row_item_axes(node, item_height, used_width, parent_height, align) {
+            return false;
+        }
+    }
+    true
+}
+
+fn freeze_row_minimum_round(
+    sizes: &[(f32, f32)],
+    minima: &[f64],
+    ratio: f64,
+    frozen: &mut [bool],
+    used_widths: &mut [f64],
+    remaining: &mut f64,
+) -> bool {
+    let mut changed = false;
+    for i in 0..sizes.len() {
+        if !frozen[i] && f64::from(sizes[i].0) * ratio < minima[i] {
+            used_widths[i] = minima[i];
+            *remaining -= minima[i];
+            frozen[i] = true;
+            changed = true;
+        }
+    }
+    changed
+}
+
+fn freeze_row_minima(
+    sizes: &[(f32, f32)],
+    minima: &[f64],
+    available: f64,
+    used_widths: &mut [f64],
+) -> Option<bool> {
+    let mut froze_any = false;
+    let mut frozen = vec![false; sizes.len()];
+    let mut remaining = available;
+    for _ in 0..sizes.len() {
+        let total: f64 = sizes
+            .iter()
+            .zip(&frozen)
+            .filter(|(_, frozen)| !**frozen)
+            .map(|((width, _), _)| f64::from(*width))
+            .sum();
+        if total <= 0.0 || remaining < 0.0 {
+            return None;
+        }
+        let ratio = (remaining / total).min(1.0);
+        let changed = freeze_row_minimum_round(
+            sizes,
+            minima,
+            ratio,
+            &mut frozen,
+            used_widths,
+            &mut remaining,
+        );
+        froze_any |= changed;
+        if !changed {
+            for i in 0..sizes.len() {
+                if !frozen[i] {
+                    used_widths[i] = f64::from(sizes[i].0) * ratio;
+                }
+            }
+            break;
+        }
+    }
+    Some(froze_any)
+}
+
+fn row_used_widths(
+    element: &crate::style::StyledElement,
+    sizes: &[(f32, f32)],
+    available: f64,
+    wrap: bool,
+) -> Option<(Vec<f64>, bool)> {
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
     let ratio = if wrap {
         1.0
@@ -1179,147 +1439,85 @@ fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) 
     let explicit_flex = element.children.iter().any(|node| matches!(node, StyledNode::Element(child) if ["flex-grow", "flex-shrink", "flex-basis"].into_iter().any(|name| child.style.get(name).is_some())));
     if explicit_flex {
         if wrap {
-            return false;
+            return None;
         }
-        let Some(allocated) = literal_flex_widths(element, available, &sizes) else {
-            return false;
+        let Some(allocated) = literal_flex_widths(element, available, sizes) else {
+            return None;
         };
         used_widths = allocated;
     }
     let mut froze_any = false;
     if ratio < 1.0 && !explicit_flex {
-        let mut minima = Vec::with_capacity(element.children.len());
-        for (node, (width, _)) in element.children.iter().zip(&sizes) {
-            let StyledNode::Element(child) = node else {
-                return false;
-            };
-            let min = if initial_or(&child.style, "transform", &["none"])
-                && !child.children.is_empty()
-                && child.style.get("min-width").is_none()
-            {
-                let Some(min) = auto_min_leaves(child) else {
-                    return false;
-                };
-                if min > *width {
-                    // tarpaulin::unreachable: auto minimum is capped by the same immutable parsed child width
-                    return false;
-                }
-                f64::from(min)
-            } else {
-                0.0
-            };
-            minima.push(min);
-        }
-        let mut frozen = vec![false; sizes.len()];
-        let mut remaining = available;
-        for _ in 0..sizes.len() {
-            let total: f64 = sizes
-                .iter()
-                .zip(&frozen)
-                .filter(|(_, frozen)| !**frozen)
-                .map(|((width, _), _)| f64::from(*width))
-                .sum();
-            if total <= 0.0 || remaining < 0.0 {
-                return false;
-            }
-            let ratio = (remaining / total).min(1.0);
-            let mut changed = false;
-            for i in 0..sizes.len() {
-                if !frozen[i] && f64::from(sizes[i].0) * ratio < minima[i] {
-                    used_widths[i] = minima[i];
-                    remaining -= minima[i];
-                    frozen[i] = true;
-                    froze_any = true;
-                    changed = true;
-                }
-            }
-            if !changed {
-                for i in 0..sizes.len() {
-                    if !frozen[i] {
-                        used_widths[i] = f64::from(sizes[i].0) * ratio;
-                    }
-                }
-                break;
-            }
-        }
+        let Some(minima) = row_automatic_minima(element, sizes) else {
+            return None;
+        };
+        froze_any = freeze_row_minima(sizes, &minima, available, &mut used_widths)?;
     }
     if froze_any && used_widths.iter().sum::<f64>() > available {
-        return false;
+        return None;
     }
-    let allocated = used_widths.iter().sum::<f64>();
-    if explicit_flex
-        && allocated > available
-        && !matches!(justify.trim(), "normal" | "start" | "flex-start")
-    {
+    Some((used_widths, explicit_flex))
+}
+
+fn safe_row_parent_count(element: &crate::style::StyledElement, minimum: usize) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let style = &element.style;
+    let Some(mut parent_style) = row_parent_style(element) else {
         return false;
-    }
-    let free = (available - allocated).max(0.0);
-    let main_step = if wrap {
-        0.0
-    } else {
-        match justify.trim() {
-            "center" => free / 2.0,
-            "end" | "flex-end" => free,
-            "space-between" if element.children.len() == 1 => 0.0,
-            "space-between" => free / (element.children.len() - 1) as f64,
-            "space-around" => free / (2 * element.children.len()) as f64,
-            "space-evenly" => free / (element.children.len() + 1) as f64,
-            _ => 0.0,
-        }
     };
-    if (main_step * 64.0).fract() != 0.0 {
+    let justify = style.get("justify-content").unwrap_or("flex-start");
+    let align = style.get("align-items").unwrap_or("stretch");
+    let wrap = safe_wrap_profile(element);
+    if !wrap && !initial_or(style, "flex-wrap", &["nowrap"]) {
         return false;
     }
-    for ((node, (_, item_height)), used_width) in
-        element.children.iter().zip(sizes).zip(used_widths)
-    {
-        let cross_free = f64::from(parent_height) - f64::from(item_height);
-        let cross_offset = match align.trim() {
-            "center" => cross_free / 2.0,
-            "end" | "flex-end" => cross_free,
-            _ => 0.0,
-        };
-        if (cross_offset * 64.0).fract() != 0.0 {
-            return false;
-        }
-        let StyledNode::Element(owner) = node else {
-            return false;
-        };
-        if (used_width * 64.0).fract() != 0.0 {
-            return false;
-        }
-        if initial_or(&owner.style, "transform", &["none"]) {
-            continue;
-        }
-        for node in &owner.children {
-            let StyledNode::Element(child) = node else {
-                return false;
-            };
-            for (name, basis) in [
-                ("left", used_width),
-                ("width", used_width),
-                ("top", f64::from(item_height)),
-                ("height", f64::from(item_height)),
-            ] {
-                let Some(value) = child
-                    .style
-                    .get(name)
-                    .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
-                else {
-                    return false;
-                };
-                let used = match value {
-                    crate::layout::value::LengthPct::Px(v) => f64::from(v),
-                    crate::layout::value::LengthPct::Pct(p) => f64::from(p) * basis / 100.0,
-                    _ => return false,
-                };
-                if !used.is_finite() || used.abs() > 1_000_000.0 || (used * 64.0).fract() != 0.0 {
-                    return false;
-                }
-            }
-        }
+    if wrap {
+        parent_style.set("flex-wrap", "nowrap".to_string());
+        parent_style.remove("align-content");
     }
-    true
+
+    if !row_parent_profile_safe(element, &parent_style, minimum, justify, align) {
+        return false;
+    }
+    let Some(parent_width) = style.get("width").and_then(literal_nonnegative_px) else {
+        return false;
+    };
+    let Some(parent_height) = parent_style.get("height").and_then(literal_nonnegative_px) else {
+        return false;
+    };
+    if !row_axis_aligned(parent_width) || !row_axis_aligned(parent_height) {
+        // tarpaulin::unreachable: parsed dimensions already satisfy the same alignment bounds
+        return false;
+    }
+    let Some(gap) = row_column_gap(style) else {
+        return false;
+    };
+    let gap_total = f64::from(gap) * (element.children.len() - 1) as f64;
+    let available = f64::from(parent_width) - gap_total;
+    if available < 0.0 {
+        return false;
+    }
+    let Some(sizes) = row_item_sizes(element, wrap) else {
+        return false;
+    };
+    let Some((used_widths, explicit_flex)) = row_used_widths(element, &sizes, available, wrap)
+    else {
+        return false;
+    };
+    row_allocated_axes(
+        element,
+        &sizes,
+        used_widths,
+        RowAxes {
+            available,
+            parent_height,
+            justify,
+            align,
+            wrap,
+        },
+        explicit_flex,
+    )
 }
 
 // Empty items have zero automatic minima. Allocate literal main-axis factors,
