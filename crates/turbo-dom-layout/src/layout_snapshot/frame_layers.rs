@@ -1208,17 +1208,16 @@ fn viewport_fragment(
     Ok(item)
 }
 
+type ViewportInputs<'a> = (
+    BTreeMap<u64, ViewportMetadata>,
+    BTreeMap<u64, &'a HostFrameViewport>,
+);
+
 fn viewport_inputs<'a>(
     snapshot: &HostFrameLayerSnapshot,
     viewports: &'a [HostFrameViewport],
     transforms: &[HostFrameTransform],
-) -> Result<
-    (
-        BTreeMap<u64, ViewportMetadata>,
-        BTreeMap<u64, &'a HostFrameViewport>,
-    ),
-    FrameViewportIntersectionError,
-> {
+) -> Result<ViewportInputs<'a>, FrameViewportIntersectionError> {
     let mut metadata = BTreeMap::new();
     for a in &snapshot.layers.ancestors {
         if metadata
