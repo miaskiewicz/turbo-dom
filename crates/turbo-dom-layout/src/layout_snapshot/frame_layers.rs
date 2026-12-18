@@ -2,7 +2,7 @@
 //!
 //! This joins host-supplied records; it does not inspect a live frame tree, execute
 //! guest script, verify host revision labels, or derive cross-frame transforms.
-use super::{LayerContextReason, LayerStackSnapshot};
+use super::{LayerContextReason, LayerItem, LayerStackSnapshot};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_FRAMES: usize = 1024;
@@ -136,272 +136,22 @@ pub fn coordinate_frame_layers(
     records: Vec<FrameLayerRecord>,
     scope: FrameLayerScope,
 ) -> Result<FrameLayerSnapshot, FrameLayerError> {
-    if records.is_empty() || records.len() > MAX_FRAMES {
-        return Err(FrameLayerError::FrameBudget);
-    }
+    validate_frame_budget(&records)?;
     let mut frames = BTreeMap::new();
     let mut documents = BTreeSet::new();
     let mut embeddings = BTreeSet::new();
     let mut roots = Vec::new();
     let mut item_count = 0usize;
     for frame in records {
-        if frames.contains_key(&frame.frame_id) {
-            return Err(FrameLayerError::DuplicateFrame(frame.frame_id));
-        }
-        if let Some(document) = frame.document_id {
-            if !documents.insert(document) {
-                return Err(FrameLayerError::DuplicateDocument(document));
-            }
-        }
-        match (frame.parent_frame_id, frame.embedding_source_id) {
-            (None, None) => roots.push(frame.frame_id),
-            (Some(parent), Some(embedding)) => {
-                if parent == frame.frame_id {
-                    return Err(FrameLayerError::InvalidParent(frame.frame_id));
-                }
-                if !embeddings.insert((parent, embedding)) {
-                    return Err(FrameLayerError::DuplicateEmbedding);
-                }
-            }
-            _ => return Err(FrameLayerError::InvalidParent(frame.frame_id)),
-        }
-        if let FrameLayerContent::Captured(ref layer) = frame.content {
-            if layer.schema_version != 1
-                || layer.identity.snapshot_id != snapshot_id
-                || layer.identity.frame_id != frame.frame_id
-                || Some(layer.identity.document_id) != frame.document_id
-                || Some(layer.identity.revision) != frame.revision
-            {
-                return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
-            }
-            if layer.items.len() > 10_000
-                || layer.items.iter().any(|item| {
-                    item.source_ancestors.len() > 64
-                        || item.replayed_clip_fragments.len() > 64
-                        || item.context_reasons.len() > 19
-                })
-            {
-                return Err(FrameLayerError::ItemBudget);
-            }
-            if layer.total_items < layer.items.len()
-                || layer.items_truncated != (layer.total_items > layer.items.len())
-                || (layer.work_budget_exceeded && !layer.items.is_empty())
-            {
-                return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
-            }
-            let mut fragments = BTreeMap::new();
-            for (position, item) in layer.items.iter().enumerate() {
-                let valid = |id: usize| id < layer.total_items;
-                if !valid(item.fragment_id)
-                    || fragments
-                        .insert(item.fragment_id, (position, item))
-                        .is_some()
-                    || !valid(item.context_id)
-                    || !item.own_opacity.is_finite()
-                    || !item.effective_group_opacity.is_finite()
-                    || item.world_transform.iter().any(|value| !value.is_finite())
-                    || item
-                        .document_quad
-                        .iter()
-                        .flatten()
-                        .any(|value| !value.is_finite())
-                    || item.document_bounds.iter().any(|value| !value.is_finite())
-                    || item
-                        .border_or_fragment_rect
-                        .iter()
-                        .any(|value| !value.is_finite())
-                    || item
-                        .content_rect
-                        .is_some_and(|rect| rect.iter().any(|value| !value.is_finite()))
-                    || [&item.self_clip, &item.descendant_overflow_clip]
-                        .into_iter()
-                        .flatten()
-                        .any(|clip| {
-                            clip.rect.iter().any(|value| !value.is_finite())
-                                || clip.radii.iter().flatten().any(|value| !value.is_finite())
-                        })
-                    || item
-                        .layout_parent
-                        .is_some_and(|id| !valid(id) || id == item.fragment_id)
-                    || item
-                        .paint_parent
-                        .is_some_and(|id| !valid(id) || id == item.fragment_id)
-                    || item.replayed_clip_fragments.iter().any(|id| !valid(*id))
-                    || (item.creates_context != (item.context_id == item.fragment_id))
-                    || (item.creates_context == item.context_reasons.is_empty())
-                    || (item.context_reasons.iter().any(|reason| {
-                        matches!(
-                            reason,
-                            LayerContextReason::FixedPosition
-                                | LayerContextReason::StickyPosition
-                                | LayerContextReason::Isolation
-                                | LayerContextReason::Containment
-                                | LayerContextReason::Filter
-                                | LayerContextReason::BackdropFilter
-                                | LayerContextReason::Perspective
-                                | LayerContextReason::ClipPath
-                                | LayerContextReason::MaskImage
-                                | LayerContextReason::BlendMode
-                                | LayerContextReason::WillChange
-                                | LayerContextReason::PresentedStyle
-                                | LayerContextReason::IndividualIdentityTransform
-                        )
-                    }) && (!item.native_style_context_reasons_available
-                        || !item
-                            .context_reasons
-                            .contains(&LayerContextReason::NativeContextFlag)))
-                    || (item.paint_parent.is_none()
-                        != item.context_reasons.contains(&LayerContextReason::Root))
-                    || (item
-                        .context_reasons
-                        .contains(&LayerContextReason::PositionedZIndex)
-                        != (item.native_positioned && item.native_z_index.is_some()))
-                    || (item.context_reasons.contains(&LayerContextReason::Opacity)
-                        != (item.own_opacity < 1.0))
-                    || item.native_top_layer.is_some_and(|top| {
-                        !item.native_style_context_reasons_available
-                            || top.ordinal >= 10_000
-                            || (top.host_ranks_applied && top.host_rank.is_none())
-                            || (top.is_backdrop
-                                == (top.owner_layout_node_id == item.layout_node_id))
-                    })
-                    || matches!(&item.native_z_index_style, super::LayerNativeZIndexStyle::Value(value) if value.len() > 128)
-                    || (matches!(
-                        item.native_visibility,
-                        super::LayerNativeVisibility::Unavailable
-                    ) == item.native_style_context_reasons_available)
-                    || (matches!(
-                        item.native_z_index_style,
-                        super::LayerNativeZIndexStyle::Unavailable
-                    ) == item.native_style_context_reasons_available)
-                    || (matches!(
-                        item.native_z_index_applicability,
-                        super::LayerNativeZIndexApplicability::Unavailable
-                    ) == item.native_style_context_reasons_available)
-                    || (item
-                        .context_reasons
-                        .contains(&LayerContextReason::NativeInFlowZIndex)
-                        && (item.native_positioned
-                            || item.native_z_index.is_none()
-                            || !item
-                                .context_reasons
-                                .contains(&LayerContextReason::NativeContextFlag)))
-                    || (!item.creates_context && item.paint_parent.is_none())
-                    || item
-                        .context_reasons
-                        .iter()
-                        .enumerate()
-                        .any(|(i, reason)| item.context_reasons[..i].contains(reason))
-                {
-                    return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-                }
-            }
-            // Every complete native capture has one shared layout/paint root.
-            // A truncated capture may omit a root, but two distinct visible roots
-            // (or differing visible layout and paint roots) cannot be repaired by
-            // omitted items and must still fail closed.
-            let mut layout_roots = layer
-                .items
-                .iter()
-                .filter(|item| item.layout_parent.is_none());
-            let layout_root = layout_roots.next().map(|item| item.fragment_id);
-            let mut paint_roots = layer
-                .items
-                .iter()
-                .filter(|item| item.paint_parent.is_none());
-            let paint_root = paint_roots.next().map(|item| item.fragment_id);
-            if layout_roots.next().is_some()
-                || paint_roots.next().is_some()
-                || layout_root
-                    .zip(paint_root)
-                    .is_some_and(|(layout, paint)| layout != paint)
-                || (!layer.items_truncated
-                    && !layer.items.is_empty()
-                    && (layout_root.is_none() || paint_root.is_none()))
-            {
-                return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-            }
-            for (position, item) in layer.items.iter().enumerate() {
-                if !layer.items_truncated
-                    && (!fragments.contains_key(&item.context_id)
-                        || item
-                            .layout_parent
-                            .is_some_and(|id| !fragments.contains_key(&id))
-                        || item
-                            .paint_parent
-                            .is_some_and(|id| !fragments.contains_key(&id))
-                        || item
-                            .replayed_clip_fragments
-                            .iter()
-                            .any(|id| !fragments.contains_key(id)))
-                {
-                    return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-                }
-                if let Some((_, context)) = fragments.get(&item.context_id) {
-                    if !context.creates_context {
-                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-                    }
-                }
-                if let Some((parent_position, parent)) =
-                    item.paint_parent.and_then(|id| fragments.get(&id))
-                {
-                    if *parent_position >= position
-                        || (!item.creates_context && item.context_id != parent.context_id)
-                    {
-                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-                    }
-                }
-            }
-            // Layout parents need not precede children in paint order. Walk each
-            // present chain once and tolerate omitted parents in truncated output.
-            let mut resolved = BTreeSet::new();
-            for item in &layer.items {
-                let mut path = BTreeSet::new();
-                let mut current = Some(item.fragment_id);
-                while let Some(id) = current {
-                    if resolved.contains(&id) {
-                        break;
-                    }
-                    let Some((_, fragment)) = fragments.get(&id) else {
-                        break;
-                    };
-                    if !path.insert(id) {
-                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
-                    }
-                    current = fragment.layout_parent;
-                }
-                resolved.extend(path);
-            }
-            item_count = item_count
-                .checked_add(layer.items.len())
-                .ok_or(FrameLayerError::ItemBudget)?;
-            if item_count > MAX_ITEMS {
-                return Err(FrameLayerError::ItemBudget);
-            }
-        } else if frame.document_id.is_some() != frame.revision.is_some() {
-            return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
-        }
+        register_frame_identity(&frame, &frames, &mut documents, &mut embeddings, &mut roots)?;
+        validate_frame_content(snapshot_id, &frame, &mut item_count)?;
         frames.insert(frame.frame_id, frame);
     }
     if roots.len() != 1 {
         return Err(FrameLayerError::InvalidRoot);
     }
     let root = roots[0];
-    for frame in frames.values() {
-        let mut current = frame.frame_id;
-        let mut seen = BTreeSet::new();
-        while current != root {
-            if seen.len() >= MAX_FRAME_DEPTH || !seen.insert(current) {
-                return Err(FrameLayerError::InvalidTree);
-            }
-            let item = frames
-                .get(&current)
-                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
-            current = item
-                .parent_frame_id
-                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
-        }
-    }
+    validate_frame_tree(&frames, root)?;
     let (selected, include_descendants) = match scope {
         FrameLayerScope::RootWithFrames => (root, true),
         FrameLayerScope::Frame {
@@ -412,41 +162,8 @@ pub fn coordinate_frame_layers(
     if !frames.contains_key(&selected) {
         return Err(FrameLayerError::MissingFrame(selected));
     }
-    let mut ancestors = Vec::new();
-    let mut parent = frames[&selected].parent_frame_id;
-    while let Some(id) = parent {
-        let frame = &frames[&id];
-        ancestors.push(FrameAncestor {
-            frame_id: id,
-            parent_frame_id: frame.parent_frame_id,
-            embedding_source_id: frame.embedding_source_id,
-            document_id: frame.document_id,
-            revision: frame.revision,
-            access: frame.access,
-            unavailable_reason: match &frame.content {
-                FrameLayerContent::Captured(_) => None,
-                FrameLayerContent::Unavailable(reason) => Some(*reason),
-            },
-        });
-        parent = frame.parent_frame_id;
-    }
-    ancestors.reverse();
-    let mut children = BTreeMap::<u64, Vec<u64>>::new();
-    if include_descendants {
-        for (&child, frame) in &frames {
-            if let Some(parent) = frame.parent_frame_id {
-                children.entry(parent).or_default().push(child);
-            }
-        }
-    }
-    let mut ordered = Vec::new();
-    let mut pending = vec![selected];
-    while let Some(id) = pending.pop() {
-        if let Some(list) = children.get(&id) {
-            pending.extend(list.iter().rev().copied());
-        }
-        ordered.push(frames.remove(&id).expect("validated frame tree"));
-    }
+    let ancestors = frame_ancestors(&frames, selected);
+    let ordered = order_selected_frames(frames, selected, include_descendants);
     Ok(FrameLayerSnapshot {
         schema_version: 1,
         snapshot_id,
@@ -522,64 +239,19 @@ pub fn capture_host_frame_layers<H: FrameLayerHost>(
     scope: FrameLayerScope,
     max_items_per_frame: usize,
 ) -> Result<HostFrameLayerSnapshot, HostFrameCaptureError<H::Error>> {
-    let before = host.epoch().map_err(HostFrameCaptureError::Host)?;
-    let descriptors = host.frame_tree().map_err(HostFrameCaptureError::Host)?;
-    let after_tree = host.epoch().map_err(HostFrameCaptureError::Host)?;
-    if before != after_tree {
-        return Err(HostFrameCaptureError::StaleEpoch {
-            before,
-            after: after_tree,
-        });
-    }
-    if descriptors.is_empty() || descriptors.len() > MAX_FRAMES {
-        return Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget));
-    }
-    let mut planned = Vec::with_capacity(descriptors.len());
-    for frame in &descriptors {
-        if frame.unavailable.is_none() && (frame.document_id.is_none() || frame.revision.is_none())
-        {
-            return Err(HostFrameCaptureError::Invalid(
-                FrameLayerError::IdentityMismatch(frame.frame_id),
-            ));
-        }
-        planned.push(FrameLayerRecord {
-            frame_id: frame.frame_id,
-            parent_frame_id: frame.parent_frame_id,
-            embedding_source_id: frame.embedding_source_id,
-            document_id: frame.document_id,
-            revision: frame.revision,
-            access: frame.access,
-            content: FrameLayerContent::Unavailable(
-                frame
-                    .unavailable
-                    .unwrap_or(FrameUnavailable::NotCapturedForScope),
-            ),
-        });
-    }
+    let (before, descriptors) = read_host_tree(host)?;
+    validate_host_frame_budget::<H::Error>(&descriptors)?;
+    let mut planned = plan_host_frames::<H::Error>(&descriptors)?;
     let plan = coordinate_frame_layers(snapshot_id, planned.clone(), scope)
         .map_err(HostFrameCaptureError::Invalid)?;
-    let indices: BTreeMap<_, _> = descriptors
-        .iter()
-        .enumerate()
-        .map(|(index, frame)| (frame.frame_id, index))
-        .collect();
-    let mut remaining = MAX_ITEMS;
-    for frame in &plan.frames {
-        let index = indices[&frame.frame_id];
-        let descriptor = &descriptors[index];
-        if descriptor.unavailable.is_some() {
-            continue;
-        }
-        let budget = remaining.min(max_items_per_frame).min(10_000);
-        let capture = host
-            .capture_frame(snapshot_id, descriptor, budget)
-            .map_err(HostFrameCaptureError::Host)?;
-        if capture.items.len() > budget {
-            return Err(HostFrameCaptureError::Invalid(FrameLayerError::ItemBudget));
-        }
-        remaining -= capture.items.len();
-        planned[index].content = FrameLayerContent::Captured(capture);
-    }
+    capture_planned_frames(
+        host,
+        snapshot_id,
+        &descriptors,
+        &plan,
+        &mut planned,
+        max_items_per_frame,
+    )?;
     let after = host.epoch().map_err(HostFrameCaptureError::Host)?;
     if before != after {
         return Err(HostFrameCaptureError::StaleEpoch { before, after });
@@ -669,107 +341,20 @@ impl HostFrameLayerSnapshot {
         transforms: &[HostFrameTransform],
         allow_ancestor: bool,
     ) -> Result<HostFrameProjection, FrameProjectionError> {
-        if transforms.len() > MAX_FRAMES {
-            return Err(FrameProjectionError::TransformBudget);
-        }
-        if quad.iter().flatten().any(|value| !value.is_finite()) {
-            return Err(FrameProjectionError::NonFinite);
-        }
-        if !(self.layers.frames.iter().any(|frame| {
-            frame.frame_id == frame_id && matches!(frame.content, FrameLayerContent::Captured(_))
-        }) || (allow_ancestor
-            && self
-                .layers
-                .ancestors
-                .iter()
-                .any(|frame| frame.frame_id == frame_id)))
-        {
+        validate_projection_input(quad, transforms)?;
+        if !projection_frame_available(self, frame_id, allow_ancestor) {
             return Err(FrameProjectionError::FrameNotCaptured(frame_id));
         }
-        // Include selected-frame ancestors without exposing their document content.
-        let mut metadata = BTreeMap::new();
-        for frame in &self.layers.ancestors {
-            metadata.insert(
-                frame.frame_id,
-                (
-                    frame.parent_frame_id,
-                    frame.embedding_source_id,
-                    frame.document_id,
-                    frame.revision,
-                ),
-            );
-        }
-        for frame in &self.layers.frames {
-            metadata.insert(
-                frame.frame_id,
-                (
-                    frame.parent_frame_id,
-                    frame.embedding_source_id,
-                    frame.document_id,
-                    frame.revision,
-                ),
-            );
-        }
-        let mut supplied = BTreeMap::new();
-        for transform in transforms {
-            if supplied
-                .insert(transform.child_frame_id, transform)
-                .is_some()
-            {
-                return Err(FrameProjectionError::DuplicateTransform(
-                    transform.child_frame_id,
-                ));
-            }
-            if transform
-                .child_document_to_parent_document
-                .iter()
-                .any(|value| !value.is_finite())
-            {
-                return Err(FrameProjectionError::NonFinite);
-            }
-        }
+        let metadata = projection_metadata(self);
+        let supplied = projection_transforms(transforms)?;
         let mut current = frame_id;
         let mut depth = 0;
         while current != self.layers.root_frame_id {
             if depth >= MAX_FRAME_DEPTH {
                 return Err(FrameProjectionError::IncompleteChain(current));
             }
-            let &(parent, embedding, document, revision) = metadata
-                .get(&current)
-                .ok_or(FrameProjectionError::IncompleteChain(current))?;
-            let parent = parent.ok_or(FrameProjectionError::IncompleteChain(current))?;
-            let &(_, _, parent_document, parent_revision) = metadata
-                .get(&parent)
-                .ok_or(FrameProjectionError::IncompleteChain(parent))?;
-            let (document, revision) = document
-                .zip(revision)
-                .ok_or(FrameProjectionError::MissingIdentity(current))?;
-            let (parent_document, parent_revision) = parent_document
-                .zip(parent_revision)
-                .ok_or(FrameProjectionError::MissingIdentity(parent))?;
-            let transform = supplied
-                .get(&current)
-                .ok_or(FrameProjectionError::MissingTransform(current))?;
-            if transform.snapshot_id != self.layers.snapshot_id
-                || transform.host_epoch != self.host_epoch
-                || transform.child_frame_id != current
-                || transform.child_document_id != document
-                || transform.child_revision != revision
-                || transform.parent_frame_id != parent
-                || transform.parent_document_id != parent_document
-                || transform.parent_revision != parent_revision
-                || Some(transform.embedding_source_id) != embedding
-            {
-                return Err(FrameProjectionError::TransformIdentity(current));
-            }
-            let [a, b, c, d, e, f] = transform.child_document_to_parent_document;
-            for point in &mut quad {
-                let [x, y] = *point;
-                *point = [a * x + c * y + e, b * x + d * y + f];
-                if point.iter().any(|value| !value.is_finite()) {
-                    return Err(FrameProjectionError::NonFinite);
-                }
-            }
+            let (parent, transform) = projection_step(self, current, &metadata, &supplied)?;
+            apply_frame_transform(&mut quad, transform)?;
             current = parent;
             depth += 1;
         }
@@ -845,35 +430,7 @@ fn frame_polygon_clip(
         }
         let a = clip[i];
         let b = clip[(i + 1) % 4];
-        let mut next = Vec::with_capacity(polygon.len() + 1);
-        let mut previous = *polygon.last().unwrap();
-        let mut previous_side = frame_cross(a, b, previous) * sign;
-        for &point in &polygon {
-            let side = frame_cross(a, b, point) * sign;
-            if !side.is_finite() || !previous_side.is_finite() {
-                return Err(FrameViewportIntersectionError::InvalidGeometry);
-            }
-            if (side >= 0.0) != (previous_side >= 0.0) {
-                let t = previous_side / (previous_side - side);
-                let crossing = [
-                    previous[0] + t * (point[0] - previous[0]),
-                    previous[1] + t * (point[1] - previous[1]),
-                ];
-                if crossing.iter().any(|v| !v.is_finite()) {
-                    return Err(FrameViewportIntersectionError::InvalidGeometry);
-                }
-                next.push(crossing);
-            }
-            if side >= 0.0 {
-                next.push(point);
-            }
-            previous = point;
-            previous_side = side;
-        }
-        if next.len() > 260 {
-            return Err(FrameViewportIntersectionError::WorkBudget);
-        }
-        polygon = next;
+        polygon = clip_frame_edge(&polygon, a, b, sign)?;
     }
     Ok(polygon)
 }
@@ -893,179 +450,16 @@ impl HostFrameLayerSnapshot {
         transforms: &[HostFrameTransform],
         viewports: &[HostFrameViewport],
     ) -> Result<HostFrameViewportIntersection, FrameViewportIntersectionError> {
-        if transforms.len() > MAX_FRAME_DEPTH
-            || viewports.len() > MAX_FRAME_DEPTH + 1
-            || self
-                .layers
-                .frames
-                .len()
-                .saturating_add(self.layers.ancestors.len())
-                > MAX_FRAMES
-        {
-            return Err(FrameViewportIntersectionError::WorkBudget);
-        }
-        let frame = self
-            .layers
-            .frames
-            .iter()
-            .find(|frame| frame.frame_id == frame_id)
-            .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
-        let FrameLayerContent::Captured(stack) = &frame.content else {
-            return Err(FrameViewportIntersectionError::FragmentUnavailable);
-        };
-        if stack.work_budget_exceeded
-            || stack.items_truncated
-            || stack.items.len() > 10_000
-            || stack.total_items != stack.items.len()
-            || stack.identity.snapshot_id != self.layers.snapshot_id
-            || stack.identity.frame_id != frame_id
-            || Some(stack.identity.document_id) != frame.document_id
-            || Some(stack.identity.revision) != frame.revision
-        {
-            return Err(FrameViewportIntersectionError::FragmentUnavailable);
-        }
-        let mut found = stack
-            .items
-            .iter()
-            .filter(|item| item.fragment_id == fragment_id);
-        let item = found
-            .next()
-            .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
-        if found.next().is_some() {
-            return Err(FrameViewportIntersectionError::FragmentUnavailable);
-        }
+        validate_viewport_budget(self, transforms, viewports)?;
+        let item = viewport_fragment(self, frame_id, fragment_id)?;
         let quad = item.document_quad.map(|p| p.map(f64::from));
         let projected = self.project_document_quad_to_root(frame_id, quad, transforms)?;
-        let mut metadata = BTreeMap::new();
-        for a in &self.layers.ancestors {
-            if metadata
-                .insert(a.frame_id, (a.parent_frame_id, a.document_id, a.revision))
-                .is_some()
-            {
-                return Err(FrameViewportIntersectionError::InvalidViewportChain);
-            }
-        }
-        for f in &self.layers.frames {
-            if metadata
-                .insert(f.frame_id, (f.parent_frame_id, f.document_id, f.revision))
-                .is_some()
-            {
-                return Err(FrameViewportIntersectionError::InvalidViewportChain);
-            }
-        }
-        let mut inputs = BTreeMap::new();
-        for viewport in viewports {
-            if inputs.insert(viewport.frame_id, viewport).is_some() {
-                return Err(FrameViewportIntersectionError::InvalidViewportChain);
-            }
-        }
-        for transform in transforms {
-            let [a, b, c, d, _, _] = transform.child_document_to_parent_document;
-            let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
-            if scale == 0.0
-                || !(a * d - b * c).is_finite()
-                || (a * d - b * c).abs() <= 1e-12 * scale * scale
-            {
-                return Err(FrameViewportIntersectionError::InvalidGeometry);
-            }
-        }
-        let mut current = frame_id;
-        let mut chain = Vec::new();
-        loop {
-            if chain.len() > MAX_FRAME_DEPTH {
-                return Err(FrameViewportIntersectionError::WorkBudget);
-            }
-            let &(parent, document, revision) = metadata
-                .get(&current)
-                .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
-            let viewport = inputs
-                .get(&current)
-                .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
-            if viewport.snapshot_id != self.layers.snapshot_id
-                || viewport.host_epoch != self.host_epoch
-                || Some(viewport.document_id) != document
-                || Some(viewport.revision) != revision
-            {
-                return Err(FrameViewportIntersectionError::InvalidViewportChain);
-            }
-            chain.push((current, *viewport));
-            if current == self.layers.root_frame_id {
-                break;
-            }
-            current = parent.ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
-        }
-        if chain.len() != viewports.len() {
-            return Err(FrameViewportIntersectionError::InvalidViewportChain);
-        }
-        let mut polygon = projected.root_document_quad.to_vec();
-        let mut turn = 0.0_f64;
-        for i in 0..4 {
-            let cross = frame_cross(polygon[i], polygon[(i + 1) % 4], polygon[(i + 2) % 4]);
-            if !cross.is_finite() {
-                return Err(FrameViewportIntersectionError::InvalidGeometry);
-            }
-            if cross != 0.0 {
-                if turn != 0.0 && turn.signum() != cross.signum() {
-                    return Err(FrameViewportIntersectionError::InvalidGeometry);
-                }
-                turn = cross;
-            }
-        }
-        if polygon
-            .iter()
-            .flatten()
-            .any(|v| !v.is_finite() || v.abs() > 1e9)
-        {
-            return Err(FrameViewportIntersectionError::InvalidGeometry);
-        }
-        let mut empty_viewport = false;
-        for (index, (id, viewport)) in chain.iter().enumerate() {
-            let [x, y, w, h] = viewport.document_rect;
-            if [x, y, w, h].iter().any(|v| !v.is_finite() || v.abs() > 1e9) || w < 0.0 || h < 0.0 {
-                return Err(FrameViewportIntersectionError::InvalidGeometry);
-            }
-            if w == 0.0 || h == 0.0 {
-                empty_viewport = true;
-                continue;
-            }
-            let viewport_quad = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-            let suffix: Vec<_> = chain[index..chain.len() - 1]
-                .iter()
-                .map(|(frame, _)| {
-                    transforms
-                        .iter()
-                        .find(|t| t.child_frame_id == *frame)
-                        .cloned()
-                        .ok_or(FrameViewportIntersectionError::InvalidViewportChain)
-                })
-                .collect::<Result<_, _>>()?;
-            let clip = self
-                .project_document_quad_to_root_inner(*id, viewport_quad, &suffix, true)?
-                .root_document_quad;
-            if clip
-                .iter()
-                .flatten()
-                .any(|v| !v.is_finite() || v.abs() > 1e9)
-            {
-                return Err(FrameViewportIntersectionError::InvalidGeometry);
-            }
-            polygon = frame_polygon_clip(polygon, clip)?;
-        }
-        // Zero-area intersections do not enclose a visible region, even if the
-        // inclusive clipper retained repeated or collinear edge points.
-        let area = if polygon.len() < 3 {
-            0.0
-        } else {
-            (1..polygon.len() - 1)
-                .map(|i| frame_cross(polygon[0], polygon[i], polygon[i + 1]))
-                .sum::<f64>()
-        };
-        if !area.is_finite() {
-            return Err(FrameViewportIntersectionError::InvalidGeometry);
-        }
-        if empty_viewport || area == 0.0 {
-            polygon.clear();
-        }
+        let (metadata, inputs) = viewport_inputs(self, viewports, transforms)?;
+        let chain = viewport_chain(self, frame_id, &metadata, &inputs, viewports)?;
+        let polygon = projected.root_document_quad.to_vec();
+        validate_projected_polygon(&polygon)?;
+        let (polygon, empty_viewport) = clip_frame_viewports(self, polygon, &chain, transforms)?;
+        let polygon = finish_viewport_polygon(polygon, empty_viewport)?;
         Ok(HostFrameViewportIntersection {
             frame_id,
             fragment_id,
@@ -1074,6 +468,997 @@ impl HostFrameLayerSnapshot {
             pixel_visibility_available: false,
         })
     }
+}
+
+fn clip_frame_edge(
+    polygon: &[[f64; 2]],
+    a: [f64; 2],
+    b: [f64; 2],
+    sign: f64,
+) -> Result<Vec<[f64; 2]>, FrameViewportIntersectionError> {
+    let mut next = Vec::with_capacity(polygon.len() + 1);
+    let mut previous = *polygon.last().unwrap();
+    let mut previous_side = frame_cross(a, b, previous) * sign;
+    for &point in polygon {
+        let side = frame_cross(a, b, point) * sign;
+        if !side.is_finite() || !previous_side.is_finite() {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+        if (side >= 0.0) != (previous_side >= 0.0) {
+            let t = previous_side / (previous_side - side);
+            let crossing = [
+                previous[0] + t * (point[0] - previous[0]),
+                previous[1] + t * (point[1] - previous[1]),
+            ];
+            if crossing.iter().any(|v| !v.is_finite()) {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            next.push(crossing);
+        }
+        if side >= 0.0 {
+            next.push(point);
+        }
+        previous = point;
+        previous_side = side;
+    }
+    if next.len() > 260 {
+        return Err(FrameViewportIntersectionError::WorkBudget);
+    }
+
+    Ok(next)
+}
+
+fn plan_host_frames<E>(
+    descriptors: &[HostFrameDescriptor],
+) -> Result<Vec<FrameLayerRecord>, HostFrameCaptureError<E>> {
+    let mut planned = Vec::with_capacity(descriptors.len());
+    for frame in descriptors {
+        if frame.unavailable.is_none() && (frame.document_id.is_none() || frame.revision.is_none())
+        {
+            return Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::IdentityMismatch(frame.frame_id),
+            ));
+        }
+        planned.push(FrameLayerRecord {
+            frame_id: frame.frame_id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            content: FrameLayerContent::Unavailable(
+                frame
+                    .unavailable
+                    .unwrap_or(FrameUnavailable::NotCapturedForScope),
+            ),
+        });
+    }
+
+    Ok(planned)
+}
+
+fn capture_planned_frames<H: FrameLayerHost>(
+    host: &mut H,
+    snapshot_id: u64,
+    descriptors: &[HostFrameDescriptor],
+    plan: &FrameLayerSnapshot,
+    planned: &mut [FrameLayerRecord],
+    max_items_per_frame: usize,
+) -> Result<(), HostFrameCaptureError<H::Error>> {
+    let indices: BTreeMap<_, _> = descriptors
+        .iter()
+        .enumerate()
+        .map(|(index, frame)| (frame.frame_id, index))
+        .collect();
+    let mut remaining = MAX_ITEMS;
+    for frame in &plan.frames {
+        let index = indices[&frame.frame_id];
+        let descriptor = &descriptors[index];
+        if descriptor.unavailable.is_some() {
+            continue;
+        }
+        let budget = remaining.min(max_items_per_frame).min(10_000);
+        let capture = host
+            .capture_frame(snapshot_id, descriptor, budget)
+            .map_err(HostFrameCaptureError::Host)?;
+        if capture.items.len() > budget {
+            return Err(HostFrameCaptureError::Invalid(FrameLayerError::ItemBudget));
+        }
+        remaining -= capture.items.len();
+        planned[index].content = FrameLayerContent::Captured(capture);
+    }
+
+    Ok(())
+}
+
+fn validate_frame_layer(
+    snapshot_id: u64,
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+) -> Result<(), FrameLayerError> {
+    validate_layer_identity(snapshot_id, frame, layer)?;
+    let mut fragments = BTreeMap::new();
+    for (position, item) in layer.items.iter().enumerate() {
+        let valid = |id: usize| id < layer.total_items;
+        if !valid(item.fragment_id)
+            || fragments
+                .insert(item.fragment_id, (position, item))
+                .is_some()
+            || invalid_layer_item(item, layer.total_items)
+        {
+            return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+        }
+    }
+    validate_layer_roots(frame, layer)?;
+    validate_layer_links(frame, layer, &fragments)?;
+    validate_layout_chains(frame, layer, &fragments)?;
+
+    Ok(())
+}
+
+fn register_frame_identity(
+    frame: &FrameLayerRecord,
+    frames: &BTreeMap<u64, FrameLayerRecord>,
+    documents: &mut BTreeSet<u64>,
+    embeddings: &mut BTreeSet<(u64, u64)>,
+    roots: &mut Vec<u64>,
+) -> Result<(), FrameLayerError> {
+    if frames.contains_key(&frame.frame_id) {
+        return Err(FrameLayerError::DuplicateFrame(frame.frame_id));
+    }
+    if let Some(document) = frame.document_id {
+        if !documents.insert(document) {
+            return Err(FrameLayerError::DuplicateDocument(document));
+        }
+    }
+    match (frame.parent_frame_id, frame.embedding_source_id) {
+        (None, None) => roots.push(frame.frame_id),
+        (Some(parent), Some(embedding)) => {
+            if parent == frame.frame_id {
+                return Err(FrameLayerError::InvalidParent(frame.frame_id));
+            }
+            if !embeddings.insert((parent, embedding)) {
+                return Err(FrameLayerError::DuplicateEmbedding);
+            }
+        }
+        _ => return Err(FrameLayerError::InvalidParent(frame.frame_id)),
+    }
+
+    Ok(())
+}
+
+fn validate_frame_tree(
+    frames: &BTreeMap<u64, FrameLayerRecord>,
+    root: u64,
+) -> Result<(), FrameLayerError> {
+    for frame in frames.values() {
+        let mut current = frame.frame_id;
+        let mut seen = BTreeSet::new();
+        while current != root {
+            if seen.len() >= MAX_FRAME_DEPTH || !seen.insert(current) {
+                return Err(FrameLayerError::InvalidTree);
+            }
+            let item = frames
+                .get(&current)
+                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
+            current = item
+                .parent_frame_id
+                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
+        }
+    }
+
+    Ok(())
+}
+
+fn frame_ancestors(frames: &BTreeMap<u64, FrameLayerRecord>, selected: u64) -> Vec<FrameAncestor> {
+    let mut ancestors = Vec::new();
+    let mut parent = frames[&selected].parent_frame_id;
+    while let Some(id) = parent {
+        let frame = &frames[&id];
+        ancestors.push(FrameAncestor {
+            frame_id: id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            unavailable_reason: match &frame.content {
+                FrameLayerContent::Captured(_) => None,
+                FrameLayerContent::Unavailable(reason) => Some(*reason),
+            },
+        });
+        parent = frame.parent_frame_id;
+    }
+    ancestors.reverse();
+
+    ancestors
+}
+
+fn order_selected_frames(
+    mut frames: BTreeMap<u64, FrameLayerRecord>,
+    selected: u64,
+    include_descendants: bool,
+) -> Vec<FrameLayerRecord> {
+    let mut children = BTreeMap::<u64, Vec<u64>>::new();
+    if include_descendants {
+        for (&child, frame) in &frames {
+            if let Some(parent) = frame.parent_frame_id {
+                children.entry(parent).or_default().push(child);
+            }
+        }
+    }
+    let mut ordered = Vec::new();
+    let mut pending = vec![selected];
+    while let Some(id) = pending.pop() {
+        if let Some(list) = children.get(&id) {
+            pending.extend(list.iter().rev().copied());
+        }
+        ordered.push(frames.remove(&id).expect("validated frame tree"));
+    }
+
+    ordered
+}
+
+fn validate_layer_identity(
+    snapshot_id: u64,
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+) -> Result<(), FrameLayerError> {
+    if layer.schema_version != 1
+        || layer.identity.snapshot_id != snapshot_id
+        || layer.identity.frame_id != frame.frame_id
+        || Some(layer.identity.document_id) != frame.document_id
+        || Some(layer.identity.revision) != frame.revision
+    {
+        return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+    }
+    validate_layer_item_budget(layer)?;
+    validate_layer_counts(frame, layer)?;
+
+    Ok(())
+}
+
+fn validate_layer_roots(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+) -> Result<(), FrameLayerError> {
+    // Every complete native capture has one shared layout/paint root.
+    // A truncated capture may omit a root, but two distinct visible roots
+    // (or differing visible layout and paint roots) cannot be repaired by
+    // omitted items and must still fail closed.
+    let mut layout_roots = layer
+        .items
+        .iter()
+        .filter(|item| item.layout_parent.is_none());
+    let layout_root = layout_roots.next().map(|item| item.fragment_id);
+    let mut paint_roots = layer
+        .items
+        .iter()
+        .filter(|item| item.paint_parent.is_none());
+    let paint_root = paint_roots.next().map(|item| item.fragment_id);
+    if layout_roots.next().is_some()
+        || paint_roots.next().is_some()
+        || layout_root
+            .zip(paint_root)
+            .is_some_and(|(layout, paint)| layout != paint)
+        || (!layer.items_truncated
+            && !layer.items.is_empty()
+            && (layout_root.is_none() || paint_root.is_none()))
+    {
+        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+    }
+
+    Ok(())
+}
+
+fn validate_layer_links(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+    fragments: &BTreeMap<usize, (usize, &LayerItem)>,
+) -> Result<(), FrameLayerError> {
+    for (position, item) in layer.items.iter().enumerate() {
+        validate_layer_item_links(frame, layer, fragments, position, item)?;
+    }
+
+    Ok(())
+}
+
+fn validate_layout_chains(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+    fragments: &BTreeMap<usize, (usize, &LayerItem)>,
+) -> Result<(), FrameLayerError> {
+    // Layout parents need not precede children in paint order. Walk each
+    // present chain once and tolerate omitted parents in truncated output.
+    let mut resolved = BTreeSet::new();
+    for item in &layer.items {
+        let mut path = BTreeSet::new();
+        let mut current = Some(item.fragment_id);
+        while let Some(id) = current {
+            if resolved.contains(&id) {
+                break;
+            }
+            let Some((_, fragment)) = fragments.get(&id) else {
+                break;
+            };
+            if !path.insert(id) {
+                return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+            }
+            current = fragment.layout_parent;
+        }
+        resolved.extend(path);
+    }
+
+    Ok(())
+}
+
+fn invalid_item_geometry(item: &LayerItem, total: usize) -> bool {
+    let valid = |id: usize| id < total;
+    !valid(item.context_id)
+        || !item.own_opacity.is_finite()
+        || !item.effective_group_opacity.is_finite()
+        || item.world_transform.iter().any(|value| !value.is_finite())
+        || item
+            .document_quad
+            .iter()
+            .flatten()
+            .any(|value| !value.is_finite())
+}
+
+fn invalid_item_rects(item: &LayerItem, _total: usize) -> bool {
+    item.document_bounds.iter().any(|value| !value.is_finite())
+        || item
+            .border_or_fragment_rect
+            .iter()
+            .any(|value| !value.is_finite())
+        || item
+            .content_rect
+            .is_some_and(|rect| rect.iter().any(|value| !value.is_finite()))
+        || [&item.self_clip, &item.descendant_overflow_clip]
+            .into_iter()
+            .flatten()
+            .any(|clip| {
+                clip.rect.iter().any(|value| !value.is_finite())
+                    || clip.radii.iter().flatten().any(|value| !value.is_finite())
+            })
+}
+
+fn invalid_item_references(item: &LayerItem, total: usize) -> bool {
+    let valid = |id: usize| id < total;
+    item.layout_parent
+        .is_some_and(|id| !valid(id) || id == item.fragment_id)
+        || item
+            .paint_parent
+            .is_some_and(|id| !valid(id) || id == item.fragment_id)
+        || item.replayed_clip_fragments.iter().any(|id| !valid(*id))
+        || (item.creates_context != (item.context_id == item.fragment_id))
+}
+
+fn invalid_item_style_context(item: &LayerItem, _total: usize) -> bool {
+    (item.creates_context == item.context_reasons.is_empty())
+        || (item.context_reasons.iter().any(|reason| {
+            matches!(
+                reason,
+                LayerContextReason::FixedPosition
+                    | LayerContextReason::StickyPosition
+                    | LayerContextReason::Isolation
+                    | LayerContextReason::Containment
+                    | LayerContextReason::Filter
+                    | LayerContextReason::BackdropFilter
+                    | LayerContextReason::Perspective
+                    | LayerContextReason::ClipPath
+                    | LayerContextReason::MaskImage
+                    | LayerContextReason::BlendMode
+                    | LayerContextReason::WillChange
+                    | LayerContextReason::PresentedStyle
+                    | LayerContextReason::IndividualIdentityTransform
+            )
+        }) && (!item.native_style_context_reasons_available
+            || !item
+                .context_reasons
+                .contains(&LayerContextReason::NativeContextFlag)))
+        || (item.paint_parent.is_none() != item.context_reasons.contains(&LayerContextReason::Root))
+        || (item
+            .context_reasons
+            .contains(&LayerContextReason::PositionedZIndex)
+            != (item.native_positioned && item.native_z_index.is_some()))
+}
+
+fn invalid_item_native_style(item: &LayerItem, _total: usize) -> bool {
+    (item.context_reasons.contains(&LayerContextReason::Opacity) != (item.own_opacity < 1.0))
+        || item.native_top_layer.is_some_and(|top| {
+            !item.native_style_context_reasons_available
+                || top.ordinal >= 10_000
+                || (top.host_ranks_applied && top.host_rank.is_none())
+                || (top.is_backdrop == (top.owner_layout_node_id == item.layout_node_id))
+        })
+        || matches!(&item.native_z_index_style, super::LayerNativeZIndexStyle::Value(value) if value.len() > 128)
+        || (matches!(
+            item.native_visibility,
+            super::LayerNativeVisibility::Unavailable
+        ) == item.native_style_context_reasons_available)
+}
+
+fn invalid_item_context_flags(item: &LayerItem, _total: usize) -> bool {
+    (matches!(
+        item.native_z_index_style,
+        super::LayerNativeZIndexStyle::Unavailable
+    ) == item.native_style_context_reasons_available)
+        || (matches!(
+            item.native_z_index_applicability,
+            super::LayerNativeZIndexApplicability::Unavailable
+        ) == item.native_style_context_reasons_available)
+        || (item
+            .context_reasons
+            .contains(&LayerContextReason::NativeInFlowZIndex)
+            && (item.native_positioned
+                || item.native_z_index.is_none()
+                || !item
+                    .context_reasons
+                    .contains(&LayerContextReason::NativeContextFlag)))
+        || (!item.creates_context && item.paint_parent.is_none())
+        || item
+            .context_reasons
+            .iter()
+            .enumerate()
+            .any(|(i, reason)| item.context_reasons[..i].contains(reason))
+}
+
+fn invalid_layer_item(item: &LayerItem, total: usize) -> bool {
+    invalid_item_geometry(item, total)
+        || invalid_item_rects(item, total)
+        || invalid_item_references(item, total)
+        || invalid_item_style_context(item, total)
+        || invalid_item_native_style(item, total)
+        || invalid_item_context_flags(item, total)
+}
+
+type FrameMetadata = (Option<u64>, Option<u64>, Option<u64>, Option<u64>);
+fn validate_frame_content(
+    snapshot_id: u64,
+    frame: &FrameLayerRecord,
+    item_count: &mut usize,
+) -> Result<(), FrameLayerError> {
+    if let FrameLayerContent::Captured(ref layer) = frame.content {
+        validate_frame_layer(snapshot_id, frame, layer)?;
+        *item_count = item_count
+            .checked_add(layer.items.len())
+            .ok_or(FrameLayerError::ItemBudget)?;
+        if *item_count > MAX_ITEMS {
+            return Err(FrameLayerError::ItemBudget);
+        }
+    } else if frame.document_id.is_some() != frame.revision.is_some() {
+        return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+    }
+
+    Ok(())
+}
+
+fn read_host_tree<H: FrameLayerHost>(
+    host: &mut H,
+) -> Result<(u64, Vec<HostFrameDescriptor>), HostFrameCaptureError<H::Error>> {
+    let before = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    let descriptors = host.frame_tree().map_err(HostFrameCaptureError::Host)?;
+    let after_tree = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    if before != after_tree {
+        return Err(HostFrameCaptureError::StaleEpoch {
+            before,
+            after: after_tree,
+        });
+    }
+
+    Ok((before, descriptors))
+}
+
+fn validate_layer_item_budget(layer: &LayerStackSnapshot) -> Result<(), FrameLayerError> {
+    if layer.items.len() > 10_000
+        || layer.items.iter().any(|item| {
+            item.source_ancestors.len() > 64
+                || item.replayed_clip_fragments.len() > 64
+                || item.context_reasons.len() > 19
+        })
+    {
+        return Err(FrameLayerError::ItemBudget);
+    }
+
+    Ok(())
+}
+
+fn validate_layer_item_links(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+    fragments: &BTreeMap<usize, (usize, &LayerItem)>,
+    position: usize,
+    item: &LayerItem,
+) -> Result<(), FrameLayerError> {
+    validate_complete_layer_links(frame, layer, fragments, item)?;
+    if let Some((_, context)) = fragments.get(&item.context_id) {
+        if !context.creates_context {
+            return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+        }
+    }
+    if let Some((parent_position, parent)) = item.paint_parent.and_then(|id| fragments.get(&id)) {
+        if *parent_position >= position
+            || (!item.creates_context && item.context_id != parent.context_id)
+        {
+            return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+        }
+    }
+    Ok(())
+}
+
+fn projection_metadata(snapshot: &HostFrameLayerSnapshot) -> BTreeMap<u64, FrameMetadata> {
+    // Include selected-frame ancestors without exposing their document content.
+    let mut metadata = BTreeMap::new();
+    for frame in &snapshot.layers.ancestors {
+        metadata.insert(
+            frame.frame_id,
+            (
+                frame.parent_frame_id,
+                frame.embedding_source_id,
+                frame.document_id,
+                frame.revision,
+            ),
+        );
+    }
+    for frame in &snapshot.layers.frames {
+        metadata.insert(
+            frame.frame_id,
+            (
+                frame.parent_frame_id,
+                frame.embedding_source_id,
+                frame.document_id,
+                frame.revision,
+            ),
+        );
+    }
+
+    metadata
+}
+
+fn projection_transforms(
+    transforms: &[HostFrameTransform],
+) -> Result<BTreeMap<u64, &HostFrameTransform>, FrameProjectionError> {
+    let mut supplied = BTreeMap::new();
+    for transform in transforms {
+        if supplied
+            .insert(transform.child_frame_id, transform)
+            .is_some()
+        {
+            return Err(FrameProjectionError::DuplicateTransform(
+                transform.child_frame_id,
+            ));
+        }
+        if transform
+            .child_document_to_parent_document
+            .iter()
+            .any(|value| !value.is_finite())
+        {
+            return Err(FrameProjectionError::NonFinite);
+        }
+    }
+
+    Ok(supplied)
+}
+
+fn projection_step<'a>(
+    snapshot: &HostFrameLayerSnapshot,
+    current: u64,
+    metadata: &BTreeMap<u64, FrameMetadata>,
+    supplied: &BTreeMap<u64, &'a HostFrameTransform>,
+) -> Result<(u64, &'a HostFrameTransform), FrameProjectionError> {
+    let &(parent, embedding, document, revision) = metadata
+        .get(&current)
+        .ok_or(FrameProjectionError::IncompleteChain(current))?;
+    let parent = parent.ok_or(FrameProjectionError::IncompleteChain(current))?;
+    let &(_, _, parent_document, parent_revision) = metadata
+        .get(&parent)
+        .ok_or(FrameProjectionError::IncompleteChain(parent))?;
+    let (document, revision) = document
+        .zip(revision)
+        .ok_or(FrameProjectionError::MissingIdentity(current))?;
+    let (parent_document, parent_revision) = parent_document
+        .zip(parent_revision)
+        .ok_or(FrameProjectionError::MissingIdentity(parent))?;
+    let transform = supplied
+        .get(&current)
+        .ok_or(FrameProjectionError::MissingTransform(current))?;
+    if (
+        transform.snapshot_id,
+        transform.host_epoch,
+        transform.child_frame_id,
+        transform.child_document_id,
+        transform.child_revision,
+        transform.parent_frame_id,
+        transform.parent_document_id,
+        transform.parent_revision,
+        Some(transform.embedding_source_id),
+    ) != (
+        snapshot.layers.snapshot_id,
+        snapshot.host_epoch,
+        current,
+        document,
+        revision,
+        parent,
+        parent_document,
+        parent_revision,
+        embedding,
+    ) {
+        return Err(FrameProjectionError::TransformIdentity(current));
+    }
+
+    Ok((parent, transform))
+}
+
+fn apply_frame_transform(
+    quad: &mut [[f64; 2]; 4],
+    transform: &HostFrameTransform,
+) -> Result<(), FrameProjectionError> {
+    let [a, b, c, d, e, f] = transform.child_document_to_parent_document;
+    for point in quad {
+        let [x, y] = *point;
+        *point = [a * x + c * y + e, b * x + d * y + f];
+        if point.iter().any(|value| !value.is_finite()) {
+            return Err(FrameProjectionError::NonFinite);
+        }
+    }
+
+    Ok(())
+}
+
+type ViewportMetadata = (Option<u64>, Option<u64>, Option<u64>);
+fn validate_frame_budget(records: &[FrameLayerRecord]) -> Result<(), FrameLayerError> {
+    if records.is_empty() || records.len() > MAX_FRAMES {
+        return Err(FrameLayerError::FrameBudget);
+    }
+
+    Ok(())
+}
+
+fn validate_host_frame_budget<E>(
+    descriptors: &[HostFrameDescriptor],
+) -> Result<(), HostFrameCaptureError<E>> {
+    if descriptors.is_empty() || descriptors.len() > MAX_FRAMES {
+        return Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget));
+    }
+
+    Ok(())
+}
+
+fn projection_frame_available(
+    snapshot: &HostFrameLayerSnapshot,
+    frame_id: u64,
+    allow_ancestor: bool,
+) -> bool {
+    snapshot.layers.frames.iter().any(|frame| {
+        frame.frame_id == frame_id && matches!(frame.content, FrameLayerContent::Captured(_))
+    }) || (allow_ancestor
+        && snapshot
+            .layers
+            .ancestors
+            .iter()
+            .any(|frame| frame.frame_id == frame_id))
+}
+
+fn validate_layer_counts(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+) -> Result<(), FrameLayerError> {
+    if layer.total_items < layer.items.len()
+        || layer.items_truncated != (layer.total_items > layer.items.len())
+        || (layer.work_budget_exceeded && !layer.items.is_empty())
+    {
+        return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+    }
+
+    Ok(())
+}
+
+fn validate_complete_layer_links(
+    frame: &FrameLayerRecord,
+    layer: &LayerStackSnapshot,
+    fragments: &BTreeMap<usize, (usize, &LayerItem)>,
+    item: &LayerItem,
+) -> Result<(), FrameLayerError> {
+    if !layer.items_truncated
+        && (!fragments.contains_key(&item.context_id)
+            || item
+                .layout_parent
+                .is_some_and(|id| !fragments.contains_key(&id))
+            || item
+                .paint_parent
+                .is_some_and(|id| !fragments.contains_key(&id))
+            || item
+                .replayed_clip_fragments
+                .iter()
+                .any(|id| !fragments.contains_key(id)))
+    {
+        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+    }
+
+    Ok(())
+}
+
+fn viewport_fragment(
+    snapshot: &HostFrameLayerSnapshot,
+    frame_id: u64,
+    fragment_id: usize,
+) -> Result<&LayerItem, FrameViewportIntersectionError> {
+    let frame = snapshot
+        .layers
+        .frames
+        .iter()
+        .find(|frame| frame.frame_id == frame_id)
+        .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
+    let FrameLayerContent::Captured(stack) = &frame.content else {
+        return Err(FrameViewportIntersectionError::FragmentUnavailable);
+    };
+    validate_viewport_stack(snapshot, frame, frame_id, stack)?;
+    let mut found = stack
+        .items
+        .iter()
+        .filter(|item| item.fragment_id == fragment_id);
+    let item = found
+        .next()
+        .ok_or(FrameViewportIntersectionError::FragmentUnavailable)?;
+    if found.next().is_some() {
+        return Err(FrameViewportIntersectionError::FragmentUnavailable);
+    }
+
+    Ok(item)
+}
+
+fn viewport_inputs<'a>(
+    snapshot: &HostFrameLayerSnapshot,
+    viewports: &'a [HostFrameViewport],
+    transforms: &[HostFrameTransform],
+) -> Result<
+    (
+        BTreeMap<u64, ViewportMetadata>,
+        BTreeMap<u64, &'a HostFrameViewport>,
+    ),
+    FrameViewportIntersectionError,
+> {
+    let mut metadata = BTreeMap::new();
+    for a in &snapshot.layers.ancestors {
+        if metadata
+            .insert(a.frame_id, (a.parent_frame_id, a.document_id, a.revision))
+            .is_some()
+        {
+            return Err(FrameViewportIntersectionError::InvalidViewportChain);
+        }
+    }
+    for f in &snapshot.layers.frames {
+        if metadata
+            .insert(f.frame_id, (f.parent_frame_id, f.document_id, f.revision))
+            .is_some()
+        {
+            return Err(FrameViewportIntersectionError::InvalidViewportChain);
+        }
+    }
+    let mut inputs = BTreeMap::new();
+    for viewport in viewports {
+        if inputs.insert(viewport.frame_id, viewport).is_some() {
+            return Err(FrameViewportIntersectionError::InvalidViewportChain);
+        }
+    }
+
+    validate_viewport_transforms(transforms)?;
+    Ok((metadata, inputs))
+}
+
+fn validate_viewport_transforms(
+    transforms: &[HostFrameTransform],
+) -> Result<(), FrameViewportIntersectionError> {
+    for transform in transforms {
+        let [a, b, c, d, _, _] = transform.child_document_to_parent_document;
+        let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+        if scale == 0.0
+            || !(a * d - b * c).is_finite()
+            || (a * d - b * c).abs() <= 1e-12 * scale * scale
+        {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+    }
+
+    Ok(())
+}
+
+fn viewport_chain<'a>(
+    snapshot: &HostFrameLayerSnapshot,
+    frame_id: u64,
+    metadata: &BTreeMap<u64, ViewportMetadata>,
+    inputs: &BTreeMap<u64, &'a HostFrameViewport>,
+    viewports: &[HostFrameViewport],
+) -> Result<Vec<(u64, &'a HostFrameViewport)>, FrameViewportIntersectionError> {
+    let mut current = frame_id;
+    let mut chain = Vec::new();
+    loop {
+        if chain.len() > MAX_FRAME_DEPTH {
+            return Err(FrameViewportIntersectionError::WorkBudget);
+        }
+        let &(parent, document, revision) = metadata
+            .get(&current)
+            .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+        let viewport = inputs
+            .get(&current)
+            .ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+        if (
+            viewport.snapshot_id,
+            viewport.host_epoch,
+            Some(viewport.document_id),
+            Some(viewport.revision),
+        ) != (
+            snapshot.layers.snapshot_id,
+            snapshot.host_epoch,
+            document,
+            revision,
+        ) {
+            return Err(FrameViewportIntersectionError::InvalidViewportChain);
+        }
+        chain.push((current, *viewport));
+        if current == snapshot.layers.root_frame_id {
+            break;
+        }
+        current = parent.ok_or(FrameViewportIntersectionError::InvalidViewportChain)?;
+    }
+    if chain.len() != viewports.len() {
+        return Err(FrameViewportIntersectionError::InvalidViewportChain);
+    }
+
+    Ok(chain)
+}
+
+fn validate_projected_polygon(polygon: &[[f64; 2]]) -> Result<(), FrameViewportIntersectionError> {
+    let mut turn = 0.0_f64;
+    for i in 0..4 {
+        let cross = frame_cross(polygon[i], polygon[(i + 1) % 4], polygon[(i + 2) % 4]);
+        if !cross.is_finite() {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+        if cross != 0.0 {
+            if turn != 0.0 && turn.signum() != cross.signum() {
+                return Err(FrameViewportIntersectionError::InvalidGeometry);
+            }
+            turn = cross;
+        }
+    }
+    if polygon
+        .iter()
+        .flatten()
+        .any(|v| !v.is_finite() || v.abs() > 1e9)
+    {
+        return Err(FrameViewportIntersectionError::InvalidGeometry);
+    }
+
+    Ok(())
+}
+
+fn clip_frame_viewports(
+    snapshot: &HostFrameLayerSnapshot,
+    mut polygon: Vec<[f64; 2]>,
+    chain: &[(u64, &HostFrameViewport)],
+    transforms: &[HostFrameTransform],
+) -> Result<(Vec<[f64; 2]>, bool), FrameViewportIntersectionError> {
+    let mut empty_viewport = false;
+    for (index, (id, viewport)) in chain.iter().enumerate() {
+        let [x, y, w, h] = viewport.document_rect;
+        validate_viewport_rect([x, y, w, h])?;
+        if w == 0.0 || h == 0.0 {
+            empty_viewport = true;
+            continue;
+        }
+        let viewport_quad = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+        let suffix: Vec<_> = chain[index..chain.len() - 1]
+            .iter()
+            .map(|(frame, _)| {
+                transforms
+                    .iter()
+                    .find(|t| t.child_frame_id == *frame)
+                    .cloned()
+                    .ok_or(FrameViewportIntersectionError::InvalidViewportChain)
+            })
+            .collect::<Result<_, _>>()?;
+        let clip = snapshot
+            .project_document_quad_to_root_inner(*id, viewport_quad, &suffix, true)?
+            .root_document_quad;
+        if clip
+            .iter()
+            .flatten()
+            .any(|v| !v.is_finite() || v.abs() > 1e9)
+        {
+            return Err(FrameViewportIntersectionError::InvalidGeometry);
+        }
+        polygon = frame_polygon_clip(polygon, clip)?;
+    }
+
+    Ok((polygon, empty_viewport))
+}
+
+fn validate_projection_input(
+    quad: [[f64; 2]; 4],
+    transforms: &[HostFrameTransform],
+) -> Result<(), FrameProjectionError> {
+    if transforms.len() > MAX_FRAMES {
+        return Err(FrameProjectionError::TransformBudget);
+    }
+    if quad.iter().flatten().any(|value| !value.is_finite()) {
+        return Err(FrameProjectionError::NonFinite);
+    }
+
+    Ok(())
+}
+
+fn validate_viewport_budget(
+    snapshot: &HostFrameLayerSnapshot,
+    transforms: &[HostFrameTransform],
+    viewports: &[HostFrameViewport],
+) -> Result<(), FrameViewportIntersectionError> {
+    if transforms.len() > MAX_FRAME_DEPTH
+        || viewports.len() > MAX_FRAME_DEPTH + 1
+        || snapshot
+            .layers
+            .frames
+            .len()
+            .saturating_add(snapshot.layers.ancestors.len())
+            > MAX_FRAMES
+    {
+        return Err(FrameViewportIntersectionError::WorkBudget);
+    }
+
+    Ok(())
+}
+
+fn finish_viewport_polygon(
+    mut polygon: Vec<[f64; 2]>,
+    empty_viewport: bool,
+) -> Result<Vec<[f64; 2]>, FrameViewportIntersectionError> {
+    // Zero-area intersections do not enclose a visible region, even if the
+    // inclusive clipper retained repeated or collinear edge points.
+    let area = if polygon.len() < 3 {
+        0.0
+    } else {
+        (1..polygon.len() - 1)
+            .map(|i| frame_cross(polygon[0], polygon[i], polygon[i + 1]))
+            .sum::<f64>()
+    };
+    if !area.is_finite() {
+        return Err(FrameViewportIntersectionError::InvalidGeometry);
+    }
+    if empty_viewport || area == 0.0 {
+        polygon.clear();
+    }
+
+    Ok(polygon)
+}
+
+fn validate_viewport_stack(
+    snapshot: &HostFrameLayerSnapshot,
+    frame: &FrameLayerRecord,
+    frame_id: u64,
+    stack: &LayerStackSnapshot,
+) -> Result<(), FrameViewportIntersectionError> {
+    if stack.work_budget_exceeded
+        || stack.items_truncated
+        || stack.items.len() > 10_000
+        || stack.total_items != stack.items.len()
+        || stack.identity.snapshot_id != snapshot.layers.snapshot_id
+        || stack.identity.frame_id != frame_id
+        || Some(stack.identity.document_id) != frame.document_id
+        || Some(stack.identity.revision) != frame.revision
+    {
+        return Err(FrameViewportIntersectionError::FragmentUnavailable);
+    }
+
+    Ok(())
+}
+
+fn validate_viewport_rect([x, y, w, h]: [f64; 4]) -> Result<(), FrameViewportIntersectionError> {
+    if [x, y, w, h].iter().any(|v| !v.is_finite() || v.abs() > 1e9) || w < 0.0 || h < 0.0 {
+        return Err(FrameViewportIntersectionError::InvalidGeometry);
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1430,6 +1815,15 @@ mod tests {
             coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
             Err(FrameLayerError::InvalidLayerReferences(1))
         ));
+        rejects_disconnected_and_malformed_items(frame, root, child);
+    }
+
+    #[cfg(test)]
+    fn rejects_disconnected_and_malformed_items(
+        mut frame: FrameLayerRecord,
+        root: LayerItem,
+        child: LayerItem,
+    ) {
         // A non-root with no layout parent is disconnected in a complete capture.
         if let FrameLayerContent::Captured(ref mut layer) = frame.content {
             layer.items = vec![root.clone(), child.clone()];
@@ -2784,5 +3178,39 @@ mod tests {
             Err(FrameViewportIntersectionError::InvalidGeometry)
         );
         assert_eq!(frame_polygon_clip(square.to_vec(), square).unwrap(), square);
+    }
+    #[test]
+    fn frame_validation_preserves_error_priority() {
+        let mut malformed = frame_with_items(vec![root_item()]);
+        if let FrameLayerContent::Captured(stack) = &mut malformed.content {
+            stack.identity.snapshot_id = 99;
+            stack.items[0].own_opacity = f32::NAN;
+        }
+        assert_eq!(
+            coordinate_frame_layers(7, vec![malformed], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::IdentityMismatch(1))
+        );
+        let first = captured(1, None);
+        let mut duplicate = first.clone();
+        duplicate.document_id = Some(999);
+        duplicate.parent_frame_id = Some(1);
+        assert_eq!(
+            coordinate_frame_layers(7, vec![first, duplicate], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::DuplicateFrame(1))
+        );
+    }
+
+    #[test]
+    fn viewport_clipping_preserves_winding_and_inclusive_edges() {
+        let square = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+        let clockwise = [square[0], square[3], square[2], square[1]];
+        assert_eq!(
+            frame_polygon_clip(square.to_vec(), clockwise).unwrap(),
+            square
+        );
+        let touching = [[10.0, 0.0], [20.0, 0.0], [20.0, 10.0], [10.0, 10.0]];
+        let clipped = frame_polygon_clip(square.to_vec(), touching).unwrap();
+        assert!(!clipped.is_empty());
+        assert!(finish_viewport_polygon(clipped, false).unwrap().is_empty());
     }
 }
