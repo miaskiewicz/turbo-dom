@@ -629,4 +629,59 @@ mod tests {
             assert!(!runs.contains_key(&source_id(DOCUMENT,text)),"{markup}");
         }
     }
+
+    #[test]
+    fn live_attribute_guards_reject_transforms_and_preserve_html_namespace() {
+        assert!(captured(
+            "<svg transform='translate(1)'><text id=t style='font-family:Probe'>A</text></svg>"
+        )
+        .1
+        .is_empty());
+        assert_eq!(captured("<div data-host=ordinary><svg><text id=t style='font-family:Probe'>A</text></svg></div>").1.len(), 1);
+        assert!(!eligible_text(true, true, false, "text", 0));
+    }
+
+    #[test]
+    fn certified_face_guard_rejects_real_descriptor_and_byte_mismatches() {
+        let make = |weight, italic| {
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", weight, italic)
+                .unwrap()
+                .with_certified_svg_text_metrics()
+        };
+        let valid = make(400, false);
+        assert!(certified_face_matches(&valid, "pRoBe"));
+        assert!(!certified_face_matches(&valid, "Other"));
+        assert!(!certified_face_matches(&make(700, false), "Probe"));
+        assert!(!certified_face_matches(&make(400, true), "Probe"));
+        let installed = crate::FontFace::from_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+            .unwrap()
+            .with_certified_svg_text_metrics();
+        assert!(!certified_face_matches(&installed, "Probe"));
+        let different = crate::FontFace::from_web_font_bytes(
+            include_bytes!("../../assets/fonts/inter/Inter-Regular.otf").to_vec(),
+            "Probe",
+            400,
+            false,
+        )
+        .unwrap()
+        .with_certified_svg_text_metrics();
+        assert!(!certified_face_matches(&different, "Probe"));
+    }
+
+    #[test]
+    fn public_web_faces_have_zero_index_and_collections_stay_installed() {
+        let web =
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+                .unwrap()
+                .with_certified_svg_text_metrics();
+        assert!(web.is_web_font());
+        assert_eq!(web.index(), 0);
+        let faces = crate::FontFace::collection_fixture_faces();
+        assert_eq!(faces[1].index(), 1);
+        assert!(!faces[1].is_web_font());
+        assert!(!certified_face_matches(
+            &faces[1].clone().with_certified_svg_text_metrics(),
+            faces[1].family()
+        ));
+    }
 }

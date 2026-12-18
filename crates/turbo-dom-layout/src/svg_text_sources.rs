@@ -933,4 +933,146 @@ mod tests {
         assert_eq!(glyphs[0].sources[0].end - glyphs[0].sources[0].start, 2);
         assert_eq!(map.simple_geometry(&face, 16.0, 0.0, 0.0), Ok(None));
     }
+
+    #[test]
+    fn svg_admission_rejects_nonfinite_negative_and_off_grid_inputs() {
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[65],
+        }])
+        .unwrap();
+        let face = coverage_face();
+        for (size, x, y) in [
+            (f32::NAN, 0.0, 0.0),
+            (-1.0, 0.0, 0.0),
+            (16.0, f32::INFINITY, 0.0),
+            (16.0, 100_001.0, 0.0),
+            (16.0, 0.0, f32::NEG_INFINITY),
+            (16.0, 0.0, -100_001.0),
+            (2.0, 0.0, 0.5),
+        ] {
+            assert_eq!(map.simple_geometry(&face, size, x, y), Ok(None));
+        }
+        assert!(valid_simple_size(2.0, 0.0, 0.0));
+        assert!(!valid_simple_coordinate(f32::NAN));
+        assert!(!valid_simple_coordinate(100_001.0));
+    }
+
+    #[test]
+    fn svg_metric_admission_rejects_each_invalid_axis() {
+        assert!(valid_simple_metrics(12.0, 4.0));
+        for (ascent, descent) in [
+            (f32::NAN, 4.0),
+            (12.0, f32::INFINITY),
+            (-1.0, 4.0),
+            (12.0, -1.0),
+        ] {
+            assert!(!valid_simple_metrics(ascent, descent));
+        }
+    }
+
+    #[test]
+    fn svg_character_admission_rejects_each_provenance_and_position_fault() {
+        let valid = SvgTextMappedGlyph {
+            glyph: glyph(0),
+            sources: vec![SvgTextSourceRange {
+                id: SourceId(7),
+                start: 0,
+                end: 1,
+            }],
+        };
+        assert!(simple_character_glyph(&valid, 0));
+        let mut faults = vec![valid.clone(); 6];
+        faults[0].glyph.x_offset = 1;
+        faults[1].glyph.y_offset = 1;
+        faults[2].glyph.x_advance = -1;
+        faults[3].sources.clear();
+        faults[4].sources.push(valid.sources[0].clone());
+        faults[5].sources[0].end = 2;
+        for fault in faults {
+            assert!(!simple_character_glyph(&fault, 0));
+        }
+        assert!(!simple_character_glyph(&valid, 1));
+    }
+
+    #[test]
+    fn empty_source_boundaries_are_not_reported_as_glyph_ranges() {
+        let map = SvgTextSourceMap::new(&[
+            SvgTextSource {
+                id: SourceId(1),
+                units: &[65],
+            },
+            SvgTextSource {
+                id: SourceId(2),
+                units: &[],
+            },
+            SvgTextSource {
+                id: SourceId(3),
+                units: &[66],
+            },
+        ])
+        .unwrap();
+        let mapped = map.map_glyphs(&[glyph(0)]).unwrap();
+        assert_eq!(
+            mapped[0]
+                .sources
+                .iter()
+                .map(|range| range.id)
+                .collect::<Vec<_>>(),
+            [SourceId(1), SourceId(3)]
+        );
+        assert_eq!(
+            map.map_glyphs(&[glyph(2)]),
+            Err(SvgTextSourceError::InvalidCluster)
+        );
+    }
+
+    #[test]
+    fn zero_sized_empty_source_has_no_synthetic_bbox() {
+        let map = SvgTextSourceMap::new(&[]).unwrap();
+        let geometry = map
+            .simple_geometry(&coverage_face(), 0.0, 10.0, 20.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(geometry.bbox, [0.0; 4]);
+        assert!(geometry.characters.is_empty());
+    }
+
+    #[test]
+    fn bbox_defensive_checks_reject_nonfinite_ink_and_extent_overflow() {
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[65],
+        }])
+        .unwrap();
+        let face = coverage_face();
+        let mut characters = map
+            .simple_geometry(&face, 16.0, 0.0, 0.0)
+            .unwrap()
+            .unwrap()
+            .characters;
+        assert!(map
+            .simple_bbox(&face, f32::INFINITY, 0.0, 0.0, &characters)
+            .is_none());
+        characters[0].extent_y = -f64::from(f32::MAX);
+        characters[0].extent_height = f64::from(f32::MAX) * 2.0;
+        assert!(map
+            .simple_bbox(&face, 16.0, 0.0, 0.0, &characters)
+            .is_none());
+    }
+
+    #[test]
+    fn fixed_point_glyph_advances_bound_the_public_cursor_domain() {
+        let face = coverage_face();
+        for size in [0.0, 512.0, f32::MAX] {
+            for advance in [i32::MIN, 0, i32::MAX] {
+                let pixels = face.blink_glyph_advance(size, advance);
+                assert!(pixels.is_finite());
+                assert!((-32_768.0..32_768.0).contains(&pixels));
+            }
+        }
+        let cursor_bound = 100_000.0 + (MAX_SHAPING_SCALARS as f64) * 32_768.0;
+        assert!((cursor_bound * 64.0).is_finite());
+        assert!(cursor_bound < 2.0_f64.powi(29));
+    }
 }
