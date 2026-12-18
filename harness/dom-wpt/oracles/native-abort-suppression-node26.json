@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "diagnostic": "native-vs-runtime-abort-suppression",
+  "node": "v26.11.0",
+  "executable": "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+  "probeSha256": "06f3c44708a035da61ca9ca3f11cb45d8f47a788755a9738a256ca77323b7dad",
+  "runtimeSourceSha256": {
+    "abort.mjs": "7733feee0d68cb84ca149904916c928b8aacde155934e5208bbcca64e3b0ea64",
+    "abort-signal-state.mjs": "5f161ce82ec80fdecef5e2155ebf6baa0089da9eeba047ae753423bc5a0693f8",
+    "events.mjs": "770b6ff0098d4c3293c3673713c1525651f919d51b8cea8b5c59b0f5dfdec5b0"
+  },
+  "native": {
+    "request": {
+      "aborted": true,
+      "reason": "request reason"
+    },
+    "fetch": {
+      "rejected": "fetch reason"
+    },
+    "dependentAtSourceEvent": [
+      true,
+      true,
+      false
+    ],
+    "dependentAfterAbort": [
+      true,
+      true,
+      true
+    ]
+  },
+  "runtime": {
+    "request": {
+      "aborted": true,
+      "reason": "request reason"
+    },
+    "fetch": {
+      "rejected": "fetch reason"
+    },
+    "dependentAtSourceEvent": [
+      true,
+      true,
+      true
+    ],
+    "dependentAfterAbort": [
+      true,
+      true,
+      true
+    ]
+  }
+}

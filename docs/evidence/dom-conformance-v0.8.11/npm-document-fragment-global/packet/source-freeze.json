@@ -1,0 +1,65 @@
+{
+  "base": "2445fd86a",
+  "scope": "one missing non-enumerable scoped global; not whole API certification",
+  "beforeCapture": "After fast-forward to2445fd86a, temporarily restored only window.mjs globalKeys line to exact git baseline; all other guards/runtime/payloads same as after; restored in finally",
+  "baselineWindowSha256": "7f2bb1863e4e7958185555604021b7ec130179de5baa57b130d836d10ef6381d",
+  "fixedSourceSha256": {
+    "src/runtime/window.mjs": "de983d27cf04385ba71930a7ac0da2bd1ef19f3b32575ee53e5c6961ddd123af",
+    "src/runtime/dom.mjs": "cdd584b0483dcd560fa16c8ecd18e443cb15791e6d738afc6c4276c224c2874c",
+    "harness/dom-wpt/npm-authored-host.mjs": "ade6b481b4377e5d81d16c463f746be499fad3288a7f90497289a7c5ef6d2bb4",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "85ee25fd2dbf648dfb1ce35d91cae4a9f753242beed77298070bc778b725ba6d",
+    "harness/dom-wpt/worker.mjs": "114cfa3cf47bf48eba6955bd2e200c72a53a1627945dd913825631d236c680e3",
+    "harness/dom-wpt/nodes-npm-authored-worker.mjs": "79c3af9658f64555a4716db9976d50f6a3c5be44f11c898a68c8963ddd9a1613",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "6f09fcf7c1f504d8b55dd420120dbd4dd3f6d18ceeae62a538adb86a13f6225b",
+    "test/window-global-inventory.test.mjs": "792502b33f3156a80e8640f5aac93dcdfc2bae63a88bd6c1616e6b2285c3f208"
+  },
+  "payloadSha256": {
+    "turbo-dom-parser.darwin-arm64.node": "c3ffffe61278157b396a3bf5d73370c20a0818378e8011993320cac444dd0aaf",
+    "native-css/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+    "native-promise/promise-host.node-v147.darwin-arm64.node": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "native-collections/collection-host.node-v147.darwin-arm64.node": "99a327a325b5ea50f0e9f3e7ad170f117113203bb51bd44535432d764b2194fc"
+  },
+  "inventoryAudit": [
+    {
+      "mode": "chrome-158",
+      "observable": "auto",
+      "added": [
+        "DocumentFragment"
+      ],
+      "removed": [],
+      "otherNamesAndOrderUnchanged": true,
+      "explicitFalseExactArrayUnchanged": false
+    },
+    {
+      "mode": "chrome-158",
+      "observable": false,
+      "added": [],
+      "removed": [],
+      "otherNamesAndOrderUnchanged": true,
+      "explicitFalseExactArrayUnchanged": true
+    },
+    {
+      "mode": "spec",
+      "observable": "auto",
+      "added": [
+        "DocumentFragment"
+      ],
+      "removed": [],
+      "otherNamesAndOrderUnchanged": true,
+      "explicitFalseExactArrayUnchanged": false
+    },
+    {
+      "mode": "spec",
+      "observable": false,
+      "added": [],
+      "removed": [],
+      "otherNamesAndOrderUnchanged": true,
+      "explicitFalseExactArrayUnchanged": true
+    }
+  ],
+  "initialBlockedHistory": "fragment-global-before-v1.json andafter-v1.json were on c3d baseline with old Node guard; threeworker routes blocked, not counted as positive execution",
+  "correctBefore": "/private/tmp/fragment-global-before-guard-v1.json",
+  "correctAfter": "/private/tmp/fragment-global-after-narrow-v1.json",
+  "runner": "/private/tmp/fragment-global-targets-v2.mjs",
+  "runnerSha256": "04aab8d5a1d70ca9274ef9f6501615832c7bae89ab5f6389f3f61d7a57acd8be"
+}

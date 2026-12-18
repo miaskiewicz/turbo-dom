@@ -94,33 +94,56 @@ pub(super) fn capture(scope: &mut v8::PinScope) {
 }
 
 pub(super) fn install(scope: &mut v8::PinScope) {
+    let _ = install_impl(scope, false);
+}
+
+/// Return false when the live Range initializer or its updater cannot be captured.
+/// Only use on a fresh, unpublished context; discard it after failure.
+#[allow(dead_code)]
+pub(super) fn install_checked(scope: &mut v8::PinScope) -> bool {
+    install_impl(scope, true)
+}
+
+fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
+    if checked {
+        scope
+            .get_current_context()
+            .remove_slot::<RangeExceptionUpdater>();
+    }
     let Some(accessor) = scope.get_current_context().get_slot::<RangeAccessor>() else {
-        return;
+        return false;
     };
-    let accessor = super::dom_ownership::local(scope, &accessor.0);
+    let Some(accessor) = accessor.0.to_local(scope) else {
+        return false;
+    };
     // browser_env.js installs the namespace's factory earlier in install(); a termination
     // that cut that bootstrap short leaves it missing (turbo-dom#184).
     let Some(namespace) = super::engine_namespace(scope) else {
-        return;
+        return false;
     };
-    let name = v8::String::new(scope, "makeNativeFunction").unwrap();
+    let Some(name) = v8::String::new(scope, "makeNativeFunction") else {
+        return false;
+    };
     let Some(factory) = namespace.get(scope, name.into()) else {
-        return;
+        return false;
     };
     if let Some(initializer) = super::engine_expression(scope, include_str!("range_contents.js"))
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
     {
-        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
-        let convert = v8::Function::new(
+        let Some(convert) = v8::Function::new(
             scope,
             ext!(FunctionCallback, super::trusted_types::convert_call),
-        )
-        .unwrap();
-        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
-        let static_accessor =
-            v8::Function::new(scope, ext!(FunctionCallback, static_record)).unwrap();
-        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
-        let parser = v8::Function::new(scope, ext!(FunctionCallback, contextual_fragment)).unwrap();
+        ) else {
+            return false;
+        };
+        let Some(static_accessor) = v8::Function::new(scope, ext!(FunctionCallback, static_record))
+        else {
+            return false;
+        };
+        let Some(parser) = v8::Function::new(scope, ext!(FunctionCallback, contextual_fragment))
+        else {
+            return false;
+        };
         let receiver = v8::undefined(scope);
         if let Some(updater) = initializer
             .call(
@@ -136,9 +159,11 @@ pub(super) fn install(scope: &mut v8::PinScope) {
             )
             .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
         {
-            super::context_rehydrate::capture::<RangeExceptionUpdater>(scope, updater);
+            return super::context_rehydrate::capture::<RangeExceptionUpdater>(scope, updater)
+                .is_some();
         }
     }
+    false
 }
 
 pub(super) fn capture_interfaces(scope: &mut v8::PinScope) {
@@ -162,23 +187,27 @@ pub(super) fn accessors<'s>(
     scope: &mut v8::PinScope<'s, '_>,
 ) -> Option<(v8::Local<'s, v8::Function>, v8::Local<'s, v8::Function>)> {
     let accessor = scope.get_current_context().get_slot::<RangeAccessor>()?;
-    let accessor = super::dom_ownership::local(scope, &accessor.0);
+    let accessor = accessor.0.to_local(scope)?;
     let static_accessor = v8::Function::new(scope, ext!(FunctionCallback, static_record))?;
     Some((accessor, static_accessor))
 }
 
 /// Install the selection's Range::UpdateSelectionIfAddedToSelection hook.
-pub(super) fn set_selection_sync(scope: &mut v8::PinScope, hook: v8::Local<v8::Function>) {
+pub(super) fn set_selection_sync(scope: &mut v8::PinScope, hook: v8::Local<v8::Function>) -> bool {
     let Some(updater) = scope
         .get_current_context()
         .get_slot::<RangeExceptionUpdater>()
     else {
-        return;
+        return false;
     };
-    let function = super::dom_ownership::local(scope, &updater.0);
+    let Some(function) = updater.0.to_local(scope) else {
+        return false;
+    };
     let receiver = v8::undefined(scope);
     let constructor = v8::undefined(scope);
-    function.call(scope, receiver.into(), &[constructor.into(), hook.into()]);
+    function
+        .call(scope, receiver.into(), &[constructor.into(), hook.into()])
+        .is_some()
 }
 
 pub(super) fn clear_context(context: v8::Local<v8::Context>) {
@@ -191,6 +220,64 @@ mod tests {
     use super::super::{
         capture_window_event_interfaces, install_with_html, parse_html_document, reset, run_js,
     };
+
+    #[test]
+    fn checked_install_rejects_collected_range_hooks() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let (accessor, updater) = {
+            v8::scope!(let inner, scope);
+            let code = v8::String::new(inner, "[()=>{},()=>{}]").unwrap();
+            let value = v8::Script::compile(inner, code, None)
+                .unwrap()
+                .run(inner)
+                .unwrap();
+            let array = v8::Local::<v8::Array>::try_from(value).unwrap();
+            let a =
+                v8::Local::<v8::Function>::try_from(array.get_index(inner, 0).unwrap()).unwrap();
+            let b =
+                v8::Local::<v8::Function>::try_from(array.get_index(inner, 1).unwrap()).unwrap();
+            (v8::Weak::new(inner, a), v8::Weak::new(inner, b))
+        };
+        scope.low_memory_notification();
+        assert!(accessor.is_empty());
+        assert!(updater.is_empty());
+        context.set_slot(std::rc::Rc::new(super::RangeAccessor(accessor)));
+        assert!(!super::install_checked(scope));
+        assert!(super::accessors(scope).is_none());
+        assert!(!super::super::selection::install_checked(scope));
+        context.set_slot(std::rc::Rc::new(super::RangeExceptionUpdater(updater)));
+        let source = v8::String::new(scope, "()=>{}").unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let hook = v8::Local::<v8::Function>::try_from(value).unwrap();
+        assert!(!super::set_selection_sync(scope, hook));
+        reset();
+    }
+
+    #[test]
+    fn checked_range_and_selection_install_require_live_accessors() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert!(!super::install_checked(scope));
+        assert!(!super::super::selection::install_checked(scope));
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
+        assert!(super::install_checked(scope));
+        assert!(super::super::selection::install_checked(scope));
+        context.remove_slot::<super::RangeAccessor>();
+        assert!(!super::install_checked(scope));
+        assert!(context.get_slot::<super::RangeExceptionUpdater>().is_none());
+        assert!(!super::super::selection::install_checked(scope));
+        reset();
+    }
 
     #[test]
     fn install_is_a_noop_without_a_captured_range_accessor() {
@@ -226,11 +313,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body>main</body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>main</body>");
         let foreign = v8::Context::new(scope, Default::default());
         let foreign_range = {
             let child_scope = &mut v8::ContextScope::new(scope, foreign);
-            super::super::install_independent_html(
+            crate::browser_env::install_independent_html_checked(
                 child_scope,
                 "<!doctype html><body>foreign</body>",
             );
@@ -262,9 +349,9 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         if let Some(setup) = refresh {
-            run_js(scope, setup);
+            crate::browser_env::run_js_checked(scope, setup);
             capture_window_event_interfaces(scope);
         }
         let source = v8::String::new(scope, source).unwrap();
@@ -324,7 +411,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         // The standalone binding lacks DOMImplementation; inject a genuine
         // independently parsed document for the control's cross-tree queries.
         let foreign = parse_html_document(scope, "<!doctype html><body></body>", false);

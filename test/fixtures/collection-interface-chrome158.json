@@ -1,0 +1,86 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "c731b0bd5bb6ac44ed38826816d9b3bcc79a051e45bc0745e7150fcd10c13f32",
+  "result": [
+    [
+      [
+        "function",
+        0,
+        "function",
+        0
+      ],
+      [
+        "[object HTMLCollection]",
+        "[object NodeList]"
+      ],
+      [
+        true,
+        false,
+        true
+      ],
+      [
+        true,
+        true,
+        true
+      ],
+      [
+        [
+          true,
+          true,
+          "function",
+          "undefined"
+        ],
+        [
+          true,
+          true,
+          "function",
+          "undefined"
+        ],
+        [
+          true,
+          true,
+          "undefined",
+          "function"
+        ]
+      ],
+      [
+        true,
+        true
+      ],
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      [
+        false,
+        null,
+        true
+      ],
+      [
+        [
+          "entries",
+          "keys",
+          "values",
+          "forEach",
+          "length",
+          "item",
+          "constructor"
+        ],
+        [
+          "length",
+          "item",
+          "namedItem",
+          "constructor"
+        ],
+        false
+      ]
+    ],
+    [
+      2,
+      2,
+      "third"
+    ]
+  ]
+}

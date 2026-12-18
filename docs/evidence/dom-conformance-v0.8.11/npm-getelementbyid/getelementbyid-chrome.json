@@ -1,0 +1,18 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "a": [
+      null,
+      "null",
+      "undefined",
+      null
+    ],
+    "missing": "TypeError",
+    "symbol": "TypeError",
+    "calls": 1,
+    "converted": "changed",
+    "before": 0,
+    "brand": "TypeError",
+    "thrown": "convert"
+  }
+}

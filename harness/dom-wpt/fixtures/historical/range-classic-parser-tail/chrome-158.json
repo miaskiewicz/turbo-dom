@@ -1,0 +1,27 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "4caf4b2f1c90aade902b4dad3c19238753ee8fdb7c78aa95757d028ff48b1749",
+  "resources": {
+    "/dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+    "/dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+    "/resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "/resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "result": {
+    "before": [
+      10,
+      "SCRIPT"
+    ],
+    "events": [
+      "promise",
+      "mutation",
+      "load"
+    ],
+    "after": [
+      11,
+      "#text",
+      "\n"
+    ]
+  }
+}

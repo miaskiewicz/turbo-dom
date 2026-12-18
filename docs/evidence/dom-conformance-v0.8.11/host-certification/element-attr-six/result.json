@@ -1,0 +1,452 @@
+{
+  "hasAttribute": {
+    "fixture": "37257bd0824166da90068b2974601eb9885468a050973c11761d839a8a97a58b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "hasAttribute should check for attribute presence, irrespective of namespace",
+              0
+            ],
+            [
+              "hasAttribute should work with all attribute casings",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "hasAttribute should check for attribute presence, irrespective of namespace",
+              1
+            ],
+            [
+              "hasAttribute should work with all attribute casings",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "hasAttribute should check for attribute presence, irrespective of namespace",
+              0
+            ],
+            [
+              "hasAttribute should work with all attribute casings",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "hasAttribute should check for attribute presence, irrespective of namespace",
+              1
+            ],
+            [
+              "hasAttribute should work with all attribute casings",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "hasAttributes": {
+    "fixture": "a2c36f3eb5f0f30bfa57ed95952346dae497de8f38f45861a21946bd9f6a4b07",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.hasAttributes() must return false when the element does not have attribute.",
+              1
+            ],
+            [
+              "element.hasAttributes() must return true when the element has attribute.",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.hasAttributes() must return false when the element does not have attribute.",
+              1
+            ],
+            [
+              "element.hasAttributes() must return true when the element has attribute.",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.hasAttributes() must return false when the element does not have attribute.",
+              0
+            ],
+            [
+              "element.hasAttributes() must return true when the element has attribute.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.hasAttributes() must return false when the element does not have attribute.",
+              1
+            ],
+            [
+              "element.hasAttributes() must return true when the element has attribute.",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "removeAttribute": {
+    "fixture": "d18a4bb4b146b05f6b298648635c2472529eddf4dd5cd521b5c8d04076aa5678",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+              1
+            ],
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+              1
+            ],
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+              0
+            ],
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+              1
+            ],
+            [
+              "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "setAttribute-crbug-1138487": {
+    "fixture": "d1dc9462808c8328a2663b3fab13b2a4d6ec4c27d3a4a2212592f0693d92a3f8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Attributes first seen in mixed ASCII case should not be corrupted.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Attributes first seen in mixed ASCII case should not be corrupted.",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Attributes first seen in mixed ASCII case should not be corrupted.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Attributes first seen in mixed ASCII case should not be corrupted.",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "setAttribute": {
+    "fixture": "f9dedd74d75dabc75b46fa828d1a240586b64d6e9316a1efd7926aeb69696b0b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "setAttribute should change the first attribute, irrespective of namespace",
+              0
+            ],
+            [
+              "setAttribute should lowercase before setting",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "setAttribute should change the first attribute, irrespective of namespace",
+              1
+            ],
+            [
+              "setAttribute should lowercase before setting",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "setAttribute should change the first attribute, irrespective of namespace",
+              0
+            ],
+            [
+              "setAttribute should lowercase before setting",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "setAttribute should change the first attribute, irrespective of namespace",
+              1
+            ],
+            [
+              "setAttribute should lowercase before setting",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "setAttributeNodeNS": {
+    "fixture": "504910d5b18eaa58d3401c1e8cbd3f7da1f76091defc93a8f69e100e2c4663c1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+              0
+            ],
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+              0
+            ],
+            [
+              "Replacing an attribute prefix preserves other attributes with the old qualified name",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+              1
+            ],
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+              1
+            ],
+            [
+              "Replacing an attribute prefix preserves other attributes with the old qualified name",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+              0
+            ],
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+              0
+            ],
+            [
+              "Replacing an attribute prefix preserves other attributes with the old qualified name",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+              1
+            ],
+            [
+              "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+              1
+            ],
+            [
+              "Replacing an attribute prefix preserves other attributes with the old qualified name",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

@@ -122,6 +122,7 @@ const REGISTRY: &[&[Entry]] = &[
     super::SLOTS,
     super::custom_elements::SLOTS,
     super::document_legacy::SLOTS,
+    super::dom_implementation::SLOTS,
     super::editing::SLOTS,
     super::element_internals::SLOTS,
     super::event_listeners::SLOTS,
@@ -155,23 +156,29 @@ pub(super) fn store_object<'s>(
 
 /// Store a captured slot value (a function, or an array of them) under its slot name.
 pub(super) fn store(scope: &mut v8::PinScope, name: &str, value: v8::Local<v8::Value>) {
+    let _ = try_store(scope, name, value);
+}
+
+/// Store a value only when every private V8 write succeeds.
+pub(super) fn try_store(
+    scope: &mut v8::PinScope,
+    name: &str,
+    value: v8::Local<v8::Value>,
+) -> Option<()> {
     let context = scope.get_current_context();
     let object = match store_object(scope, context) {
         Some(object) => object,
         None => {
             let null = v8::null(scope).into();
             let object = v8::Object::with_prototype_and_properties(scope, null, &[], &[]);
-            let Some(key) = store_key(scope) else {
-                return;
-            };
-            context.global(scope).set_private(scope, key, object.into());
+            let key = store_key(scope)?;
+            (context.global(scope).set_private(scope, key, object.into()) == Some(true))
+                .then_some(())?;
             object
         }
     };
-    let Some(key) = v8::String::new(scope, name) else {
-        return;
-    };
-    object.create_data_property(scope, key.into(), value);
+    let key = v8::String::new(scope, name)?;
+    (object.create_data_property(scope, key.into(), value) == Some(true)).then_some(())
 }
 
 /// Retain `function` as an engine helper and set it as the current context's `T` slot,
@@ -181,8 +188,8 @@ pub(super) fn capture<T: FnSlot>(
     function: v8::Local<v8::Function>,
 ) -> Option<()> {
     let weak = super::dom_ownership::helper_function(scope, function)?;
+    try_store(scope, T::NAME, function.into())?;
     scope.get_current_context().set_slot(Rc::new(T::wrap(weak)));
-    store(scope, T::NAME, function.into());
     Some(())
 }
 

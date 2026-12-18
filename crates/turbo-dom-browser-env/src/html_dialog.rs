@@ -9,6 +9,10 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn host_modal_nodes(&self) -> &[Handle] {
+        &self.modal
+    }
+
     pub(super) fn sweep_storage(&mut self, tree: &Tree) {
         self.modal.retain(|node| tree.is_live(*node));
     }
@@ -31,6 +35,7 @@ fn set_modal(node: Handle, value: bool) {
         if value {
             dom.dialog.modal.push(node);
         }
+        dom.reconcile_top_layer();
     });
     bump_style_state();
 }
@@ -70,6 +75,7 @@ pub(super) fn disconnect(root: Handle, include_root: bool) {
             }
             true
         });
+        dom.reconcile_top_layer();
     });
 }
 

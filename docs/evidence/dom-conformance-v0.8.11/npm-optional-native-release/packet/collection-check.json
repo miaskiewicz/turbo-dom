@@ -1,0 +1,57 @@
+{
+  "scope": "complete qualified inventory; darwin-arm64 only",
+  "records": [
+    {
+      "scope": "Explicit HTMLCollection public-V8 prototype only; no cross-platform or full WebIDL claim",
+      "available": true,
+      "apiVersion": 2,
+      "node": "v26.11.0",
+      "v8": "14.6.202.34-node.37",
+      "nodeAbi": "147",
+      "target": "darwin-arm64",
+      "pointerCompression": 0,
+      "sandbox": 0,
+      "nodeExecutableSha256": "02dc8fa00d7f857c2412a5d55a85a1b7a341e94c3df430bd8733c732e31dca46",
+      "sourceSha256": "864edefd3d30f74ec2922c5bda40fd9968e102aef7b32a2bf55870abcbf8d430",
+      "binarySha256": "644e21338807c6b3785ad328378bed2cd93d4cbfbfccec03840115da8e9b71b1",
+      "builderSha256": "4eae09b2b0643d0b1ed617e49659446e3154ceaa72ae5a65b1b54a845a1ac6d0",
+      "compilerVersion": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.3.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+      "sdkPath": "/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk",
+      "macosDeploymentTarget": "13.5",
+      "inventorySha256": "4bd9554cdab90b3978b1bb8f22b0cdf9ffb39821e897fe2339f1b95850f827f2",
+      "toolchainResolverSha256": "28dec6d9c74e5d37dd02d0c64f7d569871e06be8a69760e202dcc1f9215cf828",
+      "command": [
+        "/Library/Developer/CommandLineTools/usr/bin/clang++",
+        "-std=c++20",
+        "-mmacosx-version-min=13.5",
+        "-O2",
+        "-bundle",
+        "-undefined",
+        "dynamic_lookup",
+        "-isysroot",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk",
+        "-isystem",
+        "/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk/usr/include/c++/v1",
+        "-I/opt/homebrew/Cellar/node/26.11.0/include/node",
+        "-DNODE_GYP_MODULE_NAME=collection_host",
+        "/Users/grzegorz/.codex/worktrees/npm-optional-release-audit/turbo-dom/native-collections/collection_host.cc",
+        "-o",
+        "/private/tmp/optional-native-release-build-v3/.collection-host-build-m57o1W/collection_host.node"
+      ],
+      "headerSha256": {
+        "node.h": "83185475268b1b2d9f5ffdbec1bb2062ebe70674869dde96fe6cd526dc9b2a79",
+        "node_version.h": "e4961421338050807cf8a1183e6b4f7242cc3348060783b6d05752909fb0d549",
+        "v8.h": "e27a005daa45f342845ffb9b33409686c380b1d5a97f46f3ab4749517a213d25",
+        "v8-version.h": "ce7ce832371e2ffd6e56bd51f3b3f819262a01366074c660f6ea8e0d8e3b5ba3",
+        "v8-function-callback.h": "bded059ecaec1d5b5dd1c72fd93b461130baf3a3f36e84428ec0c4a5837dfd0d",
+        "v8-template.h": "9ab08a81219ea3c1564ac0bc18ebe7d9af51bc5ce5fe06d709340f2dc6320821",
+        "v8-object.h": "d0fba4db8ee994b3d431ba3a432dfcb3d6cea832fe0013e79d2dd4a51ad515a0"
+      },
+      "controls": {
+        "immutableExports": true,
+        "actualNativeWrapper": true,
+        "ordinaryObjectRejected": true
+      }
+    }
+  ]
+}

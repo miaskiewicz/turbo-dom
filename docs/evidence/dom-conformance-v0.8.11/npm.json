@@ -1,0 +1,405 @@
+{
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+      }
+    ],
+    "note": "Untracked source content and binary-to-source identity are not proven by these hashes."
+  },
+  "suite": "WPT DOM selected files",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm runtime",
+  "node": "v26.11.0",
+  "implementation": "4c7192d1a4625c97747082b62196afeeb8bcfdcc",
+  "totals": {
+    "files": 10,
+    "completed": 10,
+    "harnessErrors": 0,
+    "timeouts": 0,
+    "unsupported": 0,
+    "pass": 20,
+    "fail": 23,
+    "other": 0
+  },
+  "reports": [
+    {
+      "file": "dom/traversal/NodeFilter-constants.html",
+      "hash": "cd6c9df1f40321d99fa6506ae8271d5416e2cf2e901f0e7900c5365d9b826449",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/constants.js": "d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777"
+      },
+      "results": [
+        {
+          "name": "Constants for acceptNode on NodeFilter interface object.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Constants for whatToShow on NodeFilter interface object.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "hash": "df919a487b2b594859523019ee248939d5401383c32c2e6401619b536688a163",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Removing the accepted node during its own filtering retargets the reference and returns the filtered node",
+          "status": 1,
+          "message": "assert_equals: first nextNode() returns root expected Element node <div><a-el></a-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+        },
+        {
+          "name": "Removing an already-visited subtree during filtering does not disrupt forward traversal",
+          "status": 1,
+          "message": "assert_equals: root expected Element node <div><b-el></b-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+        },
+        {
+          "name": "referenceNode during filtering reflects the last accepted node, not the candidate",
+          "status": 1,
+          "message": "assert_equals: root accepted expected Element node <div><a-el></a-el><b-el></b-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+        },
+        {
+          "name": "Removing an ancestor of the in-flight position during filtering, pointer before it, with no following node within root",
+          "status": 1,
+          "message": "assert_equals: reference advanced to b1 expected Element node <b1-el></b1-el> but got null"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "hash": "e30b0c4908136a4a6367e36fa80ea8fa1b7662df00b734816aa7c4f03eb0633c",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Testing with raw function filter",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with object filter",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with null filter",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with undefined filter",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with object lacking acceptNode property",
+          "status": 1,
+          "message": "assert_throws_js: function \"function () { walker.firstChild(); }\" threw object \"TypeError: Cannot read properties of undefined (reading 'call')\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+        },
+        {
+          "name": "Testing with object with non-function acceptNode property",
+          "status": 1,
+          "message": "assert_throws_js: function \"function () { walker.firstChild(); }\" threw object \"TypeError: fn.call is not a function\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+        },
+        {
+          "name": "Testing with function having acceptNode function",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with filter function that throws",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "rethrows errors when getting `acceptNode`",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "performs `Get` on every traverse",
+          "status": 1,
+          "message": "assert_equals: expected 2 but got 6"
+        },
+        {
+          "name": "Testing with filter object that throws",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing with filter object: this value and `node` argument",
+          "status": 1,
+          "message": "assert_equals: expected \"A1\" but got \"B2\""
+        },
+        {
+          "name": "Testing with raw function filter: this value",
+          "status": 1,
+          "message": "assert_equals: expected (object) object \"[object Object]\" but got (function) function \"function filter(node) {\n        thisValue = this;\n        return NodeFilter.FILTER_ACCEPT;\n    }\""
+        },
+        {
+          "name": "Testing with strict raw function filter: this value",
+          "status": 1,
+          "message": "assert_equals: expected (undefined) undefined but got (function) function \"function filter(node) {\n        \"use strict\";\n        thisValue = this;\n        return NodeFilter.FILTER_ACCEPT;\n    }\""
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "hash": "5af8226112ff607bada1179fc8257aa6365c62229a05cd535003308c5f6c7f8d",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Construct a TreeWalker by document.createTreeWalker(root).",
+          "status": 1,
+          "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+        },
+        {
+          "name": "Construct a TreeWalker by document.createTreeWalker(root, null, null).",
+          "status": 1,
+          "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+        },
+        {
+          "name": "Construct a TreeWalker by document.createTreeWalker(root, undefined, undefined).",
+          "status": 1,
+          "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+        },
+        {
+          "name": "Give an invalid root node to document.createTreeWalker().",
+          "status": 1,
+          "message": "assert_throws_js: function \"function () { document.createTreeWalker(); }\" did not throw"
+        },
+        {
+          "name": "Walk over nodes.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "hash": "0f3da53e98c7697a0a7ef7a7b43195d7c4d882474457846a6ea6eda0cd17e399",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Test that previousNode properly respects the filter.",
+          "status": 1,
+          "message": "assert_equals: expected \"B2\" but got \"D1\""
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "hash": "82413df438ed2c02e331920e9212285868d8373643551aa0fbd93c999f50b6bc",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Test that previousSibling properly respects the filter.",
+          "status": 1,
+          "message": "Cannot read properties of null (reading 'nodeType')"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "hash": "0f80f1de2b3af7b02bae1e45ad6b0fa499d86308039527671d4ce9109b97a2e1",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Testing nextNode",
+          "status": 1,
+          "message": "assert_equals: expected \"B2\" but got \"C1\""
+        },
+        {
+          "name": "Testing firstChild",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing nextSibling",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing parentNode",
+          "status": 1,
+          "message": "assert_equals: expected \"A1\" but got \"B1\""
+        },
+        {
+          "name": "Testing previousSibling",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing previousNode",
+          "status": 1,
+          "message": "assert_equals: expected \"A1\" but got \"C1\""
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "hash": "fa727a2e69735bdd9d92b3241431d5f4acb861174f176680f29bcb72b6dae7ff",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Testing nextSibling",
+          "status": 1,
+          "message": "Cannot read properties of null (reading 'nodeType')"
+        },
+        {
+          "name": "Testing previousSibling",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "hash": "6f8f7a182afa8d090528e3fdfc05f106dfd9801b09861b4386fd8a1633fba11a",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "Testing nextNode",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing firstChild",
+          "status": 1,
+          "message": "assert_equals: expected \"C1\" but got \"B2\""
+        },
+        {
+          "name": "Testing nextSibling",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing parentNode",
+          "status": 1,
+          "message": "assert_equals: expected \"A1\" but got \"B1\""
+        },
+        {
+          "name": "Testing previousSibling",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Testing previousNode",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "hash": "1b5af5f42844795e8b69080bd781424df522af266060207f471b303071b8c33e",
+      "resources": {
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/traversal/support/assert-node.js": "f0acc4e2b3b9b154a586126d25889c727c2b2f4118478d9359016255ce771096"
+      },
+      "results": [
+        {
+          "name": "walking outside a tree",
+          "status": 1,
+          "message": "assert_equals: failed to handle regrafting correctly expected Element node <title></title> but got null"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "outcome": "complete"
+    }
+  ]
+}

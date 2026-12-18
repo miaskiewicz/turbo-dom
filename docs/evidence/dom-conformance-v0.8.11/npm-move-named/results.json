@@ -1,0 +1,374 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "cases": {
+    "moveBefore-dir.html": {
+      "npm": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/cohorts/nodes-move-before.mjs\n M harness/dom-wpt/cohorts/nodes-move-before.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/npm-window-events.test.mjs\n M harness/dom-wpt/cohorts/staged-frames.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n",
+          "trackedDiffSha256": "2f9e92cdaa9c2502907ea685ae121abdf749ac7b1a78a58d570fa017b12f7569",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "npm",
+        "implementation": "de70c9e7abed6a60927e60d95b13727cef1d8c79",
+        "node": "v26.11.0",
+        "binaryHashes": {},
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 0,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 1,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/moveBefore/moveBefore-dir.html",
+            "results": [
+              {
+                "name": "moveBefore() correctly updates the computed dir for moved nodes",
+                "status": 1,
+                "message": "dest.moveBefore is not a function"
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "windowHost": {
+              "model": "split-vm-global-real-window",
+              "namedGlobals": [
+                "target",
+                "inner",
+                "dest"
+              ]
+            },
+            "variant": "/dom/nodes/moveBefore/moveBefore-dir.html",
+            "type": "testharness",
+            "resources": {
+              "dom/nodes/moveBefore/moveBefore-dir.html": "d5dde1db6083d1c13994fe18021f1eb58bc816f032e67a9588a32de4e55d471a",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "outcome": "complete"
+          }
+        ]
+      },
+      "chrome": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/cohorts/nodes-move-before.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/staged-frames.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n",
+          "trackedDiffSha256": "b515956fcfdf953fbd4d85ef45717221d6e2e32015b7e5dbb7fff49d330075de",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "chrome",
+        "implementation": "de70c9e7abed6a60927e60d95b13727cef1d8c79",
+        "node": "v26.11.0",
+        "binaryHashes": {
+          "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        },
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 1,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 0,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/moveBefore/moveBefore-dir.html",
+            "browserVersion": "158.0.8127.88",
+            "resources": {
+              "dom/nodes/moveBefore/moveBefore-dir.html": "d5dde1db6083d1c13994fe18021f1eb58bc816f032e67a9588a32de4e55d471a",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "results": [
+              {
+                "name": "moveBefore() correctly updates the computed dir for moved nodes",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "variant": "/dom/nodes/moveBefore/moveBefore-dir.html",
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      }
+    },
+    "moveBefore-lang.html": {
+      "npm": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/cohorts/nodes-move-before.mjs\n M harness/dom-wpt/cohorts/nodes-move-before.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/npm-window-events.test.mjs\n M harness/dom-wpt/cohorts/staged-frames.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n",
+          "trackedDiffSha256": "2f9e92cdaa9c2502907ea685ae121abdf749ac7b1a78a58d570fa017b12f7569",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "npm",
+        "implementation": "de70c9e7abed6a60927e60d95b13727cef1d8c79",
+        "node": "v26.11.0",
+        "binaryHashes": {},
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 0,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 1,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/moveBefore/moveBefore-lang.html",
+            "results": [
+              {
+                "name": "moveBefore() correctly updates the computed lang for moved nodes",
+                "status": 1,
+                "message": "dest.moveBefore is not a function"
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "windowHost": {
+              "model": "split-vm-global-real-window",
+              "namedGlobals": [
+                "target",
+                "inner",
+                "dest"
+              ]
+            },
+            "variant": "/dom/nodes/moveBefore/moveBefore-lang.html",
+            "type": "testharness",
+            "resources": {
+              "dom/nodes/moveBefore/moveBefore-lang.html": "462f134566092d3dc599965c85fcc01c033f36935bd1b339b8afb042b094558e",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "outcome": "complete"
+          }
+        ]
+      },
+      "chrome": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/cohorts/nodes-move-before.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/staged-frames.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n",
+          "trackedDiffSha256": "b515956fcfdf953fbd4d85ef45717221d6e2e32015b7e5dbb7fff49d330075de",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "chrome",
+        "implementation": "de70c9e7abed6a60927e60d95b13727cef1d8c79",
+        "node": "v26.11.0",
+        "binaryHashes": {
+          "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        },
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 1,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 0,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/moveBefore/moveBefore-lang.html",
+            "browserVersion": "158.0.8127.88",
+            "resources": {
+              "dom/nodes/moveBefore/moveBefore-lang.html": "462f134566092d3dc599965c85fcc01c033f36935bd1b339b8afb042b094558e",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "results": [
+              {
+                "name": "moveBefore() correctly updates the computed lang for moved nodes",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "variant": "/dom/nodes/moveBefore/moveBefore-lang.html",
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      }
+    },
+    "nonce.html": {
+      "npm": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/cohorts/nodes-move-before.mjs\n M harness/dom-wpt/cohorts/nodes-move-before.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/npm-window-events.test.mjs\n M harness/dom-wpt/cohorts/staged-frames.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n",
+          "trackedDiffSha256": "2f9e92cdaa9c2502907ea685ae121abdf749ac7b1a78a58d570fa017b12f7569",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "npm",
+        "implementation": "de70c9e7abed6a60927e60d95b13727cef1d8c79",
+        "node": "v26.11.0",
+        "binaryHashes": {},
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 0,
+          "unsupported": 1,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 0,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 0,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/moveBefore/nonce.html",
+            "variant": "/dom/nodes/moveBefore/nonce.html",
+            "type": "testharness",
+            "outcome": "unsupported",
+            "reason": "fixture or required adapter is not reviewed/available",
+            "results": []
+          }
+        ]
+      }
+    }
+  }
+}

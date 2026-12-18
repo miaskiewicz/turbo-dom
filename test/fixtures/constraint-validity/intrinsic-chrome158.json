@@ -1,0 +1,135 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "validity-intrinsic-probe.js",
+  "probeSha256": "2a3f014d553b1f3e5d46ffa6c25eac1f329af0479be56baf73a2328b05a5efb8",
+  "collector": "validity-intrinsic-chrome-control.mjs",
+  "collectorSha256": "4fea21f794b5a0f94f78b72087cb211a5c2e1de87caccbc28861f21f4f4819de",
+  "capturedAtUtc": "2026-12-15T16:28:53.283Z",
+  "result": [
+    {
+      "key": "RegExp",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "values",
+      "answer": [
+        false,
+        false,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "fromEntries",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "exec",
+      "answer": [
+        true,
+        true,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "key": "test",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "some",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "find",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "filter",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "map",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "reverse",
+      "answer": [
+        true,
+        false
+      ],
+      "calls": 0
+    },
+    {
+      "key": "toLowerCase",
+      "answer": [
+        true,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "key": "isFinite",
+      "answer": [
+        true,
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "key": "round",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "key": "abs",
+      "answer": true,
+      "calls": 0
+    },
+    {
+      "key": "getUTCFullYear",
+      "answer": true,
+      "calls": 0
+    }
+  ]
+}

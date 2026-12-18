@@ -61,9 +61,9 @@ fn run_with(html: &str, source: &str, engine: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     set_activation_host(context, probe_activation);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.innerWidth=1024;globalThis.innerHeight=768;\
          globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};\
@@ -71,7 +71,7 @@ fn run_with(html: &str, source: &str, engine: &str) -> serde_json::Value {
     );
     capture_popover_scheduler(scope);
     if !engine.is_empty() {
-        run_js(scope, engine);
+        crate::browser_env::run_js_checked(scope, engine);
     }
     let code = format!(
         "Promise.resolve({}).then(JSON.stringify)",
@@ -624,7 +624,7 @@ fn probe_activation_answers_from_the_gesture_flag() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let code = v8::String::new(scope, "globalThis.__probeActivation = true; document").unwrap();
     let document = v8::Script::compile(scope, code, None)
         .unwrap()

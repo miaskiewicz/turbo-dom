@@ -37,6 +37,7 @@
 mod capture;
 mod style;
 mod svg_cssom;
+mod svg_text;
 
 use std::collections::HashMap;
 
@@ -226,6 +227,34 @@ pub fn snapshot<T>(
     )
 }
 
+/// Capture live layout with paint-source metadata from the same styled forest.
+/// The host must independently own and validate all paint resources and retain
+/// the same document epoch. Metadata does not prove browser or pixel parity.
+///
+/// # Errors
+/// Returns the same styling and snapshot errors as [`snapshot`].
+pub fn snapshot_with_paint<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        &[],
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+        false,
+        true,
+    )
+}
+
 /// Lay out with per-element context evidence from the host's same canonical
 /// presentation sample. IDs must name elements in this exact composed capture;
 /// the caller preserves native owner/world identity and must not reenter guest JS.
@@ -243,9 +272,300 @@ pub fn snapshot_with_stacking_contexts<T>(
     inputs: &SnapshotInputs,
     diagnostics: &mut Diagnostics,
 ) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        context_sources,
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+        false,
+        false,
+    )
+}
+
+/// Layer ranks aligned with `LiveStyle::origins` and each origin's rule vector.
+/// Each rank is the normal-order position within the rule's origin and scope;
+/// `None` represents unlayered rules. Positions must come from the same layer
+/// tree within each origin and scope. No position may equal `usize::MAX`.
+pub struct LiveLayerPositions<'a> {
+    pub origins: &'a [Vec<Option<usize>>],
+    pub context_sources: &'a [SourceId],
+}
+
+/// Lay out a live tree with host-supplied cascade layer positions.
+///
+/// # Errors
+/// Returns an error when positions do not match the origin/rule arrays, when
+/// a source is invalid, or when styling, the post-cascade hook, or layout fails.
+pub fn snapshot_with_layer_positions<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    layers: &LiveLayerPositions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        layers.context_sources,
+        Some(layers.origins),
+        post_cascade,
+        inputs,
+        diagnostics,
+        false,
+        false,
+    )
+}
+
+/// Lay out with host-supplied layer positions and proven absence of generated content.
+///
+/// The proof and callback requirements are the same as for
+/// [`snapshot_with_stacking_contexts_no_generated_content`]. Layer positions must
+/// satisfy the contract of [`snapshot_with_layer_positions`].
+///
+/// # Errors
+/// The ordinary snapshot errors, invalid layer positions, or invalid context sources.
+pub fn snapshot_with_layer_positions_no_generated_content<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    layers: &LiveLayerPositions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        layers.context_sources,
+        Some(layers.origins),
+        post_cascade,
+        inputs,
+        diagnostics,
+        true,
+        false,
+    )
+}
+
+/// Lay out a capture whose host has proven that no generated content can affect it.
+///
+/// The host must inspect all applicable UA, author, shadow, imported, adopted and
+/// CSSOM-mutated stylesheets. Unknown or incomplete stylesheet evidence is not proof.
+/// The proof applies only to this exact captured presentation. This entry point may
+/// admit auto-height fixed containing blocks that the ordinary API rejects.
+/// `post_cascade` must preserve the proof and must not reenter guest code or mutate
+/// the captured DOM, stylesheets, or generated content before layout completes.
+/// A retained snapshot and its collected styles describe that captured tree only.
+/// The host must invalidate both when the live tree changes; comparing two old
+/// values cannot prove the current tree is unchanged.
+///
+/// # Errors
+/// The ordinary snapshot errors, or a foreign/stale/non-element context source.
+pub fn snapshot_with_stacking_contexts_no_generated_content<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    context_sources: &[SourceId],
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        context_sources,
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+        true,
+        false,
+    )
+}
+
+const GRID_WITNESS_MAX_NODES: usize = 4096;
+const GRID_WITNESS_MAX_DEPTH: usize = 128;
+const GRID_WITNESS_MAX_PATH_UNITS: usize = 32768;
+
+fn grid_identity_paths(
+    capture: &LiveCapture,
+) -> Option<std::collections::BTreeMap<&[usize], SourceId>> {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut ids = BTreeMap::new();
+    let mut identity_units = 0usize;
+    let mut unique = BTreeSet::new();
+    for identity in &capture.identities {
+        if identity.path.len() > GRID_WITNESS_MAX_DEPTH {
+            return None;
+        }
+        identity_units = identity_units.checked_add(identity.path.len())?;
+        if identity_units > GRID_WITNESS_MAX_PATH_UNITS {
+            return None;
+        }
+        if !unique.insert(identity.id)
+            || ids.insert(identity.path.as_slice(), identity.id).is_some()
+        {
+            return None;
+        }
+    }
+    Some(ids)
+}
+fn grid_source_matches(
+    node: &StyledNode,
+    path: &[usize],
+    capture: &LiveCapture,
+    ids: &std::collections::BTreeMap<&[usize], SourceId>,
+    seen: usize,
+) -> bool {
+    if seen > GRID_WITNESS_MAX_NODES {
+        return false;
+    }
+    let source = match node {
+        StyledNode::Element(element) => element.source,
+        StyledNode::Text(text) => text.source,
+    };
+    source.is_some_and(|source| ids.get(path).copied() == Some(source_id(capture.document, source)))
+}
+fn grid_witness_element(element: &crate::StyledElement) -> bool {
+    let display = crate::layout::value::display_of(&element.style);
+    matches!(
+        display,
+        crate::layout::value::Display::Grid | crate::layout::value::Display::InlineGrid
+    ) || (display == crate::layout::value::Display::Flex
+        && (crate::layout_snapshot::fixed_containing::safe_wrapping_flex_parent(element)
+            || crate::layout_snapshot::fixed_containing::safe_multi_row_parent(element)
+            || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(element)))
+        || (display == crate::layout::value::Display::InlineFlex
+            && crate::layout_snapshot::fixed_containing::safe_inline_flex_parent(element))
+}
+fn enqueue_grid_children<'a>(
+    element: &'a crate::StyledElement,
+    path: &[usize],
+    pending: &mut Vec<(&'a StyledNode, Vec<usize>)>,
+    seen: usize,
+    path_units: &mut usize,
+) -> Option<()> {
+    if element.children.len()
+        > GRID_WITNESS_MAX_NODES.saturating_sub(seen.saturating_add(pending.len()))
+    {
+        return None;
+    }
+    let depth = path.len().checked_add(1)?;
+    if !element.children.is_empty() && depth > GRID_WITNESS_MAX_DEPTH {
+        return None;
+    }
+    *path_units = path_units.checked_add(depth.checked_mul(element.children.len())?)?;
+    if *path_units > GRID_WITNESS_MAX_PATH_UNITS {
+        return None;
+    }
+    for (index, child) in element.children.iter().enumerate() {
+        let mut child_path = path.to_vec();
+        child_path.push(index);
+        pending.push((child, child_path));
+    }
+    Some(())
+}
+
+// Only the authoritative pre-hook live tree may authorize the grid path.
+// A bounded exact witness rejects changed paths, styles, attributes and source IDs.
+fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<Vec<StyledNode>> {
+    if capture.identities.len() > GRID_WITNESS_MAX_NODES || styled.len() > GRID_WITNESS_MAX_NODES {
+        return None;
+    }
+    let ids = grid_identity_paths(capture)?;
+    let mut pending: Vec<_> = styled
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node, vec![i]))
+        .collect();
+    let mut seen = 0usize;
+    let mut path_units = pending.len();
+    let mut has_grid = false;
+    while let Some((node, path)) = pending.pop() {
+        seen += 1;
+        if !grid_source_matches(node, &path, capture, &ids, seen) {
+            return None;
+        }
+        if let StyledNode::Element(element) = node {
+            has_grid |= grid_witness_element(element);
+            enqueue_grid_children(element, &path, &mut pending, seen, &mut path_units)?;
+        }
+    }
+    has_grid.then(|| styled.to_vec())
+}
+
+// Only called after the bounded exact live witness succeeds. The token carries
+// the source identity and full flat-tree path, including intervening text nodes.
+fn stamp_source_order(nodes: &mut [StyledNode], document: u32) {
+    fn walk(nodes: &mut [StyledNode], document: u32, path: &mut Vec<usize>) {
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            if let StyledNode::Element(element) = node {
+                if let Some(source) = element.source {
+                    element
+                        .style
+                        .set_native_source_order(source_id(document, source).0, path);
+                }
+                walk(&mut element.children, document, path);
+            }
+            path.pop();
+        }
+    }
+    walk(nodes, document, &mut Vec::new());
+}
+
+fn styled_snapshot_input(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    layers: Option<&[Vec<Option<usize>>]>,
+) -> Result<Vec<StyledNode>, LiveError> {
+    let styled = if let Some(layers) = layers {
+        style::style_with_layers(style, capture, Some(layers))?
+    } else {
+        style::style(style, capture)?
+    };
+    if crate::style::has_variable_failure(&styled) {
+        return Err(LiveError::Snapshot(
+            crate::layout_snapshot::SnapshotError::VariableComputation.into(),
+        ));
+    }
+    Ok(styled)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn snapshot_with_optional_layers<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    context_sources: &[SourceId],
+    layers: Option<&[Vec<Option<usize>>]>,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+    no_generated_content: bool,
+    capture_paint: bool,
+) -> Result<(LayoutSnapshot, T), LiveError> {
     let contexts = validated_contexts(style, capture, context_sources)?;
-    let mut styled = style::style(style, capture)?;
+    let mut styled = styled_snapshot_input(style, capture, layers)?;
+    let mut grid_witness = no_generated_content
+        .then(|| grid_capture_witness(&styled, capture))
+        .flatten();
+    if let Some(before) = grid_witness.as_mut() {
+        stamp_source_order(before, capture.document);
+        stamp_source_order(&mut styled, capture.document);
+    }
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
+    let grid_live_evidence = grid_witness
+        .as_ref()
+        .is_some_and(|before| *before == styled);
     mark_contexts(&mut styled, capture.document, &contexts);
     let original: Vec<_> = capture
         .original_text
@@ -257,14 +577,26 @@ pub fn snapshot_with_stacking_contexts<T>(
         svg_viewports: &capture.svg_viewports,
         layout_scale: options.layout_scale,
     };
-    let mut snapshot = crate::layout_snapshot::snapshot_html_styled_tree_with_native_text(
+    let mut snapshot = crate::layout_snapshot::snapshot_html_styled_tree_with_native_text_evidence(
         &styled,
         &capture.identities,
         &options,
         inputs,
         diagnostics,
+        no_generated_content,
+        grid_live_evidence,
     )?;
+    if capture_paint {
+        snapshot.capture_paint_metadata(&styled, &capture.identities, inputs.width);
+    }
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
+    snapshot.set_svg_text_simple(svg_text::collect(
+        style,
+        capture,
+        &styled,
+        inputs.fonts,
+        options.layout_scale,
+    ));
     Ok((snapshot, collected))
 }
 
@@ -331,3 +663,80 @@ mod list_marker_chrome_tests;
 pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod witness_identity_controls {
+    use super::*;
+
+    #[test]
+    fn extracted_source_guard_rejects_missing_stale_and_over_budget_identity() {
+        let capture = LiveCapture::empty(0, 0);
+        let path = [0];
+        let ids = std::collections::BTreeMap::from([(path.as_slice(), SourceId(1))]);
+        let mut text = crate::StyledText {
+            text: "x".into(),
+            source: Some(Handle::from_raw(1)),
+        };
+        assert!(grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            4097
+        ));
+        text.source = Some(Handle::from_raw(2));
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text.clone()),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+        text.source = None;
+        assert!(!grid_source_matches(
+            &StyledNode::Text(text),
+            &path,
+            &capture,
+            &ids,
+            1
+        ));
+    }
+
+    #[test]
+    fn extracted_identity_map_rejects_duplicate_sources_paths_and_depth() {
+        let first = SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        };
+        let mut capture = LiveCapture::empty(0, 0);
+        capture.identities.push(first.clone());
+        assert_eq!(
+            grid_identity_paths(&capture).unwrap().get(&[0][..]),
+            Some(&SourceId(1))
+        );
+        capture.identities.push(SourceIdentity {
+            id: SourceId(1),
+            path: vec![1],
+        });
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities[1] = SourceIdentity {
+            id: SourceId(2),
+            path: vec![0],
+        };
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities[1] = SourceIdentity {
+            id: SourceId(2),
+            path: vec![0; 129],
+        };
+        assert!(grid_identity_paths(&capture).is_none());
+        capture.identities = vec![first];
+        assert!(grid_identity_paths(&capture).is_some());
+    }
+}

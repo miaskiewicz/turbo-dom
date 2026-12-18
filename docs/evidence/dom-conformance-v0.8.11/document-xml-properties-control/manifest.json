@@ -1,0 +1,23 @@
+{
+  "kind": "Bounded fresh pinned Chrome158 XMLDocument legacy-property control",
+  "base": "fe4dd68ab38f778240c948b154491e3535c6c7c1",
+  "sourceReview": "Parent independently read the formatted probe and collector and cleared capture before allowlisting/recording.",
+  "hashes": {
+    "scripts/document-xml-properties-probe.js": "2ea8d6a2ef4091cee8951da5933b24d3dcb7196d4c7ed160de123a978776da79",
+    "scripts/document-xml-properties-chrome-control.mjs": "02eee4bfaef6b602fce346b906ab32f5e147f8e53fde47d1b9690ae353415de6",
+    "scripts/agent/chrome-oracle-probes.json": "9917d08e3d411f4cdeb967b209f0acbf88fa637170a55293c8360f5e7ebf4c31",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-properties-control/chrome158-v1.json": "3c13e46ac6c2bb0cb0c5806e671523c09a1e13c34b0d2ab9614e9970ab6e114f",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-properties-control/record-v1.log": "ca4a22410dbd3a88b0c39f85a74c122e985caed47e122c7ea337be7b0e1e492a"
+  },
+  "rows": {
+    "descriptors": 3,
+    "values": 9,
+    "brands": 24,
+    "writes": 45
+  },
+  "limits": [
+    "One local darwin-arm64 Chrome158 control, not a platform matrix or full WPT run.",
+    "No product/runtime source change or npm parity claim.",
+    "Setter values are fixed primitives only; object conversion, cross-realm, clone/adoption and network XML encoding behavior are not certified."
+  ]
+}

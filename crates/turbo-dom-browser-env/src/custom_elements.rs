@@ -270,9 +270,8 @@ pub(super) fn report_message(
     let Some(builder) = context.get_slot::<ErrorHook>() else {
         return;
     };
-    let Some(builder) = builder.0.to_local(scope) else {
-        return;
-    };
+    // The live context's private rehydration store strongly retains this helper.
+    let builder = dom_ownership::local(scope, &builder.0);
     if REPORTING.with(|reporting| reporting.borrow().iter().any(|entry| *entry == context)) {
         return;
     }
@@ -281,7 +280,11 @@ pub(super) fn report_message(
         .unwrap_or_else(|| v8::undefined(scope).into());
     let line =
         v8::Integer::new_from_unsigned(scope, message.get_line_number(scope).unwrap_or(0) as u32);
-    let column = v8::Integer::new_from_unsigned(scope, message.get_start_column() as u32 + 1);
+    let column = u32::try_from(message.get_start_column())
+        .ok()
+        .and_then(|column| column.checked_add(1))
+        .unwrap_or(0);
+    let column = v8::Integer::new_from_unsigned(scope, column);
     let receiver = v8::undefined(scope);
     let Some(event) = builder
         .call(
@@ -455,7 +458,7 @@ fn react(
     let Some(entry) = entry.filter(|entry| entry.collecting.get()) else {
         return;
     };
-    let (Some(order), Some(callbacks)) = (
+    let (order, callbacks) = (
         entry
             .order
             .borrow()
@@ -466,9 +469,10 @@ fn react(
             .borrow()
             .as_ref()
             .and_then(|value| value.to_local(scope)),
-    ) else {
-        return;
-    };
+    );
+    // collecting is set only while flush holds both arrays as strong Locals.
+    let order = order.expect("collecting frame retains its order array");
+    let callbacks = callbacks.expect("collecting frame retains its callback map");
     let node = args.get(0);
     let existing = callbacks
         .get(scope, node)
@@ -685,10 +689,33 @@ pub(super) fn parsed_fragment(
         .filter_map(|index| added.get_index(scope, index))
         .filter_map(|node| node.to_object(scope))
         .collect::<Vec<_>>();
-    parser_inserted(scope, fragment, &nodes, None);
+    parser_inserted(scope, fragment, &nodes, None, None);
     mutation(scope, event);
     reactions.flush(scope);
 }
+pub(super) fn prepare_parser_inserted<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    target: v8::Local<'s, v8::Object>,
+    nodes: &[v8::Local<'s, v8::Object>],
+) -> Option<v8::Local<'s, v8::Object>> {
+    if nodes.is_empty() || scope.get_slot::<DefinitionsActive>().is_none() {
+        return None;
+    }
+    let event = v8::Object::new(scope);
+    let null = v8::null(scope);
+    event.set_prototype(scope, null.into());
+    let kind = v8::String::new(scope, "prepareParsed").unwrap();
+    set_prop(scope, event, "type", kind.into());
+    set_prop(scope, event, "target", target.into());
+    let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
+    let values = v8::Array::new_with_elements(scope, &values);
+    set_prop(scope, event, "nodes", values.into());
+    deliver_mutation(scope, event);
+    let kind = v8::String::new(scope, "parsed").unwrap();
+    set_prop(scope, event, "type", kind.into());
+    Some(event)
+}
+
 /// The current [CEReactions] frame's event count: where a fragment-parser setter's own
 /// mutations start (see `parser_inserted`).
 pub(super) fn event_mark(scope: &mut v8::PinScope) -> Option<u32> {
@@ -705,7 +732,11 @@ pub(super) fn parser_inserted(
     target: v8::Local<v8::Object>,
     nodes: &[v8::Local<v8::Object>],
     mark: Option<u32>,
+    prepared: Option<v8::Local<v8::Object>>,
 ) {
+    for &node in nodes {
+        image_png::discover(scope, node);
+    }
     let handles = nodes
         .iter()
         .filter_map(|node| handle_of(scope, *node))
@@ -714,15 +745,18 @@ pub(super) fn parser_inserted(
     if nodes.is_empty() || scope.get_slot::<DefinitionsActive>().is_none() {
         return;
     }
-    let event = v8::Object::new(scope);
-    let null = v8::null(scope);
-    event.set_prototype(scope, null.into());
-    let kind = v8::String::new(scope, "parsed").unwrap();
-    set_prop(scope, event, "type", kind.into());
-    set_prop(scope, event, "target", target.into());
-    let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
-    let values = v8::Array::new_with_elements(scope, &values);
-    set_prop(scope, event, "nodes", values.into());
+    let event = prepared.unwrap_or_else(|| {
+        let event = v8::Object::new(scope);
+        let null = v8::null(scope);
+        event.set_prototype(scope, null.into());
+        let kind = v8::String::new(scope, "parsed").unwrap();
+        set_prop(scope, event, "type", kind.into());
+        set_prop(scope, event, "target", target.into());
+        let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
+        let values = v8::Array::new_with_elements(scope, &values);
+        set_prop(scope, event, "nodes", values.into());
+        event
+    });
     let queue = scope
         .get_slot::<Rc<ReactionFrames>>()
         .and_then(|frames| frames.0.borrow().last().cloned())
@@ -746,6 +780,13 @@ pub(super) fn parser_inserted(
         }
         _ => mutation(scope, event),
     }
+}
+pub(super) fn parsed_with_context(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    context: v8::Local<v8::Object>,
+) {
+    association_hook(scope, node, false, Some(context));
 }
 pub(super) fn parsed(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) {
     association_hook(scope, node, false, None);
@@ -820,15 +861,15 @@ pub(super) fn cloned_with_construction(
     deep: bool,
     construct: bool,
 ) {
-    let Some(context) = source.get_creation_context(scope) else {
-        return;
-    };
+    // Clone sources are admitted native wrappers created in a live context.
+    let context = source
+        .get_creation_context(scope)
+        .expect("native node wrapper retains its creation context");
     let Some(hook) = context.get_slot::<CloneHook>() else {
         return;
     };
-    let Some(function) = hook.0.to_local(scope) else {
-        return;
-    };
+    // A present FnSlot also has a strong entry in this context's private store.
+    let function = dom_ownership::local(scope, &hook.0);
     let receiver = v8::undefined(scope);
     let deep = v8::Boolean::new(scope, deep);
     let construct = v8::Boolean::new(scope, construct);
@@ -920,7 +961,7 @@ mod tests {
     use super::*;
 
     fn setup<'s>(scope: &mut v8::PinScope<'s, '_>) {
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let global = scope.get_current_context().global(scope);
         bind_method(scope, global, "nativeTestConstructor", constructor);
         bind_method(scope, global, "nativeTestUpgrade", upgrade);
@@ -947,14 +988,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let mut contexts = vec![context];
         if probe.contains("child.eval(") || probe.contains("child.document") {
             let child = v8::Context::new(scope, Default::default());
             child.set_security_token(context.get_security_token(scope));
             {
                 let scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(scope, "<!doctype html><body></body>");
+                crate::browser_env::install_independent_html_checked(
+                    scope,
+                    "<!doctype html><body></body>",
+                );
             }
             contexts.push(child);
             let global = context.global(scope);
@@ -1046,7 +1090,10 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            cases[0]["html"].as_str().unwrap(),
+        );
         let code = format!("JSON.stringify({})", PROBE.trim().trim_end_matches(';'));
         let code = v8::String::new(scope, &code).unwrap();
         v8::tc_scope!(let scope, scope);
@@ -1137,7 +1184,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let global = context.global(scope);
         bind_method(
             scope,
@@ -1169,7 +1216,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let callback = eval(
             scope,
             "globalThis.borrowedRows=[];(function(){borrowedRows.push('callback')})",
@@ -1178,7 +1225,10 @@ mod tests {
         child.set_security_token(main.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body></body>",
+            );
             let global = child.global(scope);
             set_prop(scope, global, "parentCallback", callback);
             eval(
@@ -1251,7 +1301,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let node = eval(
             scope,
             "globalThis.keptRegistryNode=document.createElement('div');keptRegistryNode",
@@ -1274,7 +1324,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert!(eval(scope,"document.body.innerHTML='<div data-value=plain>text</div>'.repeat(5000);document.body.childNodes.length===5000").is_true());
         assert!(!recording());
         assert!(scope.get_slot::<DefinitionsActive>().is_none());
@@ -1290,7 +1340,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         assert!(eval(scope,r#"(()=>{
           let moved=0,adopted=0,hooks=0;class Element extends HTMLElement{connectedMoveCallback(){moved++;}adoptedCallback(){adopted++;}}
           customElements.define('x-private-payload',Element);const node=document.createElement('x-private-payload'),parent=document.createElement('div'),other=document.implementation.createHTMLDocument();document.body.append(node,parent);
@@ -1308,7 +1358,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         bind_terminate(scope);
         // The guest terminates itself inside the definition getter / the reaction, so the
         // frames are open when it unwinds (turbo-dom#105).
@@ -1334,7 +1384,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             (
                 v8::Weak::new(scope, context),
                 v8::Global::new(scope, context),
@@ -1360,7 +1410,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             v8::Weak::new(scope, context)
         };
         for _ in 0..3 {
@@ -1378,7 +1428,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
             let node=eval(scope,"(()=>{class Kept extends HTMLElement{connectedCallback(){this.counter=(this.counter||0)+1;}}customElements.define('x-kept',Kept);const node=document.createElement('x-kept');document.body.append(node);return node;})()").to_object(scope).unwrap();
             let constructor = eval(scope, "customElements.get('x-kept')")
                 .to_object(scope)
@@ -1501,6 +1551,40 @@ mod tests {
             .run(scope)
             .unwrap()
             .is_true());
+        reset();
+    }
+    #[test]
+    fn public_bulk_reaction_watchdog_skips_later_elements_then_recovers() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        bind_terminate(scope);
+        eval(
+            scope,
+            r#"globalThis.bulkRows=[];globalThis.stopBulk=true;
+          customElements.define('x-bulk-watchdog',class extends HTMLElement {
+            connectedCallback(){bulkRows.push(this.id);if(stopBulk){stopBulk=false;nativeTestTerminate()}}
+          })"#,
+        );
+        {
+            v8::tc_scope!(let caught, scope);
+            let code = v8::String::new(caught, "document.body.innerHTML='<x-bulk-watchdog id=first></x-bulk-watchdog><x-bulk-watchdog id=second></x-bulk-watchdog>'").unwrap();
+            assert!(v8::Script::compile(caught, code, None)
+                .unwrap()
+                .run(caught)
+                .is_none());
+            assert!(caught.is_execution_terminating() || caught.has_terminated());
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        assert!(eval(scope, r#"(()=>{
+          if(JSON.stringify(bulkRows)!=='["first"]')throw Error('callbacks after watchdog '+bulkRows);
+          document.body.replaceChildren();const fresh=document.createElement('x-bulk-watchdog');fresh.id='fresh';document.body.append(fresh);
+          return JSON.stringify(bulkRows)==='["first","fresh"]';
+        })()"#).is_true());
         reset();
     }
 }

@@ -1,0 +1,147 @@
+{
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "controlSha256": "de8766b50343c7c9a397465cd4480bde538dcd19be4e8fd4a8471066e472e64b",
+  "collectorSha256": "ce1577bb796d17ca546b1ebb146beeae580eec2faccc0f820b937e18f7fe5ce9",
+  "results": {
+    "html": {
+      "children": [
+        "a",
+        "nested"
+      ],
+      "first": [
+        65,
+        66,
+        67
+      ],
+      "nested": [
+        "x"
+      ],
+      "nestedText": [
+        68,
+        69
+      ],
+      "records": [
+        {
+          "type": "childList",
+          "target": "root",
+          "old": null,
+          "removed": [
+            "empty"
+          ]
+        },
+        {
+          "type": "characterData",
+          "target": "a",
+          "old": [
+            65
+          ],
+          "removed": []
+        },
+        {
+          "type": "childList",
+          "target": "root",
+          "old": null,
+          "removed": [
+            "b"
+          ]
+        },
+        {
+          "type": "characterData",
+          "target": "a",
+          "old": [
+            65,
+            66
+          ],
+          "removed": []
+        },
+        {
+          "type": "childList",
+          "target": "root",
+          "old": null,
+          "removed": [
+            "c"
+          ]
+        },
+        {
+          "type": "characterData",
+          "target": "x",
+          "old": [
+            68
+          ],
+          "removed": []
+        },
+        {
+          "type": "childList",
+          "target": "nested",
+          "old": null,
+          "removed": [
+            "y"
+          ]
+        }
+      ]
+    },
+    "xml": {
+      "children": [
+        "a",
+        "c",
+        "nested"
+      ],
+      "first": [
+        55296,
+        65,
+        56320
+      ],
+      "nested": [
+        "x"
+      ],
+      "nestedText": [
+        68,
+        69
+      ],
+      "records": [
+        {
+          "type": "childList",
+          "target": "root",
+          "old": null,
+          "removed": [
+            "empty"
+          ]
+        },
+        {
+          "type": "characterData",
+          "target": "a",
+          "old": [
+            55296,
+            65
+          ],
+          "removed": []
+        },
+        {
+          "type": "childList",
+          "target": "root",
+          "old": null,
+          "removed": [
+            "b"
+          ]
+        },
+        {
+          "type": "characterData",
+          "target": "x",
+          "old": [
+            68
+          ],
+          "removed": []
+        },
+        {
+          "type": "childList",
+          "target": "nested",
+          "old": null,
+          "removed": [
+            "y"
+          ]
+        }
+      ]
+    }
+  }
+}

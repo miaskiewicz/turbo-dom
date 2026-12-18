@@ -1,0 +1,1242 @@
+{
+  "schemaVersion": 1,
+  "id": "strict-current-standard-e4262470-v1",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engines": [
+    "npm",
+    "browserEnv"
+  ],
+  "mode": "spec",
+  "authority": "Current DOM/HTML standards; WPT assertions retained as raw observations.",
+  "evidence": {
+    "docs/evidence/dom-conformance-v0.8.11/pi-current-standard/stock-failure-analysis.json": "48cdf6ac19b55197e8eaa65f6586fab9fa2b07c87ca0169b8eb6a7f03e9caa00",
+    "docs/evidence/dom-conformance-v0.8.11/pi-current-standard/standards-review.json": "6a2745226e916ddb88093015392271b7f6a61f270e033843a6aa4956b2e102df",
+    "test/fixtures/pi-current-standard.js": "409ec4d283674da4731fb849cd43d19ad5b9e919925032d9341e7768bae16676",
+    "test/pi-current-standard.test.mjs": "68bce1698153c4d63c0aa9e73d9f7631ec4a419e5d2c55ebbccb04012dd70255",
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/standards-review-v1.json": "26fce200355fe49244d5adb67bd23739da02fb4e2de56c4c0cb0a051a57405a8",
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-chrome158-v1.json": "ef64b6bda8bf336be6dc497afd9e08ae716c76d36e1ed938673dd58b174481d8",
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-probe.js": "f550bd650255846dece812a0dcf8d3c2b3643c3fe6f4407ab11e85d6efea50f9",
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-collector.mjs": "8df206facc207e43cba89497f259751738554ca3b001bb54f67a5de7cd46453c",
+    "docs/evidence/dom-conformance-v0.8.11/strict-wpt-expected-failures/click-activation-standards-v1.json": "be323f3b5bc58beb4b29823de1cb89b7d50adf71c8bd0142b841f4dd7262c368",
+    "docs/evidence/dom-conformance-v0.8.11/rust-collection-mathml-standard/mathml-standards-review-v1.json": "e17cbf91b47e6d7894c4caec5a5e864ceb28b6e34c0da888aad919f8ae863516",
+    "test/fixtures/token-attributes-chrome158-v1.json": "131d422edfc78fadfb35ee7bdbfa585de82efcb0bc59681eaa7dc65146edbb36",
+    "scripts/token-attributes-probe.js": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3",
+    "scripts/token-attributes-chrome-control.mjs": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
+    "test/token-attributes-chrome.test.mjs": "5cc1a8658290f3bc23c627b1a3f47637195a5ed9047591de75f31a3ecd440779"
+  },
+  "reasons": {
+    "pi-xml-name-proposal": {
+      "count": 132,
+      "standard": "DOM valid attribute local name; WPT cites PR1524 XML Name proposal"
+    },
+    "pi-xml-char-proposal": {
+      "count": 56,
+      "standard": "DOM setter has no XML Char value check; WPT cites PR1524"
+    },
+    "pi-html-quoted-greater-than": {
+      "count": 1,
+      "standard": "HTML PI data state ends on greater-than, including inside quotes"
+    },
+    "html-current-type-canceled-activation": {
+      "count": 2,
+      "standard": "Current HTML canceled activation uses the current input type; Date runs neither restoration branch"
+    },
+    "mathml-a-no-rellist-idl": {
+      "count": 1,
+      "standard": "Reviewed current MathMLAnchorElement and HyperlinkElementUtils IDL do not declare relList"
+    }
+  },
+  "variants": [
+    {
+      "file": "dom/nodes/processing-instruction-attributes.html",
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "resources": {
+        "dom/nodes/processing-instruction-attributes.html": "548db2d2e27ec4258022dab01e475879290399b5f1281d5b5c9c189c8c6e166c",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "subtests": 755,
+      "subtestNamesSha256": "510bcb52d7a63b7ff866a90d64f66c9f7d9321f5ee801eff637360a469b83d61",
+      "entries": [
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: html-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: html-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "79a3f765b342b4f42336b08ed544e4939a9f68dfa08308497f605cb7f22f9a62",
+          "reason": "pi-html-quoted-greater-than"
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: xml-dom)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "81bc44e255436aaed9038a5254b7a3cc4abc49ad254a5f696672b467f8818b29",
+          "reason": "pi-xml-char-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: xml-parser)",
+          "expectedStatus": 1,
+          "messageSha256": "2697611f7ab9dcc0fd5f4751fe947cf0620344261cd2a5551d6e59781d462764",
+          "reason": "pi-xml-name-proposal"
+        }
+      ]
+    },
+    {
+      "file": "dom/events/Event-dispatch-click.tentative.html",
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "resources": {
+        "dom/events/Event-dispatch-click.tentative.html": "5199b94f2ba763698c95e2097b314c97d5ecb6abbd2292861c6cf649e7f0ffef",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "subtests": 6,
+      "subtestNamesSha256": "6e728f332d4cf1a2684f4e6d59d3253361863471d387d839b1d7181db948b20a",
+      "entries": [
+        {
+          "name": "checkbox morphed into another type should not mutate checked state",
+          "expectedStatus": 1,
+          "messageSha256": "65f9e1d72c2cccbf91447012077668b5454d69a8b0d9d67fce218e2f10208e8e",
+          "reason": "html-current-type-canceled-activation"
+        },
+        {
+          "name": "radio morphed into another type should not steal the existing checked state",
+          "expectedStatus": 1,
+          "messageSha256": "65f9e1d72c2cccbf91447012077668b5454d69a8b0d9d67fce218e2f10208e8e",
+          "reason": "html-current-type-canceled-activation"
+        }
+      ]
+    },
+    {
+      "file": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "resources": {
+        "dom/lists/DOMTokenList-coverage-for-attributes.html": "fce5306c8e058c55a490adbb6c7d9abaea5e8b6fe14f78298e40cc9974d56a69",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "subtests": 175,
+      "subtestNamesSha256": "bb0852aca91332e1040e1f17a424c039d4559aebabc9a690f7d56471f8ca69bc",
+      "entries": [
+        {
+          "name": "a.relList in http://www.w3.org/1998/Math/MathML namespace should be DOMTokenList.",
+          "expectedStatus": 1,
+          "messageSha256": "97a3741911b217474ace300b9183b6b5d853bc1b98601767c635e317048cb6a0",
+          "reason": "mathml-a-no-rellist-idl"
+        }
+      ]
+    }
+  ]
+}

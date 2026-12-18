@@ -77,13 +77,13 @@ test('connected scalar and structural changes invalidate without weakening broad
 test('unaccounted broad changes cannot be erased by a later detached mutation', () => {
   const { document } = environment();
   ensureCssState(document);
-  let token = snapshot(document);
-  document.__version += 1;
-  assert.notEqual(snapshot(document), token);
-  token = snapshot(document);
-  document.__version += 1;
+  const token = snapshot(document);
+  Object.defineProperty(document,'__version',{configurable:true,value:document.__version+1});
+  assert.equal(snapshot(document),null);
   document.createElement('div').setAttribute('class', 'detached');
-  assert.notEqual(snapshot(document), token);
+  assert.equal(snapshot(document),null);
+  delete document.__version;
+  assert.notEqual(snapshot(document),token);
 });
 
 test('dirty form state, focus, click cancellation and reset invalidate even without broad-version writes', () => {
@@ -260,12 +260,12 @@ test('uncertain storage descriptors and exotic reflection refuse proof instead o
   const target = document.querySelector('#target');
   ensureCssState(document);
   const index = target.__idx;
-  target.__idx = 'not an index';
+  Object.defineProperty(target,'__idx',{configurable:true,value:'not an index'});
   assert.equal(cssStateSnapshot(document, target), null);
-  target.__idx = index;
+  delete target.__idx;
   const parent = target.parentNode;
   const children = parent.__kids;
-  parent.__kids = [];
+  Object.defineProperty(parent, '__kids', {configurable:true,writable:true,value:[]});
   assert.equal(cssStateSnapshot(document, target), null);
   const exoticChildren = [];
   Object.defineProperty(exoticChildren, 0, {
@@ -281,7 +281,7 @@ test('uncertain storage descriptors and exotic reflection refuse proof instead o
     },
   });
   assert.equal(cssStateSnapshot(document, target), null);
-  parent.__kids = children;
+  delete parent.__kids;
   const detached = document.createElement('div');
   Object.defineProperty(detached, '__isShadowRoot', {
     get() {
@@ -297,13 +297,13 @@ test('uncertain storage descriptors and exotic reflection refuse proof instead o
     },
   });
   assert.equal(cssStateSnapshot(document, proxy), null);
-  assert.ok(traps > 0);
+  assert.equal(traps, 0);
   const first = document.createElement('div');
   const second = document.createElement('div');
-  first.parentNode = second;
-  second.parentNode = first;
-  first.__kids = [second];
-  second.__kids = [first];
+  Object.defineProperty(first, 'parentNode', {configurable:true, value:second});
+  Object.defineProperty(second, 'parentNode', {configurable:true, value:first});
+  Object.defineProperty(first, '__kids', {configurable:true,value:[second]});
+  Object.defineProperty(second, '__kids', {configurable:true,value:[first]});
   assert.equal(cssStateSnapshot(document, first), null);
 });
 
@@ -342,7 +342,7 @@ test('private activation cannot be disabled with caller fields and foreign owner
     },
   });
   for (const owner of [{}, null, 17, proxy]) {
-    detached.ownerDocument = owner;
+    Object.defineProperty(detached, 'ownerDocument', {configurable:true,value:owner});
     detached.checked = false;
     assert.equal(detached.checked, false);
   }
@@ -390,4 +390,18 @@ test('later WeakMap prototype changes cannot forge or disable a genuine checkpoi
   } finally {
     Object.assign(WeakMap.prototype, original);
   }
+});
+
+test('stale owned edges and exotic shadow hosts cannot certify a CSS checkpoint', () => {
+  const env=createEnvironment('<body></body>'), document=env.document, stale=document.createComment('stale');
+  document.append(stale); env.reset('<body><p>fresh</p></body>');
+  assert.ok(document.childNodes.length); ensureCssState(document);
+  assert.equal(cssStateSnapshot(document,stale),null);
+  let calls=0;
+  const detached=document.createElement('x'), host=new Proxy({}, {getOwnPropertyDescriptor(){calls++;throw Error('host trap');}});
+  Object.defineProperty(detached,'__isShadowRoot',{configurable:true,value:true});
+  Object.defineProperty(detached,'host',{configurable:true,value:host});
+  assert.equal(cssStateSnapshot(document,detached),null);assert.equal(calls,0);
+  Object.defineProperty(detached,'host',{configurable:true,value:null});
+  assert.equal(cssStateSnapshot(document,detached),null);
 });

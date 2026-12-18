@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/document-replace-all-chrome-control.mjs",
+    "sha256": "be17a5b641700a2261962483db2365643600d2ce376e64c7df8d6d3868c4dfbe"
+  },
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "controls": [
+    {
+      "id": "replace-all-validity",
+      "test": {
+        "kind": "direct",
+        "id": "document-replace-all-validity"
+      },
+      "standardExpected": [
+        {
+          "kind": "element",
+          "error": null,
+          "children": [
+            1
+          ],
+          "oldRetained": false
+        },
+        {
+          "kind": "fragment",
+          "error": null,
+          "children": [
+            1
+          ],
+          "oldRetained": false
+        },
+        {
+          "kind": "doctype",
+          "error": null,
+          "children": [
+            10
+          ],
+          "oldRetained": false
+        }
+      ],
+      "chromeObserved": [
+        {
+          "kind": "element",
+          "error": "HierarchyRequestError",
+          "children": [
+            10,
+            1
+          ],
+          "oldRetained": true
+        },
+        {
+          "kind": "fragment",
+          "error": "HierarchyRequestError",
+          "children": [
+            10,
+            1
+          ],
+          "oldRetained": true
+        },
+        {
+          "kind": "doctype",
+          "error": "HierarchyRequestError",
+          "children": [
+            10,
+            1
+          ],
+          "oldRetained": true
+        }
+      ]
+    }
+  ]
+}

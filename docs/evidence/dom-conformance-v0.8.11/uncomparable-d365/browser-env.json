@@ -1,0 +1,1488 @@
+[
+  {
+    "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 2,
+    "chromeRows": 2,
+    "chromeFailures": [
+      {
+        "name": "HTMLCollection as a prototype and setting own properties",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/events/Event-dispatch-click.tentative.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 6,
+    "chromeRows": 6,
+    "chromeFailures": [
+      {
+        "name": "checkbox morphed into another type should not mutate checked state",
+        "status": 1
+      },
+      {
+        "name": "radio morphed into another type should not steal the existing checked state",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/events/Event-dispatch-listener-order.window.html",
+    "reason": "different, duplicate or incomplete subtest",
+    "hostOutcome": "complete",
+    "hostRows": 1,
+    "chromeRows": 1,
+    "chromeFailures": [],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [
+      ""
+    ],
+    "chromeOnly": [
+      "Event-dispatch-listener-order"
+    ]
+  },
+  {
+    "variant": "/dom/events/Event-dispatch-order-at-target.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 5,
+    "chromeRows": 5,
+    "chromeFailures": [
+      {
+        "name": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+        "status": 1
+      },
+      {
+        "name": "Listeners are invoked in correct order (AT_TARGET phase) on Window",
+        "status": 1
+      },
+      {
+        "name": "Listeners are invoked in correct order (AT_TARGET phase) on MessagePort",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/events/Event-isTrusted.any.html",
+    "reason": "different, duplicate or incomplete subtest",
+    "hostOutcome": "complete",
+    "hostRows": 1,
+    "chromeRows": 1,
+    "chromeFailures": [],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [
+      ""
+    ],
+    "chromeOnly": [
+      "Event-isTrusted"
+    ]
+  },
+  {
+    "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 2,
+    "chromeRows": 2,
+    "chromeFailures": [
+      {
+        "name": "reports a TypeError when the handleEvent getter caught an exception before returning a non-callable value",
+        "status": 1
+      },
+      {
+        "name": "reports a TypeError when a previous listener caught an exception",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/historical.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 80,
+    "chromeRows": 80,
+    "chromeFailures": [
+      {
+        "name": "Historical DOM features must be removed: DOMError",
+        "status": 1
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlEncoding",
+        "status": 1
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlStandalone",
+        "status": 1
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlVersion",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 3,
+    "chromeRows": 3,
+    "chromeFailures": [
+      {
+        "name": "Clone of an XHTML document with a <base>",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 49,
+    "chromeRows": 49,
+    "chromeFailures": [
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 49,
+    "chromeRows": 49,
+    "chromeFailures": [
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "status": 1
+      },
+      {
+        "name": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 434,
+    "chromeRows": 434,
+    "chromeFailures": [
+      {
+        "name": "createDocument test: undefined,\"f::oo\",null,\"NAMESPACE_ERR\"",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f:o:o\",null,null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"f::oo\",null,null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"f::oo\",null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"f::oo\",null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: \"http://example.com/\",\"prefix::local\",null,null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: metadata for \"http://example.com/\",\"prefix::local\",null",
+        "status": 1
+      },
+      {
+        "name": "createDocument test: characterSet aliases for \"http://example.com/\",\"prefix::local\",null",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 3,
+    "chromeRows": 3,
+    "chromeFailures": [
+      {
+        "name": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+        "status": 1
+      },
+      {
+        "name": "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+        "status": 1
+      },
+      {
+        "name": "Replacing an attribute prefix preserves other attributes with the old qualified name",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 136,
+    "chromeRows": 136,
+    "chromeFailures": [
+      {
+        "name": "cloneNode() reflects attributes modified before cloning (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of an existing attribute (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of an existing attribute (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of a new attribute (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of a new attribute (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by removeAttribute() (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by removeAttribute() (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by toggleAttribute() (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by toggleAttribute() (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "appendData() updates processing instruction attributes (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "cloneNode() reflects attributes modified before cloning (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of an existing attribute (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of an existing attribute (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of a new attribute (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of a new attribute (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by removeAttribute() (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by removeAttribute() (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by toggleAttribute() (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by toggleAttribute() (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "appendData() updates processing instruction attributes (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "cloneNode() reflects attributes modified before cloning (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of an existing attribute (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of an existing attribute (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of a new attribute (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of a new attribute (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by removeAttribute() (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by removeAttribute() (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by toggleAttribute() (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by toggleAttribute() (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "appendData() updates processing instruction attributes (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "cloneNode() reflects attributes modified before cloning (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of an existing attribute (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of an existing attribute (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by setAttribute() of a new attribute (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by setAttribute() of a new attribute (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by removeAttribute() (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by removeAttribute() (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range inside processing instruction data is collapsed by toggleAttribute() (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Live range ending inside processing instruction data is updated by toggleAttribute() (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "appendData() updates processing instruction attributes (source: xml-parser)",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 21,
+    "chromeRows": 21,
+    "chromeFailures": [
+      {
+        "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\">\" yields no attributes (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\">\" yields no attributes (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\">\" yields no attributes (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: data setter)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: data setter)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: data setter)",
+        "status": 1
+      },
+      {
+        "name": "\"name=\\\"p\\\">\" yields no attributes (source: data setter)",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/processing-instruction-attributes.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 755,
+    "chromeRows": 755,
+    "chromeFailures": [
+      {
+        "name": "Valid attribute value: \" \" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\0\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\0b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\v\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\f\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x0e\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x1f\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\ud800\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udfff\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\ud800b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\ufffe\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\uffff\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$foo\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a$b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a\\\"b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a'b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a<b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a&b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a?b\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-foo\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".foo\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0foo\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·a\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"̀a\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"‿a\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"ª\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aª\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"º\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aº\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"×\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a×\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"÷\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a÷\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \";\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \" \" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\ud800\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\ufffe\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\uffff\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"󰀀\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"􏿿\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-dom)",
+        "status": 1
+      },
+      {
+        "name": "Removing a non-existent PI attribute doesn't normalize data from html-dom",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \" \" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\0\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\0b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\v\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\f\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x0e\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x1f\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\ud800\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udfff\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\ud800b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\ufffe\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\uffff\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$foo\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a$b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a\\\"b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a'b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a<b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a&b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a?b\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-foo\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".foo\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0foo\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·a\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"̀a\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"‿a\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"ª\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aª\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"º\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aº\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"×\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a×\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"÷\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a÷\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \";\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \" \" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\ud800\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\ufffe\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\uffff\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"󰀀\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"􏿿\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: html-parser)",
+        "status": 1
+      },
+      {
+        "name": "Removing a non-existent PI attribute doesn't normalize data from html-parser",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\t\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\n\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\r\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\0\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\0b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\v\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\f\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x0e\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x1f\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\ud800\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udfff\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\ud800b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\ufffe\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\uffff\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$foo\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a$b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a\\\"b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a'b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a<b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a&b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a?b\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-foo\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".foo\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0foo\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·a\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"̀a\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"‿a\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"ª\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aª\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"º\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aº\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"×\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a×\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"÷\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a÷\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \";\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \" \" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\ud800\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\ufffe\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\uffff\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"󰀀\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"􏿿\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-dom)",
+        "status": 1
+      },
+      {
+        "name": "Removing a non-existent PI attribute doesn't normalize data from xml-dom",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\t\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\n\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid attribute value: \"\\r\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\0\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\0b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\v\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\f\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x0e\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\x1f\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\ud800\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udfff\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\ud800b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\ufffe\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"\\uffff\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"$foo\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a$b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a\\\"b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a'b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a<b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a&b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a?b\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"-foo\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \".foo\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"0foo\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"·a\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"̀a\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"‿a\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"ª\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aª\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"º\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"aº\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"×\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a×\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"÷\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"a÷\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \";\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \" \" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\ud800\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\ufffe\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"\\uffff\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"󰀀\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Invalid attribute name: \"􏿿\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-parser)",
+        "status": 1
+      },
+      {
+        "name": "Removing a non-existent PI attribute doesn't normalize data from xml-parser",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  },
+  {
+    "variant": "/dom/nodes/querySelector-mixed-case.html",
+    "reason": "failing or duplicate Chrome test",
+    "hostOutcome": "complete",
+    "hostRows": 1,
+    "chromeRows": 1,
+    "chromeFailures": [
+      {
+        "name": "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+        "status": 1
+      }
+    ],
+    "chromeDuplicates": [],
+    "hostDuplicates": [],
+    "hostOnly": [],
+    "chromeOnly": []
+  }
+]

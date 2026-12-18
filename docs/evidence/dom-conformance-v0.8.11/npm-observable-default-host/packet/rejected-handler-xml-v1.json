@@ -1,0 +1,65 @@
+{
+  "hashes": {
+    "src/runtime/dom.mjs": "8fb7acfd294d7aaf19b626a48e4daddbf71398a5c9c458160c86f686cefdc5ac",
+    "src/runtime/events.mjs": "4c24dd1dbbca54b9b359c7cdb37529aee785d9f7bbbcfe350005a810e3b1a170",
+    "src/runtime/window.mjs": "32dea27fdc84da3b590de669013ede5daf88ebc1ea95e30a15088ddcefc638a6"
+  },
+  "rows": [
+    {
+      "mode": "chrome-158",
+      "observable": false,
+      "onclickPresent": true,
+      "docInputPresent": true,
+      "clicks": 1,
+      "xpathEnumerable": true,
+      "xmlDocumentWhen": "undefined",
+      "tableNode": true,
+      "tableInterface": true,
+      "tableWhen": "undefined",
+      "linkInterface": true,
+      "linkWhen": "undefined"
+    },
+    {
+      "mode": "chrome-158",
+      "observable": true,
+      "onclickPresent": false,
+      "docInputPresent": false,
+      "clicks": 0,
+      "xpathEnumerable": false,
+      "xmlDocumentWhen": "function",
+      "tableNode": false,
+      "tableInterface": false,
+      "tableWhen": "undefined",
+      "linkInterface": false,
+      "linkWhen": "undefined"
+    },
+    {
+      "mode": "spec",
+      "observable": false,
+      "onclickPresent": true,
+      "docInputPresent": true,
+      "clicks": 1,
+      "xpathEnumerable": true,
+      "xmlDocumentWhen": "undefined",
+      "tableNode": true,
+      "tableInterface": true,
+      "tableWhen": "undefined",
+      "linkInterface": true,
+      "linkWhen": "undefined"
+    },
+    {
+      "mode": "spec",
+      "observable": true,
+      "onclickPresent": false,
+      "docInputPresent": false,
+      "clicks": 0,
+      "xpathEnumerable": false,
+      "xmlDocumentWhen": "function",
+      "tableNode": false,
+      "tableInterface": false,
+      "tableWhen": "undefined",
+      "linkInterface": false,
+      "linkWhen": "undefined"
+    }
+  ]
+}

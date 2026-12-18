@@ -1,0 +1,47 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "e8587f54b809750b41a3d02be83225ebe608e2d9c1b1ba601389be5359931189",
+  "result": {
+    "beforeAppend": [
+      5,
+      "5px",
+      5
+    ],
+    "afterAppend": [
+      5,
+      "5px",
+      5
+    ],
+    "afterSeek": [
+      60,
+      "60px",
+      60
+    ],
+    "reinsert": [
+      5,
+      "5px",
+      5
+    ],
+    "reseek": [
+      60,
+      "60px",
+      60
+    ],
+    "changed": [
+      60,
+      "60px",
+      60
+    ],
+    "outerSeek": [
+      60,
+      "60px",
+      60
+    ],
+    "nestedReinsert": [
+      5,
+      "5px",
+      5
+    ]
+  }
+}

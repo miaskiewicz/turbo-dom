@@ -1,6 +1,6 @@
 [package]
 name = "turbo-dom-layout"
-version = "0.8.10"
+version = "0.8.11"
 edition = "2021"
 license = "MIT"
 description = "Native HTML/CSS style cascade, layout (block/inline/flex/grid/table) and font engine for turbo-dom: HTML -> positioned Fragment galley + layout snapshots"
@@ -64,8 +64,11 @@ serde = ["dep:serde"]
 test-support = []
 
 [dependencies]
+cssparser = "0.37"
+svgtypes = "0.15.3"
+kurbo = "0.11.3"
 # The DOM the cascade styles and lays out directly (`style::TreeView`).
-turbo-dom = { path = "../turbo-dom", version = "0.8.10" }
+turbo-dom = { path = "../turbo-dom", version = "0.8.11" }
 thiserror = "2"
 rustybuzz = "0.20.1"
 self_cell = "1"

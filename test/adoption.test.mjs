@@ -29,9 +29,10 @@ test('versions are process-wide: an adopted node cannot hit a stale cache entry'
   const cachedAt = other.__version;
   // with per-document counters the two bumps below (insert + remove) would land on
   // `cachedAt` and return the stale two-element list
-  document.__version = cachedAt - 2;
+  Object.defineProperty(document,'__version',{configurable:true,value:cachedAt-2});
   document.body.append(div);
   div.lastChild.remove();
+  delete document.__version;
   assert.notEqual(document.__version, cachedAt);
   assert.equal(div.querySelectorAll('p').length, 1);
   assert.ok(other.__version > cachedAt, 'the old document version moved on');
@@ -98,6 +99,6 @@ test('replaceChild: remove first, then insert before the old next sibling (turbo
   mo.observe(ul, { childList: true });
   ul.replaceChild(a, c);
   for (const r of mo.takeRecords()) records.push([r.addedNodes.length, r.removedNodes.length]);
-  assert.deepEqual(records, [[0, 1], [1, 0]]); // removal, then insertion
+  assert.deepEqual(records, [[1, 1]]); // One replace mutation record.
   assert.equal(ids(), 'ba');
 });

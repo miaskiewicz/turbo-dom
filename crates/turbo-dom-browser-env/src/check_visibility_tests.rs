@@ -8,7 +8,7 @@ fn check_visibility_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("check_visibility_probe.js")).unwrap();
     let value = v8::Script::compile(scope, source, None)
@@ -39,7 +39,10 @@ fn check_visibility_uses_intrinsics_and_fresh_options_state() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body><div id=target></div>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><div id=target></div>",
+    );
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, r#"(() => {
       const target=document.getElementById('target'), method=Element.prototype.checkVisibility;

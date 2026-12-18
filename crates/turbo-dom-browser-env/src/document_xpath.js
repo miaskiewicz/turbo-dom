@@ -70,6 +70,11 @@
   // a detached top node, or an Attr whose parentNode is null), and the namespace axis is empty.
   // node() matches every node, including fragment / shadow roots and the doctype.
   provider.NodeTest.nodeTest.matches=function(){return true;};
+  const materialize = Symbol('XPath attribute materialization');
+  for (const test of [provider.NodeTest.NameTestQName.prototype, provider.NodeTest.NameTestPrefixAny.prototype, provider.NodeTest.nameTestAny, provider.NodeTest.nodeTest]) {
+    const matches=test.matches;
+    test.matches=function(node,context){const result=apply(matches,this,[node,context]);if(result&&node.nodeType===2)node[materialize]();return result;};
+  }
   provider.PathExpr.getRoot=function(_xpc,nodes){let root=nodes[0];while(root.parentNode)root=root.parentNode;return root;};
   provider.PathExpr.applyStep=function(step,context,node){
     if(step.axis===provider.Step.NAMESPACE)return [];
@@ -161,6 +166,7 @@
       };
       const target={};proxies.push(new ProxyValue(target,{get(_target,key){
         spend();
+        if(key===materialize)return ()=>native('materialize',data.nodes[index],data.stamp);
         const siblings=row[6]==null?[]:children[row[6]],position=siblings.indexOf(index);
         const field=fieldMember(key);
         return field!==undefined?field:treeMember(key,siblings,position);

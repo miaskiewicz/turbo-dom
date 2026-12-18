@@ -84,6 +84,12 @@ pub(super) fn normalize<T: Unit>(source: &[T], mode: Mode) -> Option<Vec<T>> {
     let mut i = 0;
     while i < source.len() {
         let code = source[i].code();
+        if code == 0 && mode != Mode::LegacyCss {
+            out.push(T::replacement());
+            changed = true;
+            i += 1;
+            continue;
+        }
         if code == u32::from(b'\\') {
             if handle_normalize_escape(source, &mut i, &mut out, mode, quote, &mut changed) {
                 break;
@@ -104,17 +110,26 @@ pub(super) fn normalize<T: Unit>(source: &[T], mode: Mode) -> Option<Vec<T>> {
         out.push(source[i]);
         i += 1;
     }
-    if mode == Mode::Dom {
+    finish_normalization(&mut out, &mut context, quote, &mut changed);
+    changed.then_some(out)
+}
+
+fn finish_normalization<T: Unit>(
+    out: &mut Vec<T>,
+    context: &mut NormalizationContext,
+    quote: Option<u32>,
+    changed: &mut bool,
+) {
+    if context.mode == Mode::Dom {
         if let Some(q) = quote {
             out.push(T::ascii(if q == u32::from(b'"') { b'"' } else { b'\'' }));
-            changed = true;
+            *changed = true;
         }
         while let Some(close) = context.open.pop() {
             out.push(T::ascii(close));
-            changed = true;
+            *changed = true;
         }
     }
-    changed.then_some(out)
 }
 
 fn normalize_bracket(code: u32, open: &mut Vec<u8>) {
@@ -171,7 +186,14 @@ fn handle_normalize_escape<T: Unit>(
         return true;
     }
     let end = (*i + 2).min(source.len());
-    out.extend_from_slice(&source[*i..end]);
+    for &unit in &source[*i..end] {
+        if unit.code() == 0 && mode != Mode::LegacyCss {
+            out.push(T::replacement());
+            *changed = true;
+        } else {
+            out.push(unit);
+        }
+    }
     *i = end;
     false
 }
@@ -193,7 +215,13 @@ fn skip_comment<T: Unit>(
     let joins = out
         .last()
         .is_some_and(|prev: &T| name_like(prev.code()) || prev.code() == u32::from(b'#'))
-        && source.get(after).map(|u| u.code()).is_some_and(name_like);
+        && source.get(after).map(|u| u.code()).is_some_and(|code| {
+            name_like(if code == 0 && context.mode != Mode::LegacyCss {
+                0xfffd
+            } else {
+                code
+            })
+        });
     if joins && context.mode != Mode::LegacyCss {
         out.push(T::ascii(if context.open.last() == Some(&b']') {
             b' '
@@ -207,6 +235,7 @@ fn skip_comment<T: Unit>(
 /// [`normalize`] for the string API, borrowing when nothing changes.
 pub(super) fn normalize_str(source: &str, mode: Mode) -> std::borrow::Cow<'_, str> {
     if !source.contains("/*")
+        && (mode == Mode::LegacyCss || !source.contains('\0'))
         && (mode != Mode::Dom || !source.contains(['[', '(', '"', '\'', '\\']))
     {
         return std::borrow::Cow::Borrowed(source);
@@ -226,6 +255,12 @@ mod tests {
     }
     fn sheet(s: &str) -> String {
         normalize_str(s, Mode::Sheet).into_owned()
+    }
+
+    #[test]
+    fn null_replacement_precedes_comment_token_boundaries() {
+        assert_eq!(dom("#a/**/\0"), "#a!\u{fffd}");
+        assert_eq!(sheet("#a/**/\0"), "#a!\u{fffd}");
     }
 
     #[test]
@@ -353,6 +388,16 @@ mod tests {
         assert_eq!(
             normalize(&units, Mode::Dom),
             Some(vec![0x5b, 0xd800, 0x20, 0xdc00, 0x5d])
+        );
+    }
+    #[test]
+    fn null_source_units_become_replacement_characters() {
+        assert_eq!(dom("a\0b"), "a\u{fffd}b");
+        assert_eq!(dom("a\\\0b"), "a\\\u{fffd}b");
+        assert_eq!(sheet("a\0b"), "a\u{fffd}b");
+        assert_eq!(
+            normalize(&[97u16, 0, 98], Mode::Dom),
+            Some(vec![97, 0xfffd, 98])
         );
     }
 }

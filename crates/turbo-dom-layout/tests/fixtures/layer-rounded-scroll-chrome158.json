@@ -1,0 +1,600 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "f455a4fd396fe440a7d6a88829c14d470d57e848c802ebc9cce28c42d98cdf68",
+  "viewport": [
+    300,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "results": [
+    {
+      "name": "nested-rounded",
+      "html": "<!doctype html><body style='margin:0'><div id=o style='position:relative;left:40px;top:40px;width:80px;height:80px;overflow:hidden;border-radius:25px / 20px'><div id=outerFill style='width:200px;height:200px'><div id=i style='position:relative;left:20px;top:20px;width:60px;height:60px;overflow:hidden;border-radius:20px / 15px'><div id=innerFill style='width:200px;height:200px'><div id=t style='position:absolute;left:0px;top:0px;width:200px;height:200px'></div></div></div></div></div></body>",
+      "scrolls": [
+        [
+          "#o",
+          10,
+          10
+        ],
+        [
+          "#i",
+          15,
+          15
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "points": [
+        [
+          51,
+          51
+        ],
+        [
+          70,
+          55
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          109,
+          51
+        ],
+        [
+          119,
+          80
+        ],
+        [
+          41,
+          41
+        ],
+        [
+          109,
+          80
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#o",
+            "tag": "div",
+            "rawOffset": [
+              10,
+              10
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#outerFill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#i",
+            "tag": "div",
+            "rawOffset": [
+              15,
+              15
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#innerFill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          35,
+          35,
+          200,
+          200
+        ],
+        "samples": [
+          {
+            "point": [
+              51,
+              51
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              70,
+              55
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              80,
+              80
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              109,
+              51
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              119,
+              80
+            ],
+            "hits": [
+              "outerFill",
+              "o",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              41,
+              41
+            ],
+            "hits": [
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              109,
+              80
+            ],
+            "hits": [
+              "t",
+              "innerFill",
+              "i",
+              "outerFill",
+              "o",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "root-rounded-owner",
+      "html": "<!doctype html><body style='margin:0'><div id=s style='position:absolute;left:40px;top:200px;width:100px;height:60px;overflow:hidden;border-radius:30px / 15px'><div id=fill style='width:200px;height:200px'><div id=t style='position:absolute;left:0px;top:0px;width:200px;height:200px'></div></div></div><div id=tail style='height:1200px'></div></body>",
+      "scrolls": [
+        [
+          "#s",
+          20,
+          20
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        160
+      ],
+      "points": [
+        [
+          41,
+          41
+        ],
+        [
+          60,
+          50
+        ],
+        [
+          90,
+          70
+        ],
+        [
+          139,
+          41
+        ],
+        [
+          139,
+          70
+        ],
+        [
+          41,
+          99
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          160
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              160
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#s",
+            "tag": "div",
+            "rawOffset": [
+              20,
+              20
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#fill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#tail",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          20,
+          20,
+          200,
+          200
+        ],
+        "samples": [
+          {
+            "point": [
+              41,
+              41
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              60,
+              50
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              90,
+              70
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              139,
+              41
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              139,
+              70
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              41,
+              99
+            ],
+            "hits": [
+              "tail",
+              "BODY",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "clamped-rounded-owner",
+      "html": "<!doctype html><body style='margin:0'><div id=s style='position:absolute;left:40px;top:40px;width:60px;height:60px;overflow:hidden;border-radius:20px / 10px'><div id=fill style='width:200px;height:200px'><div id=t style='position:absolute;left:120px;top:120px;width:30px;height:30px'></div></div></div></body>",
+      "scrolls": [
+        [
+          "#s",
+          999,
+          999
+        ]
+      ],
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "points": [
+        [
+          45,
+          45
+        ],
+        [
+          41,
+          41
+        ],
+        [
+          35,
+          45
+        ],
+        [
+          49,
+          49
+        ],
+        [
+          55,
+          45
+        ]
+      ],
+      "result": {
+        "compatMode": "CSS1Compat",
+        "viewportScroll": [
+          0,
+          0
+        ],
+        "elementOffsets": [
+          {
+            "selector": "html",
+            "tag": "html",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": true
+          },
+          {
+            "selector": "head",
+            "tag": "head",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "body",
+            "tag": "body",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#s",
+            "tag": "div",
+            "rawOffset": [
+              140,
+              140
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#fill",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          },
+          {
+            "selector": "#t",
+            "tag": "div",
+            "rawOffset": [
+              0,
+              0
+            ],
+            "viewportOwned": false
+          }
+        ],
+        "targetRect": [
+          20,
+          20,
+          30,
+          30
+        ],
+        "samples": [
+          {
+            "point": [
+              45,
+              45
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              41,
+              41
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              35,
+              45
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              49,
+              49
+            ],
+            "hits": [
+              "t",
+              "fill",
+              "s",
+              "HTML"
+            ]
+          },
+          {
+            "point": [
+              55,
+              45
+            ],
+            "hits": [
+              "fill",
+              "s",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

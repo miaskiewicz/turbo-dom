@@ -1,0 +1,100 @@
+[
+  {
+    "label": "chrome-to-spec",
+    "modes": {
+      "source": false,
+      "target": true
+    },
+    "rows": [
+      {
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "op": "adoptNode",
+        "owner": true,
+        "same": true,
+        "sourceValue": "x y",
+        "value": "x y",
+        "warm": false
+      },
+      {
+        "before": "x y",
+        "data": "a=\"x\ty\"",
+        "op": "adoptNode",
+        "owner": true,
+        "same": true,
+        "sourceValue": "x y",
+        "value": "x y",
+        "warm": true
+      },
+      {
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "op": "importNode",
+        "owner": true,
+        "same": false,
+        "sourceValue": "x y",
+        "value": "x\ty",
+        "warm": false
+      },
+      {
+        "before": "x y",
+        "data": "a=\"x\ty\"",
+        "op": "importNode",
+        "owner": true,
+        "same": false,
+        "sourceValue": "x y",
+        "value": "x\ty",
+        "warm": true
+      }
+    ]
+  },
+  {
+    "label": "spec-to-chrome",
+    "modes": {
+      "source": true,
+      "target": false
+    },
+    "rows": [
+      {
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "op": "adoptNode",
+        "owner": true,
+        "same": true,
+        "sourceValue": "x\ty",
+        "value": "x\ty",
+        "warm": false
+      },
+      {
+        "before": "x\ty",
+        "data": "a=\"x\ty\"",
+        "op": "adoptNode",
+        "owner": true,
+        "same": true,
+        "sourceValue": "x\ty",
+        "value": "x\ty",
+        "warm": true
+      },
+      {
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "op": "importNode",
+        "owner": true,
+        "same": false,
+        "sourceValue": "x\ty",
+        "value": "x y",
+        "warm": false
+      },
+      {
+        "before": "x\ty",
+        "data": "a=\"x\ty\"",
+        "op": "importNode",
+        "owner": true,
+        "same": false,
+        "sourceValue": "x\ty",
+        "value": "x y",
+        "warm": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,3845 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/deviations.json\n M index.d.ts\n M index.js\n M src/lib.rs\n M src/runtime/dom.mjs\n M src/runtime/html-serialize.mjs\n M src/runtime/index.d.ts\n M src/runtime/parser.mjs\n M src/xml_bridge.rs\n M test/css-combined-loader.test.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/chrome-control.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/chrome-control.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/context-control.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/context-control.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/native-wpt.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/surrogate-control.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/surrogate-control.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-html-pi-fragment/wasm-wpt.json\n?? native-css/turbo-dom-css.darwin-arm64.node.html-pi-backup\n?? test/html-pi-fragment.test.mjs\n",
+    "trackedDiffSha256": "d6ab449eddbdf8be4ca6bc064c5dedf9f9d3f5e8838dd14ec8b1ef47b95aff33",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "487457d774f6cacccd598cf60010720a08b6ebae6eca305522d4a401b03e2ca3"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "6c11d4438cfc1500456f96ef5865d6c36ce71b92d10a01c5621e08c876a531f2"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "60194bb450da9f3b1510f8d4cb4ca408caf76833",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 545,
+    "fail": 210,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/processing-instruction-attributes.html",
+      "results": [
+        {
+          "name": "Processing instruction in main parser",
+          "status": 1,
+          "message": "assert_equals: expected 7 but got 8"
+        },
+        {
+          "name": "Processing instruction attribute parsing rejects unquoted attributes from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" name=\\\"q\\\"\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" junk\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"junk name=\\\"p\\\"\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\"other=\\\"q\\\"\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" =\\\"q\\\"\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\\\"q\" yield no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute mutation from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing allows _ in attribute names from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction toggleAttribute from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"&\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"<\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \">\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\t\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\n\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\r\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: html-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\" \\\"\" but got \"attr=\\\"&nbsp;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"=\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"'\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"퟿\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"﷐\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\ufffd\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"𐀀\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"󰀀\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿾\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿿\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"a=\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=x\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"b>\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">x\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/x/\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x/\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\t\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\tx\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\n\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\nx\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\r\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\rx\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\f\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\fx\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x \" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \" x\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\0\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\0x\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Valid attribute name: \"_\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"_bar\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a_b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":foo\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"foo:\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b:c\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a-b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a.b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a0\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a·b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"àb\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a‿b\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"À\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"Ͱ\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"、\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"\\ufffd\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"𐀀\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"😀\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"󯿿\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-dom): ABC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-dom): abC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-dom): x123A and x123a",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"_a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \":a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:b=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a-b=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a.b=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a0=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:-b=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a·=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"À=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"\\ufffd=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"𐀀=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$foo=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a$b=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"1a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"-a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \".a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"×=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"·a=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"󰀀=\\\"1\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#65;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#00065;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x41;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4a;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4A;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#9;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFDD0;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFFFD;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10000;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10FFFF;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&lt;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&gt;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&quot;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&apos;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#38;lt;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;#65;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&# 65;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#+65;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#X41;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xZZ;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#65\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&amp\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&AMP;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&unknown;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#0;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#1;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xDFFF;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xFFFE;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x110000;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#4294967361;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x100000041;\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\tb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\nb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"<\\\"\" (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Removing a non-existent PI attribute doesn't normalize data from html-dom",
+          "status": 1,
+          "message": "assert_array_equals: expected property 0 to be \"a\" but got \"c\" (expected array [\"a\", \"c\"] got [\"c\", \"a\"])"
+        },
+        {
+          "name": "Processing instruction attributes with xml-stylesheet from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing rejects unquoted attributes from html-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" name=\\\"q\\\"\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" junk\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"junk name=\\\"p\\\"\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\"other=\\\"q\\\"\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" =\\\"q\\\"\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\\\"q\" yield no attributes (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute mutation from html-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing allows _ in attribute names from html-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction toggleAttribute from html-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"&\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"<\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \">\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\t\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\n\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\r\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: html-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\" \\\"\" but got \"attr=\\\"&nbsp;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"=\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"'\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"퟿\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"﷐\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\ufffd\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"𐀀\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"󰀀\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿾\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿿\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"a=\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=x\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"b>\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">x\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/x/\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x/\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\t\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\tx\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\n\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\nx\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\r\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\rx\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\f\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\fx\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x \" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \" x\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\0\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\0x\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Valid attribute name: \"_\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"_bar\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a_b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":foo\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"foo:\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b:c\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a-b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a.b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a0\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a·b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"àb\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a‿b\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"À\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"Ͱ\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"、\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"\\ufffd\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"𐀀\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"😀\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"󯿿\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-parser): ABC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-parser): abC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: html-parser): x123A and x123a",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"_a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \":a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:b=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a-b=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a.b=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a0=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:-b=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a·=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"À=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"\\ufffd=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"𐀀=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$foo=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a$b=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"1a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"-a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \".a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"×=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"·a=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"󰀀=\\\"1\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#65;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#00065;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x41;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4a;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4A;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#9;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFDD0;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFFFD;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10000;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10FFFF;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&lt;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&gt;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&quot;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&apos;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#38;lt;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;#65;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&# 65;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#+65;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#X41;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xZZ;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#65\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&amp\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&AMP;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&unknown;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#0;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#1;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xDFFF;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xFFFE;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x110000;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#4294967361;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x100000041;\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\tb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\nb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: html-parser)",
+          "status": 1,
+          "message": "assert_equals: data is preserved verbatim expected \"a=\\\">\\\"\" but got \"a=\\\"\""
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"<\\\"\" (source: html-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Removing a non-existent PI attribute doesn't normalize data from html-parser",
+          "status": 1,
+          "message": "assert_array_equals: expected property 0 to be \"a\" but got \"c\" (expected array [\"a\", \"c\"] got [\"c\", \"a\"])"
+        },
+        {
+          "name": "Processing instruction attribute parsing rejects unquoted attributes from xml-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" name=\\\"q\\\"\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" junk\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"junk name=\\\"p\\\"\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\"other=\\\"q\\\"\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" =\\\"q\\\"\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\\\"q\" yield no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute mutation from xml-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing allows _ in attribute names from xml-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction toggleAttribute from xml-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"&\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"<\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \">\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\t\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\t\\\"\" but got \"attr=\\\"&#9;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"\\n\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\n\\\"\" but got \"attr=\\\"&#10;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"\\r\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\r\\\"\" but got \"attr=\\\"&#13;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"=\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"'\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"퟿\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"﷐\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\ufffd\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"𐀀\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"󰀀\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿾\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿿\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"a=\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=x\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"b>\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">x\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/x/\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x/\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\t\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\tx\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\n\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\nx\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\r\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\rx\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\f\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\fx\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x \" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \" x\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\0\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\0x\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Valid attribute name: \"_\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"_bar\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a_b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":foo\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"foo:\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b:c\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a-b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a.b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a0\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a·b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"àb\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a‿b\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"À\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"Ͱ\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"、\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"\\ufffd\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"𐀀\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"😀\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"󯿿\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-dom): ABC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-dom): abC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-dom): x123A and x123a",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"_a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \":a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:b=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a-b=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a.b=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a0=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:-b=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a·=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"À=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"\\ufffd=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"𐀀=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$foo=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a$b=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"1a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"-a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \".a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"×=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"·a=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"󰀀=\\\"1\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#65;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#00065;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x41;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4a;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4A;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#9;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFDD0;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFFFD;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10000;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10FFFF;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&lt;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&gt;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&quot;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&apos;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#38;lt;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;#65;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&# 65;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#+65;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#X41;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xZZ;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#65\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&amp\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&AMP;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&unknown;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#0;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#1;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xDFFF;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xFFFE;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x110000;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#4294967361;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x100000041;\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\tb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-dom)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\nb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"<\\\"\" (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Removing a non-existent PI attribute doesn't normalize data from xml-dom",
+          "status": 1,
+          "message": "assert_array_equals: expected property 0 to be \"a\" but got \"c\" (expected array [\"a\", \"c\"] got [\"c\", \"a\"])"
+        },
+        {
+          "name": "Processing instruction attributes with xml-stylesheet from xml-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing rejects unquoted attributes from xml-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" name=\\\"q\\\"\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" junk\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"junk name=\\\"p\\\"\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\"other=\\\"q\\\"\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" =\\\"q\\\"\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Malformed pseudo-attributes \"name=\\\"p\\\" other=\\\"q\" yield no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute mutation from xml-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction attribute parsing allows _ in attribute names from xml-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Processing instruction toggleAttribute from xml-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"&\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"<\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \">\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\t\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\t\\\"\" but got \"attr=\\\"&#9;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"\\n\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\n\\\"\" but got \"attr=\\\"&#10;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \"\\r\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"attr=\\\"\\r\\\"\" but got \"attr=\\\"&#13;\\\"\""
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"=\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"'\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \" \" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"퟿\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"﷐\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"\\ufffd\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"𐀀\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"󰀀\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿾\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute value: \"􏿿\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute value: \"\\0\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\0b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\v\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\f\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x0e\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\x1f\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\ud800\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udfff\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\ud800b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\udc00\ud800\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\ufffe\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"\\uffff\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute value: \"a\\ufffeb\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(\"attr\", value);\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"a=\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"=x\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"b>\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \">x\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/x/\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"/\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x/\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\t\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\tx\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\n\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\nx\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\r\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\rx\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\f\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\fx\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x \" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \" x\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"x\\0\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"\\0x\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid attribute name: \"$\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"$foo\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a$b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a\\\"b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a'b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a<b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a&b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a?b\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"-foo\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \".foo\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"0foo\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"·a\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"̀a\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"‿a\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"ª\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aª\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"º\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"aº\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"×\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a×\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"÷\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"a÷\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \";\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \" \" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\ud800\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\ufffe\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"\\uffff\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"󰀀\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Invalid attribute name: \"􏿿\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_throws_dom: function \"() => {\n          pi.setAttribute(name, \"value\");\n        }\" did not throw"
+        },
+        {
+          "name": "Valid attribute name: \"_\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"_bar\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a_b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \":foo\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"foo:\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a:b:c\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a-b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a.b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a0\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a·b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"àb\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"a‿b\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"À\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"Ͱ\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"、\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"\\ufffd\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"𐀀\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"😀\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid attribute name: \"󯿿\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-parser): ABC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-parser): abC and abc",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Distinct attribute name (source: xml-parser): x123A and x123a",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"_a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \":a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:b=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a-b=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a.b=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a0=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a:-b=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a·=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"À=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"\\ufffd=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"𐀀=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"$foo=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a$b=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"1a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"-a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \".a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"×=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"·a=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"󰀀=\\\"1\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#65;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#00065;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x41;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4a;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x4A;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#9;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFDD0;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#xFFFD;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10000;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#x10FFFF;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&lt;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&gt;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&quot;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&apos;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&#38;lt;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"&amp;#65;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&# 65;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#+65;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#X41;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xZZ;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#65\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&amp\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&AMP;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&unknown;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#0;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#1;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xDFFF;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#xFFFE;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x110000;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#4294967361;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"&#x100000041;\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\tb\\\"\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\tb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\"a\\nb\\\"\" (source: xml-parser)",
+          "status": 1,
+          "message": "assert_equals: expected \"a\\nb\" but got \"a b\""
+        },
+        {
+          "name": "Valid pseudo-attribute: \"a=\\\">\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Invalid pseudo-attribute: \"a=\\\"<\\\"\" (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Removing a non-existent PI attribute doesn't normalize data from xml-parser",
+          "status": 1,
+          "message": "assert_array_equals: expected property 0 to be \"a\" but got \"c\" (expected array [\"a\", \"c\"] got [\"c\", \"a\"])"
+        },
+        {
+          "name": "Processing instruction attributes with xml-stylesheet from xml-parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "U+0000 NULL in processing instruction data is replaced with U+FFFD in HTML parser",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "U+0000 NULL in processing instruction data invalidates pseudo-attributes from html-dom",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "U+0000 NULL in processing instruction data invalidates pseudo-attributes from xml-dom",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/processing-instruction-attributes.html": "548db2d2e27ec4258022dab01e475879290399b5f1281d5b5c9c189c8c6e166c",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

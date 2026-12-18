@@ -223,6 +223,24 @@ pub(super) fn attribute_changed<'s>(
 /// Hand the realm's `File` interface to the binding. The embedder calls this after
 /// installing File and before any page script; a host without File keeps file
 /// entry construction unavailable rather than fabricating File objects.
+pub(super) fn prepare_host<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    file: v8::Local<'s, v8::Function>,
+) -> Option<(v8::Local<'s, v8::Function>, v8::Local<'s, v8::Function>)> {
+    let context = scope.get_current_context();
+    let capture = context.get_slot::<FileHost>()?.0.to_local(scope)?;
+    let receiver = v8::undefined(scope);
+    let prepare = v8::Boolean::new(scope, true);
+    let pair = capture.call(scope, receiver.into(), &[file.into(), prepare.into()])?;
+    let pair = v8::Local::<v8::Object>::try_from(pair).ok()?;
+    let commit_key = v8::String::new(scope, "commit")?;
+    let rollback_key = v8::String::new(scope, "rollback")?;
+    let commit = v8::Local::<v8::Function>::try_from(pair.get(scope, commit_key.into())?).ok()?;
+    let rollback =
+        v8::Local::<v8::Function>::try_from(pair.get(scope, rollback_key.into())?).ok()?;
+    Some((commit, rollback))
+}
+
 pub(super) fn capture_host(scope: &mut v8::PinScope) {
     let context = scope.get_current_context();
     let Some(capture) = context
@@ -267,4 +285,9 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     global.delete(scope, factory_key.into());
     // Runners that define File before the binding (turbo-test's runtime) capture it now.
     capture_host(scope);
+}
+
+#[cfg(test)]
+pub(super) fn remove_host_for_test(context: v8::Local<v8::Context>) {
+    context.remove_slot::<FileHost>();
 }

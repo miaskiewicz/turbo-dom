@@ -1,0 +1,95 @@
+{
+  "source": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "plan": "/private/tmp/dom-preflight-58472aa49-clean.json",
+  "planSha256": "a27522565bdaf3d08cd735241e5f4eed8bb3ad453491e075ba18b5fb594a643a",
+  "frozen": "docs/evidence/dom-conformance-v0.8.11/host-certification/frozen-common-5afb.json",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "selected": 401,
+  "statuses": {
+    "npm": {
+      "ready": 401
+    },
+    "browserEnv": {
+      "ready": 401
+    },
+    "chrome": {
+      "ready": 401
+    }
+  },
+  "provisional": {
+    "npm": {
+      "split-window": 59,
+      "none-known": 258,
+      "guarded-collection-iteration": 1,
+      "signal-listener-guard": 1,
+      "cancel-bubble-guard": 1,
+      "generated-title": 1,
+      "unstopped-foo-path": 2,
+      "attached-input-activation": 1,
+      "pinned-generated-title": 2,
+      "node-main-realm-distinct-window": 8,
+      "capture-listener-guard": 1,
+      "constructible-listener-guard": 1,
+      "listener-this-assertion-probe": 1,
+      "src-element-assertion-probe": 1,
+      "legacy-activation-sentinel": 1,
+      "window-foo-assertion": 1,
+      "guarded-tokenlist-iteration": 1,
+      "guarded-createdocument-generation": 1,
+      "guarded-doctype-generation": 1,
+      "preparsed-classic-document": 33,
+      "guarded-feature-generation": 1,
+      "runtime-domparser-split-window": 1,
+      "classlist-observer-proof": 1,
+      "tagname-domparser-presence": 1,
+      "guarded-nodelist-iteration": 1,
+      "inert-image-document": 1,
+      "virtual-clock": 7,
+      "observable-passive-guard": 1,
+      "observable-map-guard": 1,
+      "synthetic-range-load": 10
+    },
+    "browserEnv": {
+      "virtual-clock": 16,
+      "none-known": 306,
+      "guarded-collection-iteration": 1,
+      "signal-listener-guard": 1,
+      "custom-event-sentinel": 1,
+      "cancel-bubble-guard": 1,
+      "generated-title": 1,
+      "unstopped-foo-path": 2,
+      "attached-input-activation": 1,
+      "pinned-generated-title": 2,
+      "preparsed-classic-document": 35,
+      "synthetic-dom-content-loaded": 1,
+      "init-event-assertion-probe": 2,
+      "capture-listener-guard": 1,
+      "constructible-listener-guard": 1,
+      "listener-assertion-probe": 1,
+      "src-element-assertion-probe": 1,
+      "legacy-activation-sentinel": 1,
+      "window-foo-assertion": 1,
+      "precreated-load-event": 1,
+      "guarded-tokenlist-iteration": 1,
+      "guarded-createdocument-generation": 1,
+      "guarded-doctype-generation": 1,
+      "guarded-feature-generation": 1,
+      "native-touch-feature": 1,
+      "classlist-observer-proof": 1,
+      "tagname-domparser-presence": 1,
+      "guarded-nodelist-iteration": 1,
+      "inert-image-document": 1,
+      "experimental-file-formdata-host": 1,
+      "staged-frame": 2,
+      "observable-passive-guard": 1,
+      "observable-map-guard": 1,
+      "synthetic-range-load": 10
+    },
+    "chrome": {
+      "none-known": 401
+    }
+  },
+  "note": "Preflight only; route and resource readiness do not prove execution or host fidelity."
+}

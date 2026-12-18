@@ -1,0 +1,43 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "bc73b72284d04fc80f4453f101154337702d639ed2969e2ea79bd7b9d5568a12",
+  "result": {
+    "own": {
+      "writable": true,
+      "enumerable": true,
+      "configurable": true,
+      "valueType": "function"
+    },
+    "name": "queueMicrotask",
+    "length": 1,
+    "hasPrototype": false,
+    "functionPrototype": true,
+    "proxy": "accepted",
+    "realmErrors": [
+      [
+        "parent-child-invalid",
+        "TypeError",
+        true,
+        false
+      ],
+      [
+        "child-parent-invalid",
+        "TypeError",
+        false,
+        true
+      ],
+      [
+        "child-forged",
+        "TypeError",
+        false,
+        true
+      ]
+    ],
+    "callbackProxyRan": 1,
+    "errorWindows": [
+      "child:Uncaught Error: child-callback",
+      "parent:Uncaught Error: parent-callback"
+    ]
+  }
+}

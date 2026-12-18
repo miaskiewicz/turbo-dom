@@ -1,0 +1,62 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-13",
+  "errors": [],
+  "probeSha256": "c958ab493c41d7473f20f15166fef7c9efcf8929bd9821477e32d1aff00460b4",
+  "result": {
+    "ownAnimated": [],
+    "ownLength": [],
+    "badOwner": {
+      "error": "TypeError"
+    },
+    "badAnimated": {
+      "error": "TypeError"
+    },
+    "badLength": {
+      "error": "TypeError"
+    },
+    "missing": {
+      "error": "TypeError"
+    },
+    "adopt": [
+      12,
+      "12px",
+      true
+    ],
+    "afterAdopt": [
+      "13px",
+      13
+    ],
+    "removed": [
+      0,
+      "0"
+    ],
+    "poison": {
+      "value": [
+        6,
+        75.5905532836914,
+        "2cm"
+      ]
+    }
+  }
+}

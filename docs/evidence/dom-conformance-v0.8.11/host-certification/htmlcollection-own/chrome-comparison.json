@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/collections/HTMLCollection-own-props.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 1,
+      "count": 8
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 8
+    }
+  }
+}

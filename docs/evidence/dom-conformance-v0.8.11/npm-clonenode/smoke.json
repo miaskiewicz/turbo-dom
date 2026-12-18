@@ -1,0 +1,1487 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? harness/dom-wpt/cohorts/npm-clonenode.mjs\n?? native-css\n",
+      "trackedDiffSha256": "ba6a24e387b105b6a68d15953ca385b565d40ca28d314022ac8ea037b6ea59ad",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "27a17b6703c74f14ac3b82c4d8af64be919710e1",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 126,
+      "fail": 9,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Node-cloneNode.html",
+        "results": [
+          {
+            "name": "createElement(a)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(abbr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(acronym)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(address)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(area)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(article)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(aside)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(audio)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(b)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(base)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bdi)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bdo)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bgsound)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(big)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(blockquote)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(body)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(br)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(button)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(canvas)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(caption)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(center)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(cite)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(code)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(col)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(colgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(data)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(datalist)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dialog)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dd)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(del)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(details)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dfn)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dir)",
+            "status": 1,
+            "message": "assert_true: HTMLDirectoryElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(div)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dl)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(embed)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(fieldset)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(figcaption)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(figure)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(font)",
+            "status": 1,
+            "message": "assert_true: HTMLFontElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(footer)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(form)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(frame)",
+            "status": 1,
+            "message": "assert_true: HTMLFrameElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(frameset)",
+            "status": 1,
+            "message": "assert_true: HTMLFrameSetElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(h1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h4)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h5)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h6)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(head)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(header)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(hgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(hr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(html)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(i)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(iframe)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(img)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(input)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ins)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(isindex)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(kbd)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(label)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(legend)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(li)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(link)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(main)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(map)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(mark)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(marquee)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(meta)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(meter)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(nav)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(nobr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(noframes)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(noscript)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(object)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ol)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(optgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(option)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(output)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(p)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(param)",
+            "status": 1,
+            "message": "assert_true: HTMLParamElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(pre)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(progress)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(q)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(rp)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(rt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ruby)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(s)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(samp)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(script)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(section)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(select)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(small)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(source)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(spacer)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(span)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(strike)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(style)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(sub)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(summary)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(sup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(table)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tbody)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(td)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(template)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(textarea)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(th)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(time)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(title)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(track)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(u)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ul)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(var)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(video)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(unknown)",
+            "status": 1,
+            "message": "assert_true: HTMLUnknownElement is not supported expected true got false"
+          },
+          {
+            "name": "createElement(wbr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createDocumentFragment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement with attributes",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElementNS HTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElementNS non-HTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createProcessingInstruction",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createAttribute",
+            "status": 1,
+            "message": "attr.cloneNode is not a function"
+          },
+          {
+            "name": "createAttributeNS",
+            "status": 1,
+            "message": "document.createAttributeNS is not a function"
+          },
+          {
+            "name": "implementation.createDocumentType",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "implementation.createDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "implementation.createHTMLDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "node with children",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Node with custom prototype",
+            "status": 1,
+            "message": "HTMLUnknownElement is not defined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "variant": "/dom/nodes/Node-cloneNode.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? harness/dom-wpt/cohorts/npm-clonenode.mjs\n?? native-css\n",
+      "trackedDiffSha256": "ba6a24e387b105b6a68d15953ca385b565d40ca28d314022ac8ea037b6ea59ad",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "27a17b6703c74f14ac3b82c4d8af64be919710e1",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 135,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/Node-cloneNode.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "createElement(a)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(abbr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(acronym)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(address)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(area)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(article)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(aside)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(audio)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(b)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(base)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bdi)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bdo)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(bgsound)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(big)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(blockquote)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(body)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(br)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(button)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(canvas)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(caption)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(center)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(cite)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(code)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(col)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(colgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(data)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(datalist)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dialog)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dd)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(del)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(details)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dfn)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dir)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(div)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dl)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(dt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(embed)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(fieldset)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(figcaption)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(figure)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(font)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(footer)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(form)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(frame)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(frameset)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h4)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h5)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(h6)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(head)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(header)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(hgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(hr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(html)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(i)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(iframe)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(img)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(input)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ins)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(isindex)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(kbd)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(label)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(legend)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(li)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(link)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(main)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(map)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(mark)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(marquee)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(meta)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(meter)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(nav)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(nobr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(noframes)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(noscript)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(object)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ol)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(optgroup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(option)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(output)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(p)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(param)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(pre)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(progress)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(q)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(rp)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(rt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ruby)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(s)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(samp)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(script)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(section)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(select)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(small)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(source)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(spacer)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(span)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(strike)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(style)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(sub)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(summary)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(sup)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(table)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tbody)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(td)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(template)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(textarea)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(th)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(time)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(title)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(tt)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(track)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(u)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(ul)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(var)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(video)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(unknown)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement(wbr)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createDocumentFragment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElement with attributes",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElementNS HTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createElementNS non-HTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createProcessingInstruction",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createAttribute",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createAttributeNS",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "implementation.createDocumentType",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "implementation.createDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "implementation.createHTMLDocument",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "node with children",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Node with custom prototype",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Node-cloneNode.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}

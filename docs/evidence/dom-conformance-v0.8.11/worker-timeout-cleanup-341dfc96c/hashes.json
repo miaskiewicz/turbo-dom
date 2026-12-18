@@ -1,0 +1,32 @@
+{
+  "exact-three-diagnostics.json": {
+    "originalPath": "/private/tmp/timeout-exact-three-diagnostics.json",
+    "sha256": "03a9cb5ba00859286a2cd288b27c86ce606682c517f87cc91ecb16649edb2cae",
+    "bytes": 19358
+  },
+  "real-playwright-cleanup.json": {
+    "originalPath": "/private/tmp/timeout-real-playwright-cleanup.json",
+    "sha256": "ec1ab791916bc9619ce600b0b724826d31c8510034c00c6adbd505f31d1a75b9",
+    "bytes": 2457
+  },
+  "diagnostic-script.mjs.txt": {
+    "originalPath": "/private/tmp/timeout-real-diagnostics.mjs",
+    "sha256": "9e86fa9d487f19bb9e464cf0b7304c6c13829a1d50cffa26bd73b2cdf584c0b7",
+    "bytes": 4099
+  },
+  "synthetic-cleanup-comparison.json": {
+    "originalPath": "/private/tmp/worker-process-cleanup-comparison.json",
+    "sha256": "e409d7a4b874bff484423bc8acd8f4d5a1aa32fd477ceec75c4ff1a99c8915d2",
+    "bytes": 1496
+  },
+  "verification.json": {
+    "sha256": "67659ae045e228f103328f1a812b96b0d0be91cb4b81b70f22194d0ae8f883a5",
+    "bytes": 3825,
+    "note": "Generated archive-time validation, not a contemporaneous run record"
+  },
+  "commit-hook.log": {
+    "originalPath": "/private/tmp/worker-timeout-cleanup-hook-retry.log",
+    "sha256": "4cf27dc1c149ba86b06b566b1dae6b113aec39881652661424195a8a49ff38a5",
+    "bytes": 164939
+  }
+}

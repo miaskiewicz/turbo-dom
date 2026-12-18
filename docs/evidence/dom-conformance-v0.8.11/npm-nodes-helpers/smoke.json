@@ -1,0 +1,173 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Element-remove.html",
+      "sourceSha256": "6ac633b67d92645e26a022f130c815f723cbb75ecdf8337c3e86a5dfc53f18b2",
+      "npm": {
+        "file": "dom/nodes/Element-remove.html",
+        "results": [
+          {
+            "name": "element should support remove()",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element doesn't have a parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element does have a parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element does have a parent and siblings",
+            "status": 1,
+            "message": "actual.hasOwnProperty is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-remove.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "element should support remove()",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element doesn't have a parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element does have a parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove() should work if element does have a parent and siblings",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-constants.html",
+      "sourceSha256": "43df38b7e3eeae941948a06cc6cd605619d8ec27364ad54a0e903ee080926737",
+      "npm": {
+        "file": "dom/nodes/Node-constants.html",
+        "results": [
+          {
+            "name": "Constants for nodeType on Node interface object.",
+            "status": 1,
+            "message": "assert_true: Object class Node extends EventTarget {\n  #cssNative;\n  static {\n    cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;\n    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;\n  }\n  static ELEMENT_NODE = ELEMENT_NODE;\n  static TEXT_NODE = TEXT_NODE;\n  static COMMENT_NODE = COMMENT_NODE;\n  static DOCUMENT_NODE = DOCUMENT_NODE;\n  static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;\n  static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;\n\n  constructor(ownerDocument, nativeKind = undefined) {\n    super();\n    this.#cssNative = nativeKind;\n    this.ownerDocument = ownerDocument || null;\n    this.parentNode = null;\n    this.__idx = -1;              // backing buffer index, or -1 if owned/created\n    this.__kids = null;          // owned child array once inflated/promoted\n  }\n\n  get baseURI() { return documentBaseURL(this.ownerDocument || this); }\n\n  // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build\n  // handles on first access, memoize for identity. Mutation then operates on __kids\n  // (COW promotion). A buffer-backed read and an owned read are indistinguishable.\n  __children() {\n    if (this.__kids) return this.__kids;\n    const kids = cssNativeArray();\n    const doc = this.ownerDocument;\n    if (this.__idx >= 0 && doc && doc.__buf) {\n      const buf = doc.__buf;\n      for (let c = buf.firstChild(this.__idx); c !== -1; c = buf.nextSib(c)) {\n        const nt = buf.nodeType(c); // read once, pass to __nodeAt (was re-read in its switch)\n        // template content fragment is not a child — it's `.content`\n        if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;\n        const child = doc.__nodeAt(c, nt);\n        child.parentNode = this;\n        kids.push(child);\n      }\n    }\n    this.__kids = kids;\n    return kids;\n  }\n\n  get childNodes() {\n    // the NodeList reads __children() live, so one cached object per node is\n    // always correct — avoids re-allocating a Proxy on every .childNodes access\n    // (React/RTL hit this constantly).\n    if (this.__childNodesList) return this.__childNodesList;\n    const self = this;\n    return (this.__childNodesList = liveNodeList(() => self.__children()));\n  }\n  get firstChild() { const k = this.__children(); return k[0] ?? null; }\n  get lastChild() { const k = this.__children(); return k[k.length - 1] ?? null; }\n  hasChildNodes() { return this.__children().length > 0; }\n\n  get nextSibling() {\n    const p = this.parentNode; if (!p) return null;\n    const k = p.__children(); const i = k.indexOf(this);\n    return i >= 0 ? k[i + 1] ?? null : null;\n  }\n  get previousSibling() {\n    const p = this.parentNode; if (!p) return null;\n    const k = p.__children(); const i = k.indexOf(this);\n    return i > 0 ? k[i - 1] : null;\n  }\n  get parentElement() {\n    return this.parentNode && this.parentNode.nodeType === ELEMENT_NODE ? this.parentNode : null;\n  }\n\n  // ---- mutation (COW promotion happens implicitly: __children() owns the array) ----\n  appendChild(node) { return this.insertBefore(node, null); }\n\n  insertBefore(node, ref) {\n    if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);\n    // DOM \"pre-insert\": check the reference child before touching the tree, and a node\n    // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)\n    assertNotAncestor(this, node);\n    if (ref && ref.parentNode !== this) throw new Error('NotFoundError: ref is not a child');\n    if (ref === node) ref = node.nextSibling;\n    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }\n    if (node.parentNode) node.parentNode.removeChild(node);\n    insertSingle(this, node, ref);\n    return node;\n  }\n\n  removeChild(node) {\n    if (this.ownerDocument.__ceRegistry !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);\n    const kids = this.__children();\n    const i = kids.indexOf(node);\n    if (i === -1) throw new Error('NotFoundError: node is not a child');\n    const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;\n    if (liveRanges.length !== 0) liveRemove(this, node, i);\n    const ce = hasCeConnected(this);\n    kids.splice(i, 1);\n    node.parentNode = null;\n    clearDisconnectedFocus(this.ownerDocument);\n    if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);\n    else this.__touch(null, node);\n    if (ce) removedNode(node);\n    return node;\n  }\n\n  // DOM \"replace\": remove the old child, then insert the new one before the old child's\n  // next sibling (or the new node's own next sibling when that is it) — so replacing a\n  // node with itself leaves it in place (miaskiewicz/turbo-dom#34)\n  replaceChild(newNode, oldNode) {\n    if ((this.ownerDocument.__ceRegistry !== undefined || newNode.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);\n    assertNotAncestor(this, newNode);\n    if (oldNode.parentNode !== this) throw new Error('NotFoundError: node is not a child');\n    let ref = oldNode.nextSibling;\n    if (ref === newNode) ref = newNode.nextSibling;\n    this.removeChild(oldNode);\n    this.insertBefore(newNode, ref);\n    return oldNode;\n  }\n\n  remove() { if (this.parentNode) this.parentNode.removeChild(this); }\n\n  contains(other) {\n    let n = other;\n    while (n) { if (n === this) return true; n = n.parentNode; }\n    return false;\n  }\n\n  get isConnected() {\n    let n = this;\n    for (;;) {\n      while (n.parentNode) n = n.parentNode;\n      // a node inside a shadow tree is connected iff its host is connected\n      if (n.__isShadowRoot) { n = n.host; continue; }\n      return n.nodeType === DOCUMENT_NODE;\n    }\n  }\n  getRootNode(options) {\n    let n = this;\n    if (options && options.composed) {\n      // climb through shadow boundaries to the topmost root (document/detached)\n      for (;;) {\n        while (n.parentNode) n = n.parentNode;\n        if (n.__isShadowRoot) { n = n.host; continue; }\n        return n;\n      }\n    }\n    // non-composed: stop at the enclosing shadow root if there is one\n    while (n.parentNode) n = n.parentNode;\n    return n;\n  }\n  // DOM normalize: an empty Text is removed; a Text takes the data of the Text siblings\n  // after it (one characterData change), which are then removed (childList records).\n  normalize() {\n    const kids = this.__children();\n    for (let i = 0; i < kids.length;) {\n      const k = kids[i];\n      if (k.nodeType === TEXT_NODE) {\n        if (k.data === '') { this.removeChild(k); continue; }\n        normalizeTextRun(this, kids, k, i);\n      } else if (k.nodeType === ELEMENT_NODE) k.normalize();\n      i++;\n    }\n  }\n  replaceChildren(...nodes) {\n    if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);\n    for (const n of nodes) assertNotAncestor(this, n);\n    const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));\n    if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }\n    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);\n  }\n  // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY\n  compareDocumentPosition(other) {\n    if (other === this) return 0;\n    if (this.contains(other)) return 16 + 4;\n    if (other.contains(this)) return 8 + 2;\n    // document order via a flat walk from the common root\n    const root = this.getRootNode();\n    const order = [];\n    (function walk(n) { order.push(n); for (const c of (n.__children ? n.__children() : [])) walk(c); })(root);\n    const a = order.indexOf(this), b = order.indexOf(other);\n    if (a === -1 || b === -1) return 1;\n    return a < b ? 4 : 2;\n  }\n  // cloneNode = DOM \"clone a node\" into the node's own document; importNode clones into\n  // another one. Every node type implements `__clone(document, deep)`.\n  cloneNode(deep = false) {\n    if (ceScope(this.ownerDocument)) return withReactions(METHOD.cloneNode, this, [deep]);\n    return this.__clone(this.ownerDocument, !!deep);\n  }\n\n  get textContent() {\n    // __sheet is only ever set on <style> elements (sheet getter gates on it), so\n    // this is one predicted-false read for every other element on the hot path.\n    const sheet = this.__sheet;\n    if (sheet && sheet.cssRules.length) return sheetTextContent(this, sheet);\n    return collectTextContent(this.__children());\n  }\n  set textContent(value) {\n    if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }\n    const removed = observed(this) ? this.__children().slice() : null;\n    const removedBases = this.__detachKids();\n    this.__kids = cssNativeArray();\n    this.__touch(null, removedBases);\n    const text = valueToTextNode(this.ownerDocument, value);\n    if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }\n    if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);\n  }\n\n  // bump the document version so getElementsBy* caches invalidate after direct\n  // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass\n  // insertBefore/removeChild.\n  __touch(added = null, removed = null) { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }\n\n  // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite\n  // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these\n  // paths bypass it. Without it a reference held into the replaced subtree keeps reporting\n  // the (now unrelated) old parent and walks back up into the live tree.\n  // Parent-pointer cleanup reads __kids directly: un-inflated children have no live\n  // handles. Base discovery separately skips base-free buffer-backed subtrees so\n  // the ordinary React container-clear path retains lazy inflation.\n  __detachKids() {\n    const removedBases = removedDocumentBaseChildren(this);\n    const kids = this.__kids;\n    if (!kids) return removedBases;\n    if (liveRanges.length !== 0) liveReplaceAll(this);\n    const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;\n    for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;\n    clearDisconnectedFocus(doc);\n    if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);\n    return removedBases;\n  }\n\n  // Element/Document/Fragment nodeValue is null per spec (CharacterData overrides).\n  get nodeValue() { return null; }\n  set nodeValue(_v) { /* no-op for non-CharacterData nodes, per spec */ }\n\n  // window/document path for event propagation past the document\n  get __owner() { return null; }\n} doesn't have ATTRIBUTE_NODE expected true got false"
+          },
+          {
+            "name": "Constants for nodeType on Node prototype object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for nodeType on Element object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for nodeType on Text object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Node interface object.",
+            "status": 1,
+            "message": "assert_true: Object class Node extends EventTarget {\n  #cssNative;\n  static {\n    cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;\n    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;\n  }\n  static ELEMENT_NODE = ELEMENT_NODE;\n  static TEXT_NODE = TEXT_NODE;\n  static COMMENT_NODE = COMMENT_NODE;\n  static DOCUMENT_NODE = DOCUMENT_NODE;\n  static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;\n  static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;\n\n  constructor(ownerDocument, nativeKind = undefined) {\n    super();\n    this.#cssNative = nativeKind;\n    this.ownerDocument = ownerDocument || null;\n    this.parentNode = null;\n    this.__idx = -1;              // backing buffer index, or -1 if owned/created\n    this.__kids = null;          // owned child array once inflated/promoted\n  }\n\n  get baseURI() { return documentBaseURL(this.ownerDocument || this); }\n\n  // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build\n  // handles on first access, memoize for identity. Mutation then operates on __kids\n  // (COW promotion). A buffer-backed read and an owned read are indistinguishable.\n  __children() {\n    if (this.__kids) return this.__kids;\n    const kids = cssNativeArray();\n    const doc = this.ownerDocument;\n    if (this.__idx >= 0 && doc && doc.__buf) {\n      const buf = doc.__buf;\n      for (let c = buf.firstChild(this.__idx); c !== -1; c = buf.nextSib(c)) {\n        const nt = buf.nodeType(c); // read once, pass to __nodeAt (was re-read in its switch)\n        // template content fragment is not a child — it's `.content`\n        if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;\n        const child = doc.__nodeAt(c, nt);\n        child.parentNode = this;\n        kids.push(child);\n      }\n    }\n    this.__kids = kids;\n    return kids;\n  }\n\n  get childNodes() {\n    // the NodeList reads __children() live, so one cached object per node is\n    // always correct — avoids re-allocating a Proxy on every .childNodes access\n    // (React/RTL hit this constantly).\n    if (this.__childNodesList) return this.__childNodesList;\n    const self = this;\n    return (this.__childNodesList = liveNodeList(() => self.__children()));\n  }\n  get firstChild() { const k = this.__children(); return k[0] ?? null; }\n  get lastChild() { const k = this.__children(); return k[k.length - 1] ?? null; }\n  hasChildNodes() { return this.__children().length > 0; }\n\n  get nextSibling() {\n    const p = this.parentNode; if (!p) return null;\n    const k = p.__children(); const i = k.indexOf(this);\n    return i >= 0 ? k[i + 1] ?? null : null;\n  }\n  get previousSibling() {\n    const p = this.parentNode; if (!p) return null;\n    const k = p.__children(); const i = k.indexOf(this);\n    return i > 0 ? k[i - 1] : null;\n  }\n  get parentElement() {\n    return this.parentNode && this.parentNode.nodeType === ELEMENT_NODE ? this.parentNode : null;\n  }\n\n  // ---- mutation (COW promotion happens implicitly: __children() owns the array) ----\n  appendChild(node) { return this.insertBefore(node, null); }\n\n  insertBefore(node, ref) {\n    if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);\n    // DOM \"pre-insert\": check the reference child before touching the tree, and a node\n    // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)\n    assertNotAncestor(this, node);\n    if (ref && ref.parentNode !== this) throw new Error('NotFoundError: ref is not a child');\n    if (ref === node) ref = node.nextSibling;\n    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }\n    if (node.parentNode) node.parentNode.removeChild(node);\n    insertSingle(this, node, ref);\n    return node;\n  }\n\n  removeChild(node) {\n    if (this.ownerDocument.__ceRegistry !== undefined && reactionDepth === 0) return withReactions(METHOD.removeChild, this, [node]);\n    const kids = this.__children();\n    const i = kids.indexOf(node);\n    if (i === -1) throw new Error('NotFoundError: node is not a child');\n    const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;\n    if (liveRanges.length !== 0) liveRemove(this, node, i);\n    const ce = hasCeConnected(this);\n    kids.splice(i, 1);\n    node.parentNode = null;\n    clearDisconnectedFocus(this.ownerDocument);\n    if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);\n    else this.__touch(null, node);\n    if (ce) removedNode(node);\n    return node;\n  }\n\n  // DOM \"replace\": remove the old child, then insert the new one before the old child's\n  // next sibling (or the new node's own next sibling when that is it) — so replacing a\n  // node with itself leaves it in place (miaskiewicz/turbo-dom#34)\n  replaceChild(newNode, oldNode) {\n    if ((this.ownerDocument.__ceRegistry !== undefined || newNode.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);\n    assertNotAncestor(this, newNode);\n    if (oldNode.parentNode !== this) throw new Error('NotFoundError: node is not a child');\n    let ref = oldNode.nextSibling;\n    if (ref === newNode) ref = newNode.nextSibling;\n    this.removeChild(oldNode);\n    this.insertBefore(newNode, ref);\n    return oldNode;\n  }\n\n  remove() { if (this.parentNode) this.parentNode.removeChild(this); }\n\n  contains(other) {\n    let n = other;\n    while (n) { if (n === this) return true; n = n.parentNode; }\n    return false;\n  }\n\n  get isConnected() {\n    let n = this;\n    for (;;) {\n      while (n.parentNode) n = n.parentNode;\n      // a node inside a shadow tree is connected iff its host is connected\n      if (n.__isShadowRoot) { n = n.host; continue; }\n      return n.nodeType === DOCUMENT_NODE;\n    }\n  }\n  getRootNode(options) {\n    let n = this;\n    if (options && options.composed) {\n      // climb through shadow boundaries to the topmost root (document/detached)\n      for (;;) {\n        while (n.parentNode) n = n.parentNode;\n        if (n.__isShadowRoot) { n = n.host; continue; }\n        return n;\n      }\n    }\n    // non-composed: stop at the enclosing shadow root if there is one\n    while (n.parentNode) n = n.parentNode;\n    return n;\n  }\n  // DOM normalize: an empty Text is removed; a Text takes the data of the Text siblings\n  // after it (one characterData change), which are then removed (childList records).\n  normalize() {\n    const kids = this.__children();\n    for (let i = 0; i < kids.length;) {\n      const k = kids[i];\n      if (k.nodeType === TEXT_NODE) {\n        if (k.data === '') { this.removeChild(k); continue; }\n        normalizeTextRun(this, kids, k, i);\n      } else if (k.nodeType === ELEMENT_NODE) k.normalize();\n      i++;\n    }\n  }\n  replaceChildren(...nodes) {\n    if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);\n    for (const n of nodes) assertNotAncestor(this, n);\n    const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));\n    if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }\n    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);\n  }\n  // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY\n  compareDocumentPosition(other) {\n    if (other === this) return 0;\n    if (this.contains(other)) return 16 + 4;\n    if (other.contains(this)) return 8 + 2;\n    // document order via a flat walk from the common root\n    const root = this.getRootNode();\n    const order = [];\n    (function walk(n) { order.push(n); for (const c of (n.__children ? n.__children() : [])) walk(c); })(root);\n    const a = order.indexOf(this), b = order.indexOf(other);\n    if (a === -1 || b === -1) return 1;\n    return a < b ? 4 : 2;\n  }\n  // cloneNode = DOM \"clone a node\" into the node's own document; importNode clones into\n  // another one. Every node type implements `__clone(document, deep)`.\n  cloneNode(deep = false) {\n    if (ceScope(this.ownerDocument)) return withReactions(METHOD.cloneNode, this, [deep]);\n    return this.__clone(this.ownerDocument, !!deep);\n  }\n\n  get textContent() {\n    // __sheet is only ever set on <style> elements (sheet getter gates on it), so\n    // this is one predicted-false read for every other element on the hot path.\n    const sheet = this.__sheet;\n    if (sheet && sheet.cssRules.length) return sheetTextContent(this, sheet);\n    return collectTextContent(this.__children());\n  }\n  set textContent(value) {\n    if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }\n    const removed = observed(this) ? this.__children().slice() : null;\n    const removedBases = this.__detachKids();\n    this.__kids = cssNativeArray();\n    this.__touch(null, removedBases);\n    const text = valueToTextNode(this.ownerDocument, value);\n    if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }\n    if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);\n  }\n\n  // bump the document version so getElementsBy* caches invalidate after direct\n  // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass\n  // insertBefore/removeChild.\n  __touch(added = null, removed = null) { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }\n\n  // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite\n  // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these\n  // paths bypass it. Without it a reference held into the replaced subtree keeps reporting\n  // the (now unrelated) old parent and walks back up into the live tree.\n  // Parent-pointer cleanup reads __kids directly: un-inflated children have no live\n  // handles. Base discovery separately skips base-free buffer-backed subtrees so\n  // the ordinary React container-clear path retains lazy inflation.\n  __detachKids() {\n    const removedBases = removedDocumentBaseChildren(this);\n    const kids = this.__kids;\n    if (!kids) return removedBases;\n    if (liveRanges.length !== 0) liveReplaceAll(this);\n    const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;\n    for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;\n    clearDisconnectedFocus(doc);\n    if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);\n    return removedBases;\n  }\n\n  // Element/Document/Fragment nodeValue is null per spec (CharacterData overrides).\n  get nodeValue() { return null; }\n  set nodeValue(_v) { /* no-op for non-CharacterData nodes, per spec */ }\n\n  // window/document path for event propagation past the document\n  get __owner() { return null; }\n} doesn't have DOCUMENT_POSITION_DISCONNECTED expected true got false"
+          },
+          {
+            "name": "Constants for createDocumentPosition on Node prototype object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Element object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Text object.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-constants.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Constants for nodeType on Node interface object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for nodeType on Node prototype object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for nodeType on Element object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for nodeType on Text object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Node interface object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Node prototype object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Element object.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Constants for createDocumentPosition on Text object.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

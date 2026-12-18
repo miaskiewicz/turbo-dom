@@ -244,3 +244,54 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     }
     global.delete(scope, key.into());
 }
+
+#[cfg(test)]
+#[test]
+fn canvas_guard_media_src_survives_missing_hook_and_reports_hook_failure_once() {
+    use crate_surface::run_engine_script;
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<!doctype html><video></video>");
+    let original = context.remove_slot::<Hook>().unwrap();
+    let callback = run_engine_script(
+        scope,
+        r#"
+        const video=document.querySelector('video'),failure=new Error('media source');
+        globalThis.steps=[];
+        window.addEventListener('error',event=>{
+            steps.push([event.error===failure,event.isTrusted]);
+            event.preventDefault();
+        });
+        video.setAttribute('src','first.webm');
+        steps.push(video.getAttribute('src'));
+        return (op,element)=>{steps.push([op,element===video]);throw failure};
+    "#,
+    )
+    .unwrap();
+    let callback = v8::Local::<v8::Function>::try_from(callback).unwrap();
+    context.set_slot(std::rc::Rc::new(Hook(v8::Weak::new(scope, callback))));
+    run_engine_script(
+        scope,
+        "document.querySelector('video').setAttribute('src','second.webm')",
+    )
+    .unwrap();
+    context.set_slot(original);
+    let result = run_engine_script(
+        scope,
+        r#"
+        const video=document.querySelector('video');
+        steps.push(video.getAttribute('src'));
+        video.removeAttribute('src');
+        steps.push(video.hasAttribute('src'));
+        return JSON.stringify(steps);
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        result.to_rust_string_lossy(scope),
+        r#"["first.webm",["src",true],[true,true],"second.webm",false]"#
+    );
+    reset();
+}

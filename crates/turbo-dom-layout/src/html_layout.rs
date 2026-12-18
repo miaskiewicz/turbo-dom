@@ -135,6 +135,31 @@ fn document_roots(view: &TreeView) -> Vec<Handle> {
     view.children(view.tree().root())
 }
 
+thread_local! {
+    static DOCUMENT_AUTHOR_CSS: std::cell::RefCell<Option<(usize, String)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Use a complete, document-ordered author sheet for this tree's synchronous layout.
+///
+/// Include all active linked and inline sheets in document order. Inline attributes and
+/// `extra_css` still apply separately. Other trees keep their own CSS, even in nested
+/// resolver callbacks. The prior scope is restored on return or panic.
+pub fn with_document_author_css<T>(tree: &Tree, css: &str, f: impl FnOnce(&Tree) -> T) -> T {
+    struct Restore(Option<(usize, String)>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            DOCUMENT_AUTHOR_CSS.with(|current| *current.borrow_mut() = self.0.take());
+        }
+    }
+    let previous = DOCUMENT_AUTHOR_CSS.with(|current| {
+        current
+            .borrow_mut()
+            .replace((std::ptr::from_ref(tree) as usize, css.to_owned()))
+    });
+    let _restore = Restore(previous);
+    f(tree)
+}
+
 /// Collect the document's author CSS (linked sheets, its `<style>` sheets, then
 /// `extra_css`), build the cascade at `cb_width` and style the whole document.
 fn style_document(
@@ -144,9 +169,18 @@ fn style_document(
     options: &HtmlOptions,
 ) -> Vec<StyledNode> {
     let view = options.view(tree);
-    let mut document_css = String::from(options.linked_css);
-    document_css.push('\n');
-    document_css.push_str(&collect_style_css_tree(&view, &document_roots(&view)));
+    let document_css = DOCUMENT_AUTHOR_CSS
+        .with(|current| {
+            current.borrow().as_ref().and_then(|(owner, css)| {
+                (*owner == std::ptr::from_ref(tree) as usize).then(|| css.clone())
+            })
+        })
+        .unwrap_or_else(|| {
+            let mut css = String::from(options.linked_css);
+            css.push('\n');
+            css.push_str(&collect_style_css_tree(&view, &document_roots(&view)));
+            css
+        });
     let cascade = build_cascade_with_width(extra_css, "", TokenSet::default(), cb_width)
         .for_document(&document_css);
     // The fullscreen element's UA box, only while there is one (miaskiewicz/turbo-dom#82).
@@ -255,6 +289,7 @@ pub fn propagate_canvas_background(styled: &mut [StyledNode]) -> Option<Rgba> {
 /// Lay a styled document out in a `(width, height)` viewport (`rem` against its root
 /// font size; height 0 = unknown, see [`crate::layout_in_viewport`]) and paint its
 /// propagated canvas colour as the galley root's background.
+#[allow(clippy::too_many_arguments)] // Keeps the existing document layout inputs explicit.
 fn lay_out_document(
     mut styled: Vec<StyledNode>,
     viewport: (f32, f32),
@@ -262,11 +297,22 @@ fn lay_out_document(
     images: &ImageCtx,
     options: LayoutOptions,
     keep_clipped_boxes: bool,
+    viewport_flow: bool,
     diags: &mut Diagnostics,
 ) -> Fragment {
     let canvas = propagate_canvas_background(&mut styled);
     let _root_font = root_font_scope(document_root_font_px(&styled));
-    let mut galley = if keep_clipped_boxes {
+    let mut galley = if viewport_flow {
+        crate::layout::layout_capture(
+            &styled,
+            viewport,
+            fonts,
+            images,
+            &options,
+            keep_clipped_boxes,
+            diags,
+        )
+    } else if keep_clipped_boxes {
         crate::layout::layout_geometry(&styled, viewport, fonts, images, &options, diags)
     } else {
         crate::layout::layout_in_viewport(&styled, viewport, fonts, images, &options, diags)
@@ -417,13 +463,14 @@ pub fn layout_html_tree_in_viewport_with(
         images,
         options.layout(),
         false,
+        false,
         diags,
     )
 }
 
 /// HTML viewport layout retaining zero-area CSS-clipped boxes for capture scroll bounds.
-/// The clip remains on the galley and still suppresses ink; render-only callers can use
-/// [`layout_html_tree_in_viewport_with`] to omit these pixel-inert subtrees entirely.
+/// The clip remains on the galley and still suppresses ink. Root percentage heights
+/// resolve against the viewport, while the galley can grow beyond it.
 #[allow(clippy::too_many_arguments)]
 pub fn layout_html_tree_capture_in_viewport_with(
     tree: &Tree,
@@ -443,6 +490,7 @@ pub fn layout_html_tree_capture_in_viewport_with(
         fonts,
         images,
         options.layout(),
+        true,
         true,
         diags,
     )
@@ -509,6 +557,7 @@ pub fn layout_html_tree_in_viewport_with_optional_sources(
                 images,
                 options.layout(),
                 keep_zero_area_clips,
+                true,
                 diags,
             ),
             None,
@@ -522,6 +571,7 @@ pub fn layout_html_tree_in_viewport_with_optional_sources(
         images,
         options.layout(),
         keep_zero_area_clips,
+        true,
         diags,
     );
     if let FragmentContent::Box { background, .. } = &mut output.galley.content {
@@ -866,6 +916,38 @@ mod tests {
     use crate::style::TreeView;
     use crate::text::FontRegistry;
     use crate::Diagnostics;
+    use std::fmt::Write;
+
+    #[test]
+    fn variable_budget_is_reported_without_unbounded_fallback() {
+        let mut css = String::from("--x0:1px;");
+        for n in 1..24 {
+            write!(css, "--x{n}:var(--x{}) var(--x{});", n - 1, n - 1).unwrap();
+        }
+        css.push_str("inline-size:var(--x23)");
+        let html = format!("<div style=\"{css}\"></div>");
+        let tree = parse_html_tree(&html);
+        let styled = super::style_html_tree(&tree, "", 300.0, &super::HtmlOptions::default());
+        assert!(crate::style::has_variable_failure(&styled));
+        let fonts = FontRegistry::new();
+        let images = crate::layout::ImageCtx::none();
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 300.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let mut diags = Diagnostics::default();
+        assert!(matches!(
+            crate::layout_snapshot::snapshot_styled_tree(&styled, &[], &inputs, &mut diags),
+            Err(crate::layout_snapshot::SnapshotError::VariableComputation)
+        ));
+        let _ = super::layout_html(&html, "", 300.0, &fonts, &mut diags).unwrap();
+        assert!(diags
+            .lints
+            .iter()
+            .any(|lint| lint.message.contains("variable computation")));
+    }
 
     /// The `<style>` text of `html`'s `<body>` content.
     fn body_css(html: &str) -> String {
@@ -873,6 +955,40 @@ mod tests {
         let view = TreeView::new(&tree);
         let body = view.find_element("body").expect("body");
         collect_style_css_tree(&view, &view.children(body))
+    }
+
+    #[test]
+    fn ordered_author_css_scopes_and_restores() {
+        fn width(tree: &turbo_dom::Tree) -> String {
+            let styled = super::style_html_tree(tree, "", 300.0, &super::HtmlOptions::default());
+            let target = tree.query_selector("#x").unwrap();
+            let mut pending = styled.iter().collect::<Vec<_>>();
+            while let Some(node) = pending.pop() {
+                if let Some(element) = node.as_element() {
+                    if element.source == Some(target) {
+                        return element.style.get("width").unwrap().to_string();
+                    }
+                    pending.extend(element.children.iter());
+                }
+            }
+            panic!("missing target")
+        }
+        let tree = parse_html_tree("<style>#x{width:10px}</style><div id=x></div>");
+        let other = parse_html_tree("<style>#x{width:40px}</style><div id=x></div>");
+        assert_eq!(width(&tree), "10px");
+        super::with_document_author_css(&tree, "#x{width:20px}", |tree| {
+            assert_eq!(width(tree), "20px");
+            assert_eq!(width(&other), "40px");
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                super::with_document_author_css(tree, "#x{width:30px}", |tree| {
+                    assert_eq!(width(tree), "30px");
+                    panic!("restore on panic");
+                });
+            }));
+            assert!(result.is_err());
+            assert_eq!(width(tree), "20px");
+        });
+        assert_eq!(width(&tree), "10px");
     }
 
     #[test]
@@ -1174,5 +1290,26 @@ mod tests {
             inline: false,
         };
         assert!(super::block_children(&BoxKind::Marker(kind)).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod final_coverage_edge_tests {
+    #[test]
+    fn final_coverage_edge_geometry_keeps_clipped_document_boxes() {
+        let tree = super::parse_html_tree("<div style='height:80px;background:red'></div>");
+        let styled = super::style_html_tree(&tree, "", 100.0, &super::HtmlOptions::default());
+        let fonts = crate::test_support::fixture_fonts();
+        let geometry = super::lay_out_document(
+            styled,
+            (100.0, 20.0),
+            &fonts,
+            &crate::ImageCtx::none(),
+            crate::LayoutOptions::default(),
+            true,
+            false,
+            &mut crate::Diagnostics::default(),
+        );
+        assert!(geometry.height >= 80.0);
     }
 }

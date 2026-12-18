@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "commands": {
+    "parser": "./node_modules/.bin/napi build --platform; tracked index.js and index.d.ts restored from frozen commit",
+    "native": "source SDK env; touch source entries; cargo build --offline --locked -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe",
+    "css": "cargo build --offline --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; copy dylib to native-css/turbo-dom-css.darwin-arm64.node"
+  }
+}

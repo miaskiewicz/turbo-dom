@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crawlWindow, diffCrawls } from "./window-crawl.mjs";
+import {
+	crawlWindow,
+	diffCrawls,
+	constructWindowSpecimens,
+} from "./window-crawl.mjs";
 
 const options = {
 	maxDepth: 6,
@@ -306,7 +310,7 @@ test("undetectable HTMLDDA-like objects keep properties, aliases and type distin
 	const moduleURL = new URL("./window-crawl.mjs", import.meta.url).href;
 	const script = `
 		import assert from "node:assert/strict";
-		import { crawlWindow, diffCrawls } from ${JSON.stringify(moduleURL)};
+		import { crawlWindow, diffCrawls, constructWindowSpecimens } from ${JSON.stringify(moduleURL)};
 		const all = %GetUndetectable();
 		assert.equal(typeof all, "undefined");
 		assert.notEqual(all, undefined);
@@ -395,4 +399,160 @@ test("nonstandard function metadata stays in the reference graph", () => {
 		"reference",
 	);
 	assert.equal(diffCrawls(a, b).differenceCount, 0);
+});
+
+test("constructed specimen errors and behavior remain explicit", () => {
+	class CompositionEvent {
+		constructor(_type, init) {
+			this.data = init.data;
+			this.detail = init.detail;
+		}
+	}
+	class ClipboardEvent {
+		constructor() {
+			throw new TypeError("unavailable");
+		}
+	}
+	class ImageData {
+		constructor(width, height) {
+			this.width = width;
+			this.height = height;
+			this.data = [];
+		}
+	}
+	const specimens = constructWindowSpecimens({
+		CompositionEvent,
+		ClipboardEvent,
+		ImageData,
+	});
+	assert.deepEqual(specimens.compositionEvent.behavior, {
+		status: "ok",
+		value: { data: "sample", detail: 3 },
+	});
+	assert.deepEqual(specimens.clipboardEvent, {
+		status: "error",
+		name: "TypeError",
+	});
+	assert.equal(specimens.imageData.behavior.value.ownsData, true);
+	const result = snapshot(specimens);
+	assert.equal(result.nodes[0].keys.includes("clipboardEvent"), true);
+});
+
+test("constructed specimens retain uninspectable thrown values", () => {
+	const hostile = Object.defineProperty({}, "name", { get() { throw null; } });
+	const specimens = constructWindowSpecimens({
+		CompositionEvent: class { constructor() { throw null; } },
+		ClipboardEvent: class { constructor() { throw hostile; } },
+		ImageData: class { get width() { throw undefined; } },
+	});
+	assert.deepEqual(specimens.compositionEvent, { status: "error", name: "UnknownError" });
+	assert.deepEqual(specimens.clipboardEvent, { status: "error", name: "UnknownError" });
+	assert.deepEqual(specimens.imageData.behavior, { status: "error", name: "UnknownError" });
+	assert.doesNotThrow(() => JSON.stringify(snapshot(specimens)));
+});
+
+test("constructed behavior changes are compared", () => {
+	const make = (detail) => ({
+		CompositionEvent: class {
+			constructor() {
+				this.data = "sample";
+				this.detail = detail;
+			}
+		},
+		ClipboardEvent: class {
+			constructor() {
+				this.clipboardData = null;
+			}
+		},
+		ImageData: class {
+			constructor() {
+				this.width = 2;
+				this.height = 2;
+				this.data = [];
+			}
+		},
+	});
+	const result = differences(
+		constructWindowSpecimens(make(3)),
+		constructWindowSpecimens(make(4)),
+	);
+	assert.ok(
+		result.differences.some(
+			(difference) =>
+				difference.path.endsWith('["detail"]') &&
+				difference.kind === "constant",
+		),
+	);
+});
+
+test("standalone specimen probe reports its selection", async () => {
+	const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const { spawnSync } = await import("node:child_process");
+	const { runInNewContext } = await import("node:vm");
+	const dir = await mkdtemp(join(tmpdir(), "window-specimens-"));
+	try {
+		const path = join(dir, "probe.js");
+		const command = spawnSync(
+			process.execPath,
+			[
+				"scripts/window-crawl.mjs",
+				"probe",
+				"--out",
+				path,
+				"--specimens",
+				"--depth",
+				"4",
+				"--read-accessors",
+				"none",
+			],
+			{ encoding: "utf8" },
+		);
+		assert.equal(command.status, 0, command.stderr);
+		const result = JSON.parse(
+			await runInNewContext(await readFile(path, "utf8"), {}),
+		);
+		assert.equal(result.selection.rootExpression, "constructed specimens");
+		assert.ok(result.nodes[0].keys.includes("compositionEvent"));
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+test("host specimens measure state and geometry", () => {
+	class StorageEvent {
+		constructor(_type, init) {
+			Object.assign(this, init);
+		}
+	}
+	class DOMMatrix {
+		constructor() {
+			this.is2D = true;
+		}
+		transformPoint({ x, y }) {
+			return { x: x + 7, y: y + 9 };
+		}
+	}
+	class WritableStream {
+		constructor() {
+			this.locked = false;
+		}
+		getWriter() {}
+	}
+	const value = constructWindowSpecimens({
+		StorageEvent,
+		DOMMatrix,
+		WritableStream,
+	});
+	assert.deepEqual(value.storageEvent.behavior.value, {
+		key: "key",
+		oldValue: "old",
+		newValue: "new",
+	});
+	assert.deepEqual(value.domMatrix.behavior.value, { x: 9, y: 12, is2D: true });
+	assert.deepEqual(value.writableStream.behavior.value, {
+		locked: false,
+		getWriter: "function",
+	});
 });

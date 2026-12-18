@@ -1,6 +1,6 @@
 [package]
 name = "turbo-dom-browser-env"
-version = "0.8.10"
+version = "0.8.11"
 edition = "2021"
 rust-version = "1.91"
 description = "Browser environment over turbo-dom: the native rtdom <-> V8 DOM binding (window, document, CSSOM, forms, events) used by turbo-test and turbo-surf."
@@ -16,21 +16,22 @@ rustc-hash = "2"
 # interceptor ShouldThrowOnError fix and Chrome Stable 158 native hooks.
 v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The DOM itself. The alias keeps the `turbo_dom_parser::` paths the binding uses.
-turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.10" }
+turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.11" }
 # The shared text stack (font registry, Blink-exact canvas text measurement) behind
 # canvas measureText (turbo-dom#237). Bundled faces only: the host adds the page's
 # @font-face faces and the system fonts it wants with `set_canvas_fonts`.
-turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.10", default-features = false, features = ["bundled-fonts"] }
+turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.11", default-features = false, features = ["bundled-fonts"] }
 # CSS Syntax, selector and declaration validation for the CSSOM facade.
 lightningcss = { version = "1.0.0-alpha.71", default-features = false }
 cssparser = "0.37"
 kurbo = "0.11.3"
 svgtypes = "0.15.3"
 serde_json = "1"
-# XML documents (DOMParser XML types): its well-formedness error messages and
-# positions match Chrome 156's control (src/xml_documents_chrome156.json).
-xml = "1.4"
 url = "2.5"
+encoding_rs = "0.8"
+unicode-bidi = "0.3.18"
+unicode-script = "0.5.8"
+unicode-properties = { version = "0.1.4", default-features = false, features = ["general-category"] }
 # Public-suffix registry for document.domain's top-level-domain check (Blink
 # includes private registries such as github.io).
 psl = "2"
@@ -57,7 +58,10 @@ fast-api-profile = []
 native-entry-profile = []
 
 [dev-dependencies]
+proc-macro2 = "1"
+syn = "2"
 sha2 = "0.10"
+turbo-dom-raster = { path = "../turbo-dom-raster", version = "0.8.11" }
 # The repo's fixture fonts (test_support::fixture_fonts) for the measureText control.
 turbo-dom-layout = { path = "../turbo-dom-layout", features = ["test-support"] }
 

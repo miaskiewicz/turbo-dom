@@ -1,0 +1,124 @@
+{
+  "Node-childNodes-cache-throw": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Node.childNodes caching bug",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Node-childNodes-cache-2-throw": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Node.childNodes caching bug with replaceChild",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Node-nodeValue-throw": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Text.nodeValue",
+        0
+      ],
+      [
+        "Comment.nodeValue",
+        0
+      ],
+      [
+        "ProcessingInstruction.nodeValue",
+        0
+      ],
+      [
+        "Element.nodeValue",
+        0
+      ],
+      [
+        "Document.nodeValue",
+        0
+      ],
+      [
+        "DocumentFragment.nodeValue",
+        0
+      ],
+      [
+        "DocumentType.nodeValue",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Node-normalize-2-throw": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "normalize should move range's end boundary point into t1",
+        0
+      ],
+      [
+        "normalize should move range's start boundary point into t1",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Node-normalize-2-noop": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "normalize should move range's end boundary point into t1",
+        0
+      ],
+      [
+        "normalize should move range's start boundary point into t1",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

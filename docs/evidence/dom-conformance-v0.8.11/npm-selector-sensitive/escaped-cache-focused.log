@@ -1,0 +1,35 @@
+✔ DOM explicit-sensitive modifier follows chrome profile (7.466333ms)
+✔ DOM explicit-sensitive modifier follows spec profile (1.451041ms)
+✔ spec ASTs and DOM query caches do not leak across profiles or adoption (3.875792ms)
+✔ empty documents with the same version cannot reuse another profile query (1.294875ms)
+✔ direct Chrome selector controls retain exact native outcomes (7.934625ms)
+✔ escaped attribute modifier identifiers follow chrome policy (2.885958ms)
+✔ escaped attribute modifier identifiers follow spec policy (0.860834ms)
+✔ query cache reads do not invoke a public document version getter (1.482ms)
+✔ #3 querySelectorAll reflects :checked live after click() (11.241625ms)
+✔ #3 querySelectorAll reflects :checked live after checked= setter (0.532959ms)
+✔ #3 querySelector reflects :checked live after checked= setter (0.348583ms)
+✔ #3 option:checked reflects live selected= setter (1.004375ms)
+✔ #3 non-state selector queries return fresh static lists (0.724666ms)
+✔ selector and collection behavior matches Chrome158 (chrome) (12.432042ms)
+✔ selector and collection behavior matches Chrome158 (spec) (1.594666ms)
+✔ query snapshots keep identity and contents across scope changes (0.851375ms)
+✔ host matching uses a real containing shadow root (0.514041ms)
+✔ parity corpus: compounds, combinators, attrs, pseudos (2.342875ms)
+✔ a type selector must come first in its compound (div[id=x]y is a SyntaxError) (15.020625ms)
+✔ malformed selectors still throw SyntaxError (0.177209ms)
+✔ empty selectors and empty list items are SyntaxErrors (0.136542ms)
+✔ leading/trailing/repeated whitespace is trimmed; all whitespace kinds work (0.09175ms)
+✔ a dangling trailing combinator is a SyntaxError (a >) (1.24875ms)
+✔ attribute parsing: presence, every operator, quote stripping, empty values (1.225542ms)
+✔ pseudo parsing: no-arg, arg, nested + quoted parens, unterminated arg (2.515ms)
+✔ id/class names, empty names, comma list and parse cache (0.191375ms)
+✔ _internal.parseComplex parses a single complex selector string (0.115ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 168.034625

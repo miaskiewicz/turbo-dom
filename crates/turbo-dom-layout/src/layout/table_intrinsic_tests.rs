@@ -256,6 +256,38 @@ fn text_leaf(lb: &LayoutBox) -> &LayoutBox {
 
 #[cfg(feature = "perf")]
 #[test]
+fn prepared_intrinsics_reuse_nested_cell_text_without_changing_wrapper_widths() {
+    let markup = "<tr><td><div>first alpha beta</div></td></tr>";
+    let root = table(markup);
+    let rows = collect_rows(items(&root));
+    let (placed, _) = build_grid(&rows);
+    let leaf = text_leaf(placed[0].lb);
+    let fonts = crate::test_support::registry();
+    crate::perf::reset();
+    let first = paired_cell_intrinsics(&placed, &fonts);
+    assert_eq!(crate::perf::count("inline.intrinsic_pair_prepare"), 1);
+    assert_eq!(paired_cell_intrinsics(&placed, &fonts), first);
+    assert_eq!(crate::perf::count("inline.intrinsic_pair_prepare"), 1);
+    assert!(first[0].0 > first[0].1 && first[0].1 > 0.0);
+
+    let fresh = table(markup);
+    let fresh_rows = collect_rows(items(&fresh));
+    let (fresh_cells, _) = build_grid(&fresh_rows);
+    let uncached = (
+        natural_width(fresh_cells[0].lb, &fonts),
+        super::super::flex::min_content_width(fresh_cells[0].lb, &fonts),
+    );
+    let cached = (
+        natural_width(placed[0].lb, &fonts),
+        super::super::flex::min_content_width(placed[0].lb, &fonts),
+    );
+    assert_eq!(cached.0.to_bits(), uncached.0.to_bits());
+    assert_eq!(cached.1.to_bits(), uncached.1.to_bits());
+    assert!(natural_width(leaf, &fonts) > 0.0);
+}
+
+#[cfg(feature = "perf")]
+#[test]
 fn prepared_intrinsics_reuse_once_and_respect_partial_cache_and_policy_changes() {
     let root = table("<tr><td>first alpha beta</td></tr>");
     let rows = collect_rows(items(&root));

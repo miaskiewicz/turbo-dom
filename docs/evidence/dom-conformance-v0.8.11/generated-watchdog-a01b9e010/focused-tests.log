@@ -1,0 +1,35 @@
+✔ completion cancels captured timer and preserves same-delay fixture callback (17.262709ms)
+✔ pending captured deadline stays referenced and fires before completion (10.524667ms)
+✔ nested capture and thrown initialization do not claim later fixture timers (16.58225ms)
+✔ explicit clear retains native cancellation behavior (21.607375ms)
+✔ guest Set methods cannot receive private timer ownership state (15.419166ms)
+✔ pinned generated XML CLI exits after completed report without watchdog tail (145.741208ms)
+✔ pinned async AbortSignal fixture still completes its real timers (132.181084ms)
+✔ pinned pending harness retains its real timeout until completion (29.15475ms)
+✔ fixture callback error after WPT completion remains visible to CLI (152.916709ms)
+✔ fixture initialization error cancels only pinned harness watchdog (284.156291ms)
+✔ generated adapter runs helpers before the synchronous test (3.993833ms)
+✔ generated adapter rejects unsupported variants, URLs and globals (2.129625ms)
+✔ async tests are unsupported, never DOM failures (1.839584ms)
+✔ host abort route rejects a mismatched constructor provider (0.231125ms)
+✔ host abort route rejects altered source even with matching preflight hashes (1.366041ms)
+✔ touch fixture rejects altered source even with matching preflight hashes (1.342708ms)
+✔ touch fixture records the observed feature branch (0.912208ms)
+✔ async abort routes reject unreviewed bytes and providers (4.685458ms)
+✔ async abort route waits for its real timer and records host evidence (11.2735ms)
+✔ async abort timeout keeps completed results and does not invent completion (22.997667ms)
+✔ async abort resource snapshots reject changed harness and helper (5.249416ms)
+✔ event constructor title evidence is mandatory and source-scoped (0.388ms)
+✔ signal listener route needs provider, realm and listener evidence (1.423458ms)
+✔ signal route refuses forged plans (0.104042ms)
+✔ handleEvent lookup route pins source and requires Window and listener evidence (1.218834ms)
+✔ handleEvent lookup rejects swallowed listener throws (4.254583ms)
+✔ unrecognized harness setup callbacks remain scheduled after completion (16.122542ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 895.419417

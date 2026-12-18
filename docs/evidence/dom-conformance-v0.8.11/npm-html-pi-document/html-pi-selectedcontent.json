@@ -1,0 +1,13 @@
+{
+  "version": "158.0.8127.88",
+  "out": [
+    {
+      "html": "<select><button><selectedcontent><b>One</b></selectedcontent></button><option selected=\"\"><b>One</b></option><option>Two</option></select><template><p>t</p></template>",
+      "content": "<b>One</b>"
+    },
+    {
+      "html": "<?x ?><select><button><selectedcontent><b>One</b></selectedcontent></button><option selected=\"\"><b>One</b></option><option>Two</option></select><template><p>t</p></template>",
+      "content": "<b>One</b>"
+    }
+  ]
+}

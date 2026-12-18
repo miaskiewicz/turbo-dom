@@ -350,6 +350,28 @@ pub(super) fn register<'s>(
     objects
 }
 
+pub(super) fn register_stream<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    roots: Vec<turbo_dom_parser::rtdom::tree::StreamShadowRoot>,
+) {
+    let roots = roots
+        .into_iter()
+        .map(|root| Declared {
+            root: root.root,
+            mode: root.mode,
+            manual: root.manual,
+            target: root.target,
+            init: Init {
+                clonable: root.clonable,
+                serializable: root.serializable,
+                delegates_focus: root.delegates_focus,
+                declarative: true,
+            },
+        })
+        .collect();
+    register(scope, roots);
+}
+
 /// `setHTMLUnsafe` / `setHTML`: fragment-parse with declarative shadow roots
 /// enabled, optionally sanitize the fragment (and its declarative roots), then
 /// replace all children of the element, template contents or shadow root.
@@ -427,7 +449,7 @@ pub(super) fn set_html_unsafe<'s>(
     for node in incoming.into_iter().chain(roots) {
         template_contents::mark_parsed(scope, node, true);
     }
-    custom_elements::parser_inserted(scope, target, &parsed, mark);
+    custom_elements::parser_inserted(scope, target, &parsed, mark, None);
 }
 
 /// Serialization options of `getHTML`.
@@ -477,9 +499,10 @@ pub(super) fn retarget(tree: &Tree, node: Handle, target: Handle) -> Handle {
     let mut node = node;
     loop {
         let root = top(tree, node);
-        if !tree.is_shadow_root(root) {
+        // is_shadow_root and shadow_host read the same native inverse map.
+        let Some(host) = tree.shadow_host(root) else {
             return node;
-        }
+        };
         let mut cursor = Some(target);
         while let Some(current) = cursor {
             if current == root {
@@ -487,9 +510,6 @@ pub(super) fn retarget(tree: &Tree, node: Handle, target: Handle) -> Handle {
             }
             cursor = tree.parent(current).or_else(|| tree.shadow_host(current));
         }
-        let Some(host) = tree.shadow_host(root) else {
-            return node;
-        };
         node = host;
     }
 }
@@ -668,7 +688,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
@@ -691,7 +711,7 @@ mod tests {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
             let code = v8::String::new(scope, "(()=>{const host=document.createElement('div');host.id='host';document.body.append(host);host.attachShadow({mode:'closed',clonable:true,serializable:true,delegatesFocus:true}).innerHTML='<b>kept</b>';const declared=document.createElement('div');declared.id='declared';document.body.append(declared);declared.setHTMLUnsafe('<span><template shadowrootmode=open>d</template></span>');})()").unwrap();
             v8::Script::compile(scope, code, None)
                 .unwrap()
@@ -752,7 +772,7 @@ mod tests {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
             // Live wrappers past the eager limit, so the next calls defer their reconcile.
             let code = v8::String::new(scope, "globalThis.kept=[];for(let i=0;i<2000;i++)kept.push(document.body.appendChild(document.createElement('span')));for(const id of ['unsafe','safe','sanitized','declared'])document.body.appendChild(document.createElement('div')).id=id;document.body.appendChild(document.createElement('template')).id='inner';").unwrap();
             v8::Script::compile(scope, code, None)

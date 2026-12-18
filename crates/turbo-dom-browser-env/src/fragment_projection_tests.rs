@@ -6,7 +6,7 @@ fn fixture(f: impl FnOnce(&mut v8::PinScope, &mut Parser, Handle, Handle, Handle
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><div id=p><i id=n></i><b id=ref></b></div></body>",
     );
@@ -39,7 +39,7 @@ fn fixture(f: impl FnOnce(&mut v8::PinScope, &mut Parser, Handle, Handle, Handle
     for raw in [parent, node, anchor] {
         state.object(scope, raw);
     }
-    run_js(scope,"globalThis.p=document.getElementById('p');globalThis.n=document.getElementById('n');globalThis.ref=document.getElementById('ref');const frame=document.createElement('iframe');document.body.append(frame);frame.contentDocument.body.append(p);");
+    crate::browser_env::run_js_checked(scope,"globalThis.p=document.getElementById('p');globalThis.n=document.getElementById('n');globalThis.ref=document.getElementById('ref');const frame=document.createElement('iframe');document.body.append(frame);frame.contentDocument.body.append(p);");
     f(scope, &mut state, parent, node, anchor);
     drop(owner);
     reset();
@@ -49,7 +49,7 @@ fn projection_reference_tracks_guest_moves_and_detached_removal_is_a_noop() {
     fixture(|scope, state, parent, node, anchor| {
         let parent_object = state.object(scope, parent);
         assert!(reference(scope, state, parent_object, Some(anchor)).is_some());
-        run_js(scope, "document.body.append(ref);n.remove();");
+        crate::browser_env::run_js_checked(scope, "document.body.append(ref);n.remove();");
         assert!(reference(scope, state, parent_object, Some(anchor)).is_none());
         replay(scope, state, &[], vec![FragmentMutation::Remove { node }]);
         let object = state.object(scope, node);
@@ -63,7 +63,7 @@ fn projection_reference_tracks_guest_moves_and_detached_removal_is_a_noop() {
 #[test]
 fn projection_cycle_reports_a_dom_error() {
     fixture(|scope, state, parent, node, _| {
-        run_js(scope, "n.remove();n.append(p);");
+        crate::browser_env::run_js_checked(scope, "n.remove();n.append(p);");
         v8::tc_scope!(let scope, scope);
         replay(
             scope,

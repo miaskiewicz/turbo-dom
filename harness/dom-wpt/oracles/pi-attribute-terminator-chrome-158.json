@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "harness/dom-wpt/oracles/pi-attribute-terminator-chrome-158.cjs",
+    "sha256": "85f02e55dda6f1aacd00ec9a6f9d234c7aff057440e627c69b5d4a725c25d6b6"
+  },
+  "controls": [
+    {
+      "id": "raw-terminator",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-trailing-markup"
+      },
+      "standardExpected": [],
+      "chromeObserved": [
+        "a"
+      ]
+    }
+  ]
+}

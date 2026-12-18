@@ -475,21 +475,20 @@ test('createComment / createAttribute', () => {
   assert.equal(a.value, '');
 });
 
-test('createNodeIterator: nextNode/previousNode/firstChild/lastChild', () => {
+test('createNodeIterator traverses from its root', () => {
   const { document } = fresh();
   const root = document.getElementById('root');
   root.innerHTML = '<a></a><b><i></i></b>';
-  const it = document.createNodeIterator(root, 1 /* elements */);
+  const it = document.createNodeIterator(root, 1);
+  assert.equal(it.nextNode(), root);
   assert.equal(it.nextNode().localName, 'a');
   assert.equal(it.nextNode().localName, 'b');
-  const i = it.nextNode();
-  assert.equal(i.localName, 'i');
-  assert.equal(it.previousNode().localName, 'b');
-  // firstChild / lastChild move the current node
-  const it2 = document.createNodeIterator(root, 1);
-  assert.equal(it2.firstChild().localName, 'a');
-  const it3 = document.createNodeIterator(root, 1);
-  assert.equal(it3.lastChild().localName, 'b');
+  assert.equal(it.nextNode().localName, 'i');
+  assert.equal(it.previousNode().localName, 'i');
+  const first = document.createTreeWalker(root, 1);
+  assert.equal(first.firstChild().localName, 'a');
+  const last = document.createTreeWalker(root, 1);
+  assert.equal(last.lastChild().localName, 'b');
 });
 
 test('importNode clones (shallow + deep) without adopting in place', () => {
@@ -543,14 +542,16 @@ test('setAttributeNode / removeAttributeNode (React 19 singleton release)', () =
   const { document } = fresh();
   const el = document.createElement('div');
   // setAttributeNode returns the replaced Attr (null first time)
-  assert.equal(el.setAttributeNode({ name: 'data-k', value: 'v' }), null);
+  const first = document.createAttribute('data-k'); first.value = 'v';
+  assert.equal(el.setAttributeNode(first), null);
   assert.equal(el.getAttribute('data-k'), 'v');
-  const prev = el.setAttributeNode({ name: 'data-k', value: 'v2' });
+  const second = document.createAttribute('data-k'); second.value = 'v2';
+  const prev = el.setAttributeNode(second);
   assert.equal(prev.value, 'v');
   assert.equal(el.getAttribute('data-k'), 'v2');
-  // React reads node.attributes (detached copy) then removeAttributeNode each
+  // Snapshot the live attributes before removing each one
   el.setAttribute('id', 'x');
-  for (const attr of el.attributes) el.removeAttributeNode(attr);
+  for (const attr of Array.from(el.attributes)) el.removeAttributeNode(attr);
   assert.equal(el.attributes.length, 0);
   // removeAttributeNode returns the removed Attr
   el.setAttribute('a', '1');
@@ -831,7 +832,7 @@ test('Event phase constants + returnValue', () => {
 });
 
 // --------------------------------------------- HTMLCollection namedItem/iter ----
-test('HTMLCollection namedItem + entries/keys/values/forEach', () => {
+test('HTMLCollection namedItem and iterator', () => {
   const { document } = fresh();
   const root = document.getElementById('root');
   root.innerHTML = '<p id="first"></p><p name="second"></p>';
@@ -839,17 +840,9 @@ test('HTMLCollection namedItem + entries/keys/values/forEach', () => {
   assert.equal(ps.namedItem('first').getAttribute('id'), 'first');
   assert.equal(ps.namedItem('second').getAttribute('name'), 'second');
   assert.equal(ps.namedItem('nope'), null);
-  // iteration helpers
-  const keys = [...ps.keys()];
-  assert.deepEqual(keys, [0, 1]);
-  const vals = [...ps.values()];
-  assert.equal(vals.length, 2);
-  const entries = [...ps.entries()];
-  assert.equal(entries[0][0], 0);
-  let count = 0;
-  ps.forEach(() => count++);
-  assert.equal(count, 2);
-  assert.equal(ps.toString(), '[object NodeList]');
+  assert.deepEqual([...ps].map(node => node.getAttribute('id') || node.getAttribute('name')), ['first', 'second']);
+  for (const method of ['keys', 'values', 'entries', 'forEach']) assert.equal(ps[method], undefined);
+  assert.equal(ps.toString(), '[object HTMLCollection]');
 });
 
 // ----------------------------------------------- computed style surface ----
@@ -1046,7 +1039,7 @@ test('radio pre-click activation undone when click is preventDefault-ed', () => 
   document.body.innerHTML =
     '<form><input type=radio name=g value=1><input type=radio name=g value=2></form>';
   const [r1, r2] = document.body.getElementsByTagName('input');
-  r1.__checked = true; // start with r1 checked (direct field, no React tracker)
+  r1.checked = true; // Start with r1 checked before installing the listener.
   // clicking r2 with a preventDefault listener must roll back to r1 checked
   r2.addEventListener('click', (e) => e.preventDefault());
   r2.click();

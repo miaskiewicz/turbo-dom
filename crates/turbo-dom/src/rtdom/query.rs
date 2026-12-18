@@ -231,6 +231,7 @@ fn split_type_selector(raw: &str) -> (TypeNamespace, Option<String>) {
 
 #[derive(Debug, Clone, Default)]
 struct Compound {
+    has_type: bool,
     tag: Option<String>, // None or "*" = any
     namespace: TypeNamespace,
     id: Option<String>,
@@ -265,6 +266,7 @@ enum Pseudo {
     // called on; element-rooted queries: that element; document queries and stylesheets:
     // `:root`; miaskiewicz/turbo-dom#96).
     Scope,
+    HostArgument(Box<Compound>),
     // Form-state
     Checked,
     Disabled,
@@ -383,6 +385,12 @@ enum Token {
     Tilde,         // ~ general-sibling combinator
 }
 
+/// CSS whitespace is narrower than Unicode whitespace.
+#[inline]
+fn css_whitespace(ch: char) -> bool {
+    matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{c}')
+}
+
 /// is `ch` a token boundary (the lexer can never put it inside an `Ident`)?
 #[inline]
 fn is_special(ch: char) -> bool {
@@ -390,7 +398,7 @@ fn is_special(ch: char) -> bool {
         ch,
         '>' | '+' | '~' | '#' | '.' | ':' | '[' | ']' | '(' | ')'
     );
-    ch.is_whitespace() || delimiter
+    css_whitespace(ch) || delimiter
 }
 
 /// A type-selector / pseudo-name may START with an ASCII letter (mirrors the JS
@@ -480,7 +488,7 @@ fn escape_end(chars: &[char], i: usize) -> usize {
     if j == i + 1 {
         return (i + 2).min(chars.len());
     }
-    if chars.get(j).is_some_and(|c| c.is_whitespace()) {
+    if chars.get(j).is_some_and(|c| css_whitespace(*c)) {
         if chars[j] == '\r' && chars.get(j + 1) == Some(&'\n') {
             j += 1;
         }
@@ -595,8 +603,8 @@ fn lex_strict_simple(
     c: char,
     out: &mut Vec<StrictTok>,
 ) -> Option<Result<(), SelectorError>> {
-    if c.is_whitespace() {
-        while *i < chars.len() && chars[*i].is_whitespace() {
+    if css_whitespace(c) {
+        while *i < chars.len() && css_whitespace(chars[*i]) {
             *i += 1;
         }
         out.push(StrictTok::Ws);
@@ -827,9 +835,9 @@ fn tokenize(src: &str) -> Vec<Token> {
     while i < n {
         let ch = chars[i];
         match ch {
-            c if c.is_whitespace() => {
+            c if css_whitespace(c) => {
                 // collapse a whitespace run into a single descendant separator
-                while i < n && chars[i].is_whitespace() {
+                while i < n && css_whitespace(chars[i]) {
                     i += 1;
                 }
                 out.push(Token::Ws);
@@ -910,6 +918,7 @@ fn parse_compound_tokens(toks: &[Token], i: &mut usize) -> Compound {
     // optional leading type selector (with an optional `*|` / `|` namespace prefix)
     if let Some(Token::Ident(s)) = toks.get(*i) {
         (c.namespace, c.tag) = split_type_selector(s);
+        c.has_type = true;
         *i += 1;
     }
     while let Some(tok) = toks.get(*i) {
@@ -1006,7 +1015,7 @@ fn top_level_comma_at(b: u8, quote: &mut Option<u8>, depth: &mut i32) -> bool {
 fn parse_selector_list_str(src: &str) -> Vec<Complex> {
     split_top_level_commas(src)
         .into_iter()
-        .filter_map(|s| parse_complex(s.trim()))
+        .filter_map(|s| parse_complex(s.trim_matches(css_whitespace)))
         .collect()
 }
 
@@ -1079,7 +1088,7 @@ fn has_empty_item(arg: &str, relative: bool) -> bool {
 
 /// See [`has_empty_item`]; an escaped `\>` is a name, not a combinator.
 fn invalid_list_item(item: &str, relative: bool) -> bool {
-    let item = item.trim();
+    let item = item.trim_matches(css_whitespace);
     let mut tail = item.chars().rev();
     item.is_empty()
         || (matches!(tail.next(), Some('>' | '+' | '~')) && tail.next() != Some('\\'))
@@ -1091,8 +1100,15 @@ fn parse_forgiving_list(src: &str) -> Vec<Complex> {
     split_top_level_commas(src)
         .into_iter()
         .filter(|item| !invalid_list_item(item, false))
-        .filter_map(|item| parse_complex(item.trim()))
+        .filter_map(|item| parse_complex(item.trim_matches(css_whitespace)))
         .collect()
+}
+
+fn host_argument(mut selectors: Vec<Complex>) -> Option<Box<Compound>> {
+    if selectors.len() != 1 || !selectors[0].rest.is_empty() {
+        return None;
+    }
+    Some(Box::new(selectors.pop()?.first))
 }
 
 /// Parse `:nth-child(...)` / `:nth-last-child(...)`. Returns `Pseudo::Unknown` for an
@@ -1147,6 +1163,12 @@ fn parse_pseudo(name: &str, arg: Option<&str>) -> Pseudo {
             Pseudo::Unknown(_) => Pseudo::unknown(name, arg),
             parsed => parsed,
         };
+    }
+    if name == "host" {
+        if let Some(arg) = arg {
+            return host_argument(parse_selector_list_str(arg))
+                .map_or_else(|| Pseudo::unknown(name, Some(arg)), Pseudo::HostArgument);
+        }
     }
     if name.eq_ignore_ascii_case("state") {
         return arg
@@ -1317,10 +1339,10 @@ fn valid_anb(arg: &str) -> bool {
 /// Unparseable → `(0, 0)` which matches index 0 (never, since indices are 1-based).
 fn parse_nth(arg: &str) -> (i64, i64) {
     let a0: String = arg
-        .trim()
+        .trim_matches(css_whitespace)
         .to_ascii_lowercase()
         .chars()
-        .filter(|c| !c.is_whitespace())
+        .filter(|c| !css_whitespace(*c))
         .collect();
     if a0 == "odd" {
         return (2, 1);
@@ -1393,7 +1415,7 @@ fn parse_attr(inner: &str) -> Attr {
         Some(eq) => {
             // operator char (if any) sits immediately before '='
             let raw_name = &inner[..eq];
-            let mut val = inner[eq + 1..].trim();
+            let mut val = inner[eq + 1..].trim_matches(css_whitespace);
             // Strip matching surrounding quotes. The `len >= 2` guard is load-bearing: a
             // lone quote char (unterminated value, e.g. `[a="`) satisfies both
             // starts_with AND ends_with on the same byte, and `val[1..0]` would panic.
@@ -1413,9 +1435,12 @@ fn parse_attr(inner: &str) -> Attr {
                 Some(b'*') => (AttrMatch::Substr(val), &raw_name[..raw_name.len() - 1]),
                 _ => (AttrMatch::Equals(val), raw_name),
             };
-            Attr::new(name.trim().to_string(), m)
+            Attr::new(name.trim_matches(css_whitespace).to_string(), m)
         }
-        None => Attr::new(inner.trim().to_string(), AttrMatch::Present),
+        None => Attr::new(
+            inner.trim_matches(css_whitespace).to_string(),
+            AttrMatch::Present,
+        ),
     }
 }
 
@@ -1534,9 +1559,13 @@ pub trait Navigator {
         let index = same.iter().position(|&s| s == h).map_or(0, |i| i + 1);
         (index, same.len())
     }
-    /// The name type selectors compare against (ASCII case-insensitively); `None` means no
+    /// The local name used by type selectors; `None` means no
     /// type selector matches `h`.
     fn type_name(&self, h: Handle) -> Option<&str>;
+    /// Host of the queried shadow root, if this is a shadow-root query.
+    fn query_shadow_host(&self) -> Option<(Handle, Handle)> {
+        None
+    }
     /// `:root`.
     fn is_root(&self, h: Handle) -> bool;
     /// `:scope`: without a scoping element (document queries, stylesheets) it is `:root`.
@@ -1563,6 +1592,7 @@ pub trait Navigator {
 struct ScopedNavigator<'t> {
     live: LiveNavigator<'t>,
     scope: Handle,
+    shadow_root: Option<Handle>,
 }
 
 impl Navigator for ScopedNavigator<'_> {
@@ -1592,6 +1622,12 @@ impl Navigator for ScopedNavigator<'_> {
     }
     fn type_name(&self, h: Handle) -> Option<&str> {
         self.live.type_name(h)
+    }
+    fn query_shadow_host(&self) -> Option<(Handle, Handle)> {
+        self.live
+            .tree()
+            .shadow_host(self.shadow_root?)
+            .map(|host| (self.shadow_root.expect("shadow root"), host))
     }
     fn is_root(&self, h: Handle) -> bool {
         self.live.is_root(h)
@@ -1900,14 +1936,42 @@ impl Tree {
 
     /// [`Tree::matches_complex`] with `scope` as the `:scope` element.
     pub(crate) fn matches_complex_in(&self, h: Handle, cx: &Complex, scope: Handle) -> bool {
+        self.matches_complex_in_shadow(h, cx, scope, self.shadow_host(scope).map(|_| scope))
+    }
+
+    pub(super) fn matches_complex_in_shadow(
+        &self,
+        h: Handle,
+        cx: &Complex,
+        scope: Handle,
+        shadow_root: Option<Handle>,
+    ) -> bool {
         matches_complex(
             &ScopedNavigator {
                 live: LiveNavigator(self),
                 scope,
+                shadow_root,
             },
             h,
             cx,
         )
+    }
+
+    // Only host-bearing selectors walk ancestors. Like the existing combinator
+    // matcher, this uses work proportional to the parsed selector and tree depth.
+    pub(super) fn selector_shadow_root(
+        &self,
+        node: Handle,
+        selectors: &[Complex],
+    ) -> Option<Handle> {
+        if !selectors.iter().any(complex_references_host) {
+            return None;
+        }
+        let mut root = node;
+        while let Some(parent) = self.parent(root) {
+            root = parent;
+        }
+        self.shadow_host(root).map(|_| root)
     }
 }
 
@@ -1934,12 +1998,34 @@ fn compound_classes_match(tree: &Tree, h: Handle, c: &Compound) -> bool {
 }
 
 fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
+    if matches!(&a.m, AttrMatch::Units(m) if m.sensitive)
+        && !tree.uses_standard(super::DomDecision::DomSelectorSensitiveFlag)
+    {
+        return false;
+    }
     let html = tree.namespace_uri(h) == Some("http://www.w3.org/1999/xhtml");
     let name = if html {
         a.html_name.as_deref().unwrap_or(&a.name)
     } else {
         &a.name
     };
+    // DOM-DEVIATION:foreign-attribute-selector-case: Chrome folds foreign names in HTML documents.
+    // XML stays exact.
+    if tree.is_html_document()
+        && !html
+        && !tree.uses_standard(super::DomDecision::ForeignAttributeSelectorCase)
+    {
+        let scalar;
+        let matcher = if let AttrMatch::Units(m) = &a.m {
+            m
+        } else {
+            scalar = UnitAttrMatch::scalar(&a.m);
+            &scalar
+        };
+        return tree.foreign_attribute_case_value(h, name, a.any_namespace, |units| {
+            matcher.matches(units)
+        });
+    }
     if a.any_namespace {
         let AttrMatch::Units(m) = &a.m else {
             unreachable!("namespaced attribute selectors are unit records")
@@ -1948,7 +2034,17 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
             local == name && m.matches(&value.encode_utf16().collect::<Vec<_>>())
         });
     }
-    match &a.m {
+    match_attribute_value(tree, h, name, html, &a.m)
+}
+
+fn match_attribute_value(
+    tree: &Tree,
+    h: Handle,
+    name: &str,
+    html: bool,
+    matcher: &AttrMatch,
+) -> bool {
+    match matcher {
         AttrMatch::Units(m) => tree
             .get_attribute_ns_utf16(h, None, name)
             .is_some_and(|got| {
@@ -1961,11 +2057,11 @@ fn compound_attr_matches(tree: &Tree, h: Handle, a: &Attr) -> bool {
             }),
         _ => match tree.get_attribute_ns_borrowed(h, None, name) {
             Some(got) => {
-                a.m.matches(got)
+                matcher.matches(got)
                     && (tree.attribute_is_scalar(h, name)
                         || tree
                             .get_attribute_ns_utf16(h, None, name)
-                            .is_some_and(|got| UnitAttrMatch::scalar(&a.m).matches(&got)))
+                            .is_some_and(|got| UnitAttrMatch::scalar(matcher).matches(&got)))
             }
             _ => false,
         },
@@ -1983,10 +2079,13 @@ fn matches_compound<N: Navigator + ?Sized>(nav: &N, h: Handle, c: &Compound) -> 
         TypeNamespace::Null | TypeNamespace::Invalid => return false,
     }
     if let Some(tag) = &c.tag {
-        if !nav
-            .type_name(h)
-            .is_some_and(|name| name.eq_ignore_ascii_case(tag))
-        {
+        if !nav.type_name(h).is_some_and(|name| {
+            if tree.is_html_document() {
+                name.eq_ignore_ascii_case(tag)
+            } else {
+                name == tag
+            }
+        }) {
             return false;
         }
     }
@@ -2040,6 +2139,45 @@ fn matches_required(tree: &Tree, h: Handle) -> bool {
     }
 }
 
+fn matches_nth_child_of<N: Navigator + ?Sized>(
+    nav: &N,
+    h: Handle,
+    a: i64,
+    b: i64,
+    of: &[Complex],
+    last: bool,
+) -> bool {
+    let matches_of = |c: Handle| of.iter().any(|cx| matches_complex(nav, c, cx));
+    if !matches_of(h) {
+        return false;
+    }
+    let sibs: Vec<Handle> = nav
+        .element_siblings(h)
+        .into_iter()
+        .filter(|&c| c == h || matches_of(c))
+        .collect();
+    sibs.iter().position(|&c| c == h).is_some_and(|idx| {
+        let index = if last {
+            sibs.len() as i64 - idx as i64
+        } else {
+            idx as i64 + 1
+        };
+        nth_match(a, b, index)
+    })
+}
+
+fn matches_checked(tree: &Tree, h: Handle) -> bool {
+    if tree.local_name(h) == Some("option") {
+        tree.form_state(h, FormProp::Selected, "selected")
+    } else {
+        tree.local_name(h) == Some("input")
+            && tree.get_attribute(h, "type").is_some_and(|kind| {
+                kind.eq_ignore_ascii_case("checkbox") || kind.eq_ignore_ascii_case("radio")
+            })
+            && tree.form_state(h, FormProp::Checked, "checked")
+    }
+}
+
 fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool {
     let tree = nav.tree();
     match p {
@@ -2062,24 +2200,7 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
             nth_match(*a, *b, count as i64 - index as i64 + 1)
         }
         Pseudo::NthChildOf(a, b, of) | Pseudo::NthLastChildOf(a, b, of) => {
-            let matches_of = |c: Handle| of.iter().any(|cx| matches_complex(nav, c, cx));
-            if !matches_of(h) {
-                return false;
-            }
-            let sibs: Vec<Handle> = nav
-                .element_siblings(h)
-                .into_iter()
-                .filter(|&c| c == h || matches_of(c))
-                .collect();
-            let last = matches!(p, Pseudo::NthLastChildOf(..));
-            sibs.iter().position(|&c| c == h).is_some_and(|idx| {
-                let index = if last {
-                    sibs.len() as i64 - idx as i64
-                } else {
-                    idx as i64 + 1
-                };
-                nth_match(*a, *b, index)
-            })
+            matches_nth_child_of(nav, h, *a, *b, of, matches!(p, Pseudo::NthLastChildOf(..)))
         }
         Pseudo::NthOfType(a, b) => nth_match(*a, *b, nav.type_position(h).0 as i64),
         Pseudo::NthLastOfType(a, b) => {
@@ -2089,20 +2210,13 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         Pseudo::Empty => nav.is_empty(h),
         Pseudo::Root => nav.is_root(h),
         Pseudo::Scope => nav.is_scope(h),
+        Pseudo::HostArgument(compound) => nav.query_shadow_host().is_some_and(|(_, host)| {
+            host == h && matches_compound(&LiveNavigator(tree), host, compound)
+        }),
         // Form-state. Mirrors selectors.mjs: read the live IDL property first (what a
         // consumer / React sets via set_form_property, the analogue of `el.checked`),
         // falling back to the HTML attribute when no live override is set.
-        Pseudo::Checked => {
-            if tree.local_name(h) == Some("option") {
-                tree.form_state(h, FormProp::Selected, "selected")
-            } else {
-                tree.local_name(h) == Some("input")
-                    && tree.get_attribute(h, "type").is_some_and(|kind| {
-                        kind.eq_ignore_ascii_case("checkbox") || kind.eq_ignore_ascii_case("radio")
-                    })
-                    && tree.form_state(h, FormProp::Checked, "checked")
-            }
-        }
+        Pseudo::Checked => matches_checked(tree, h),
         Pseudo::Disabled => tree.disabled_state(h) == Some(true),
         Pseudo::Enabled => tree.disabled_state(h) == Some(false),
         Pseudo::Required => matches_required(tree, h),
@@ -2135,7 +2249,11 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         Pseudo::Hover => tree.is_hover(h),
         Pseudo::Lang(range) => cascade::lang_matches(tree, h, range),
         Pseudo::Dir(rtl) => rtl.is_some_and(|rtl| cascade::is_rtl(tree, h) == rtl),
-        Pseudo::Unknown(_) => false,
+        Pseudo::Unknown(pseudo) => {
+            pseudo.arg.is_none()
+                && pseudo.name.eq_ignore_ascii_case("host")
+                && nav.query_shadow_host().is_some_and(|(_, host)| host == h)
+        }
     }
 }
 
@@ -2159,14 +2277,72 @@ fn matches_complex<N: Navigator + ?Sized>(nav: &N, h: Handle, cx: &Complex) -> b
     matches_chain(nav, h, cx, cx.rest.len(), None)
 }
 
-/// Match the chain prefix ending at position `k` against element `h`. The
-/// combinator in `rest[k-1]` connects position `k` to position `k-1`
-/// (see `parse_complex`); position 0 (the head) has no combinator.
-///
-/// `scope` supports `:has()`: when `Some((comb, el))`, the LEFTMOST compound must,
-/// in addition to matching, relate to the scope element `el` by `comb` — so a
-/// relative selector's head is anchored to the `:has()` subject. `None` (plain
-/// matching) means the leftmost compound stands alone.
+fn complex_references_host(complex: &Complex) -> bool {
+    std::iter::once(&complex.first)
+        .chain(complex.rest.iter().map(|(_, c)| c))
+        .any(|compound| {
+            compound.pseudos.iter().any(|pseudo| match pseudo {
+                Pseudo::Unknown(p) => p.name.eq_ignore_ascii_case("host"),
+                Pseudo::HostArgument(_) => true,
+                Pseudo::Is(list)
+                | Pseudo::Where(list)
+                | Pseudo::Not(list)
+                | Pseudo::WebkitAny(list)
+                | Pseudo::NthChildOf(_, _, list)
+                | Pseudo::NthLastChildOf(_, _, list) => list.iter().any(complex_references_host),
+                Pseudo::Has(list) => list
+                    .iter()
+                    .any(|relative| complex_references_host(&relative.complex)),
+                _ => false,
+            })
+        })
+}
+
+fn host_only_compound(compound: &Compound) -> bool {
+    !(compound.tag.is_some()
+        || compound.id.is_some()
+        || !compound.classes.is_empty()
+        || !compound.attrs.is_empty()
+        || compound.pseudos.len() != 1)
+}
+
+fn compound_can_match_shadow_host<N: Navigator + ?Sized>(
+    nav: &N,
+    host: Handle,
+    compound: &Compound,
+) -> bool {
+    if !host_only_compound(compound) {
+        return false;
+    }
+    match &compound.pseudos[0] {
+        Pseudo::Unknown(pseudo) => {
+            !compound.has_type && pseudo.arg.is_none() && pseudo.name.eq_ignore_ascii_case("host")
+        }
+        Pseudo::HostArgument(_) => {
+            !compound.has_type && matches_pseudo(nav, host, &compound.pseudos[0])
+        }
+        Pseudo::Is(list) | Pseudo::Where(list) => {
+            compound.namespace == TypeNamespace::Default
+                && list.iter().any(|selector| {
+                    selector.rest.is_empty()
+                        && compound_can_match_shadow_host(nav, host, &selector.first)
+                })
+        }
+        _ => false,
+    }
+}
+
+/// Cross the shadow boundary only when the next compound explicitly refers to
+/// `:host`. Other selectors cannot use the host as an ordinary ancestor.
+fn shadow_host_for<N: Navigator + ?Sized>(
+    nav: &N,
+    node: Handle,
+    compound: &Compound,
+) -> Option<Handle> {
+    let (root, host) = nav.query_shadow_host()?;
+    (node == root && compound_can_match_shadow_host(nav, host, compound)).then_some(host)
+}
+
 fn matches_ancestor_chain<N: Navigator + ?Sized>(
     nav: &N,
     h: Handle,
@@ -2178,6 +2354,9 @@ fn matches_ancestor_chain<N: Navigator + ?Sized>(
     while let Some(a) = anc {
         if matches_chain(nav, a, cx, k, scope) {
             return true;
+        }
+        if let Some(host) = shadow_host_for(nav, a, compound_at(cx, k)) {
+            return matches_chain(nav, host, cx, k, scope);
         }
         anc = nav.parent(a);
     }
@@ -2201,6 +2380,14 @@ fn matches_sibling_chain<N: Navigator + ?Sized>(
     false
 }
 
+/// Match the chain prefix ending at position `k` against element `h`. The
+/// combinator in `rest[k-1]` connects position `k` to position `k-1`
+/// (see `parse_complex`); position 0 (the head) has no combinator.
+///
+/// `scope` supports `:has()`: when `Some((comb, el))`, the LEFTMOST compound must,
+/// in addition to matching, relate to the scope element `el` by `comb` — so a
+/// relative selector's head is anchored to the `:has()` subject. `None` (plain
+/// matching) means the leftmost compound stands alone.
 fn matches_chain<N: Navigator + ?Sized>(
     nav: &N,
     h: Handle,
@@ -2211,6 +2398,9 @@ fn matches_chain<N: Navigator + ?Sized>(
     if !matches_compound(nav, h, compound_at(cx, k)) {
         return false;
     }
+    if k > 0 && nav.query_shadow_host().is_some_and(|(_, host)| host == h) {
+        return false;
+    }
     if k == 0 {
         return match scope {
             None => true,
@@ -2218,9 +2408,11 @@ fn matches_chain<N: Navigator + ?Sized>(
         };
     }
     match cx.rest[k - 1].0 {
-        Combinator::Child => nav
-            .parent(h)
-            .is_some_and(|p| matches_chain(nav, p, cx, k - 1, scope)),
+        Combinator::Child => nav.parent(h).is_some_and(|p| {
+            matches_chain(nav, p, cx, k - 1, scope)
+                || shadow_host_for(nav, p, compound_at(cx, k - 1))
+                    .is_some_and(|host| matches_chain(nav, host, cx, k - 1, scope))
+        }),
         Combinator::Descendant => matches_ancestor_chain(nav, h, cx, k - 1, scope),
         Combinator::Adjacent => nav
             .previous_element_sibling(h)
@@ -2323,7 +2515,11 @@ impl Tree {
 
     /// `element.matches(selector)`: `:scope` is `h` itself.
     pub fn matches(&self, h: Handle, selector: &str) -> bool {
-        self.matches_scoped(h, selector, h)
+        let selectors = self.parse_selector_cached(selector);
+        let shadow_root = self.selector_shadow_root(h, &selectors);
+        selectors
+            .iter()
+            .any(|cx| self.matches_complex_in_shadow(h, cx, h, shadow_root))
     }
 
     /// Does `h` match `selector` with `scope` as the `:scope` element (an element-rooted
@@ -2341,9 +2537,14 @@ impl Tree {
     /// `selector`, with `h` as the `:scope` element.
     #[must_use]
     pub fn closest(&self, h: Handle, selector: &str) -> Option<Handle> {
+        let selectors = self.parse_selector_cached(selector);
+        let shadow_root = self.selector_shadow_root(h, &selectors);
         let mut node = Some(h);
         while let Some(current) = node.filter(|&n| self.node_type(n) == NodeType::Element) {
-            if self.matches_scoped(current, selector, h) {
+            if selectors
+                .iter()
+                .any(|cx| self.matches_complex_in_shadow(current, cx, h, shadow_root))
+            {
                 return Some(current);
             }
             node = self.parent(current);
@@ -2456,6 +2657,9 @@ impl Tree {
     /// confirmed miss stored as `None`), so a warm hit allocates no synthetic key.
     /// Mirrors the JS `__idCache`.
     pub fn get_element_by_id(&self, id: &str) -> Option<Handle> {
+        if id.is_empty() {
+            return None;
+        }
         {
             let mut cache = self.qcache.borrow_mut();
             if cache.version != self.version {
@@ -2541,6 +2745,42 @@ impl Tree {
 
 #[cfg(test)]
 mod tests {
+    use super::{
+        compound_can_match_shadow_host, match_attribute_value, matches_checked,
+        parse_selector_list_str, AttrMatch, LiveNavigator,
+    };
+    #[test]
+    fn scalar_attribute_match_checks_original_lone_units() {
+        let mut tree = Tree::parse("<div></div>");
+        let div = tree.query_selector("div").unwrap();
+        tree.set_attribute_utf16(div, "x", &[0xd800]);
+        assert!(!match_attribute_value(
+            &tree,
+            div,
+            "x",
+            true,
+            &AttrMatch::Equals("�".into())
+        ));
+    }
+
+    #[test]
+    fn checked_input_type_and_shadow_host_compounds_are_bounded() {
+        let tree = Tree::parse("<input id=a><input id=b type=text><input id=c type=radio checked><input id=d type=checkbox checked>");
+        for (id, expected) in [("a", false), ("b", false), ("c", true), ("d", true)] {
+            let h = tree.query_selector(&format!("#{id}")).unwrap();
+            assert_eq!(matches_checked(&tree, h), expected);
+        }
+        let host = tree.query_selector("input").unwrap();
+        for selector in ["input:host", "#x:host", ".x:host", "[x]:host", ":host:host"] {
+            let compound = &parse_selector_list_str(selector)[0].first;
+            assert!(!compound_can_match_shadow_host(
+                &LiveNavigator(&tree),
+                host,
+                compound
+            ));
+        }
+    }
+
     use super::super::tree::Tree;
 
     fn assert_candidate_queries(tree: &Tree) {
@@ -2662,6 +2902,18 @@ mod tests {
         assert_eq!(tree.query_selector_all("a[class~='btn']").len(), 2);
         assert_eq!(tree.query_selector_all("a[lang|='en']").len(), 2); // en + en-US
         assert_eq!(tree.query_selector_all("a[href^='/x']").len(), 0);
+    }
+
+    #[test]
+    fn get_element_by_id_ignores_empty_ids() {
+        let mut tree = Tree::parse("<div id=''></div><div id='a'></div>");
+        let nonempty = tree.get_element_by_id("a").unwrap();
+        assert_eq!(tree.get_element_by_id(""), None);
+        assert_eq!(tree.get_element_by_id_units(&[]), None);
+        assert_eq!(tree.get_element_by_id_units(&[97]), Some(nonempty));
+        tree.set_attribute(nonempty, "id", "");
+        assert_eq!(tree.get_element_by_id(""), None);
+        assert_eq!(tree.get_element_by_id_units(&[]), None);
     }
 
     #[test]

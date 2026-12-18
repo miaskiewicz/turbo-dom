@@ -1,0 +1,173 @@
+{
+  "01": {
+    "fixture": "9bf4680b3c11f8016d85061483aa3f398cdf0745e251542256cb430b33e15887",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): simple"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): simple"
+        ]
+      }
+    }
+  },
+  "02": {
+    "fixture": "d82024b56c8b03d10c312b20639e27029e4fb2404a69b30bed93dcf372da4432",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): also simple"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): also simple"
+        ]
+      }
+    }
+  },
+  "03": {
+    "fixture": "bca06b36eaf00320f1d3e855db4e5fe7088b2fe176f935f186def23e9b6e94e3",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      }
+    }
+  },
+  "04": {
+    "fixture": "237505f925376c0cf6e5324cf6a13a2deaaf2f7be2c45c3780b755de12894c97",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      }
+    }
+  },
+  "05": {
+    "fixture": "afd9a56f5f2d80e6b37567d6500e11adc3ca7e2c2ed843f7cad05ba5a87cbed8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): changing classes"
+        ]
+      }
+    }
+  },
+  "06": {
+    "fixture": "c35c2192f6e0bb05d3ce794aaa3a52f2f92fbc3e22eb36a5071fae1c242c054c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): adding element with class"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): adding element with class"
+        ]
+      }
+    }
+  },
+  "07": {
+    "fixture": "f1c50c885f3af0f2c2687f22ca29e415c1021252a1784dc7b9d7548c3621598a",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): multiple classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): multiple classes"
+        ]
+      }
+    }
+  },
+  "08": {
+    "fixture": "d5126cd91945a902a0e5633de9901204bc0560985580df85398e376ca651be58",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): multiple classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): multiple classes"
+        ]
+      }
+    }
+  },
+  "09": {
+    "fixture": "40ef4ba2a775462563719b63e412ca361286dbe43356c78584e2f7ee7ef84fa8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): case sensitive"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "new_failures": [
+          "document.getElementsByClassName(): case sensitive"
+        ]
+      }
+    }
+  }
+}

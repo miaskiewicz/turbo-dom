@@ -1,0 +1,3523 @@
+{
+  "kind": "bounded integrated conformance-mode proof; not a 401 battery",
+  "sourceCommit": "8f5769ae780ea55fceec1a08b9325b6982f773f6",
+  "sourceTree": "a6985616253b8628b579870782470044448bed89",
+  "sourceStatus": "clean before build and after each run",
+  "startedAt": "2026-12-15T15:49:33.434485+00:00",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "node": "v26.11.0",
+  "nodeExecutableSha256": "02dc8fa00d7f857c2412a5d55a85a1b7a341e94c3df430bd8733c732e31dca46",
+  "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+  "nativeBuild": {
+    "command": [
+      "/opt/homebrew/opt/rustup/bin/cargo",
+      "build",
+      "-p",
+      "turbo-dom-browser-env",
+      "--features",
+      "host-internals",
+      "--offline",
+      "--locked",
+      "--target-dir",
+      "/private/tmp/turbo-dom-wpt-target",
+      "--example",
+      "parity_probe",
+      "--example",
+      "wpt_document_probe",
+      "--example",
+      "wpt_async_probe",
+      "--example",
+      "wpt_classic_probe"
+    ],
+    "environment": {
+      "RUSTY_V8_ARCHIVE": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+      "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+      "RUSTY_V8_SRC_BINDING_PATH": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+      "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    },
+    "returnCode": 0,
+    "logSha256": "5cf9ab2db53b18994713b6b58e6d0af3946bb4b59281d21266eb63ef6c06ba3d",
+    "note": "Direct local build from this clean checkout; recorded inputs are not independent build attestation."
+  },
+  "nativeBinaries": {
+    "parity_probe": "7e85c6a0a5ad2111d3b1749c0ad2c95c2aa1f96d8eba0a96eb57fac368cd3486",
+    "wpt_document_probe": "9aed880fa8a6432f6217cadef2f03a713903795c1bc3766d3489c9fb0d955a9c",
+    "wpt_async_probe": "7da76d16f07df0e15c8bfbff376db3f998b8eb0281a187c7b15423c92e933cab",
+    "wpt_classic_probe": "e9484d8db1e83d416a3483343d58541edf2e2e06eca5716a09ac1d40f80f2497"
+  },
+  "nativeGeneratedV8Inputs": {
+    "Cargo.toml": "05ec77171b1243d767d54154354ab93d951b9fa474211a20618a173a238f7166",
+    "build.rs": "f93fa13f1652e8b165dbcd1683df216ef199d5fdd81a4f5473b9cdb7c13acc26",
+    "src/lib.rs": "6fa7c176a41460f38e5ea65247050a18edfa24a63727645e938fd16284c89697",
+    "src/function.rs": "9c65ac518c6b540cc6b2bd0610a089ab9402cce3eedd5d53be166442b7ef07d3",
+    "src/isolate.rs": "9eaf66ca30f044c5837f826b2b5c740dc7c5d5ebd20efede5719e64842b8c8fc",
+    "src/binding.cc": "ca2d150b3ef9ab3fd79a3a889b48771f96a2eaa8f2f56484a276564d4ff85c78"
+  },
+  "npmAddonInputs": {
+    "turbo-dom-parser.darwin-arm64.node": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4",
+    "native-css/turbo-dom-css.darwin-arm64.node": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+  },
+  "npmAddonLimit": "Existing parser/CSS addon bytes are recorded; these addons were not rebuilt from this commit. npm runtime JS is from the clean tracked source.",
+  "sourceFilesSha256": {
+    "Cargo.lock": "f04c0a8cf0be4b20d46f53dde2f10ef401d0b6159154505fc6947ce131f72e22",
+    "Cargo.toml": "ceacb52b5297103b935d47510f1906e8431bc1c892248ad0e0980b1d5de1fd6e",
+    "crates/turbo-dom-browser-env/examples/cached_own_box_capture.rs": "f1d953e86478147aa2ab74f8429a5c7977a82201985dafb0f036066d6025915b",
+    "crates/turbo-dom-browser-env/examples/fast_read_bench.rs": "ff483ac92c154797bcf66f11ec38d1709991fdcc7d15a93cb7ac3ee751047708",
+    "crates/turbo-dom-browser-env/examples/parity_probe.rs": "d27bb7f2cf62a4064799a65893de6d6d61c1358f658f740f4f476b48c5daedb1",
+    "crates/turbo-dom-browser-env/examples/snapshot_install_cost.rs": "520f43a17819eeecce564605cefe17ea3c65b59c375ebe4dc21628bb7c8db7ba",
+    "crates/turbo-dom-browser-env/examples/style_setup_bench.rs": "c36ada0841c0cb41409c716e36d92e0a98f06dc3cd3bbdb64871083f5c8abd70",
+    "crates/turbo-dom-browser-env/examples/v8_live_mutation.rs": "a17712297be239d61609e061f9ec0e277d0c7196f69ae127d239b60d26c2effb",
+    "crates/turbo-dom-browser-env/examples/wpt_async_probe.rs": "f90e87c5c75708f3dfe4fe9b22a95afe776a782dd79aad1ecc46b6a57f39bffa",
+    "crates/turbo-dom-browser-env/examples/wpt_classic_probe.rs": "05fc6c039d85ae681b4e38ce26fc8692c5a7b202ace1531d9d1297ac642bcc5c",
+    "crates/turbo-dom-browser-env/examples/wpt_conformance/mod.rs": "de46e5745f02b9029488ddfe7d50df969553d81ed85dff0ce920125bb959f427",
+    "crates/turbo-dom-browser-env/examples/wpt_document_probe.rs": "b2caccf276504fe60ee08457fbff320641915e7c3a3348ac7fd67702e440e2d2",
+    "crates/turbo-dom-browser-env/src/animation_ownership.rs": "c1efbb6d44ab12f47824cfcd6ea164800adc883c3e56b2ad5ab8b299b3817af8",
+    "crates/turbo-dom-browser-env/src/animation_range_tests.rs": "ec935ea7ae306eba17301a7a7dfb8cb748a2c6cf2092dede603424eaf1abd823",
+    "crates/turbo-dom-browser-env/src/animation_rendering.rs": "d2e2001e77660c99efdbce0bb2eab01bd512abab63978f6a21f4464261243e19",
+    "crates/turbo-dom-browser-env/src/animation_tokens.rs": "0323af4a99eda8ba32c8538d9521621dd16f977330863e7a37ac58da89921fc5",
+    "crates/turbo-dom-browser-env/src/animations.rs": "fbdc675b8fd41061ab57748c396d961a3850911cd2e39e2ea20f896a0f98ef61",
+    "crates/turbo-dom-browser-env/src/animations_tests.rs": "44e8d64a57fd61e2fa22cdb871815a7881a5d31644870e843a8681b27b661875",
+    "crates/turbo-dom-browser-env/src/auxiliary_contexts.rs": "4441dcfa6d8513ce614f3156f39053dc8cacbcd571f821341f73f246c61d51b9",
+    "crates/turbo-dom-browser-env/src/auxiliary_window_proxy.rs": "d33c345e0f9d5360ffd3b0215fdfc0613aef3c136f505bcb840aacbb60fc4ff6",
+    "crates/turbo-dom-browser-env/src/binding_termination_tests.rs": "6567cd17e67933d9911f1aba15b3d1ba3e97876dfd734e8494dc325c381af45e",
+    "crates/turbo-dom-browser-env/src/blob_file_host.rs": "f18538a94a8ab985e739b29b3e444a64c9ef81ded6a3ee78f648d758428f73d5",
+    "crates/turbo-dom-browser-env/src/branch_coverage.rs": "b9078c4dd674cdc540de604cb8da8ea2e2f2c5fbdde99d1f01e20c5c0855717f",
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "2587a60828f50ede32dbc64f1d0a732ba10b585c284d0eee2fc6d6c4f103366e",
+    "crates/turbo-dom-browser-env/src/cached_own_box.rs": "c2a1dd84e6ed112802b60a03190fa4462c37bb97143228effe81f3f14740f984",
+    "crates/turbo-dom-browser-env/src/canvas_draw_element_tests.rs": "d8424ca5bbc7604d4f446db40b22ec925bb3fd37b52e44bb59a44057d431ec98",
+    "crates/turbo-dom-browser-env/src/canvas_measure_text_tests.rs": "7df39a89a408dfe5eced21b95c453bddb952d3bc521e3ce95009e1f6b1d53725",
+    "crates/turbo-dom-browser-env/src/canvas_objects_tests.rs": "770b149e9f78a0c2d9afb79aa1a4aba13e68808a54655d29c6ae6f6920c7ddc3",
+    "crates/turbo-dom-browser-env/src/canvas_style_tests.rs": "bf917889e68b3a49fd378b4a2eeaf753f5032c4896af9c65ec79e53a0a008634",
+    "crates/turbo-dom-browser-env/src/canvas_text.rs": "e52404697e1d73e04fa02f5fbf2dce2e07012dfb8e838c8959f508a7b22db2b8",
+    "crates/turbo-dom-browser-env/src/check_visibility_tests.rs": "f6d9e9fed659afd6a7902e91406415a2ed352b7fafcaa2b6fe589d4a24a1dc9e",
+    "crates/turbo-dom-browser-env/src/checkable_activation_tests.rs": "c5e155e8c3bce63c40c0261b69ffe8dd731d8c8467aeac75f79a54a3e12d48ca",
+    "crates/turbo-dom-browser-env/src/chrome158_surface.rs": "f553f9d3822d8172dd9db9b3df3bf0cafd97caacee5abdff775eb03eaa78e205",
+    "crates/turbo-dom-browser-env/src/chrome158_surface_tests.rs": "81a17c3494c39453aa9ff299fa2c57d5d1a40ba4f4fa87792542d98191717ecc",
+    "crates/turbo-dom-browser-env/src/close_watchers_tests.rs": "7ab454b91389fe65fa1ad93e5a18de2430a3ee9aa7bcefc2d2afb5d39db6769a",
+    "crates/turbo-dom-browser-env/src/collection_records.rs": "8de6356732d076dacef8ccb9c79e032a9d1cc961c5a8ee39ee5292288df3cbfe",
+    "crates/turbo-dom-browser-env/src/computed_defaults_tests.rs": "f0762ae2d9d8f2409933ba8faa4d4ae6a598f9b91939d76dc13a4219862d78a4",
+    "crates/turbo-dom-browser-env/src/conformance_tests.rs": "a333148c11154d5a524194862119a28571b98b752dc391c03cdbe8adf563efdc",
+    "crates/turbo-dom-browser-env/src/context_rehydrate.rs": "ef4bd7aaebe5fc1e7054cbf266f44a1bbb77b3d1ae36e71bb450bdaa8e800283",
+    "crates/turbo-dom-browser-env/src/context_rehydrate_tests.rs": "eef3fec01bf1e47f4ecb66101433ac8bcc7a6ac4d68208b481ac7d82db1117f2",
+    "crates/turbo-dom-browser-env/src/control_interfaces_tests.rs": "6f427f0bc5bc47757d9f917311a89e8fb1ab868c8c8c61760ad803a82137d508",
+    "crates/turbo-dom-browser-env/src/control_labels.rs": "ac81c212f183e945fd99b600752be581ffe14afc56a58f8e8e2fc97dc2c3286e",
+    "crates/turbo-dom-browser-env/src/crate_surface.rs": "b90af5bb35dcf53a79ff37b88a5ca86bc4e275a358b737155c0bab81dabcc289",
+    "crates/turbo-dom-browser-env/src/css_admission_tests.rs": "7ced7cff087dd912990ea3f64c660ff76c0ab35d58e8f7c1cc48cca250353b4e",
+    "crates/turbo-dom-browser-env/src/css_adoption_tests.rs": "ee3d39b634fe901ea0b1a0ee13464eb0a7a588514b62b4ab717568e3a64b9bb2",
+    "crates/turbo-dom-browser-env/src/css_atrules_tests.rs": "6bc6082df4daeca7cb33266599fbf1bf49d40a02562b6fe33421606a73e1b10c",
+    "crates/turbo-dom-browser-env/src/css_effect_lifecycle.rs": "4fdb3a4b0dbda5506a432eeb0f4d61a7a168535373bb60de67e2585796c51fc8",
+    "crates/turbo-dom-browser-env/src/css_live_tests.rs": "2934a32ede5633910f0e1a50a90d5763de7e53d06125e6976e992ef141023819",
+    "crates/turbo-dom-browser-env/src/css_longhand_tests.rs": "5697fd5f4e835fe0d5f131acf693b0e0b5dc3a3ceeecbee7e2abdea005d87c2e",
+    "crates/turbo-dom-browser-env/src/css_nesting_tests.rs": "37cbb143456693f04c1d22a50aa932c621700591d3b6828c89779f903e9872cc",
+    "crates/turbo-dom-browser-env/src/css_policy.rs": "ead42dfdd42cf5b9b0442fc099f587c3a1a8dd3708b3d4188357352bc0b7e0c1",
+    "crates/turbo-dom-browser-env/src/css_selector_syntax.rs": "7f70a6582537e4e6f17b260af8ed44535bd2dbf66e4bb87aa0d44367dd0089a2",
+    "crates/turbo-dom-browser-env/src/css_shorthand.rs": "a8dfc076d5fe1f486a5c8c0fde9a9544e149790acd15fe995f74b065272958ff",
+    "crates/turbo-dom-browser-env/src/css_shorthand_tests.rs": "97bf1a776bdbfdb2eaf7bb80fec3cca99a78671a9a979ad4a30d010d2ff256e4",
+    "crates/turbo-dom-browser-env/src/css_snapshot.rs": "569338a6f581649de8f16f8bc88bc6f5d98823e4bc8835c8dca5ed1fd605aae6",
+    "crates/turbo-dom-browser-env/src/css_supports_tests.rs": "c6a827c7f52d3bd9b76c4ffbf6ae6c778f18444d3ea357d8cce9a8be8d2b5cad",
+    "crates/turbo-dom-browser-env/src/css_tree_counting_shape_tests.rs": "121e74f56ea9cb42174004ab73bfb2d56040245521e254c47bdbd21d22e0ebbe",
+    "crates/turbo-dom-browser-env/src/css_value_equality_tests.rs": "6c63f417d0820c695bae04abcd072e5e3bec397b780b66acc6016e6735fb5037",
+    "crates/turbo-dom-browser-env/src/css_webkit_prefix_tests.rs": "c7c3aed4a95ea1d8f94db9a46f0816ebd518a51d799bfea82a32a407bfcc29f4",
+    "crates/turbo-dom-browser-env/src/cssom_parser.rs": "44e6e43e1895327def3a7bbac046645735997e3818c02dc55ff67382cb7c869e",
+    "crates/turbo-dom-browser-env/src/custom_elements.rs": "f10317cb64950cdc1989b9a256fd992b6be5723ba9d57cafe879081afa3cc688",
+    "crates/turbo-dom-browser-env/src/custom_elements_collect_tests.rs": "868482db580591f9fe0e54b51b822499952cb49b0f82cd53fdadad7c2d6c8bbe",
+    "crates/turbo-dom-browser-env/src/document_base.rs": "c2e916eb674f24c94eecf79052d165ffd3d4021e7f3af6f0d216e08ba1d8ba5d",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "f0031062fb83a6c19d1f68fc9f7ef1f69a08a838c871b4243b7e287bf580ce11",
+    "crates/turbo-dom-browser-env/src/document_checkpoint_host.rs": "7397372af7bcf2741aa1d1d75f16781c404be46dd4cc52597085a3e162ff1e29",
+    "crates/turbo-dom-browser-env/src/document_legacy.rs": "5c8772001bd34ea21b263d128f3443f44a8799aa379bde427bcd756e0067fc7a",
+    "crates/turbo-dom-browser-env/src/document_legacy_tests.rs": "1a7428e88fffae8dd0901baea2a547859bcf29233bcb98084ebd224cc824a5fb",
+    "crates/turbo-dom-browser-env/src/document_stream.rs": "c6c79f297a59276b616bc96d2c8369f149b829e3a3a02dd2f243474e4054beeb",
+    "crates/turbo-dom-browser-env/src/document_stream_tests.rs": "27a76af07648618b9765b612644ae49ce2798657694d7df0f547558a1d35108b",
+    "crates/turbo-dom-browser-env/src/document_xpath.rs": "0f8799cb39106d775f216b774bf94abd4cd6bfcf81d8e2a0bf107b69baa3e9c1",
+    "crates/turbo-dom-browser-env/src/dom_exception_realm_tests.rs": "cd84f3c05b46581ae91d0ef02a1a5a703b58e0196024526826c259d93d467c0f",
+    "crates/turbo-dom-browser-env/src/dom_implementation.rs": "0f561e22cdd87eab813b420ecacc1c9cc94c9d979a593c290c516d8a60f22433",
+    "crates/turbo-dom-browser-env/src/dom_implementation_tests.rs": "f200cf0058c17c17458ea1de04f8d6c4ee812e05c1fafa161d3b39d9339a2bf2",
+    "crates/turbo-dom-browser-env/src/dom_isolation.rs": "9d930c88b55b4b8a210c3e0bd725513e8f8d5075f2989f029b1d245ee80719f0",
+    "crates/turbo-dom-browser-env/src/dom_mutations.rs": "064fc726d3c72019ac56836ce62bb0da231dba62cf266501a9c216b606d6cdb7",
+    "crates/turbo-dom-browser-env/src/dom_ownership.rs": "d72455083587f94cfa39edb7b5f9b7de0b6f085b3aab506ad7fb11a5d44fb5e1",
+    "crates/turbo-dom-browser-env/src/dom_ownership_alloc_tests.rs": "f70bac748e93c30c14bb54227fd76197728afa35c88ed89720ce1bf72f704e43",
+    "crates/turbo-dom-browser-env/src/dom_ownership_scale_tests.rs": "2e12027ceedd306471bc3ac8ae8424646e0d7d778e96a05dd01b45f62f0bea9b",
+    "crates/turbo-dom-browser-env/src/dom_ownership_sweep_tests.rs": "0b6f6a2fe7b25d35b801583923304f906c0c92b8a19a0cb024de371cdcbb8d67",
+    "crates/turbo-dom-browser-env/src/dom_parser.rs": "598a294508f51d7d116560e0e4e771b4e371dbe4f2bbd7061933dcbf94963b6c",
+    "crates/turbo-dom-browser-env/src/dom_projection_tests.rs": "95c2407c21acbc2c198656cbd12a7257e5c9bba4ba9936ac9d62ca7006ad7dcf",
+    "crates/turbo-dom-browser-env/src/dom_reactions_tests.rs": "31eabb0f9b3dbf1dabd973ef69c80e48d1dab69cc57e1510d9c801c1a89851ba",
+    "crates/turbo-dom-browser-env/src/dom_traversal.rs": "c7a5033066f660e40fefb9c47e59e8d344ed16488cac1bd99fae9ed61ecab672",
+    "crates/turbo-dom-browser-env/src/dom_traversal_native_tests.rs": "8d0c810c0e18e139098491ef702233970121adb3afd4f3ad8f8845bdddd0b771",
+    "crates/turbo-dom-browser-env/src/dom_traversal_tests.rs": "4546fbe631d1308575a0cbcaf507642dfac29abd72d164777e5a89342c4cf94c",
+    "crates/turbo-dom-browser-env/src/drag_event_tests.rs": "3dc534b6e17a961276c65745018eb4d9ea1278eb6d58dba4be9aee03d407947c",
+    "crates/turbo-dom-browser-env/src/drag_operation.rs": "e5c531c32561b619abd9f90808ea3368f69403f65e0f4c5365bab69021411be3",
+    "crates/turbo-dom-browser-env/src/drag_operation_tests.rs": "a51e0ac667e33e8eb6a267b712f853ba66ffc4faf40698988ec99a488d8a4bcc",
+    "crates/turbo-dom-browser-env/src/drag_store.rs": "643cbb3086c697e1ca3faeccd8983d1253f7e2984f2e807c7649a3d5472a85fd",
+    "crates/turbo-dom-browser-env/src/edge_probes_tests.rs": "cd5e6ce9da869faf78d66b96b4c8ee1974a4353cd6f63a48336df0368d4defcf",
+    "crates/turbo-dom-browser-env/src/editing.rs": "7a5c248b0039b27d2f0d5c48345a70cb526631c22b86ec0fee945638f3e77681",
+    "crates/turbo-dom-browser-env/src/editing_tests.rs": "535413d4dbdeb4f46276739274702b8b36e865f8d41603d35af5ce65f57b70f0",
+    "crates/turbo-dom-browser-env/src/element_internals.rs": "882730abd66faf51016522b2d7cb05b4e81448d4818f70f60e5bc892bcd2fcb4",
+    "crates/turbo-dom-browser-env/src/element_members.rs": "4325cc86a76a5f8f26006c95a51916e66d49b72102e1677f4dfa41ba2fd68917",
+    "crates/turbo-dom-browser-env/src/element_relations.rs": "24b051782f227de18ff680bc0127fb156195e013eb56cccc46c281d8cbd5f7a9",
+    "crates/turbo-dom-browser-env/src/engine_namespace_tests.rs": "55712678e2f8c7e868434181e5d5f49a635bdd316348d1d6282c9384f299231e",
+    "crates/turbo-dom-browser-env/src/event_brands.rs": "3d48065c59a807b39c81dc5813be2c7f0ce309a1233b2a696bff1262dc538dd6",
+    "crates/turbo-dom-browser-env/src/event_handlers.rs": "90483e75ab54c26c4172b776ac84e72e3ab1ac1db04026bccdd081e9164895f2",
+    "crates/turbo-dom-browser-env/src/event_listeners.rs": "916557c8ed487383f3a37bd5ba15290603916129ba16d30b0f64fc4100e53c06",
+    "crates/turbo-dom-browser-env/src/event_target_dispatch_tests.rs": "cdc28d8fc48fbb9c1269db13aee0428bbaeefbb244666de655fb5b5f7ba78b69",
+    "crates/turbo-dom-browser-env/src/external_refs.rs": "4cf35ee428076118b9084079633bdc2fa23d2f31f95804a00ef4c1b6c096858a",
+    "crates/turbo-dom-browser-env/src/fast_read_lifecycle.rs": "263d17aff5317a227b200d080e52a98164d95c61a612308f46440a58494cad62",
+    "crates/turbo-dom-browser-env/src/file_inputs.rs": "2d39c0a8f914e1ee2192bc89f5b8d495fb3599f5cae1ec102f2a5d4455e03e95",
+    "crates/turbo-dom-browser-env/src/file_inputs_tests.rs": "846bd4e13d609aa10dc3e7242faa524f684a928e686ec20ed548bd2e3965257c",
+    "crates/turbo-dom-browser-env/src/focus_group.rs": "e45fbcf5d6abe809db320807cf5695f11f3b9e2c22d76e1c1a7df4dcf80521fd",
+    "crates/turbo-dom-browser-env/src/focus_group_tests.rs": "86bdfd1beca94b2c51ebdd7b4bb7600bec5d727de0cd578e1f7611dc62d214f6",
+    "crates/turbo-dom-browser-env/src/focus_mutation_continuation_compare.rs": "2f9ce4d4d156226db355d7667a2bebe7f117930036bcd55e7eccc2e9805db400",
+    "crates/turbo-dom-browser-env/src/focus_reentrant_mutation_compare.rs": "684f5e37ab3173e77563832d1af25d01ff2dc9bfd0e90a26e9d9b7e92c066ba0",
+    "crates/turbo-dom-browser-env/src/focus_removal_587_compare.rs": "20619d3e7229225450131138537235e17f08e6fc68e2c34a0fd4ec1da5f68d25",
+    "crates/turbo-dom-browser-env/src/form_checked_state.rs": "11c2dde4878bb7c56160c11a3ebc86751c0d3cb059339605e2a7a8e89b5b1062",
+    "crates/turbo-dom-browser-env/src/form_data_host.rs": "0ef52a357fc7950d7fef3d7cb9e5b002b3b11142044ee482579d573554733803",
+    "crates/turbo-dom-browser-env/src/form_data_host_tests.rs": "6cb25e6419f1c9c74a090f66e154d1b4f216a63d294cc7e94e604adc49376978",
+    "crates/turbo-dom-browser-env/src/form_outputs_tests.rs": "3cdf9cccc0244c6af2fd75563d18faf7c9ba4e38cdbb6820f1ea29c438ec4b26",
+    "crates/turbo-dom-browser-env/src/form_pseudo.rs": "e642e42afc28394232969281b1a984ef0dfc4cb1c9684e7515e243ca33fa7d21",
+    "crates/turbo-dom-browser-env/src/form_pseudo_tests.rs": "903f4658bf4b637c66bdd141580bdd2b95d5cac20b4daab9779791aa759259c9",
+    "crates/turbo-dom-browser-env/src/fragment_projection.rs": "dd41f2d9aa31c6a46a49f26c5897326133a9423429b04834ff0e8499538be03f",
+    "crates/turbo-dom-browser-env/src/fragment_projection_tests.rs": "35ce373dbfde10a559900bacbfc35736e39f8dcfb0a35b214254beb71cdf7617",
+    "crates/turbo-dom-browser-env/src/fragment_stream.rs": "0edf2fc5c550563a7a12fc173fab5c8fd3dd514c6508f50d449ea127b10ca699",
+    "crates/turbo-dom-browser-env/src/frame_conformance_tests.rs": "49cd0a3eccd9ba1ff375b9564f43815adc221a7568f4a213908f7aa28aa60f0d",
+    "crates/turbo-dom-browser-env/src/frame_identity.rs": "97f728645856c59223ac40d9fff75b38aa49ea9b4187146e81d4c3f0201d95f5",
+    "crates/turbo-dom-browser-env/src/frame_removal.rs": "260ef65ca1060ea9aa53eafce7c33d2d2a987bac9ad170c264b9d0667a4412ab",
+    "crates/turbo-dom-browser-env/src/frame_tokens_tests.rs": "a422abc1ff8da7852eb7ea8fad00ad6dc2391428eec78f7930724c342a8e1797",
+    "crates/turbo-dom-browser-env/src/guard_edges_tests.rs": "3198466705222020a6b76d25850d65c14c239996565de97416e796c4851418d8",
+    "crates/turbo-dom-browser-env/src/harness_tests.rs": "3bef616daf2e6172ed8cde2e4509cf09a3f4a09b58f9971e9ac168d629821943",
+    "crates/turbo-dom-browser-env/src/host_api_tests.rs": "9a1b7d35e2d636a251474873327cbb043aa6251a43bcbd87c105cf9cf9dd762a",
+    "crates/turbo-dom-browser-env/src/host_edges_tests.rs": "0f7d4c22ea7e03c6b9881f35c830a6670c30431e8f9b755fa5faa516c5883fb0",
+    "crates/turbo-dom-browser-env/src/host_internals.rs": "8ab179562d5a4bd5eb3b13a2e59e2b93cc59b8f80fad0537a1ecb4c94db9f1be",
+    "crates/turbo-dom-browser-env/src/html_dialog.rs": "26e3216c900ec13b5e961bfd85ff8c63e1d9d1e148fe0f4520a81d211af3a1d1",
+    "crates/turbo-dom-browser-env/src/html_dialog_tests.rs": "bf12d9d1d5e284315e93c18e619f38e58518b7194e3696b49d6c94cfa843ad1e",
+    "crates/turbo-dom-browser-env/src/html_documents.rs": "8b36c29747e75db0e544f950b1e73996ebc8a4ad3115b651c6a12b0ebef0bde9",
+    "crates/turbo-dom-browser-env/src/html_image_crossrealm_tests.rs": "558083e3654f1a480af7b9080143e687705d4d8357db8d244730ef6a30e0c4fc",
+    "crates/turbo-dom-browser-env/src/html_image_srcset_tests.rs": "0240f006a326a45a80afc1cc17cd59c248ac056134ef22262a2e399f83f03fe9",
+    "crates/turbo-dom-browser-env/src/html_image_tests.rs": "3e0a379d615f411de5248137cff015b3317ba896f8e25e499597bdf09ed259d0",
+    "crates/turbo-dom-browser-env/src/html_invokers.rs": "ce3996f1b1e11ea0923c9704a08165aa6f6e9913e88ff6a9f47e6cf15f9c7850",
+    "crates/turbo-dom-browser-env/src/html_media.rs": "018c37a594672f3b6602a12cfb6880f8079febd4ad1fe8a3b107e5bd2150f844",
+    "crates/turbo-dom-browser-env/src/html_media_events_tests.rs": "28ed6b6aa5dda85add886210b13ead859c12531efa49b19629ef66515a8431b3",
+    "crates/turbo-dom-browser-env/src/html_meta_tests.rs": "bcc312ce67425ebd11263086024cd4a9aeea3f04d57e15b29082f4f18b21bdfa",
+    "crates/turbo-dom-browser-env/src/html_popover.rs": "533f755df6e67764169a351cf8226334d406c7dca589ea4ead3eee980615805e",
+    "crates/turbo-dom-browser-env/src/html_text.rs": "ad23ced2c5c409b23aa6e1fc3f79a18a908ba365e8b947c3fcc16b36afe2737b",
+    "crates/turbo-dom-browser-env/src/html_track_tests.rs": "b7fd961befb89531bf1aad60f8d0412c007219868bc0c9fbda35ab738676a4b4",
+    "crates/turbo-dom-browser-env/src/hyperlink_activation.rs": "ae09ce81b91c31f82197bc2337d34068f3f68d5f1dee8404f22414cb5098b5c0",
+    "crates/turbo-dom-browser-env/src/hyperlink_utils.rs": "b0ae89257bf9a299450994392a6a02872d1a58667aff84e0449b6f71061fc1f8",
+    "crates/turbo-dom-browser-env/src/iframe_credentialless_tests.rs": "cc7697916f477c38034bbe6ca18d3bebfd1b88fc89cf112dfdfe1895102a0afc",
+    "crates/turbo-dom-browser-env/src/iframe_identity_tests.rs": "5619c9a44fd1d46d3c624d4ebed40aeef442653f4c31da7bd9a2021d790524c7",
+    "crates/turbo-dom-browser-env/src/image_data.rs": "836bd71739feddd2ea80a620a2a776267f379b225d68de576b7624011ef25e67",
+    "crates/turbo-dom-browser-env/src/image_data_tests.rs": "54c4a84c977c1ab3325b59eda11339630bcbe1023afc6e8d9766dfb398c70638",
+    "crates/turbo-dom-browser-env/src/init_script_tests.rs": "a24fd517d01f6a96830aad22db5eab6ab2f466edfb79e0d572828a598221b42c",
+    "crates/turbo-dom-browser-env/src/input_members.rs": "caabbd7030d7a6c258c6982fb4391ac8d84b2f9620670f80443de373083884ef",
+    "crates/turbo-dom-browser-env/src/install_element_tests.rs": "b9033948c13195266fda5eb4026bc4e633aec4de5170bb8bde9c4e6e182d86ae",
+    "crates/turbo-dom-browser-env/src/install_split_tests.rs": "17208eaaaf6fb3c4dcdaf715ac6fb8ea52710637573983766fdae4d51c6c380c",
+    "crates/turbo-dom-browser-env/src/interceptor_mode.rs": "d0bc9460aa03148c3e61d09ff7f771f22f24bc5bfcab890a210832d7b1d622fa",
+    "crates/turbo-dom-browser-env/src/interest_array_poison_engine_compare.rs": "eb1ab02da215f3ae21e311ff454a7b6432532524584f6abe7304c5643fbdb522",
+    "crates/turbo-dom-browser-env/src/interest_invokers.rs": "d56f875b5f5859cbf8e5705b5354946372bfafaca32620477abd1e14339382f9",
+    "crates/turbo-dom-browser-env/src/interest_invokers_tests.rs": "f1b5603475db838041925ec29dc074869413e7c388213869a67f3680c926dc9f",
+    "crates/turbo-dom-browser-env/src/interest_reported_error_tests.rs": "925441ddca1830f3f129a2732fd0a0cb4b854cd04a7ac47550d6a74dcb30fe45",
+    "crates/turbo-dom-browser-env/src/interest_show_reentry_compare.rs": "189a039b16fccaf4cdb5adb53a33afa264d8fab2921ee860dbdbfca8db5bc425",
+    "crates/turbo-dom-browser-env/src/interest_transition_poison_engine_compare.rs": "cb39fb325084215cb2368ed988fe1589314cacfb81432e5bcb88c6d78e150e3a",
+    "crates/turbo-dom-browser-env/src/interface_parity_tests.rs": "929b1fda63050bd9da133fb2529f3ac3b72ef8945b9998323c9f14905391911a",
+    "crates/turbo-dom-browser-env/src/key_order.rs": "ce2009e2ee2554b673aa24614eb68fd8e7244f172d1e2a5c8bda61f1293e4282",
+    "crates/turbo-dom-browser-env/src/key_order_tests.rs": "e36f07c2bfc1af160b573b5a9dd53f4559958a103961e834dcfdf9bf0e2cf47b",
+    "crates/turbo-dom-browser-env/src/keyboard_delete_tests.rs": "a55d462e95544397addb4c4307fa50a79dd4572b59546cb4ecc092b07b9b78d1",
+    "crates/turbo-dom-browser-env/src/legacy_event_tests.rs": "1bd3d668b35f4daac8c55d1867ad2dd49e0d71401c6e8e6026d5a829659b97c0",
+    "crates/turbo-dom-browser-env/src/lib.rs": "c6936df9443760465186f4c2b1f422fb146311a97850f8437e2dd36f7d52b2d8",
+    "crates/turbo-dom-browser-env/src/listener_accessor_tests.rs": "692ece821b3b4df443a085cea520b2b4ece745826e40feaffbe2f251bb8b212f",
+    "crates/turbo-dom-browser-env/src/member_edges_tests.rs": "7c9ce2f863317ce912ac7470ec272e4ff2763818c69ff357b3f64b5c032756c2",
+    "crates/turbo-dom-browser-env/src/message_channel.rs": "482bf6e33923a91ac2bfa03d4651e74fcd45e9d3408daed07c2e2b5096449a9b",
+    "crates/turbo-dom-browser-env/src/misc_surface_tests.rs": "1a37896c81a47a641d1093af2325b63852df8ed5ff753f020ed7a1db0176c638",
+    "crates/turbo-dom-browser-env/src/mouse_coordinates_tests.rs": "6dd3b43382d711391dc106f71be7542ef5df9a83b01fd981a211af7166a73b80",
+    "crates/turbo-dom-browser-env/src/mouse_geometry_seam_tests.rs": "09ca13273a94dc0c0ff17e184aef21240b3c3170e9fac6e6e637472a9e88d8d4",
+    "crates/turbo-dom-browser-env/src/mutation_child_lists.rs": "efddec0b4d699a88f2e9ccd7bdb9a491d8fb786bf057ada6190a764e6827a808",
+    "crates/turbo-dom-browser-env/src/mutation_observers.rs": "e89fdef8c429ccf738b7a1c27520947b2ff82243ea5f1a75be0b3baf25459f70",
+    "crates/turbo-dom-browser-env/src/mutation_observers_tests.rs": "c215ac53f41c2e2e877b83bfb303ad578b54a4ee8ed730fad952ad9e3985def6",
+    "crates/turbo-dom-browser-env/src/mutation_result.rs": "5e0d6222bcf35b1501eaa02df6688a96bbb188fee127e200f85fecd933a70c26",
+    "crates/turbo-dom-browser-env/src/native_dom_adapters_tests.rs": "6a30b9c0b8e91e117af528b2850ed68dfa6ef35f259d61c6105557502b66bbdb",
+    "crates/turbo-dom-browser-env/src/native_entry_profile.rs": "a96ef55dfbcb7bd9aa726b2a1caf4ecbeda3bc33b33413c7b1f698f6a5b9eadd",
+    "crates/turbo-dom-browser-env/src/native_guards_tests.rs": "d69d070ad80be2560aa52b84074d64c781ec7395b8e824db3427b9b134c1e923",
+    "crates/turbo-dom-browser-env/src/observable_calls.rs": "1d4e9292f8ef5633ebf0409d8da23a93f77d34aca676d7699ae9ac9ada4c416d",
+    "crates/turbo-dom-browser-env/src/observable_tests.rs": "b8f2d62c4e9cd34df5e0eaa4e9eb7eb6ae2b83211dbdc6f8875b3b3d4385aaa8",
+    "crates/turbo-dom-browser-env/src/observers_tests.rs": "745cdde63f82f5267ed4f34564304fc79faa0fada492b2f0c51f7aebded0d632",
+    "crates/turbo-dom-browser-env/src/ownership_guard_tests.rs": "1639a592ebf62f195bff2617659268883e9a59838d805f2d5504d1ebc310ef52",
+    "crates/turbo-dom-browser-env/src/perf_gates_tests.rs": "a5eb419be264919b93b479b468cf21ac6f1fcd8a8bec22dc527307fb502c0a65",
+    "crates/turbo-dom-browser-env/src/pi_attributes.rs": "b58e2996a9e16532e80619d8a7254f5a0794dc615b3940ad9cb3e1e030efa038",
+    "crates/turbo-dom-browser-env/src/platform_globals_tests.rs": "43f33e4bb64652983442a0f2134679382762c185c80f1ebd75840818ee41665e",
+    "crates/turbo-dom-browser-env/src/pointer_events.rs": "7c260a35c47bba7fd473939cc609cbc2987e5e1bb65893e341e34ced3130bd36",
+    "crates/turbo-dom-browser-env/src/pointer_events_tests.rs": "9f95980a4c090951616033c54ab0bd2e8c037d917fa5b4989f45557a04365855",
+    "crates/turbo-dom-browser-env/src/presented_effects.rs": "3345201fe3961774a0358563ad03ce35792bde7adadaa447127101718d7bfeba",
+    "crates/turbo-dom-browser-env/src/private_natives_tests.rs": "3c03345d5b433a1a17a17d1168e48f049133f7c89291c7afc0bcc4f1582f85a9",
+    "crates/turbo-dom-browser-env/src/probe_harness_tests.rs": "2d74f966b5865fb8b898056cd6017527595af03c32d9895a306413b6ffff7630",
+    "crates/turbo-dom-browser-env/src/queue_microtask_tests.rs": "002851b73f7b7e3414e91067fd63529e7f9ee7fe81e779d506bcf19099e32b4c",
+    "crates/turbo-dom-browser-env/src/range_contents.rs": "ad3ce7da90ce8c65bfba49849fbdd94125dbc3974256824173ec4edcfec62aa1",
+    "crates/turbo-dom-browser-env/src/range_live.rs": "e2c22b1d8f372b34b1112b297cf410f5f6fccb795f7edccc8121a446dbbdd2fc",
+    "crates/turbo-dom-browser-env/src/range_parser.rs": "2979e82da317468087553145bb0757ac442f46618921e93233652d8bd4d1e21b",
+    "crates/turbo-dom-browser-env/src/realm_ownership.rs": "e57110d28aa27199878d5332bfb25e658e02967821072ce2c51f9533ecf543f5",
+    "crates/turbo-dom-browser-env/src/realm_ownership_tests.rs": "5643db3c34b99cd4e1f7454f281c5ae3dc26c358e53649ce7574bcea7515c97f",
+    "crates/turbo-dom-browser-env/src/reference_target.rs": "bd9586048776ed180f7223ff4114d35aca5f60c888da63e7585c28ecf45895ed",
+    "crates/turbo-dom-browser-env/src/reference_target_tests.rs": "6fbd44fe595132161e300abba455eee4ff8168dcb92f440bc97575687bc4ead2",
+    "crates/turbo-dom-browser-env/src/reflected_urls_tests.rs": "c33711c14bac37f64831186befb78a72c8986f090f4df0b1350ee0c28d1acc12",
+    "crates/turbo-dom-browser-env/src/reflection_regressions_tests.rs": "65d31325187edd7ac34bb87d9a3b90aac6858a8db411bc982acd989ae33fa82e",
+    "crates/turbo-dom-browser-env/src/release_host_contract_tests.rs": "8f759f43c9e308c8ea5162b1638deac23f54b38dedf59213db452dcec64ac7b9",
+    "crates/turbo-dom-browser-env/src/rule_bucket_tests.rs": "bb6d8df48f010b7957474812429af56a35e58a0b24ef954c6d7c5177266435ee",
+    "crates/turbo-dom-browser-env/src/sampler_diagnostics.rs": "21e664b72187a7d04ce392a0c8f143e0684f5f8d9296cd0fa3aaf50503b3ca75",
+    "crates/turbo-dom-browser-env/src/sampler_refresh_tests.rs": "f6614c00e2282c86d981fa17486790d6ee018b380c17041c1a25631fd4543e07",
+    "crates/turbo-dom-browser-env/src/sampler_validation_tests.rs": "f61f92759e96468d68aed01d037c1ab8b7153506cfce2a5c86c1943bfba8ce38",
+    "crates/turbo-dom-browser-env/src/sanitizer.rs": "ca7497b571c926a1903a8a81bb52e25489fbdab9e0f180d3b8487d72c5b1543c",
+    "crates/turbo-dom-browser-env/src/sanitizer_tests.rs": "5f3025d77ced00ba91254bd5c7b96f54f094ce16c3298eee1b9af24587937d1c",
+    "crates/turbo-dom-browser-env/src/script_state.rs": "f06f70ab6651231ee8b6edfcc3bf31cac756e78e17c43042906efd8d48e0aaee",
+    "crates/turbo-dom-browser-env/src/select_element.rs": "8f777487da2241c66d813a63763e8ba8b4b4168f83ac64143c42671c8a088a4a",
+    "crates/turbo-dom-browser-env/src/select_element_tests.rs": "8dee17c0607f2edea7a5a4fdb2b704448d4e11c37f26735848ce084abdfe9faa",
+    "crates/turbo-dom-browser-env/src/selection.rs": "ed474b0b2918f598f2347dfcb23b760f9e35d2825baac9718021f54fa7a792eb",
+    "crates/turbo-dom-browser-env/src/selector_clone_oracle_tests.rs": "089e02fd572750cb543888c77ccba545dff1798c2b206e564929067f8cfe462e",
+    "crates/turbo-dom-browser-env/src/selector_preparation.rs": "c56f45d49f550c51a76686ce5efc88c89514a309a79b290566167bebbfff1fa9",
+    "crates/turbo-dom-browser-env/src/selector_projection_attempt.rs": "98c07634514789bddd8e2ffe79318775505aa871d7197b225aabd942e7a422fb",
+    "crates/turbo-dom-browser-env/src/selector_projection_reentry_draft_tests.rs": "8e957a7e34fe1702f807fd4a4dd95dcaaaec05bf187bfba4f508b48d773ee637",
+    "crates/turbo-dom-browser-env/src/selector_receiver_snapshot_regressions.rs": "4c3b4109f4dc7cbcf21a175602640cf8b966a223efdb76d3e2fbccfdfc4eed66",
+    "crates/turbo-dom-browser-env/src/selector_receivers_engine_compare.rs": "9ac0c5d839c811f985866db811643f467f486be9a42c257bb83f4219a6996970",
+    "crates/turbo-dom-browser-env/src/shadow_events_tests.rs": "a31031b21e28dd714f97550fe375d8a54d688e2617622da474c9f93146f79c5a",
+    "crates/turbo-dom-browser-env/src/shadow_html.rs": "9f1790c578ff70bc37d2eff2bba4a68c4f7a94b30814241bcc57067c8ad4860f",
+    "crates/turbo-dom-browser-env/src/shadow_slots.rs": "7d8d52ef660285dcc343357e310c66ee9c664028aad319f3e119aa87cb1b37ee",
+    "crates/turbo-dom-browser-env/src/shadow_slots_tests.rs": "8ddf7ed754da690c8187d37abaced3bca8a39ad421b8eca89307226f0009c770",
+    "crates/turbo-dom-browser-env/src/snapshot_rehydrate_tests.rs": "df8adefc2c8b3e76d8042a4f0f92ee75105305bc3fed8652c328bfa55ea80423",
+    "crates/turbo-dom-browser-env/src/stack_edge_tests.rs": "2a258166357e5c8aa8154b0840f60cc1d7f0c45c30ed571c4b5c491db277d215",
+    "crates/turbo-dom-browser-env/src/stale_nodes_tests.rs": "557f50885d62613b7749bc57a27ed8044a66636c4f2bd1d9f473d8d359484e00",
+    "crates/turbo-dom-browser-env/src/startup_snapshot.rs": "4361790837dbaa8e3802960bc1b282dc49c1c36bc20291e377fbaab50a384a6f",
+    "crates/turbo-dom-browser-env/src/startup_snapshot_tests.rs": "a28f3502452c2e9d43f7995a2cfcda767758eeae41c98568d07d7e981609523b",
+    "crates/turbo-dom-browser-env/src/storage_ownership.rs": "a4db3e2253c8ad212c8ea44349aae6c489e2c14c1846f2d4504ef93e8202ff0d",
+    "crates/turbo-dom-browser-env/src/style_invalidation_tests.rs": "42722d7865d70415be078c1280afed6744794d2d66ba68d02c8a957a173721c0",
+    "crates/turbo-dom-browser-env/src/style_sharing_tests.rs": "05d67bbdd89665c24fb9bf79052266c73c1671b2916739d4f7107845d98eef93",
+    "crates/turbo-dom-browser-env/src/svg_geometry.rs": "df4cd47328d97edcb267670165389333a9bc63333f3230f3863773ec9366f353",
+    "crates/turbo-dom-browser-env/src/svg_geometry_tests.rs": "0acf0614b705b02c78ebdd98034d27fde7295acdc02cb975cf52a2d196fe538a",
+    "crates/turbo-dom-browser-env/src/svg_interfaces_tests.rs": "d75af4c20267d60099f166079be22c0f0c90be540aa659608ce6fe801d778f87",
+    "crates/turbo-dom-browser-env/src/svg_length_tests.rs": "a8f0b966d201f03b8860d94f2ff736de2b51b436a625c75533a56afd5ec9477a",
+    "crates/turbo-dom-browser-env/src/svg_mathml_element_tests.rs": "74d5e2b4aad988c8edbfcc95569598c9f018aa1b01436b394e3d931abb3fceb3",
+    "crates/turbo-dom-browser-env/src/svg_matrix_tests.rs": "c07c21b400c2740726df351c2f3a118dbc2206b38efe73ce87e8bb7fc4920dc3",
+    "crates/turbo-dom-browser-env/src/template_contents.rs": "718f0f6b864eab0ebe75827a8b286d215454b29227f2f1859f6c54a78c1f8837",
+    "crates/turbo-dom-browser-env/src/template_data.rs": "7d16f3ceb74397e7e5907891c87f6a06e688d4d591d924e7e5a213cd324b556c",
+    "crates/turbo-dom-browser-env/src/termination_recovery.rs": "2e0e61f37402a2d4edab92b281d04bd6aedde7f660b1331b6e0c5888310526d8",
+    "crates/turbo-dom-browser-env/src/termination_tests.rs": "a75cf9eb6bfe6e187a72f320b209f4b66ab9b943437947fd7cd3332c42097e56",
+    "crates/turbo-dom-browser-env/src/test_support.rs": "e683cb4b53f044b55f7b5d09dce8d7b59f6d43ae45a36760f8a70b13c49c72fb",
+    "crates/turbo-dom-browser-env/src/text_codecs.rs": "69aac0298c9feadb05a9d4ce8d00242477aff44cc55d222e72a1c50e916bf476",
+    "crates/turbo-dom-browser-env/src/timezone.rs": "84085af0e63250a72b7a7d781c9f9c729704db06c003be94604ff0e2aa994bd1",
+    "crates/turbo-dom-browser-env/src/trusted_controls_tests.rs": "4a1186c4766a7060f3b4b50f3050f08870b03d54836f379e3d5a57a3175f6da0",
+    "crates/turbo-dom-browser-env/src/trusted_types.rs": "b94ea6d1e23bf3b1ad3c3767222108aa0ff403ae1704b1551f486fcb8b4e3dfb",
+    "crates/turbo-dom-browser-env/src/typed_om.rs": "811e706605b6c0e0628b1911d44f7e2050d8e63b3ae5995a5fe0e2775e60349c",
+    "crates/turbo-dom-browser-env/src/typed_om_tests.rs": "5307e8b7cd851ce75fa9d6e4209ca6f3c9b4a9c3794cd1278c94e1341154bb28",
+    "crates/turbo-dom-browser-env/src/user_activation_gates.rs": "cb2397c673ba765c4876f316c396ead1b61bd7d68e4c1cb046595d2f796f1a22",
+    "crates/turbo-dom-browser-env/src/utf16_contract_tests.rs": "2b9972a4180f5114e7c7653c54c90c7b9721c8f31c1aef71d5538c8ae60af134",
+    "crates/turbo-dom-browser-env/src/vertical_caret_tests.rs": "eed8ed9f6cc680026b3a78b00a6cf0f760fbafca1f48fa4cb07de561c24161de",
+    "crates/turbo-dom-browser-env/src/view_transitions.rs": "d4f463536e1b9a05ab98473c22a979c29e9fb2a83c2c15b3b4a6e155bdabf137",
+    "crates/turbo-dom-browser-env/src/view_transitions_tests.rs": "67ff83e56668649de53953be2fdb45e2021120132abb19bf75264c3010482635",
+    "crates/turbo-dom-browser-env/src/viewport_cssom_tests.rs": "a8df1295a06afc601c1e8e07718762bd7e632fbd88ab7f3e0235e33f07df6e05",
+    "crates/turbo-dom-browser-env/src/window_history.rs": "22ecc7c7c66b2585226fe6ac346a64a298839ff19c2e0f9fb1d98cb1355849f9",
+    "crates/turbo-dom-browser-env/src/worker_context_tests.rs": "8cf0b2f8e01c50e89205d2819841a833759c568c9ff34bf78d6c34ad690e712d",
+    "crates/turbo-dom-browser-env/src/worker_scope.rs": "89cf592f086cced34044a99dd05510de29a8d3a1d5207186e5b033298a8eba24",
+    "crates/turbo-dom-browser-env/src/xml_documents.rs": "025aaa13b7a4eb34cd0a79e271f7e65192b5a77ecdc790a0c9e6fcb533b68f88",
+    "crates/turbo-dom-browser-env/src/xml_documents_tests.rs": "97510b000d310aff27043389beba063b1dae5d41560a6fc6a0a59df40fc765dc",
+    "crates/turbo-dom-browser-env/src/xpath_contexts_tests.rs": "e1a313155348f52a9617f789fc1ef50932dee4a9db2b41ca77a8514c58c1eed7",
+    "crates/turbo-dom-browser-env/tests/absolute_transform_provider.rs": "91221b9fd69274aa6b66dc24aaa15ba8bab20e78e0b39175d4fda2280a88cdd2",
+    "crates/turbo-dom-browser-env/tests/animation_presentation.rs": "0e5266dc92d7ad04232cacf444ef3979c252864f1ad7a0e3bfdef3572068a893",
+    "crates/turbo-dom-browser-env/tests/auxiliary_chrome_oracle.rs": "56ec4cd58fb5554957c32febd68f54ee476fe8ddcedd589abd53f8fa2da66c7d",
+    "crates/turbo-dom-browser-env/tests/auxiliary_contexts.rs": "18bf275151228577b97f1ba5a4c5c153beab134dec6e9669830a887a27a90688",
+    "crates/turbo-dom-browser-env/tests/auxiliary_window_proxy.rs": "8dfe31fa73ac06c9769bf074299d81e387807710063f2439f1ea2f965b9b8dd7",
+    "crates/turbo-dom-browser-env/tests/composed_css_renderedness.rs": "b1d5ce2f166034fe0dca69108e3c26cdd543af0db5a206e877460df6c20b5f93",
+    "crates/turbo-dom-browser-env/tests/css_effect_lifecycle.rs": "2b339b4f0d1109a3fa0b96e9477de049eb544515788ef5a6faea106b7c9d5628",
+    "crates/turbo-dom-browser-env/tests/css_effect_shadow.rs": "3227178ffb564faba4077ed6c801bbb7636ab33c4b8faa463f5ee46d34d2c3b6",
+    "crates/turbo-dom-browser-env/tests/display_transition_boundaries.rs": "33b47b92f536dccf29f9780d5a9fa922dc5f2e2e677367b94daac345c274bbc0",
+    "crates/turbo-dom-browser-env/tests/document_replacement.rs": "cce2d15e0690b782c6347755c163573494d4d737780d81095ce0521418100bb4",
+    "crates/turbo-dom-browser-env/tests/document_round2.rs": "87194e4ec90a88347823ad7807a5d6b3808378171fc2a4431774b8befac453f2",
+    "crates/turbo-dom-browser-env/tests/host_internals_api.rs": "7083784122809cfcd982123d49531390daf93ea1b93e017552d6456e8b1de93e",
+    "crates/turbo-dom-browser-env/tests/host_internals_api/storage_collection.rs": "843b6368f9867a31a5485d018c220d7af86c04a6b3c24303e8f891eef0a6bdbe",
+    "crates/turbo-dom-browser-env/tests/hyperlink_activation.rs": "1a0d91bb3bdc2c0238731af8f395534242cc4ad5ee66f8001027e9661f26ebb7",
+    "crates/turbo-dom-browser-env/tests/keyframe_length_membership.rs": "fdfca46d628d58f0750c701368f8194abec0b01e085c15b0bde1180ea8621e1f",
+    "crates/turbo-dom-browser-env/tests/missing_member_log.rs": "4acd2721e30e28391a48889c6dcafeae3260ffc6f7905128941482923efeae5b",
+    "crates/turbo-dom-browser-env/tests/mutation_result_api.rs": "a81c63773c860c3dfd4ba50a553fe593d9d0a5339c286664c558b7bd0aba70a2",
+    "crates/turbo-dom-browser-env/tests/native_entry_profile.rs": "68091434fbc1af78c4a4d7858703e86beac36b0f57dfb89d3588cda8d1ad0bad",
+    "crates/turbo-dom-browser-env/tests/navigator_profile_chrome158.rs": "9f62819b45d634d8be5357c6358b4e28482a8588b12b1ccdcbd65bce3901b9ff",
+    "crates/turbo-dom-browser-env/tests/presented_effects.rs": "bd63de668b147f136af2b2866a4e8e8f937d2b442234d55d414c42bc83ea25cd",
+    "crates/turbo-dom-browser-env/tests/public_api.rs": "a07cff47f95e02cb2e1b3437ce7bc5d34d6e869a8e7afe7db7acd974e8df01e4",
+    "crates/turbo-dom-browser-env/tests/reentrant_resource_handoff.rs": "c9cb5cc9f68ad8283fa9277e5b4b865a51f38009e562a0f330da745ff3a4b7cb",
+    "crates/turbo-dom-browser-env/tests/snapshot_blob_cross_isolate.rs": "8a097806588198c60198b16cf2967cbe3b739b6bd2bd441044e64ee2dc427af8",
+    "crates/turbo-dom-browser-env/tests/test_support_api.rs": "8da1c7ddf5208bffbd6b2a13166ebd8d599a895ecc57252c4d6c4072286cdb9d",
+    "crates/turbo-dom-browser-env/tests/text_decoration_canonical.rs": "78182c37777c4d8a31c39d9ed181423588fd045317593431025e5fcf2ddc9b4d",
+    "crates/turbo-dom-browser-env/tests/text_decoration_jsdom.rs": "a959479c2c262097391591493a3cc2e39170c5402305b3edc1d3601edc6f9693",
+    "crates/turbo-dom-browser-env/tests/timezone_api.rs": "0eb26e50a581373d762161f718f70d48f271781cb1a218e82fb987eb7623fa8d",
+    "crates/turbo-dom-browser-env/tests/touch.rs": "41678ea20496b9610d20da6e1948f6cd042278e49e6957cdae733cd7d6979585",
+    "crates/turbo-dom-browser-env/tests/touch_conversion.rs": "95dfd3f031201c7daacf64a7dd02ac8aa5a2fda929fd82924c8cdec916b6746a",
+    "crates/turbo-dom-browser-env/tests/touch_event_intrinsics.rs": "953b3cc837fab5691227b54333387389ae284a3d0c265975efcbf9187f674a67",
+    "crates/turbo-dom-browser-env/tests/touch_event_realm.rs": "a22a4dd87f2dc9d38047203f8dc26a6e31d60f0f9e5a0e3ac512a68a87dd4afb",
+    "crates/turbo-dom-browser-env/tests/touch_event_sequence.rs": "23191afb82ea7edc0b6e235082751a7344c37734776bd4aed04279c238d2a8a1",
+    "crates/turbo-dom-browser-env/tests/touch_jsdom.rs": "70c23c2e8083ecd987ab9b5eaac71431dd37b5b155430f4998285fdefc0b12d0",
+    "crates/turbo-dom-browser-env/tests/touch_list_index.rs": "f05703435cc7312d5435fadf178742d520663fc4b49a94b191b9325c575336f2",
+    "crates/turbo-dom-browser-env/tests/transition_creation.rs": "5cf6c329a94912ebfd84ffe014c3c352501cd47e2c6079321d7fc44f6ab98a9e",
+    "crates/turbo-dom-browser-env/tests/v8_syntax_chrome158.rs": "02a2ab83ae0d94e554a716b6e4dda2ef642630454117f88a6b4c41a96bd82134",
+    "crates/turbo-dom-browser-env/tests/worker_context_snapshot.rs": "10f397451b673a5edc381a04a37143e34773c57c997edff5f4cc58dc393c857f",
+    "harness/dom-wpt/abort-any-window.mjs": "e70e8fb6f9da3bfef22c1835579470b39a8ef3ad29780f57808b0e0a98526a19",
+    "harness/dom-wpt/abort-any-window.test.mjs": "1af9c15840e31ac037aef1b0c40c934ba98fb84015b8642d425f3097f6dd8370",
+    "harness/dom-wpt/abort-listener-negative.test.mjs": "ed05a3e18a950edfdcfa4a7579a70756189d7cbcb4bd0c87a471283e4ce6792b",
+    "harness/dom-wpt/abort-listener-proof.mjs": "277456d0dfb4bf81bcc9993d53ccaf27440180e4a5c4b41f73224b068ca37fe8",
+    "harness/dom-wpt/abort-listener-proof.test.mjs": "ac1f20fd1a58708113dc0d9d0bfa2a286e43df7b4bc581929460810bf13d6e95",
+    "harness/dom-wpt/abort-npm-async.test.mjs": "55f4fe45526a206a7039adc706fea59f1755c49686d2958b73be6524fdfd2f43",
+    "harness/dom-wpt/abort-proof-evidence.test.mjs": "9552bad07a838cab50625f6fad422fd56d7035aeca2607720613812e09169d58",
+    "harness/dom-wpt/adapter-validation.mjs": "7d65b146ca12e86a440c163b078150705dfa3ec54ea93239c148f382f11e1102",
+    "harness/dom-wpt/adapter-validation.test.mjs": "205edc1f7968f6adc74d6315cc4772c60bfb5bf727db6fa9b22584b20f3fe88d",
+    "harness/dom-wpt/authored-error-retention.test.mjs": "d7c085ecf0c8f2251b535ea42cb780ec7c664de60afeaa4f7d22ea6fb5fee28c",
+    "harness/dom-wpt/authored-worker-failure.test.mjs": "3052d00150d8909917ded67ae7fc21129874007256ec8d936682cd4b5b9959a8",
+    "harness/dom-wpt/battery-compare.mjs": "b53ad2fc95e5db9b01d1ee3c5c28d9e54eeb096be29cca6f2daa2658306f304b",
+    "harness/dom-wpt/battery-compare.test.mjs": "f7f451d53e56e4ca6e28d06c5f191caeac04797ae56304176eb9f4cc0cc16096",
+    "harness/dom-wpt/battery-plan.mjs": "02af7ccfa0076c221093ff0f1df9930fe6db38199113f63f029462f060a899ee",
+    "harness/dom-wpt/battery-plan.test.mjs": "8b8d9e1d0e22aa4903dbae3ddf9a634a3929438521f4381cc2d3007e3b52b5c7",
+    "harness/dom-wpt/battery-run.mjs": "a96ebf6f4c79c1158efb2242059927a4ba763dbabc30a21d95ab08b432eda259",
+    "harness/dom-wpt/battery-run.test.mjs": "8cafa9db2842149763a85fa4b86c0c6db0a500cf71e7d612f49940e442e1d650",
+    "harness/dom-wpt/battery-spec-report.mjs": "dd1e845df3d2447115a3ce2bd5cc735d4fa7ff2ec71d5c87fb53514c01da3a90",
+    "harness/dom-wpt/battery-spec-report.test.mjs": "8f82cec08b249adfbdc0208abd973cded71e068d1d31313250248789c4fbf22d",
+    "harness/dom-wpt/browser-env-async.mjs": "e8c205c1d063f6fcbe0dddcf7c8bc4d6dba36be3e170212e64cab33b40e47fd7",
+    "harness/dom-wpt/browser-env-async.test.mjs": "e51466a843cf86da2a1b0f1b557ad0993802c8f1dc6927a202f968b71a73d8b5",
+    "harness/dom-wpt/browser-env-document.mjs": "7644b4632a5770a6499b096f871a761b29201ce8a2c8d8e3978afea950f1b89b",
+    "harness/dom-wpt/browser-env-document.test.mjs": "170034b34034222bc008323c1117a527af63a1d22441910bcd5419519b7a66d9",
+    "harness/dom-wpt/browser-env-generated.mjs": "09747932452e208ac6d8e90351c90feb5842948ab1ce9bd0ce0d93c673e4a131",
+    "harness/dom-wpt/browser-env-generated.test.mjs": "0a057808edde9f6c851071ae37413655c9dc45b63e33e5e744c9cd63a5ec39a6",
+    "harness/dom-wpt/browser-env-worker.mjs": "37e7064350640c604c2047a794c921f2bbc6e82042351a6570369a8cdafe1117",
+    "harness/dom-wpt/build-provenance.mjs": "baf16bede45e461b79137325dbf9ea1edc8fcc97d0dbe5727e2f634af5b1da8f",
+    "harness/dom-wpt/cancel-bubble-guard.mjs": "16d7bb5fa00d9ae21c20de73521ee223d81830bdae9068c56d498cc2bf9ad063",
+    "harness/dom-wpt/cancel-bubble-guard.test.mjs": "3decc5fea6dcc2675f2b1185113601a59585a86dd8aa75c74af5e8339322a5d4",
+    "harness/dom-wpt/capture-listener-guard.mjs": "266dc97ae4b941f5d02dc69bd3a8106ad7c2900bdd3fc19a15fcec2c9590eb53",
+    "harness/dom-wpt/capture-listener-guard.test.mjs": "ab8e6f87edaca50e3a21c0e308f43002c420ee64ef4227dffc70dce8c5bd00e8",
+    "harness/dom-wpt/chrome-async-nodes.mjs": "ed4eae4dc6b251742eee4f4f77d35939ca66b9c97cdc45109ad38efc127c1166",
+    "harness/dom-wpt/chrome-async-nodes.test.mjs": "6d7c57caf26ba7c449373e78633d454b8191fda1834a3c4367464ca5f82667e3",
+    "harness/dom-wpt/chrome-delivery-negative.test.mjs": "660b2976bb8b16998b84e8e1773d4195805e14871e5099682ab71070ca4b05d9",
+    "harness/dom-wpt/chrome-delivery-proof.mjs": "a93006ab0e6b73d6c2a894e49dd8cbbf49d98c7d919d079ab60c3fbafdb17bc4",
+    "harness/dom-wpt/chrome-delivery.mjs": "e724c0cc929db7454cc133dd221ca26ebf81641cac910e9aba80f88aeba7fa3b",
+    "harness/dom-wpt/chrome-delivery.test.mjs": "1be1e5bc54f0b8a6ae9e72d8000e453e1921d05eafbc29e9b74ad68f14d04d9e",
+    "harness/dom-wpt/chrome-worker.mjs": "94a71e065d4a85a460640553d09b6f2d4da50b353291e4e8f5b6f8e87960b8cb",
+    "harness/dom-wpt/classic-error-retention.test.mjs": "6ee5b5b3d643b7631e0045a31c11d72aef63bc54ac70a3f7006aeeb18a491852",
+    "harness/dom-wpt/classlist-observer-proof.mjs": "61e2d4e159b65ab391aa76f6dd264753e37520d75714c003a3970fe4ce4a8424",
+    "harness/dom-wpt/classlist-observer-proof.test.mjs": "44e5ab09bab8014e9d6b0df088e7644aba2a786bc27f3cf92344a40480c4a7b6",
+    "harness/dom-wpt/cohort.mjs": "7ce3f18d2877cb558520438a9f7cc0576b1622cec54ff0eda272e2e409d1d20e",
+    "harness/dom-wpt/cohorts/active-default.mjs": "d311db9480fc2c0ae482014173a67c70528d206f7ec8d6b773e395e7ad852b90",
+    "harness/dom-wpt/cohorts/active-default.test.mjs": "175188d943f0770ec6610460c14dde1b13c15bb47495ad4ad8e5118e93f9cdec",
+    "harness/dom-wpt/cohorts/childnode-remove-npm.mjs": "336b22e49e2260a86fdc5dd3de29d98cfaf9f9fcab36397bcbcba4cf59fa77d3",
+    "harness/dom-wpt/cohorts/class-document.mjs": "87bfee0d1671e6691006e354acfa1a192e4aaabc415b93ec98f22d5102e41f2d",
+    "harness/dom-wpt/cohorts/class-document.test.mjs": "c41674ef643eda74234c4c0d9c58835bbdcfa9ccb40927bbb34c92f1ce4a99cf",
+    "harness/dom-wpt/cohorts/common-node-classic.test.mjs": "cede505aa9388439aae0eeae5c253d40dfd1033ac71201aec3fd29965f6b5434",
+    "harness/dom-wpt/cohorts/create-document.mjs": "b68f8258cb7356c857fd9f6bf0c8d9fbee11a7e1ddfc0cfa71504db146ff059d",
+    "harness/dom-wpt/cohorts/create-document.test.mjs": "1238cc7c5e1dcb0f9f4b2e6d2861ad23abf5958cc04cbf52865f5ffd96d85172",
+    "harness/dom-wpt/cohorts/css-selector-query.mjs": "2b8c109f37de1975fc4153993a8095485f9d7d63750e702fce3b604291339166",
+    "harness/dom-wpt/cohorts/css-selector-query.test.mjs": "dd96e3bb90c1110dbe5ef83cd8f1de1153e1f34e9e3edbc3186a12c7a0e85eff",
+    "harness/dom-wpt/cohorts/dedicated-workers.mjs": "b60172bdda99aa5b8b92b560d1889d2ce435a882553072b80e360a18262494cb",
+    "harness/dom-wpt/cohorts/event-path-removed.mjs": "de564961c1c22c2bbcfa4ede31d64b7ee4106b4f32f94023d93caeeccb84bc58",
+    "harness/dom-wpt/cohorts/event-path-removed.test.mjs": "f16dc2b3e01d5db076700b727ddb2c7060d634eacf3d1b5ae3b0c8c6bac41043",
+    "harness/dom-wpt/cohorts/events-synchronous-async.mjs": "82a064326f9b38e3d3edbd2d0cbefcab2d3b311918e7a766c93d7145110fdeb9",
+    "harness/dom-wpt/cohorts/events.mjs": "ed7e179255c4e620061c61e74758512f55077bb4869dd74a4c7ecfd93659d345",
+    "harness/dom-wpt/cohorts/events.test.mjs": "19fe9df176b28a689745243f04fe167bce9a6b85919d0bf8c6311681fee16e5c",
+    "harness/dom-wpt/cohorts/inert-image-node.mjs": "d48de9a3585fe9b34c97e9f09f535382d5a5f7a1d764fe100d56715baaa585e8",
+    "harness/dom-wpt/cohorts/inert-image-node.test.mjs": "e8e02431c4b876742e48fbc478d51c3573955458c34bc0bfb3a6f94248c7043a",
+    "harness/dom-wpt/cohorts/init-event-sentinel.mjs": "b94a9c152b2df94a98a6c4e798cbe69851669a3dcb37b214236971613f20f154",
+    "harness/dom-wpt/cohorts/init-event-sentinel.test.mjs": "cfb4aad9416d679781f5a091e5b3f39a0dc190d836e6350be260960cb0a24378",
+    "harness/dom-wpt/cohorts/interface-objects.mjs": "f1338a7b2072845a07dbe549e730dcede25a8005ba48bb5b733d6a6f967013a1",
+    "harness/dom-wpt/cohorts/interface-objects.test.mjs": "fddec9218507747005c3b915d8a0a9d4f4d6ec8e85559282bf514128de1e1680",
+    "harness/dom-wpt/cohorts/lists-extra.mjs": "fef01feeebba31e845a5f5625b6d2156d3f026ad75258a3f029a604d862e3f07",
+    "harness/dom-wpt/cohorts/lists-extra.test.mjs": "57f786f4319ea750b71363d2a0f92676ea6acbd3af8ef8b76b33fae433ea2422",
+    "harness/dom-wpt/cohorts/native-node-extra.mjs": "b3616319e40425ba95e283f26697e96b2024f9660d94a7e07eb4b34a8802af13",
+    "harness/dom-wpt/cohorts/native-node-extra.test.mjs": "1bc23b02290613e6861a8e3dfb2eff14dbd2d4ae540c63434a45ad64cd2c0c0f",
+    "harness/dom-wpt/cohorts/nodes-core-document.mjs": "7018bd5c46c790710d752d9ab0382e1df42560a971d9cb4af2e7951ce6ffa079",
+    "harness/dom-wpt/cohorts/nodes-core-document.test.mjs": "2de2fa3723bd008559569e4a6293bc92135b911c2f49b68c7fd5e11b684fee82",
+    "harness/dom-wpt/cohorts/nodes-generated-extra.mjs": "9072eb0fbb886a46b11a1319a7ca810bc6e14199f477cf894d62512546d4b9da",
+    "harness/dom-wpt/cohorts/nodes-generated-extra.test.mjs": "29de44a448099f60f6f88ee726f1a49094e715facb53148c6b35e6758ab41002",
+    "harness/dom-wpt/cohorts/nodes-move-before.mjs": "cbca4e014ae48fef7329e6a35cf01e4c2644544d3f9d732e7f441218f7011220",
+    "harness/dom-wpt/cohorts/nodes-move-before.test.mjs": "e85be56da58cbcef6d91422da5f32e0f537cdbb2b872d2120970bbbeac4e3c54",
+    "harness/dom-wpt/cohorts/nodes-npm-authored.mjs": "bbb4444c104ab8269978ea6a2f2c867fb49238e1ece0277da3cd84146c6de84f",
+    "harness/dom-wpt/cohorts/nodes-xml.mjs": "4d7c639b51efc318cc7ac45e32967b29b83f3467e9ebfe0f6a85aed94c31009b",
+    "harness/dom-wpt/cohorts/nodes-xml.test.mjs": "6be425b4a154b8a9abc445e2db9477945436c78794c9f91ee9e63e01dcf49faf",
+    "harness/dom-wpt/cohorts/nodes.mjs": "7076dbd0bb10eaada95d31084dc90e955911b08a4c99aa493f189df75683c11e",
+    "harness/dom-wpt/cohorts/nodes.test.mjs": "53be45b9e92224f24832758760c5cc0570998858bc45c87258a11901553db02a",
+    "harness/dom-wpt/cohorts/npm-case.mjs": "5ff16e15aacdc372d11d251c2fd868eeacbeb2b7151fb60b353769e21559fe03",
+    "harness/dom-wpt/cohorts/npm-case.test.mjs": "673c065a17b7abcfa175d55ba0a4a79573301dd82057bffb9eb22c301d3f69b0",
+    "harness/dom-wpt/cohorts/npm-childnodes.mjs": "648833b1aefd3af3f4a0b0b9aea2abb99667e3ce56a7c82b4c5ec0ce7abec605",
+    "harness/dom-wpt/cohorts/npm-childnodes.test.mjs": "2832f9936180956d5d34a9ad0391993d1b2e4e8f5e19417990969cbc0190992a",
+    "harness/dom-wpt/cohorts/npm-classlist.mjs": "a6d5674e8b3f209825545289705a853e9804f885970ac11faa82538285f8c011",
+    "harness/dom-wpt/cohorts/npm-classlist.test.mjs": "15afc7099def6b8bb3bd8afb6789aee169c2767ce5eabc0e0a585ba7db95d916",
+    "harness/dom-wpt/cohorts/npm-clonenode.mjs": "83e716dafdf3ad213d1b2495d45de0149d3d5e5777204a820d2b97e95ab99196",
+    "harness/dom-wpt/cohorts/npm-document-constructor.mjs": "e9a3d673c5d6b1a256db15eb939584bf8ac097e882f105bb194cb2cd9a6f4b72",
+    "harness/dom-wpt/cohorts/npm-document-constructor.test.mjs": "39fe7b62be73053b3da1b36186c4baa4dd25e759b26fc289984124f0b4a1012b",
+    "harness/dom-wpt/cohorts/npm-insertbefore.mjs": "8b5a01d2f466cfb87f853fbd568d5f01f3841b3a66c77483e1109a6e3172362b",
+    "harness/dom-wpt/cohorts/npm-insertbefore.test.mjs": "1ecc395f37adce2c164f0a4fc49fa0ee5f0ae493f429c5fc159bec4bfc4d7a69",
+    "harness/dom-wpt/cohorts/npm-replacechild.mjs": "5de1a82697db90918d488cc9cf530f983a9d2f7760a1c8578408b9d0c019f82c",
+    "harness/dom-wpt/cohorts/npm-replacechild.test.mjs": "0d49e78f4d78f3fb0fd4c2540bb60d40e2d38db559842027e94600388ff5a2ce",
+    "harness/dom-wpt/cohorts/npm-tagname.mjs": "c1c24111c27169dc1572a75b01ed58f3dc0e807831472451416c81f9a4f6ced5",
+    "harness/dom-wpt/cohorts/npm-tagname.test.mjs": "d9a0be04e8b31da99f1e409b6d0567ae51e126fd6d12d4bdedc8f13efe5ee501",
+    "harness/dom-wpt/cohorts/npm-textcontent.mjs": "3b188cd0b91b81e70c744328ba347596d62ee66e672313d246c0bc32dc7b3949",
+    "harness/dom-wpt/cohorts/npm-treewalker.mjs": "0e691467c9660fdd0dd6fea7b2de8377a87a7a62b2a8f04319f94d7e689c6e5e",
+    "harness/dom-wpt/cohorts/npm-treewalker.test.mjs": "53801c4e384e54b8d910db118eba7fa0822f1032113131645da9214f2a022f5d",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "ed78bc6fa5bea0308038f6e968506ab6f97d4406d7744399d3472784639b4f38",
+    "harness/dom-wpt/cohorts/npm-window-events.test.mjs": "3d204ec5f1458396b9d3fe926d381c38ddb3bcb14b39a2e53c8e1b1ad6b30672",
+    "harness/dom-wpt/cohorts/npm-xml-clone.mjs": "1a294d3bc01eb506d087c383d28e3d541cefb0224280e5105cefe70b0150b0b4",
+    "harness/dom-wpt/cohorts/npm-xml.mjs": "b9d03f1bbca75b399e9534c8ee356cdb456ab8287751e0b5f990bd740aa797f0",
+    "harness/dom-wpt/cohorts/observable-async-window.mjs": "d4daaf9f28b5eb275e43abb02a09b89367a3466e2cb793ca3d19326877feae44",
+    "harness/dom-wpt/cohorts/observable-async-window.test.mjs": "71a1d9c680e59f48004aa60933d77e8382037c6d47028ed3171f031513799fbc",
+    "harness/dom-wpt/cohorts/observable-window.mjs": "081aa4670453df2cbfae649c9df8d417130ac661288145630ab582b60d1d8a6c",
+    "harness/dom-wpt/cohorts/observable-window.test.mjs": "895e5e40a16eb398540d72c8d3f7f7f81e18cd1ab1b63d7dcb394215999127d5",
+    "harness/dom-wpt/cohorts/observer-async-native.mjs": "b2bc6b8cc99afc8bab94f8f22a81e79c13b566b6199b8ba944ba802a2145ed03",
+    "harness/dom-wpt/cohorts/observer-async-native.test.mjs": "691a12ae8ea7a53c770a5f41dca57e55302447a5835204459f83d80eb9927b00",
+    "harness/dom-wpt/cohorts/observer-authored-async.mjs": "aa1116c981060a83a87fde16825a4159dde165cd6b30ab2cadbdfff0ff24372a",
+    "harness/dom-wpt/cohorts/observer-authored-async.test.mjs": "d4650392780b46c2239002b66fb656359429500ce5ff65f815a76e34f6bc5546",
+    "harness/dom-wpt/cohorts/observer-overlap.mjs": "5e1dc01bf664bddd221a57b43aec5793ecb146c940861cd22955af8efacfcffa",
+    "harness/dom-wpt/cohorts/observer-overlap.test.mjs": "25074ebfb1f13e95e13088280a82711d6ba7851e3e72ce11fc83a1f941d26c8a",
+    "harness/dom-wpt/cohorts/opaque-range-document.mjs": "f9c25b7d1cc9b21005c63e28b83ab3fcfaceb293a0e32e0820fe012250df5f4e",
+    "harness/dom-wpt/cohorts/opaque-range-document.test.mjs": "3b19c838d2695f0b1fbbad2cb5df294bcc0ce1a33026c87295d9260a22e13023",
+    "harness/dom-wpt/cohorts/opaque-unsupported-helper.mjs": "d1892067283a89a15dbd6d5d6941d93abfbf2523b719895e5288af80f52be900",
+    "harness/dom-wpt/cohorts/opaque-unsupported-helper.test.mjs": "bf0a3cc63f63ce7d559394e265929f10298540e3d2230812cddf59d083c310a9",
+    "harness/dom-wpt/cohorts/range-classic.mjs": "de2f15aa52c0018b7e504564df6849ab2942688cb763a9efc0147d78458a6d7a",
+    "harness/dom-wpt/cohorts/range-classic.test.mjs": "6719c837a9f16863b05779b3034a9e34ab1dc6a39e48c43903ff9e60e8510402",
+    "harness/dom-wpt/cohorts/range-load-npm.mjs": "e9cad3ea8d2d89e2f4140e7059e147551e33aa0a4b6a275f1e67e53d934f6472",
+    "harness/dom-wpt/cohorts/range-load-npm.test.mjs": "cdfc09dc1c32aeb0c4affe79a985817646da7375580bd6977ffe7f90ab6ea789",
+    "harness/dom-wpt/cohorts/range-shadow-query.mjs": "20bc698420c32b1474c80592320832a7efb2d075a132c67aa34b9a77e24499f9",
+    "harness/dom-wpt/cohorts/range-shadow-tentative.mjs": "4c06ee0221f265d30c4943ed91620ffe47feb4a643a9fd600b2bb36c09f9c22a",
+    "harness/dom-wpt/cohorts/range-shadow-tentative.test.mjs": "b0a61caa35655f2ec0ee7424f8e3e0d8fb494d97d31a60a65ed0b679c96a6a56",
+    "harness/dom-wpt/cohorts/range-stringifier.mjs": "30adc1843d4ade9a5566379ff5b337b322c171494ec46fc2abd13224a952fd7d",
+    "harness/dom-wpt/cohorts/ranges.mjs": "7a64c56976a8fbb8ee3a9db185ce89c407cb9e3d39d22c93b0384b77999d2309",
+    "harness/dom-wpt/cohorts/ranges.test.mjs": "961466a7811d9cd9a368141e45e008738e9779692bb7247e8c3b43ed284eb619",
+    "harness/dom-wpt/cohorts/selectors.mjs": "4b9de42a3fa3724e761f7c8d7ba7f9101db3f27c4312d054acb8e83a1795e214",
+    "harness/dom-wpt/cohorts/selectors.test.mjs": "2e192a7fd821a6bdc829bc7147f66ce4a16f44f0763aeeb28989a84b34572b8b",
+    "harness/dom-wpt/cohorts/src-element-sentinel.mjs": "f04045e7d1f2a182e8f4cbc125e37051e5cd7ed1b5780b7b831aa770a3fcff78",
+    "harness/dom-wpt/cohorts/src-element-sentinel.test.mjs": "696900efeccea38745039be810bc3eee4f6c0afa7a131eaf6d3d1f4af8a97016",
+    "harness/dom-wpt/cohorts/staged-frames.mjs": "82772e86fc99542c10cbb32e9782e3ea952dfd6ba25a44d0742ca344226a3e25",
+    "harness/dom-wpt/cohorts/xpath-document.mjs": "8fb7afbdc6e3a65f3c0dd3f1a06209a4ba720a5bf1bc9d3d2b5d9c24f552ad9e",
+    "harness/dom-wpt/cohorts/xpath-document.test.mjs": "e30e0e56403d4f523a02cbe4cf4d07a3948d179e3e809588aa5436c00f913402",
+    "harness/dom-wpt/collection-iteration-proof.mjs": "31b5750573a25f1ed20fa75878c034f45c33355b005e89cb926194d49c0c14e8",
+    "harness/dom-wpt/collection-iteration-proof.test.mjs": "5a408486d904b8c7e7efa01f21c77a8018203ac3a641927613e44c9135eefd6b",
+    "harness/dom-wpt/common-selection.mjs": "887b96f98af4e6d9e331c345f9550114d8077d390f0a4ee27ecb7a1027683795",
+    "harness/dom-wpt/common-selection.test.mjs": "eeb4871be9cd15e4d05d5998712ff0e6674ea286263537a09aa7dd83b4cefe73",
+    "harness/dom-wpt/compare-position-classic-fidelity.test.mjs": "6d3b65fead6971f7e47240005356575e5341dbe43faf2ad9e49a4e467e0d393f",
+    "harness/dom-wpt/compare.mjs": "bc5a2df8d9912f7b7a76d1201d6220b22859955bcbf056c8472ea13be10cbe9b",
+    "harness/dom-wpt/compare.test.mjs": "f6a135e0e19adcccd7803eb8cea0707027bdc691ea3ca5b7f9d88b3791478082",
+    "harness/dom-wpt/conformance-mode.mjs": "aed206caa79febdaadd0a79a2a8c891f28654520c90d9543ee0219d6ce0d8be6",
+    "harness/dom-wpt/conformance-mode.test.mjs": "056e94d96a7803e1dc79e1b25ddf3d608d4e94db8c1edd2495c22dd2c57a511d",
+    "harness/dom-wpt/constructible-listener-guard.mjs": "fccc333a15c22728a32ea8caa006daf3ebc28bc963686cb8067fa95e8ec3e029",
+    "harness/dom-wpt/constructible-listener-guard.test.mjs": "86a06e26c5dc2747e0259786e4591fa9a83c583e649cd7b6ad66310588222a08",
+    "harness/dom-wpt/createdocument-generation-proof.mjs": "9ed6189b5bb40c037d3f8c10a77f3705b01d0be8ebcf974dacf55ed01bcaa4ca",
+    "harness/dom-wpt/createdocument-generation-proof.test.mjs": "67ae5c12fbd9ec4f081df6fc4a09898eb30de678cf85b86f23e16c18872294da",
+    "harness/dom-wpt/dedicated-worker.mjs": "03cf369250746704db7081e60fc29e3856629cb5043c120a0209c39f98dd2661",
+    "harness/dom-wpt/dedicated-worker.test.mjs": "4517e45de1217754d8ed4e4bc9850b88a5d4493e1ba120c5d470664ab94eb7e5",
+    "harness/dom-wpt/detached-activation-guard.mjs": "c7af8aaa3b82ccc8a60da2058163e6f99b1a4aa27fb2c4f304709bf5fceed9ae",
+    "harness/dom-wpt/detached-activation-guard.test.mjs": "136ea2a04d102985c5692c661815a037810f7ff6725b7ae8171424035a45b32c",
+    "harness/dom-wpt/deviation-evidence.mjs": "6ce54aef3be588d57f434e712432e0e045d8d3e10c83c8ba1614c3fc40990c13",
+    "harness/dom-wpt/deviations.mjs": "e0c2fbdd9796d0927a4a308ff018f11db7bc8287dbb237e628fe753fc904275c",
+    "harness/dom-wpt/deviations.test.mjs": "0e4993626ed26640aabb288215dc91e52e59c05c4a23d149223de371f2d09547",
+    "harness/dom-wpt/dispatch.mjs": "d6ef90de3dcf2a7ce3fc97b1f2d87cff6c4b15428ba9cb8cabcd617a30dd73b1",
+    "harness/dom-wpt/doctype-generation-proof.mjs": "c7339ba0782f834d9b4f51365f764dfc05957e4df272c27689a38e97c425e7e3",
+    "harness/dom-wpt/doctype-generation-proof.test.mjs": "0a33e9b2ecd30eb1ff815ce9c5fb4fb3d86877f81b57350f8e4e333ed1fc9633",
+    "harness/dom-wpt/events-document-worker.mjs": "c6ed366ca98333b15c51ad522d885eaedfc9f8a137368185e3755c4cb6ee6ee2",
+    "harness/dom-wpt/events-document-worker.test.mjs": "ee3bbf1132be69d684526a317e81c84274d783bdba0ea0337351586714e744f0",
+    "harness/dom-wpt/events-passive-npm.mjs": "93d027763d66ec5868afdc09b3bfbe8612aad6a7ecdad3b52edfce13a23d96af",
+    "harness/dom-wpt/events-passive-npm.test.mjs": "c153f27aec0bcf4c5400828f97316fec9f23a3ccabc6bf88d072def58bb6fee2",
+    "harness/dom-wpt/events-synchronous-async-worker.mjs": "c86261735b437e6977152184ab99ea10a57ad845c2bdc97ff46552060d6eeead",
+    "harness/dom-wpt/events-synchronous-async-worker.test.mjs": "04d592598a26ae9fc7a598ead0b92c081e799c371ca7101cff8df87a656176f2",
+    "harness/dom-wpt/extract-deviation-signatures.mjs": "e0bf11df4492537f33ec7a25dc9433cac863af9bfba2ae0fd226e56e192a316d",
+    "harness/dom-wpt/extract-deviation-signatures.test.mjs": "cb80ce69a53bae24e8c4e6422b58077bcc5e2d0a849c09361f819ac7b5e7082b",
+    "harness/dom-wpt/failure-oracle.mjs": "9cda96c7af6a9061f37d8437739a848581c3020267fccdebbecdeadf59c1459a",
+    "harness/dom-wpt/failure-oracle.test.mjs": "c4005d72df40652a18b689811dd87b3f85d76d0a28dd4ff085f3976f536dcdbe",
+    "harness/dom-wpt/feature-generation-proof.mjs": "da2b66f2ed5d14ab76b752bb3e516ace402bd979328201a51763a1c1dce5e4a9",
+    "harness/dom-wpt/feature-generation-proof.test.mjs": "c0af4703ee4f0b10328cdb1a410a31c9c45a5d1bd307ef2cd71c6e2dd3e0d38b",
+    "harness/dom-wpt/form-data-host-proof.mjs": "e622a6a70b122a00d9e83ac65aa87e1e14e387dec0a8a5a440278ca09347f224",
+    "harness/dom-wpt/form-data-host-proof.test.mjs": "c8c17b4b80b568e3a1f9f8099cf64d072065707bd93c92924ffaf1d07beb962d",
+    "harness/dom-wpt/formdata-host-evidence.test.mjs": "d963c02eca369202c475ec7c14a403b1c0e2cdf0c6016c195ae1e06704839bcb",
+    "harness/dom-wpt/frame-realm-document.mjs": "7bbae6264898676f4ea93accb09b1941eb578c5bb75bb744eec09fb1fc248f44",
+    "harness/dom-wpt/frame-realm-document.test.mjs": "8bcfa9447a9b386129fe33bf57af9e21d846681ac5e29452dd0edbed62ebcb98",
+    "harness/dom-wpt/frozen-selection-runner.test.mjs": "ceb6463adf7b6c9e012412aa66d62cca9c2c5947eaa549cdabbda439c8b97537",
+    "harness/dom-wpt/generated-chrome-worker.mjs": "26f346982fdb7c4f0f6776c7a2c1ede97c5346f1448e1de6dbeca03fc16e4f91",
+    "harness/dom-wpt/generated-error-retention.test.mjs": "ea7e29a43b756257d0cd42541ef055cb9ef7b2cab0ccca7a418db7c6f81d865b",
+    "harness/dom-wpt/generated-title-proof.mjs": "8048589b8862b3a0d8b79cae44ae0c4bdaa47dfd6c583183464210a00b733ea3",
+    "harness/dom-wpt/generated-title-proof.test.mjs": "5bf9f1f9eac4501cc11fd0ffecfbb38669ee5e9faae439fd9ed35fbb03e779e5",
+    "harness/dom-wpt/generated-window.mjs": "dd0f6b88af591d314ae1003fefd3af81c9fe15b52a0591c76b20e1e8bdc5faf1",
+    "harness/dom-wpt/generated-window.test.mjs": "0297762962a3e79ae7328fb2a65271f9e9fcc8e411bad0236ed7ae339b92babe",
+    "harness/dom-wpt/harness-timeout-owner.mjs": "1c603fbccbcbfd351537671d59f657adf97613f7ec833339c5dc55e6497dff48",
+    "harness/dom-wpt/harness-timeout-owner.test.mjs": "980b6d7b01d27f804fd7ce1e1de5ecf822bc27ade0b7da8e061c2b0c79fdf96b",
+    "harness/dom-wpt/historical-mutation-hold.test.mjs": "7fd1aa792266a808ce71cef50662da551e7f2a08f3b7501b3a23c5180e5ddb4d",
+    "harness/dom-wpt/historical-mutation-proof.mjs": "4c68843129ea59357fa7a3c0aeffc4771e02f3e2c77611c6bce2fd8e4273108e",
+    "harness/dom-wpt/historical-mutation-proof.test.mjs": "0f65b6c6df9608178ed2b801ff70ee35d8a6ea470c651e544b960415bb15b323",
+    "harness/dom-wpt/host-audit-links.test.mjs": "5f7582f413776d96e5dfefa529f46fc15150f311dc78712b5913e1d9fa0a555a",
+    "harness/dom-wpt/host-manifest-cli.test.mjs": "afcb98bb58902905ebf832487f71641b04844f9c4f62923cd3d2b8664087d62a",
+    "harness/dom-wpt/host-manifest.mjs": "d54d4e51444a5abfdc7eecb26464d0c0242c43f4ca6d28158dd57a42142d99f2",
+    "harness/dom-wpt/host-manifest.test.mjs": "41374207d727445f6fd71e1c0ea65be2da84dbc6a0f0fc2d7d073e95b78bf213",
+    "harness/dom-wpt/host-route-control.mjs": "d38bc58ec40b0bba9fea1f195b09d4e292627603b0137f101d748ea6804a0f2d",
+    "harness/dom-wpt/host-route-control.test.mjs": "fcd6c914e6012480e61b784de41ac80bd6399e15e27396c4abe6f68c5186d256",
+    "harness/dom-wpt/host-route-workers.test.mjs": "98324a6f094bafb0f73672092971b1a637da6329c13b41438e00165c0136ef24",
+    "harness/dom-wpt/interface-objects-proof.test.mjs": "6ddca61b3ac2f4995d6a5c30d97bd0d5018920daf0128dbeab66d6e5e00e57eb",
+    "harness/dom-wpt/inventory.mjs": "5e1ea2ed967918f52b6db25deff614ad56fee1ed5856f7fc7e782b7e754d765e",
+    "harness/dom-wpt/inventory.test.mjs": "99de555b181122b428eaf27ca9e2d959826507916a3c1bed265c70b9c155e2bc",
+    "harness/dom-wpt/legacy-activation-sentinel.mjs": "c3ed1de7b8d8b49ba2736ffa380ddd0421148a0d8ad2b6aa7ebea835a25ac315",
+    "harness/dom-wpt/legacy-activation-sentinel.test.mjs": "3aed8c52ad3c2fade61440124906ddfa88cd2df3583424dd84c1418ab1cbd012",
+    "harness/dom-wpt/listener-held.mjs": "6ee2f0d40ed486e41996759335b2ce8de81adc5ca6317f99ae73891bd61df417",
+    "harness/dom-wpt/listener-held.test.mjs": "353a32c259dc4008f9650fab1d6d58df31157d9c285846f429a03be0a7409565",
+    "harness/dom-wpt/named-selector-host.test.mjs": "38cb974ae12eaedf0f973490dadbdba5a71d078e4df27e61a8845234341c232a",
+    "harness/dom-wpt/native-classic-pins.mjs": "cf6d167f4424d0d7441a81be4259057bd3750a7d5396afacd8c87ad298d8880c",
+    "harness/dom-wpt/native-core.mjs": "97e158a18170079aa0866389a2a09f6dbc371699c638e8f5d253fb5116824590",
+    "harness/dom-wpt/native-core.test.mjs": "278086eb3f01084b7b58a9bf77fc283138e9dd2af63ff1fed08f88691cbec541",
+    "harness/dom-wpt/native-document-provenance.test.mjs": "dabf3b91c54fb0776097edf6e4c6fd62e5168d4a1b626e082971799bc7809541",
+    "harness/dom-wpt/native-touch-feature.test.mjs": "cfb6debe0b05daefb89f72196b27b9d936aed6d9041cbaadc1e8676823730228",
+    "harness/dom-wpt/native-xml-clone-host.test.mjs": "9d091fc8670388fd515078732ecb3e6df6491e2babb6bc7dd6e7b893ada4f9d2",
+    "harness/dom-wpt/nodelist-iteration-hold.test.mjs": "f721807f05d11cccadbad64eec7d0a14e2bbc3b970bb571451dfb48450ecb7be",
+    "harness/dom-wpt/nodelist-iteration-proof.mjs": "3a71ecb2549931d7500c6af2333aa18805dbc673def161c9e3d57ae5b28a1a04",
+    "harness/dom-wpt/nodelist-iteration-proof.test.mjs": "90abbd809024ab50bb31a4501f35053a1dd1a0de135309f4549ba31c1931e0d0",
+    "harness/dom-wpt/nodes-document-worker.mjs": "3281e40c8952d0681e7a77728982abd558b20be20f21290a5160a6ca8f410731",
+    "harness/dom-wpt/nodes-document-worker.test.mjs": "600c6ff091d24347a6cb8240fbd41a2816acd3c98372db1287308e4e8b945ec9",
+    "harness/dom-wpt/nodes-generated-timeout.test.mjs": "c53f376400fa8e6b1a553d9d01dd21c33d3f20b019ecc46b40c8b3d5b388ac47",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "48cde4eb607cc48bf937c5f1f357e1455903c4b4b9cbdceb8708677398743940",
+    "harness/dom-wpt/nodes-generated-worker.test.mjs": "79e4eb4136e1777bf1a856659d4bb96bcd420f2030862e4a38b856e9d3f0e4ba",
+    "harness/dom-wpt/nodes-npm-authored-worker.mjs": "79c3af9658f64555a4716db9976d50f6a3c5be44f11c898a68c8963ddd9a1613",
+    "harness/dom-wpt/nodes-npm-authored.test.mjs": "b6ef930d37278494eada5039eb11e4b33d22a30059135f1bec2494ca1a8d7941",
+    "harness/dom-wpt/npm-classic-worker.mjs": "ec169e00688601bff847039c86ab645dc306a6da6cd2146d541a2b28b4cf8189",
+    "harness/dom-wpt/npm-classic-worker.test.mjs": "fa4f3ccf901a61233a07ca41e238e3b5c488b4021bea9ba73ba05cb45a912727",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "88197d0221afc28e5efde4d49087aaf71ca81290ab21e2cae3eeb06563346254",
+    "harness/dom-wpt/npm-event-same-realm-worker.mjs": "0dd2639a7ca2b66780c66ffa7e8936a930a43f2123afe3ec3cf1528c1f1fbc95",
+    "harness/dom-wpt/npm-event-same-realm.mjs": "3f63fd44944809c9c5d03ecd4fd042a060e16a7230710f477e9ba23fb2033092",
+    "harness/dom-wpt/npm-event-same-realm.test.mjs": "c169e58b85f642ad50c4baa891c98874750df93a628278e57be9e0a195a3a3d3",
+    "harness/dom-wpt/npm-interface-load.test.mjs": "a20cfdfb23fc2b987d072995938e21af8c87c3a5a0eaa9f7a89d5582e4eb8b84",
+    "harness/dom-wpt/npm-listener-this-guard.mjs": "602f3b938c2043b09cc93619601d815bdc7ffba252eb742b987d55c13d6e761a",
+    "harness/dom-wpt/npm-listener-this-guard.test.mjs": "a048ecdbcc7440907de8f7821071930d65537755ba79d7176d09df63c8f07a06",
+    "harness/dom-wpt/npm-observable-same-realm.mjs": "ffea36392d36d27ff9518a87896f6a4e8255d25469746630575c7d29a5d4f199",
+    "harness/dom-wpt/npm-observable-same-realm.test.mjs": "5050b5b5166368403df1517eee1473056f3ce87d7555af9288653cac1c023e29",
+    "harness/dom-wpt/npm-textcontent.test.mjs": "f72fd6fee3ce5c356531037b410009158a45e06686d0e42fbc79982016a7a0d0",
+    "harness/dom-wpt/npm-window-event-worker.mjs": "17f8bccf1bceb28a0e3aaa14e2040e53c57b5e814d0f2959a31ecb0d02bea6f9",
+    "harness/dom-wpt/npm-xml-clone.test.mjs": "e5658560fac29495fdc6204531255064107d8362d67c5506dc9e26ad8529e61c",
+    "harness/dom-wpt/npm-xml-host.mjs": "72f8b06ebdb60771be3ca0abf6fafa10c5f1bc6112fbf9248114fb8a28f24759",
+    "harness/dom-wpt/npm-xml-host.test.mjs": "50074a2f17a4f3445827c55cf45ffc337095e979dfbc18bf03b7647f638c12bf",
+    "harness/dom-wpt/npm-xml-tree-control.mjs": "52d0ff4f0dc7eff08b90697540ebc5118c751347147e94838fc0aa12e6a6b2a1",
+    "harness/dom-wpt/npm-xml-worker.mjs": "4b39adb6bcd5919f5aba26a2304d5a08c0bbb53e7434366919c25470b48d6c6c",
+    "harness/dom-wpt/npm-xml-worker.test.mjs": "d9725ce7cd633ee143b306b7d972d4fae507f643600568c09687fed9c39cb25c",
+    "harness/dom-wpt/observable-async-npm.mjs": "a5bd9d9cf53899f7a7c036278d59166fddf31bfcb7c91221ff9639b4b8e9e3c8",
+    "harness/dom-wpt/observable-async-npm.test.mjs": "487d0048d52b82b6eb13aef783fad03e46c1b239a3fc735b66a96c4aaa4e7817",
+    "harness/dom-wpt/observable-map-guard.mjs": "0a3df2ae19ba564e140ae69f3dd3a4b5d9873a120f25e4ba38bb1261679ee272",
+    "harness/dom-wpt/observable-map-guard.test.mjs": "5940b3935fcf721ff5dc6696f6e6ed3f703aab0102db8769c5b8dcaa28db1bdb",
+    "harness/dom-wpt/observable-passive-guard.mjs": "63088a0f64ff53881a88746b287d70d34498234e54ee734c9bda6a3f937b8925",
+    "harness/dom-wpt/observable-passive-guard.test.mjs": "bd7fa127a743d8bb8d43e3ace1c5def756cf703fa4c3c592382e86513014aeaa",
+    "harness/dom-wpt/observer-authored-async-worker.mjs": "007c1b6fe15a7abe17629396e67449f7650458d9a184fbe1732fb801a2ba2c39",
+    "harness/dom-wpt/observer-npm-evidence.mjs": "293e38909b6fc0da5ef3e4ae5c2acc475a48a9f1a35e83b2bf128933b15ab6c9",
+    "harness/dom-wpt/observer-npm-evidence.test.mjs": "dbc12647c03f3fcb0b05dd4191bf0a0fba4a03d2fc1af3b2b81b1b307d423e33",
+    "harness/dom-wpt/official-manifest.mjs": "6fecccfee44c81d450aa4c9acfa38e56d867bfc929854e49fca4cc1d81b8ee0c",
+    "harness/dom-wpt/official-manifest.test.mjs": "e8449fa937d51720c600ea06ef4b401daedd04bdc26d0fc2c26e2a1b4bf4c705",
+    "harness/dom-wpt/opaque-classic-fidelity.test.mjs": "27a86b0227168df65e7aa9fb0f05ef338162d3463f3596b6d26ad1b3ac1ebc28",
+    "harness/dom-wpt/oracles/cdata-split-chrome.mjs": "a819409517068e083acc2fbe64e4782ec5e0be3c47d163b8ea60a8d2ed7e5102",
+    "harness/dom-wpt/oracles/collect-native-core-chrome.mjs": "837e13c1181660d020db5175ac8360c6e6acfcc60367798ee3727a7dee3d3103",
+    "harness/dom-wpt/oracles/collect-native-core-chrome.test.mjs": "19d84af1cb5809d69f5d9a3d70b37f79b3f97f3e00af480fa3fb9d72e1b39a28",
+    "harness/dom-wpt/oracles/compare-native-core-chrome.mjs": "2fffac48cab4d71b493368d263bb29a1a8b5fc4d8f2ba3e7125b60ffd9afb2aa",
+    "harness/dom-wpt/oracles/compare-native-core-chrome.test.mjs": "28c40d58cf7250fe19439d9e1cbe7423396f4be35560bc90df47394fec7c48bb",
+    "harness/dom-wpt/oracles/normalize-bounded-chrome.mjs": "ce1577bb796d17ca546b1ebb146beeae580eec2faccc0f820b937e18f7fe5ce9",
+    "harness/dom-wpt/oracles/pi-attribute-range-chrome-158.cjs": "cb9fc94ddac83ff43792c07052fce01464eef1c126c02ed979b2c0de81a19c6a",
+    "harness/dom-wpt/oracles/pi-attribute-terminator-chrome-158.cjs": "85f02e55dda6f1aacd00ec9a6f9d234c7aff057440e627c69b5d4a725c25d6b6",
+    "harness/dom-wpt/oracles/pi-toggle-chrome-158.cjs": "02a91c9d436f15a6f807b3453f33d36cfdfd7b81cb07cc798f2998361b777307",
+    "harness/dom-wpt/oracles/xml-attribute-lookup-chrome.mjs": "4bf7b11c86dde976b42fc47b6d27ac3eb062cc3011af0c3d2e4b658af1100672",
+    "harness/dom-wpt/oracles/xml-toggle-chrome.mjs": "cc0963200eee493cdc1bce92c57495a30b7f2e7e6868b00721db3c98d00ca04d",
+    "harness/dom-wpt/pi-output-proof.mjs": "413994050c0b74a9c0f4ee858a7308647a4b9dbe35b46b8d1a18d2f5abb5e817",
+    "harness/dom-wpt/pi-output-proof.test.mjs": "2aed9fab3c93387f796e1051752b5ab8642e5e094ce4aaef702283d8ee588f57",
+    "harness/dom-wpt/prestopped-sentinel.mjs": "4be657ce61e8bd60981caadcad1b9ade9c6be1f9d1d3605bc7c33dd0a61c4b97",
+    "harness/dom-wpt/prestopped-sentinel.test.mjs": "4c862c72337b929c39fbdec1bc775cf31f7486b89c0155c53f1a08351443bb28",
+    "harness/dom-wpt/probe-timeout.mjs": "dd9e5155b8e4e845bb67fb95b387eab40c4df07d43cd32bba8b9153fc7f35a8e",
+    "harness/dom-wpt/probe-timeout.test.mjs": "6ade8b62b3ba3060be0a9c412400dc9731a60d659eaaf7763e5b6b6dc0131e70",
+    "harness/dom-wpt/range-compare-classic-fidelity.test.mjs": "139e2acf345d969168bb9f157c5607fb096745bacbf0c8bd0a92d407f086372e",
+    "harness/dom-wpt/range-completion-classic.test.mjs": "474fdf7d7b4169fd3947d6f33f424663f1838b4bfa50fedccdd0050753ec0631",
+    "harness/dom-wpt/range-lifecycle-classic.test.mjs": "2cc7fdfc389e15e49ae6edf433397c578510f30d7e8a0b071b3c89244e0bbc34",
+    "harness/dom-wpt/range-load-evidence.mjs": "897bd092c1e9a429f970b3103291e2674df87e5851edcf977ee080cec5b8da29",
+    "harness/dom-wpt/range-origin-classic.test.mjs": "73e646c3edb15baf1d4025d8d9ac625094e11e8c67f0ba9690a8b99c4ba5eec2",
+    "harness/dom-wpt/range-set-classic-fidelity.test.mjs": "447efbf061246fb363e810d222d0890f546c1e9cdf6ecef4f5e4cb8aaeecb778",
+    "harness/dom-wpt/range-shadow-native-worker.mjs": "ac6db381682b4da22234bc71e400c6cc8b19d128aef1f83437847e34f82f7b71",
+    "harness/dom-wpt/range-shadow-query.mjs": "ad7e6c5b30106cd3aaa42c81654cfbc17d2bb930838912b210ef80589c431087",
+    "harness/dom-wpt/range-shadow-query.test.mjs": "27c2509ea0c76f741a0c308c9fdc5d97fa97cdda6f8f5993c0a7527e5f7f3e76",
+    "harness/dom-wpt/range-stages-classic.test.mjs": "66b7abc2d946ca3ce0bb74af494f1dbe64e5ee1f062a1e00807f32d5666d405e",
+    "harness/dom-wpt/range-tail-classic.test.mjs": "2f0a4a27d61c7b336b9a474f7a3f84217d350c6e6693535355a82aff9926c74d",
+    "harness/dom-wpt/ranges-classic-worker.mjs": "0ae2de1ea93cb380338a23df3827de923d2cfd8d7acfedf82ce2469918bd8fd3",
+    "harness/dom-wpt/ranges-classic-worker.test.mjs": "187d82818b32657e59f09f3ca7c32c148cbb577d2742a2cee147f261806f9e8f",
+    "harness/dom-wpt/ranges-load-worker.mjs": "6ec429b662a6dee0ab6424335bfde68dd459e57a443ead10713b58ee0176c492",
+    "harness/dom-wpt/ranges-load-worker.test.mjs": "f2deb27d05770ae3993f22159585165a3daa45e5091a13fcb1d80512c47a5d9e",
+    "harness/dom-wpt/resource-snapshot.mjs": "5648093916959e8a0e48305467391c5014899c1c898600875210db8429f43b60",
+    "harness/dom-wpt/resource-snapshot.test.mjs": "821a814db40fb9378bfc3f350cca572a84ed7ec748f25e222d3dba99ba8e2c0d",
+    "harness/dom-wpt/result-status.mjs": "abee334d21908eba9df74176d96792a49487b51926d04f63b79b963e3b10d4fe",
+    "harness/dom-wpt/run-journal.mjs": "aeeb4b7d07d4f73b547b37b1d386ab69ecbc62c8ab0f4902e8a017c9f70873c2",
+    "harness/dom-wpt/run-journal.test.mjs": "1c4129ca4085d5fc31afa6a519d37587403bc29f6b3aa753da4e763738bd435d",
+    "harness/dom-wpt/run.mjs": "8ac7e376f0087fc4657ba0de55ac17e2ee8c594743c3f257568888ae10746d4e",
+    "harness/dom-wpt/runner.test.mjs": "d8393400aee76ac3f48fedea05316321815d59fac38261634174ab56b37632d0",
+    "harness/dom-wpt/runtime-abort-provider.mjs": "34399d2ab3f7add9f7d79419a67f89cf0ce589d5c11fee68ad842d70d664d91a",
+    "harness/dom-wpt/runtime-abort-provider.test.mjs": "715f4a1433207c570b4c97fd3e756827d6b9d171c93d38ff8a0bc44ad53cce4f",
+    "harness/dom-wpt/signal-listener-guard.mjs": "9d852b9231ad2ce1df79668c05c3efff0f5182410e5baee36c9966ceff56dc4a",
+    "harness/dom-wpt/signal-listener-guard.test.mjs": "7dbf09ab9785a7db5bb854ffdeb233d182a10dd930813f46a56af3e08bc94145",
+    "harness/dom-wpt/surf-frame-worker.mjs": "80612bfdef6345c19241266f5a96b8c33fa013fee7ff58d070f334eea5d17416",
+    "harness/dom-wpt/surf-frame-worker.test.mjs": "8cd1bd05a6a7c85de31db7bb2b9c036291b04292d86ae7aeca108743a6672284",
+    "harness/dom-wpt/take-records-npm-worker.mjs": "59903ccdf57185af8db334ec0041d39c28d45a1cf4969c7e925379d9ce63200f",
+    "harness/dom-wpt/take-records-npm-worker.test.mjs": "f8aeea946acc90fb9dc3aed5797a71976dba0c239c261908b5bcfaab241945cd",
+    "harness/dom-wpt/test-support/chrome-delivery-fixture.mjs": "f89da615a2e2af8587fd8890e920a9ac8383d88b855c17e7a9bcb69188f5cb91",
+    "harness/dom-wpt/tokenlist-coverage-proof.mjs": "a66cedf1eecf87f9f67defd938513462115c2bb7ea035c02d0db5444767f5a29",
+    "harness/dom-wpt/tokenlist-coverage-proof.test.mjs": "863624273615a4cad8b79c5c0bbf5c751c5ee183ec6c7e18901c929624d4c15d",
+    "harness/dom-wpt/tokenlist-iteration-hold.test.mjs": "60500cd0dc4b85fe5f4a91e28ae300929e489d2f5171c252979c2e79a3fe2d16",
+    "harness/dom-wpt/tokenlist-iteration-proof.mjs": "bdf37d7324505e9e62204d59792ce1c717b780560ddd99dbc89f5a945c18da3c",
+    "harness/dom-wpt/tokenlist-iteration-proof.test.mjs": "eb077d963dc7d2e89c5889e22431f094a5e6c9b66f78c1cac17c261a7a7ea55f",
+    "harness/dom-wpt/two-workers-provenance.test.mjs": "21a4ad55f0e8b1ec9a06d3a333847e75c515606c6b9bfebae591ef544c5db265",
+    "harness/dom-wpt/uncovered-report.mjs": "8493494b4d6a1fc8ec6d82d444e93cbdc3e1c41d9f0ed80ef31cbf78f6a5074d",
+    "harness/dom-wpt/uncovered-report.test.mjs": "2d7689cb58b1cdc19a660960f6a084d8a90f38668e2f5d86c04e72dbdc5fa0ed",
+    "harness/dom-wpt/virtual-clock-evidence.mjs": "8a1eba46dc2fbd8d3c9d01b83f4d536a55698d2dbc1a8effec634ab98cff66ab",
+    "harness/dom-wpt/virtual-error-retention.test.mjs": "05d127678487b367618fa88b2b0a3bde0839304fc91d4085ddfd58a6fed03d30",
+    "harness/dom-wpt/virtual-event-loop-proof.test.mjs": "595b9b73efa2ebe23a974ede0cdd74d3d11a7c80fabb4231f2719bd422f8b462",
+    "harness/dom-wpt/window-error-guard.mjs": "f26fa90e417c5b5d1197f68cfa08445c8905130e9376cb1a1aaf5684078613a8",
+    "harness/dom-wpt/window-error-guard.test.mjs": "57ba912bfb75ff13cdee9732c98f4826904eae22f649b09869b3e14bbbf8599d",
+    "harness/dom-wpt/window-path-guard.mjs": "f41e97b14d515bb12aec042f0bb2bf96f74114d6323f3ee4337ad50f330d159a",
+    "harness/dom-wpt/window-path-guard.test.mjs": "d7dc1ca67256a29a9cb9fe0d7deb66ded3aea9d708d30c035b624e5d16b07202",
+    "harness/dom-wpt/worker-output.test.mjs": "af4e9c0466b8493d6791923d1d2cce012fd4e8b052d5fa8f023d513366366952",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/worker-process.test.mjs": "b3cf6763d3d7e5e0b2832941a2c11df80b7637b30629a68fddc8b760c14cc7ab",
+    "harness/dom-wpt/worker-provenance.test.mjs": "fc157553c9fa921c0c6e22cae913a66682f9e8b078c93b402b431ba52e884431",
+    "harness/dom-wpt/worker-trace.cjs": "ab6826bd61590beb14ccc3df62158adaa10465115569d5c4304588005cf0e925",
+    "harness/dom-wpt/worker.mjs": "e94e0352ad0c6fcba40c58ae1a097e769874b8d5bdc61dbf497589f598fc6ece",
+    "harness/dom-wpt/xml-browser-env-worker.mjs": "1fb35675de3e4f2ffc69aaf7207e86702737b5269b66ba15138e3c973e56b9ec",
+    "harness/dom-wpt/xml-browser-env-worker.test.mjs": "6a31e7c2aa84a5a217fcd24d02bbfa817104b987317bdf4ce75ed8bb10748eda",
+    "harness/dom-wpt/xml-chrome-worker.mjs": "9faf75fc9d5664f2445ed005b935a8a17efd98b79ab2e1ff230dce15b4a2358b",
+    "harness/dom-wpt/xml-chrome-worker.test.mjs": "4e89af2c52ed272b9815ee979e45cbe4bbfc676754daa9dd3f27af27e4a06e9d",
+    "harness/dom-wpt/xml-conditional-gates.test.mjs": "22c020a5cbb332aaf55ebd56eaee936650457831e811b20f74fc98d36c76f22a",
+    "harness/dom-wpt/xml-conditional-proof.test.mjs": "b17e5877f0db13f9ed849bf0fc05e0bdc8da6c2860053117315ce431e37cb12f"
+  },
+  "samples": [
+    {
+      "name": "npm-pi-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-pi-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "1596ff9475993853ef88c8b02161f198422cdb2b8f3ee988fc8e58120594bbe0",
+      "journalSha256": "44c78b7cde174a6f4cf39b8ec584c9c3ff523e623e3226583143f7bf6e70e4b2",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 35,
+      "fail": 14,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": {
+        "model": "split-vm-global-real-window",
+        "xmlParser": "saxes-6.0.0-preparsed",
+        "namespaceAttributes": "namespace-aware",
+        "inputEncoding": "not-modeled",
+        "parserSha256": "d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423",
+        "parserDependencies": {
+          "ed5": "ea350479ab6f6553c0c3395c30ec440fb39821f6902081939831ddf1b5e8fd0f",
+          "ed2": "461d5c71cc6076dc16aebbfd2d3c506481df5a74f43631d82372a6ffdc239d69",
+          "xmlns": "ff14ffa3a2cdfdd1b6077c4a8443dc949f53d5bb56de5ed89d4dbc5d9fdf08f7"
+        },
+        "mime": "application/xhtml+xml"
+      },
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-xml-worker.mjs"
+    },
+    {
+      "name": "npm-pi-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-pi-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "8d9aaf1f06b21d7b10bcb266e86c342fbdd67a0aefec6c8007a10706702f9b14",
+      "journalSha256": "288e248e5c249f1a928d31e38d463f928a60743a8313fcd52f7bd8cbb4577389",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 49,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": {
+        "model": "split-vm-global-real-window",
+        "xmlParser": "saxes-6.0.0-preparsed",
+        "namespaceAttributes": "namespace-aware",
+        "inputEncoding": "not-modeled",
+        "parserSha256": "d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423",
+        "parserDependencies": {
+          "ed5": "ea350479ab6f6553c0c3395c30ec440fb39821f6902081939831ddf1b5e8fd0f",
+          "ed2": "461d5c71cc6076dc16aebbfd2d3c506481df5a74f43631d82372a6ffdc239d69",
+          "xmlns": "ff14ffa3a2cdfdd1b6077c4a8443dc949f53d5bb56de5ed89d4dbc5d9fdf08f7"
+        },
+        "mime": "application/xhtml+xml"
+      },
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-xml-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-pi-spec.json"
+      ],
+      "scoreSha256": "b60fdc48b243a6a9e9d107db0b0feb7d081990164eff7b626b8e99c12a874f57",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 49,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 49,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "browserEnv-pi-chrome-158",
+      "engine": "browserEnv",
+      "mode": "chrome-158",
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-pi-chrome-158.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "e884a4d3cde61a517c5b6dadd6f4d64e6e0010d7253f7804eec469a38aec8182",
+      "journalSha256": "c51a62b0094fed5e07bdf8c4e7432315acee16b5d478ac164351d78e361a2148",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 35,
+      "fail": 14,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false,
+          "stage": "dom-conformance",
+          "elapsedMs": 2286
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/xml-browser-env-worker.mjs"
+    },
+    {
+      "name": "browserEnv-pi-spec",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-pi-spec.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "9f03b30728423aa661460b4d3700bd1a118cbd24c809985b95f88b3eb0241107",
+      "journalSha256": "32d6fd63bfec6d935411bbc033aa19746993e3e37f866a298e4f703083013fdc",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 49,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true,
+          "stage": "dom-conformance",
+          "elapsedMs": 2014
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/xml-browser-env-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-pi-spec.json"
+      ],
+      "scoreSha256": "c08420e93d67fd2a8070c63090b079f6dfeaf1c41a8b7affd8beb68f03f1f959",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 49,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 49,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "browserEnv-parity-route-chrome-158",
+      "engine": "browserEnv",
+      "mode": "chrome-158",
+      "variant": "/dom/traversal/NodeFilter-constants.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/traversal/NodeFilter-constants.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-parity-route-chrome-158.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "51887c15f8874a14766ef44a439567e61236d2dacd80f83d1518dea64e23e664",
+      "journalSha256": "e007ca6da5affc26f8cf05d68822d8ea25b30ba7fbcacae640fe4be3aaacc7ab",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 2,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false,
+          "stage": "dom-conformance",
+          "elapsedMs": 1203
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/browser-env-worker.mjs"
+    },
+    {
+      "name": "browserEnv-parity-route-spec",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "variant": "/dom/traversal/NodeFilter-constants.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/traversal/NodeFilter-constants.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-parity-route-spec.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "fc8194286e4f908ec4ceeaa6dcf535c426698d3a469007f75a9eba4da690cae1",
+      "journalSha256": "d9bce00eff695a2b798ec66c61ec970147094f0e77858adcc16dde3b257d640e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 2,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true,
+          "stage": "dom-conformance",
+          "elapsedMs": 258
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/browser-env-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-parity-route-spec.json"
+      ],
+      "scoreSha256": "827fdabd6ce0fd7853a7115499d8e155c408629b1b712e7ed218a95f8bb75819",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 2,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 2,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "browserEnv-async-route-chrome-158",
+      "engine": "browserEnv",
+      "mode": "chrome-158",
+      "variant": "/dom/abort/abort-signal-any.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/abort/abort-signal-any.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-async-route-chrome-158.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "b910973cf8aa551a512ef54956a4bb7243d637eba672739722b404fddc5ab371",
+      "journalSha256": "2e6737e866d9b205c3966893f797b8480c90f0356fed6806f68fae1b0fa5f60d",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 14,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false,
+          "stage": "dom-conformance",
+          "elapsedMs": 1425
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/abort-any-window.mjs"
+    },
+    {
+      "name": "browserEnv-async-route-spec",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "variant": "/dom/abort/abort-signal-any.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/abort/abort-signal-any.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-async-route-spec.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "50ac9151e2119c1be9ff75e284f6025f59f6aa28b53e8cef7ca802884b1c1188",
+      "journalSha256": "56f2eecc97e18f20ac7c23181b7bc62162cd6b9eed8b8dabe1ce60f47b87674e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 14,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true,
+          "stage": "dom-conformance",
+          "elapsedMs": 559
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/abort-any-window.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-async-route-spec.json"
+      ],
+      "scoreSha256": "126ee0d8fdc24d66a5c6d7adb81df6ee12f517e04f3dd9b2d803a4f4dacabd9c",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 14,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 14,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "browserEnv-classic-route-chrome-158",
+      "engine": "browserEnv",
+      "mode": "chrome-158",
+      "variant": "/dom/ranges/Range-collapse.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/ranges/Range-collapse.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-classic-route-chrome-158.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "24e3e7e64fede8c5cbab51e31896eacfc5289166fc951df0df8504b84178ab5f",
+      "journalSha256": "b920ec44500715e49d54fce191b923d65e363c7219aabbd5394f412419c99dc1",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 186,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false,
+          "stage": "dom-conformance",
+          "elapsedMs": 1219
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/ranges-classic-worker.mjs"
+    },
+    {
+      "name": "browserEnv-classic-route-spec",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "variant": "/dom/ranges/Range-collapse.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/ranges/Range-collapse.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-classic-route-spec.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "db0a876ff5d93e83cf969fe8ee6e03e83cf0eb2e386904e1df16d24292050e5c",
+      "journalSha256": "ac18f1d6b21a4874412b9a43be52a33f1ee1aa8f1075f8dc078e6d1f309428dc",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 186,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true,
+          "stage": "dom-conformance",
+          "elapsedMs": 246
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/ranges-classic-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-classic-route-spec.json"
+      ],
+      "scoreSha256": "f60fc9df68578be20873747fbf5f2560f077f13d9f7a4080b0abfae85e896c4b",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 186,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 186,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "browserEnv-frame-route-chrome-158",
+      "engine": "browserEnv",
+      "mode": "chrome-158",
+      "variant": "/dom/nodes/node-creation-realm.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/nodes/node-creation-realm.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-frame-route-chrome-158.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "c239d929fa6e54b5cd7a8e9dcf93267ca4492eadb9f0570399a38d4b4dbbaac7",
+      "journalSha256": "88e14dc1e1ce0fcb55331a5d15a41f1e9ee7bcf73856e9b1639ef6f26c1310a0",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 13,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false,
+          "stage": "dom-conformance",
+          "elapsedMs": 424
+        }
+      ],
+      "windowHost": null,
+      "frameHost": {
+        "model": "native-same-origin-blank-frame",
+        "frames": [
+          {
+            "id": null,
+            "replaced": false,
+            "conformanceAccepted": false
+          }
+        ],
+        "namedGlobals": [],
+        "conformance": {
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "rootAccepted": false
+        }
+      },
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/frame-realm-document.mjs"
+    },
+    {
+      "name": "browserEnv-frame-route-spec",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "variant": "/dom/nodes/node-creation-realm.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "browserEnv",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/nodes/node-creation-realm.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-frame-route-spec.jsonl",
+        "--probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/parity_probe",
+        "--document-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_document_probe",
+        "--async-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_async_probe",
+        "--classic-probe",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/probes/wpt_classic_probe"
+      ],
+      "returnCode": 0,
+      "reportSha256": "d26898177649f8e48692df376059a03e68316913ef374a33d8416160d8ee1a60",
+      "journalSha256": "9a6c750cdceeaf1c74ac68d2d3ee763416213c03e2e2eece7962f445b8f47772",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "complete",
+      "reason": null,
+      "pass": 13,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "engine": "browserEnv",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true,
+          "stage": "dom-conformance",
+          "elapsedMs": 423
+        }
+      ],
+      "windowHost": null,
+      "frameHost": {
+        "model": "native-same-origin-blank-frame",
+        "frames": [
+          {
+            "id": null,
+            "replaced": false,
+            "conformanceAccepted": true
+          }
+        ],
+        "namedGlobals": [],
+        "conformance": {
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "rootAccepted": true
+        }
+      },
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/frame-realm-document.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/browserEnv-frame-route-spec.json"
+      ],
+      "scoreSha256": "7113187a10597177aa41a23acf144b460a36d13870b49d684d792c51de457db7",
+      "counts": {
+        "variants": 1,
+        "complete": 1,
+        "unsupported": 0,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 13,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 13,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-0-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-catch.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-catch.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-0-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "b6c3bd9468dc8a878ff86e42c71de4654d7e590c7adcb61cd9e8318b7bd67b53",
+      "journalSha256": "d32fa7d732f28e66717bb4cb7c09df83d38baac6755bf22c313b7d3ff873dde0",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-0-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-catch.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-catch.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-0-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "3d7950af3c7f34cffe0e0ff110873b915aca61f9d395c68d0424fb1caa7c2655",
+      "journalSha256": "31674cac623e894941163ddb259e4aca5816e45f9cee4bf2f38f735cd014ee8a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-0-spec.json"
+      ],
+      "scoreSha256": "69c171a79beba802e8a4ade1946b0dea273b821255d50a1c06c01c07a309ff39",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-1-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-drop.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-drop.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-1-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "0bda2a110cb93e86e2a34e4023216ea162361aea8cb78986bdae5ef9e6cc41b7",
+      "journalSha256": "6fa18a850aa62627f855a4cff1288bbb8da5dd621fe1f0356b2af15d3bd20a1c",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-1-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-drop.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-drop.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-1-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "519372f532d7ed27ce2a21d219abd6fd271fa2ef9351140592f8e8c04dd3eb89",
+      "journalSha256": "4df27ac59cae5918f7b8484f1f1e4d5c2ab0cb8ecad0866c01971a8d0dea25c2",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-1-spec.json"
+      ],
+      "scoreSha256": "fa2e59310dd49446e866252c432380cefe1e5389a5b6cc1c2df97f9e0c15aa44",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-2-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-event-target.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-event-target.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-2-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "19f57b6a79d4cb0556397194fa19d005663d6623a0ce19da44c9422d5c3ee4cf",
+      "journalSha256": "18495d285b451381e0ee67abce51985c3489c6e94914634f406d869dad523600",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-2-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-event-target.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-event-target.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-2-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "861d8e5965ff1607b2330241cc025d312fd582dd19b500e15d6c03cd770b5e25",
+      "journalSha256": "7c8e2421012a37d6b9618b634532c0468dafc4c0fe4edebc7393d1c083aa8131",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-2-spec.json"
+      ],
+      "scoreSha256": "b148be6e30f51d5a1e4e4a4cb4bb4696f563d3eb8f0c4b00b4e89650d863b459",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-3-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-event-target.window.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-event-target.window.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-3-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "691485df71097fd7da7c6126703651e951a8b5bc7d01d82fa49c8c6ccd3b69e6",
+      "journalSha256": "cf8515d24d0e838b92e4a3d3e3aa251c9d6e2cd9647582950af4c3b0f617c8ea",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-3-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-event-target.window.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-event-target.window.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-3-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "8480dbae1240172d5d59a9dc6637f3794b7096312878f065b86c524f854c6cea",
+      "journalSha256": "1a4bfa3a8ac07c36f7acdbfb914d826b21964155a4787a194146face097e7caa",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-3-spec.json"
+      ],
+      "scoreSha256": "9d59b7a5d22f2c87b9fc3b4f9a986bcbd9728644aa5532e31be93b65bf896672",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-4-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-every.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-every.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-4-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "d07f6799f817cfead693c252289af6737637b6fb7166ab4cb7f5402089efa43a",
+      "journalSha256": "b28237efcdf7381eb25a3ce9a0cc2bc1dd73d6f0e7d0f7953d417b395a7c6996",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-4-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-every.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-every.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-4-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "f36a9eae8a51067e4a63659dd4bd9b134e8259848f20021ef3dc452d32b2fd0a",
+      "journalSha256": "e06fff508f214e42722b9e3e57d3121ef8f286bf06a93183a425d994ac807d34",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-4-spec.json"
+      ],
+      "scoreSha256": "6d0508f950bc68693dd1fb81aee3c9f94091c6062cd67cb1ac1dec1000e93f08",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-5-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-filter.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-filter.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-5-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "0a23d19e79e8730fe128cf6761499bf1fdf665319702100e7ad2b910729549c2",
+      "journalSha256": "27c2f40924a5142b258dccf7c006a3da8abaef61cf7afce534710259bad7f2c4",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-5-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-filter.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-filter.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-5-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "38f3afb6a3c53d1d3372b8cc111ba7ea3a2dc386112da090534b3ff230abb223",
+      "journalSha256": "5f096f3b1ecb741256d470e7763c5de81835e73e4e6bc778c5ede2021e92305e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-5-spec.json"
+      ],
+      "scoreSha256": "e230f7ed0166b02985dbccea24048242fcd1e75a986942911a2f5b603d10dc9a",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-6-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-find.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-find.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-6-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "dcc32060c1f4922ed32c3388115fcd4e4905860d9717ae4015df24084de332fc",
+      "journalSha256": "2b98a958127cb9359764fdfed8a177f3f9fc401c420a4c5999a20bb5782b6b51",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-6-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-find.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-find.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-6-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "1c79d15ae20647114b39ee0c3acbb5542275605e0745ba2afdf48825f0397ff9",
+      "journalSha256": "59f7431d3d0bfe44056e5c343fe9939981e4f80e78d32e7dd364f8641fa276f3",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-6-spec.json"
+      ],
+      "scoreSha256": "39fda69f30ba5946602de9504c7ef890524a15f5fdbe4721c2e137dec445c4cd",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-7-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-first.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-first.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-7-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "502340d7035fabb4ae5b0c657dcefce3f460c3d9bd39a277474dfb4374301134",
+      "journalSha256": "4eb6a58916ee5c8ad5afb35cb13e4e9cad5bf7d5cc77377299a8effef9bff3ac",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-7-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-first.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-first.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-7-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "0f2b2eb6c087ed6257021518fbf44a422fc5a3918b1b42a9c152ebe37e16b9fb",
+      "journalSha256": "12434a914e498cc6d815af94bc35aeb315226b607bf9bfe640422cfef9843c5d",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-7-spec.json"
+      ],
+      "scoreSha256": "2efa6cd49919bf92fb41b29a776a25c229797c81b29012dd878d9e65eb39f5b9",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-8-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-flatMap.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-8-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "21c7f6f9cefa3f90812b8fca003f924a8b74a9fa84a0c9681ac59c142c33fe27",
+      "journalSha256": "5c98b9efc036d72f17025af65da3bf24ffa56c1554138d4f19558fafd44ed8ee",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-8-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-flatMap.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-8-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "6651ae9d4824f2ea0aeff90e73f6cc2b9464f6eb5781a0376e7ba6e941bd6e72",
+      "journalSha256": "1d4eed92c8b8e9973920d97b97695db6eaf869dc937d0d62af63384ea36f69c1",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-8-spec.json"
+      ],
+      "scoreSha256": "d7a26b618fe254dc5f69f4bef5067f94e3d63887b09ee90671e5b115ff26310d",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-9-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-last.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-last.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-9-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "c50a8e013086e3be1a50c4a9a3b7d72c2f2eabbb8e7ccd0eeaa9756dda624c79",
+      "journalSha256": "7f2fe9b3e53fda56436c94ff690ce687caa3b98413e8a696f6f5a7aca4988eea",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-9-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-last.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-last.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-9-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "c17e49f993bfb8ad9d0d2b6e8f7a2fbe10cf3b03e115db3c05add7fbce908e2c",
+      "journalSha256": "673460aaa3c1f236a00d961a2e11a3b954ff928158f1bea3fe5138112970ee18",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-9-spec.json"
+      ],
+      "scoreSha256": "da7ca0126596e5e69fecbfef705cc3139996b4f5354bf6f928b4fdf05da5f236",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-10-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-map.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-map.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-10-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "4d51883adfda364f654295f217ba4c85976949a86ab05fa0d0b357cb55c2d3d4",
+      "journalSha256": "4b8e773368a146f0c5c9237718547744b451bd7f3ac78ca06a2731531be41ec6",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-10-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-map.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-map.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-10-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "093456809051856882882d14359328cccd82884bfe5f50ac29ca6b4750baf71f",
+      "journalSha256": "d8fe5a4c81b534084f404ea6ab8b85be20b723d02a3d54598a4481a2fb193f76",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-10-spec.json"
+      ],
+      "scoreSha256": "62aa85a4502511b9805e47392cf0604b7f738d72aae3ecccbf5aee399ac13130",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-11-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-reduce.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-reduce.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-11-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "4e98598fc5f40d769a53700bebb8b27076393e8f3c228a57de3a80b6641744c5",
+      "journalSha256": "4b157869761bd6010fb96f57f122cdb0cd96a5e1d2bb8e399c93df486ad4cb6a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-11-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-reduce.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-reduce.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-11-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "4a7aba779664eccf6c2956d7b9ed9ccc7b782adaad30a50b61d2d4b2c2f5a8ae",
+      "journalSha256": "491b81422244839dae09d9693e0c03fe05d4e90be8007c0aa935eb045d33b899",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-11-spec.json"
+      ],
+      "scoreSha256": "bc91a56001386067041288e9ca39e88d4bb84bc5a8868deadf7fc32134ff1fcb",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-12-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-switchMap.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-12-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "ec4ffe4c60670f0718c0fa9a2fef168f60883634276d1687c81261680a95f75d",
+      "journalSha256": "23d08b6e5d2d53721aeea560f12417de273ec35dce36d44bb458e8037ab310ea",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-12-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-switchMap.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-12-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "cd3d47a14961b75cfda28850225751f61c21b8de8b02411b353721a66345d8e8",
+      "journalSha256": "c2ebdcf05f6c4b353fb47689af22002038cfd765f73b202a8fdc86d4e25e4a03",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-12-spec.json"
+      ],
+      "scoreSha256": "940a065d43bf77d63c039a4bdd1e1eb5f5041c049059e0d660689304a3eb9ce1",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    },
+    {
+      "name": "npm-observable-13-chrome-158",
+      "engine": "npm",
+      "mode": "chrome-158",
+      "variant": "/dom/observable/tentative/observable-take.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "chrome-158",
+        "--only",
+        "/dom/observable/tentative/observable-take.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-13-chrome-158.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "6c5e083f2de87745e4b72b12f53c31667b1b59d311e309bf1a8f2d15f4456532",
+      "journalSha256": "9b4a925964df701e493c65854efe408712ae2487642e1770e53761908fcdb75e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs"
+    },
+    {
+      "name": "npm-observable-13-spec",
+      "engine": "npm",
+      "mode": "spec",
+      "variant": "/dom/observable/tentative/observable-take.any.html",
+      "command": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-run.mjs",
+        "--execute",
+        "--wpt",
+        "/private/tmp/wpt-e4262470",
+        "--engine",
+        "npm",
+        "--dom-conformance",
+        "spec",
+        "--only",
+        "/dom/observable/tentative/observable-take.any.html",
+        "--journal",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-13-spec.jsonl"
+      ],
+      "returnCode": 0,
+      "reportSha256": "53f513b1bba25ef403a385430950bcaf940c0b90993d0e42045959025182e9ab",
+      "journalSha256": "b696736d088539e79d04c76a0ee87f0a58a586c0465be9e951dc4116dbed7769",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outcome": "unsupported",
+      "reason": "Observable runtime provider unavailable",
+      "pass": 0,
+      "fail": 0,
+      "other": 0,
+      "modeControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ],
+      "windowHost": null,
+      "frameHost": null,
+      "workerScript": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+      "scoreCommand": [
+        "/opt/homebrew/bin/node",
+        "harness/dom-wpt/battery-spec-report.mjs",
+        "/private/tmp/dual-mode-integrated-8f5769ae7/npm-observable-13-spec.json"
+      ],
+      "scoreSha256": "5b8340f31d78ca8fc98e7e8610f4cb53e93574a65bd9cdf9ef65bbc0f26d15a3",
+      "counts": {
+        "variants": 1,
+        "complete": 0,
+        "unsupported": 1,
+        "harnessError": 0,
+        "incomplete": 0,
+        "timeoutVariants": 0,
+        "pass": 0,
+        "fail": 0,
+        "timeout": 0,
+        "notRun": 0,
+        "preconditionFailed": 0,
+        "unknown": 0,
+        "subtests": 0,
+        "unscoredSubtests": 0
+      }
+    }
+  ],
+  "finishedAt": "2026-12-15T15:50:08.540103+00:00",
+  "finalSourceStatus": "clean",
+  "reproduceScriptSha256": "90cf6e4c8333844a9ed0a05ea09373b27cec7d531809e403a06fa4238fed2dd5",
+  "packedRawFilesSha256": "899cb5e873f4a4c4c059de624f4fedabcc44d1bab21fc59c0773673125148862",
+  "packedRawFiles": {
+    "browserEnv-async-route-chrome-158.json": {
+      "bytes": 8250,
+      "sha256": "b910973cf8aa551a512ef54956a4bb7243d637eba672739722b404fddc5ab371"
+    },
+    "browserEnv-async-route-chrome-158.jsonl": {
+      "bytes": 5810,
+      "sha256": "2e6737e866d9b205c3966893f797b8480c90f0356fed6806f68fae1b0fa5f60d"
+    },
+    "browserEnv-async-route-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-async-route-spec-score.json": {
+      "bytes": 6035,
+      "sha256": "126ee0d8fdc24d66a5c6d7adb81df6ee12f517e04f3dd9b2d803a4f4dacabd9c"
+    },
+    "browserEnv-async-route-spec.json": {
+      "bytes": 8218,
+      "sha256": "50ac9151e2119c1be9ff75e284f6025f59f6aa28b53e8cef7ca802884b1c1188"
+    },
+    "browserEnv-async-route-spec.jsonl": {
+      "bytes": 5778,
+      "sha256": "56f2eecc97e18f20ac7c23181b7bc62162cd6b9eed8b8dabe1ce60f47b87674e"
+    },
+    "browserEnv-async-route-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-classic-route-chrome-158.json": {
+      "bytes": 35185,
+      "sha256": "24e3e7e64fede8c5cbab51e31896eacfc5289166fc951df0df8504b84178ab5f"
+    },
+    "browserEnv-classic-route-chrome-158.jsonl": {
+      "bytes": 23432,
+      "sha256": "b920ec44500715e49d54fce191b923d65e363c7219aabbd5394f412419c99dc1"
+    },
+    "browserEnv-classic-route-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-classic-route-spec-score.json": {
+      "bytes": 46715,
+      "sha256": "f60fc9df68578be20873747fbf5f2560f077f13d9f7a4080b0abfae85e896c4b"
+    },
+    "browserEnv-classic-route-spec.json": {
+      "bytes": 35153,
+      "sha256": "db0a876ff5d93e83cf969fe8ee6e03e83cf0eb2e386904e1df16d24292050e5c"
+    },
+    "browserEnv-classic-route-spec.jsonl": {
+      "bytes": 23400,
+      "sha256": "ac18f1d6b21a4874412b9a43be52a33f1ee1aa8f1075f8dc078e6d1f309428dc"
+    },
+    "browserEnv-classic-route-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-frame-route-chrome-158.json": {
+      "bytes": 8090,
+      "sha256": "c239d929fa6e54b5cd7a8e9dcf93267ca4492eadb9f0570399a38d4b4dbbaac7"
+    },
+    "browserEnv-frame-route-chrome-158.jsonl": {
+      "bytes": 5549,
+      "sha256": "88e14dc1e1ce0fcb55331a5d15a41f1e9ee7bcf73856e9b1639ef6f26c1310a0"
+    },
+    "browserEnv-frame-route-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-frame-route-spec-score.json": {
+      "bytes": 5941,
+      "sha256": "7113187a10597177aa41a23acf144b460a36d13870b49d684d792c51de457db7"
+    },
+    "browserEnv-frame-route-spec.json": {
+      "bytes": 8059,
+      "sha256": "d26898177649f8e48692df376059a03e68316913ef374a33d8416160d8ee1a60"
+    },
+    "browserEnv-frame-route-spec.jsonl": {
+      "bytes": 5518,
+      "sha256": "9a6c750cdceeaf1c74ac68d2d3ee763416213c03e2e2eece7962f445b8f47772"
+    },
+    "browserEnv-frame-route-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-parity-route-chrome-158.json": {
+      "bytes": 5912,
+      "sha256": "51887c15f8874a14766ef44a439567e61236d2dacd80f83d1518dea64e23e664"
+    },
+    "browserEnv-parity-route-chrome-158.jsonl": {
+      "bytes": 4138,
+      "sha256": "e007ca6da5affc26f8cf05d68822d8ea25b30ba7fbcacae640fe4be3aaacc7ab"
+    },
+    "browserEnv-parity-route-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-parity-route-spec-score.json": {
+      "bytes": 2747,
+      "sha256": "827fdabd6ce0fd7853a7115499d8e155c408629b1b712e7ed218a95f8bb75819"
+    },
+    "browserEnv-parity-route-spec.json": {
+      "bytes": 5879,
+      "sha256": "fc8194286e4f908ec4ceeaa6dcf535c426698d3a469007f75a9eba4da690cae1"
+    },
+    "browserEnv-parity-route-spec.jsonl": {
+      "bytes": 4105,
+      "sha256": "d9bce00eff695a2b798ec66c61ec970147094f0e77858adcc16dde3b257d640e"
+    },
+    "browserEnv-parity-route-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-pi-chrome-158.json": {
+      "bytes": 15357,
+      "sha256": "e884a4d3cde61a517c5b6dadd6f4d64e6e0010d7253f7804eec469a38aec8182"
+    },
+    "browserEnv-pi-chrome-158.jsonl": {
+      "bytes": 11083,
+      "sha256": "c51a62b0094fed5e07bdf8c4e7432315acee16b5d478ac164351d78e361a2148"
+    },
+    "browserEnv-pi-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browserEnv-pi-spec-score.json": {
+      "bytes": 15562,
+      "sha256": "c08420e93d67fd2a8070c63090b079f6dfeaf1c41a8b7affd8beb68f03f1f959"
+    },
+    "browserEnv-pi-spec.json": {
+      "bytes": 13669,
+      "sha256": "9f03b30728423aa661460b4d3700bd1a118cbd24c809985b95f88b3eb0241107"
+    },
+    "browserEnv-pi-spec.jsonl": {
+      "bytes": 9395,
+      "sha256": "32d6fd63bfec6d935411bbc033aa19746993e3e37f866a298e4f703083013fdc"
+    },
+    "browserEnv-pi-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-build.log": {
+      "bytes": 203,
+      "sha256": "5cf9ab2db53b18994713b6b58e6d0af3946bb4b59281d21266eb63ef6c06ba3d"
+    },
+    "npm-observable-0-chrome-158.json": {
+      "bytes": 4591,
+      "sha256": "b6c3bd9468dc8a878ff86e42c71de4654d7e590c7adcb61cd9e8318b7bd67b53"
+    },
+    "npm-observable-0-chrome-158.jsonl": {
+      "bytes": 3200,
+      "sha256": "d32fa7d732f28e66717bb4cb7c09df83d38baac6755bf22c313b7d3ff873dde0"
+    },
+    "npm-observable-0-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-0-spec-score.json": {
+      "bytes": 1922,
+      "sha256": "69c171a79beba802e8a4ade1946b0dea273b821255d50a1c06c01c07a309ff39"
+    },
+    "npm-observable-0-spec.json": {
+      "bytes": 4572,
+      "sha256": "3d7950af3c7f34cffe0e0ff110873b915aca61f9d395c68d0424fb1caa7c2655"
+    },
+    "npm-observable-0-spec.jsonl": {
+      "bytes": 3181,
+      "sha256": "31674cac623e894941163ddb259e4aca5816e45f9cee4bf2f38f735cd014ee8a"
+    },
+    "npm-observable-0-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-1-chrome-158.json": {
+      "bytes": 4588,
+      "sha256": "0bda2a110cb93e86e2a34e4023216ea162361aea8cb78986bdae5ef9e6cc41b7"
+    },
+    "npm-observable-1-chrome-158.jsonl": {
+      "bytes": 3195,
+      "sha256": "6fa18a850aa62627f855a4cff1288bbb8da5dd621fe1f0356b2af15d3bd20a1c"
+    },
+    "npm-observable-1-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-1-spec-score.json": {
+      "bytes": 1921,
+      "sha256": "fa2e59310dd49446e866252c432380cefe1e5389a5b6cc1c2df97f9e0c15aa44"
+    },
+    "npm-observable-1-spec.json": {
+      "bytes": 4569,
+      "sha256": "519372f532d7ed27ce2a21d219abd6fd271fa2ef9351140592f8e8c04dd3eb89"
+    },
+    "npm-observable-1-spec.jsonl": {
+      "bytes": 3176,
+      "sha256": "4df27ac59cae5918f7b8484f1f1e4d5c2ab0cb8ecad0866c01971a8d0dea25c2"
+    },
+    "npm-observable-1-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-10-chrome-158.json": {
+      "bytes": 4579,
+      "sha256": "4d51883adfda364f654295f217ba4c85976949a86ab05fa0d0b357cb55c2d3d4"
+    },
+    "npm-observable-10-chrome-158.jsonl": {
+      "bytes": 3184,
+      "sha256": "4b8e773368a146f0c5c9237718547744b451bd7f3ac78ca06a2731531be41ec6"
+    },
+    "npm-observable-10-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-10-spec-score.json": {
+      "bytes": 1920,
+      "sha256": "62aa85a4502511b9805e47392cf0604b7f738d72aae3ecccbf5aee399ac13130"
+    },
+    "npm-observable-10-spec.json": {
+      "bytes": 4560,
+      "sha256": "093456809051856882882d14359328cccd82884bfe5f50ac29ca6b4750baf71f"
+    },
+    "npm-observable-10-spec.jsonl": {
+      "bytes": 3165,
+      "sha256": "d8fe5a4c81b534084f404ea6ab8b85be20b723d02a3d54598a4481a2fb193f76"
+    },
+    "npm-observable-10-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-11-chrome-158.json": {
+      "bytes": 4594,
+      "sha256": "4e98598fc5f40d769a53700bebb8b27076393e8f3c228a57de3a80b6641744c5"
+    },
+    "npm-observable-11-chrome-158.jsonl": {
+      "bytes": 3205,
+      "sha256": "4b157869761bd6010fb96f57f122cdb0cd96a5e1d2bb8e399c93df486ad4cb6a"
+    },
+    "npm-observable-11-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-11-spec-score.json": {
+      "bytes": 1923,
+      "sha256": "bc91a56001386067041288e9ca39e88d4bb84bc5a8868deadf7fc32134ff1fcb"
+    },
+    "npm-observable-11-spec.json": {
+      "bytes": 4575,
+      "sha256": "4a7aba779664eccf6c2956d7b9ed9ccc7b782adaad30a50b61d2d4b2c2f5a8ae"
+    },
+    "npm-observable-11-spec.jsonl": {
+      "bytes": 3186,
+      "sha256": "491b81422244839dae09d9693e0c03fe05d4e90be8007c0aa935eb045d33b899"
+    },
+    "npm-observable-11-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-12-chrome-158.json": {
+      "bytes": 4603,
+      "sha256": "ec4ffe4c60670f0718c0fa9a2fef168f60883634276d1687c81261680a95f75d"
+    },
+    "npm-observable-12-chrome-158.jsonl": {
+      "bytes": 3220,
+      "sha256": "23d08b6e5d2d53721aeea560f12417de273ec35dce36d44bb458e8037ab310ea"
+    },
+    "npm-observable-12-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-12-spec-score.json": {
+      "bytes": 1926,
+      "sha256": "940a065d43bf77d63c039a4bdd1e1eb5f5041c049059e0d660689304a3eb9ce1"
+    },
+    "npm-observable-12-spec.json": {
+      "bytes": 4584,
+      "sha256": "cd3d47a14961b75cfda28850225751f61c21b8de8b02411b353721a66345d8e8"
+    },
+    "npm-observable-12-spec.jsonl": {
+      "bytes": 3201,
+      "sha256": "c2ebdcf05f6c4b353fb47689af22002038cfd765f73b202a8fdc86d4e25e4a03"
+    },
+    "npm-observable-12-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-13-chrome-158.json": {
+      "bytes": 4588,
+      "sha256": "6c5e083f2de87745e4b72b12f53c31667b1b59d311e309bf1a8f2d15f4456532"
+    },
+    "npm-observable-13-chrome-158.jsonl": {
+      "bytes": 3195,
+      "sha256": "9b4a925964df701e493c65854efe408712ae2487642e1770e53761908fcdb75e"
+    },
+    "npm-observable-13-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-13-spec-score.json": {
+      "bytes": 1921,
+      "sha256": "5b8340f31d78ca8fc98e7e8610f4cb53e93574a65bd9cdf9ef65bbc0f26d15a3"
+    },
+    "npm-observable-13-spec.json": {
+      "bytes": 4569,
+      "sha256": "53f513b1bba25ef403a385430950bcaf940c0b90993d0e42045959025182e9ab"
+    },
+    "npm-observable-13-spec.jsonl": {
+      "bytes": 3176,
+      "sha256": "b696736d088539e79d04c76a0ee87f0a58a586c0465be9e951dc4116dbed7769"
+    },
+    "npm-observable-13-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-2-chrome-158.json": {
+      "bytes": 4612,
+      "sha256": "19f57b6a79d4cb0556397194fa19d005663d6623a0ce19da44c9422d5c3ee4cf"
+    },
+    "npm-observable-2-chrome-158.jsonl": {
+      "bytes": 3235,
+      "sha256": "18495d285b451381e0ee67abce51985c3489c6e94914634f406d869dad523600"
+    },
+    "npm-observable-2-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-2-spec-score.json": {
+      "bytes": 1929,
+      "sha256": "b148be6e30f51d5a1e4e4a4cb4bb4696f563d3eb8f0c4b00b4e89650d863b459"
+    },
+    "npm-observable-2-spec.json": {
+      "bytes": 4593,
+      "sha256": "861d8e5965ff1607b2330241cc025d312fd582dd19b500e15d6c03cd770b5e25"
+    },
+    "npm-observable-2-spec.jsonl": {
+      "bytes": 3216,
+      "sha256": "7c8e2421012a37d6b9618b634532c0468dafc4c0fe4edebc7393d1c083aa8131"
+    },
+    "npm-observable-2-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-3-chrome-158.json": {
+      "bytes": 4621,
+      "sha256": "691485df71097fd7da7c6126703651e951a8b5bc7d01d82fa49c8c6ccd3b69e6"
+    },
+    "npm-observable-3-chrome-158.jsonl": {
+      "bytes": 3250,
+      "sha256": "cf8515d24d0e838b92e4a3d3e3aa251c9d6e2cd9647582950af4c3b0f617c8ea"
+    },
+    "npm-observable-3-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-3-spec-score.json": {
+      "bytes": 1932,
+      "sha256": "9d59b7a5d22f2c87b9fc3b4f9a986bcbd9728644aa5532e31be93b65bf896672"
+    },
+    "npm-observable-3-spec.json": {
+      "bytes": 4602,
+      "sha256": "8480dbae1240172d5d59a9dc6637f3794b7096312878f065b86c524f854c6cea"
+    },
+    "npm-observable-3-spec.jsonl": {
+      "bytes": 3231,
+      "sha256": "1a4bfa3a8ac07c36f7acdbfb914d826b21964155a4787a194146face097e7caa"
+    },
+    "npm-observable-3-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-4-chrome-158.json": {
+      "bytes": 4591,
+      "sha256": "d07f6799f817cfead693c252289af6737637b6fb7166ab4cb7f5402089efa43a"
+    },
+    "npm-observable-4-chrome-158.jsonl": {
+      "bytes": 3200,
+      "sha256": "b28237efcdf7381eb25a3ce9a0cc2bc1dd73d6f0e7d0f7953d417b395a7c6996"
+    },
+    "npm-observable-4-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-4-spec-score.json": {
+      "bytes": 1922,
+      "sha256": "6d0508f950bc68693dd1fb81aee3c9f94091c6062cd67cb1ac1dec1000e93f08"
+    },
+    "npm-observable-4-spec.json": {
+      "bytes": 4572,
+      "sha256": "f36a9eae8a51067e4a63659dd4bd9b134e8259848f20021ef3dc452d32b2fd0a"
+    },
+    "npm-observable-4-spec.jsonl": {
+      "bytes": 3181,
+      "sha256": "e06fff508f214e42722b9e3e57d3121ef8f286bf06a93183a425d994ac807d34"
+    },
+    "npm-observable-4-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-5-chrome-158.json": {
+      "bytes": 4591,
+      "sha256": "0a23d19e79e8730fe128cf6761499bf1fdf665319702100e7ad2b910729549c2"
+    },
+    "npm-observable-5-chrome-158.jsonl": {
+      "bytes": 3202,
+      "sha256": "27c2f40924a5142b258dccf7c006a3da8abaef61cf7afce534710259bad7f2c4"
+    },
+    "npm-observable-5-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-5-spec-score.json": {
+      "bytes": 1923,
+      "sha256": "e230f7ed0166b02985dbccea24048242fcd1e75a986942911a2f5b603d10dc9a"
+    },
+    "npm-observable-5-spec.json": {
+      "bytes": 4569,
+      "sha256": "38f3afb6a3c53d1d3372b8cc111ba7ea3a2dc386112da090534b3ff230abb223"
+    },
+    "npm-observable-5-spec.jsonl": {
+      "bytes": 3180,
+      "sha256": "5f096f3b1ecb741256d470e7763c5de81835e73e4e6bc778c5ede2021e92305e"
+    },
+    "npm-observable-5-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-6-chrome-158.json": {
+      "bytes": 4582,
+      "sha256": "dcc32060c1f4922ed32c3388115fcd4e4905860d9717ae4015df24084de332fc"
+    },
+    "npm-observable-6-chrome-158.jsonl": {
+      "bytes": 3189,
+      "sha256": "2b98a958127cb9359764fdfed8a177f3f9fc401c420a4c5999a20bb5782b6b51"
+    },
+    "npm-observable-6-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-6-spec-score.json": {
+      "bytes": 1921,
+      "sha256": "39fda69f30ba5946602de9504c7ef890524a15f5fdbe4721c2e137dec445c4cd"
+    },
+    "npm-observable-6-spec.json": {
+      "bytes": 4563,
+      "sha256": "1c79d15ae20647114b39ee0c3acbb5542275605e0745ba2afdf48825f0397ff9"
+    },
+    "npm-observable-6-spec.jsonl": {
+      "bytes": 3170,
+      "sha256": "59f7431d3d0bfe44056e5c343fe9939981e4f80e78d32e7dd364f8641fa276f3"
+    },
+    "npm-observable-6-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-7-chrome-158.json": {
+      "bytes": 4585,
+      "sha256": "502340d7035fabb4ae5b0c657dcefce3f460c3d9bd39a277474dfb4374301134"
+    },
+    "npm-observable-7-chrome-158.jsonl": {
+      "bytes": 3194,
+      "sha256": "4eb6a58916ee5c8ad5afb35cb13e4e9cad5bf7d5cc77377299a8effef9bff3ac"
+    },
+    "npm-observable-7-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-7-spec-score.json": {
+      "bytes": 1922,
+      "sha256": "2efa6cd49919bf92fb41b29a776a25c229797c81b29012dd878d9e65eb39f5b9"
+    },
+    "npm-observable-7-spec.json": {
+      "bytes": 4566,
+      "sha256": "0f2b2eb6c087ed6257021518fbf44a422fc5a3918b1b42a9c152ebe37e16b9fb"
+    },
+    "npm-observable-7-spec.jsonl": {
+      "bytes": 3175,
+      "sha256": "12434a914e498cc6d815af94bc35aeb315226b607bf9bfe640422cfef9843c5d"
+    },
+    "npm-observable-7-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-8-chrome-158.json": {
+      "bytes": 4591,
+      "sha256": "21c7f6f9cefa3f90812b8fca003f924a8b74a9fa84a0c9681ac59c142c33fe27"
+    },
+    "npm-observable-8-chrome-158.jsonl": {
+      "bytes": 3204,
+      "sha256": "5c98b9efc036d72f17025af65da3bf24ffa56c1554138d4f19558fafd44ed8ee"
+    },
+    "npm-observable-8-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-8-spec-score.json": {
+      "bytes": 1924,
+      "sha256": "d7a26b618fe254dc5f69f4bef5067f94e3d63887b09ee90671e5b115ff26310d"
+    },
+    "npm-observable-8-spec.json": {
+      "bytes": 4572,
+      "sha256": "6651ae9d4824f2ea0aeff90e73f6cc2b9464f6eb5781a0376e7ba6e941bd6e72"
+    },
+    "npm-observable-8-spec.jsonl": {
+      "bytes": 3185,
+      "sha256": "1d4eed92c8b8e9973920d97b97695db6eaf869dc937d0d62af63384ea36f69c1"
+    },
+    "npm-observable-8-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-9-chrome-158.json": {
+      "bytes": 4582,
+      "sha256": "c50a8e013086e3be1a50c4a9a3b7d72c2f2eabbb8e7ccd0eeaa9756dda624c79"
+    },
+    "npm-observable-9-chrome-158.jsonl": {
+      "bytes": 3189,
+      "sha256": "7f2fe9b3e53fda56436c94ff690ce687caa3b98413e8a696f6f5a7aca4988eea"
+    },
+    "npm-observable-9-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-observable-9-spec-score.json": {
+      "bytes": 1921,
+      "sha256": "da7ca0126596e5e69fecbfef705cc3139996b4f5354bf6f928b4fdf05da5f236"
+    },
+    "npm-observable-9-spec.json": {
+      "bytes": 4563,
+      "sha256": "c17e49f993bfb8ad9d0d2b6e8f7a2fbe10cf3b03e115db3c05add7fbce908e2c"
+    },
+    "npm-observable-9-spec.jsonl": {
+      "bytes": 3170,
+      "sha256": "673460aaa3c1f236a00d961a2e11a3b954ff928158f1bea3fe5138112970ee18"
+    },
+    "npm-observable-9-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-pi-chrome-158.json": {
+      "bytes": 14190,
+      "sha256": "1596ff9475993853ef88c8b02161f198422cdb2b8f3ee988fc8e58120594bbe0"
+    },
+    "npm-pi-chrome-158.jsonl": {
+      "bytes": 10005,
+      "sha256": "44c78b7cde174a6f4cf39b8ec584c9c3ff523e623e3226583143f7bf6e70e4b2"
+    },
+    "npm-pi-chrome-158.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-pi-spec-score.json": {
+      "bytes": 15853,
+      "sha256": "b60fdc48b243a6a9e9d107db0b0feb7d081990164eff7b626b8e99c12a874f57"
+    },
+    "npm-pi-spec.json": {
+      "bytes": 13326,
+      "sha256": "8d9aaf1f06b21d7b10bcb266e86c342fbdd67a0aefec6c8007a10706702f9b14"
+    },
+    "npm-pi-spec.jsonl": {
+      "bytes": 9141,
+      "sha256": "288e248e5c249f1a928d31e38d463f928a60743a8313fcd52f7bd8cbb4577389"
+    },
+    "npm-pi-spec.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "provider-diagnostic.jsonl": {
+      "bytes": 311,
+      "sha256": "0f9a2c752d69dbbac04c25b57e735d5602a3bf8ac5f91bc6fd120450f29ff4f4"
+    }
+  },
+  "limits": [
+    "No full frozen 401 battery was executed.",
+    "No Chrome process was run; chrome-158 denotes the candidate runtime mode.",
+    "The 28 Observable rows are unsupported, not successful host or WPT receipts.",
+    "Existing npm parser/CSS addons were byte-hashed but not rebuilt from this source commit."
+  ]
+}

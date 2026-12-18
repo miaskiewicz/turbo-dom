@@ -5,6 +5,33 @@ the native-parser-backed JavaScript DOM/window environment for Vitest/Jest. Form
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
+## [0.8.11] - Unreleased
+
+- Reduce repeated word splitting, space/pair advance measurement and eligible style cascade work in native layout. One controlled HTML-to-PDF research round cut render latency by 18–29% across four documents and two cache modes, with 128 byte-identical PDF guards. These are source-bound local results, not universal or final-package performance claims; see [method and validation scope](docs/RELEASE-v0.8.11.md#native-layout-performance).
+
+- Complete the frozen 451-variant five-lane WPT measurement at `4ad6519a211d9ac2b7e0b31e2d207eead64fe99d` (latest actual local run; prior checked-in packet is `6d5ab1f1f`): Chrome and both defaults retain 52,218 PASS/319 FAIL; each strict lane retains 52,345 PASS/192 reviewed expected raw failures, with no unexpected failures or XPASS. Conservative default comparison matches 436 variants and retains 15 uncomparable variants per engine. No lane reports unsupported cases or timeouts. Source/runtime scope and remaining release gates are in [the release notes](docs/RELEASE-v0.8.11.md#completed-451-variant-measurement). Coverage closeout uses user-directed focused proof and conditional projections, with layout floors of 99.75% and raster/default/AVIF/JXL floors of 99.9%; no new full gate pass is claimed.
+
+- Add lazy native image-pixel resolution and bounded verified image/video canvas readback; retain explicit unsupported composition and host lifecycle requirements.
+- Respect live touch compatibility targets, disabled-button boundaries and modal inert state. Avoid repeated whole-list scans in wide npm sibling traversal with mutation-checked cursors.
+- Correct LLVM coverage source mapping with a checksum-pinned tool patch. Retain raw coverage failures and focused proof separately: projections under the authorized floors do not certify a new full CI run. See [coverage scope and denominator limits](docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
+- Link offscreen canvas placeholders and add paint-driven capture tracks; expose trusted host touch ticks with explicit Chrome/spec batch policy. Host rendering, routing, lifecycle and unsupported-path limits remain documented in the [release notes](docs/RELEASE-v0.8.11.md).
+- Fix npm select empty-state/setter semantics, attached Attr ordering and range-input decimal grid rounding. Remaining precision, focus, selection, decoder and iframe gaps are tracked by #684–#689.
+- Add canonical bare/worker platform-global installation and zero-area virtual Screen support. Final source coverage, package and downstream gates remain separate from historical receipts.
+
+- Preserve flex shorthand/longhand cascade and indefinite zero-percent bases; add separately labelled shared-opacity-buffer overwrite samples and native PNG insertion/adoption discovery. Each path retains explicit unsupported scope.
+
+- Extend bounded fixed-owner flex/grid profiles, native layer/text/frame and clip evidence, and sampled raster alpha/opaque-overwrite receipts. Per-profile host, geometry and paint limits remain explicit.
+- Add genuine bounded OffscreenCanvas/VideoFrame sources and source-bound PNG pixels, with transfer/copy/close, image invalidation and guarded conversion. Capture event conversion intrinsics against guest global replacement.
+- Retain the interim 451-source five-lane WPT packet at `08859b401` separately from the earlier 401-variant `1b6451543` packet. Later code and the final candidate remain unvalidated by either historical run.
+
+- Fix npm DocumentFragment ownership, viewport-height flex layout, color media queries, logical box properties, Path2D construction and TextDecoder streaming (#665, #664, #660, #663, #662, #658, #659).
+- Improve event conversion, DOM behavior, bounded SVG geometry and animation, observer margins, counter descriptors and canvas source handling (#648, #650, #656).
+- Add bounded transformed fixed-owner layout and native frame/layer evidence (#661, #640). These APIs require host evidence and retain explicit unsupported cases.
+- Add per-document/current-standard versus recorded-Chrome DOM policy, private npm tree/attribute state, genuine token-list and legacy/table interfaces, and bounded clone/import, traversal, namespace, selector, listener and collection fixes.
+- Add a qualified optional native HTMLCollection backend. `auto` selects it only with the admitted Node 26.11.0/macOS arm64 payload and built-in native parser; other paths retain JS. NodeList and NamedNodeMap are unchanged by this bridge. Observable auto-activates for ordinary Windows only with an actual native parser and a supported genuine Promise host; `observable:false` disables it. Foreign native-host distribution remains unverified.
+- Expand source-bound WPT measurement, real-realm routes and private assertion/registration guards. Exact current-standard conflicts are reported as expected failures without changing WPT assertions or raw statuses. The sealed `1b6451543` five-run measurement completes all 401 variants: both Chrome-mode candidates match all 47,048 raw oracle statuses, and each strict candidate retains 192 expected raw failures. Qualified/provisional, historical mutation, host, platform, package and consumer limits remain explicit. See [release notes](docs/RELEASE-v0.8.11.md) for scope and v0.9.0 follow-ups.
+
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
 
@@ -70,7 +97,7 @@ rav1d 1.1.0 retain their independent published versions.
   real live table row/cell APIs, reflection and mutation behavior, and XML-owned
   fragment script namespaces.
 
-See the [release notes](docs/RELEASE-v0.8.10.md) and the
+See the [archived release record](tools/parity/README.md#historical-checkpoint-notes) and the
 [migration note](docs/MIGRATION-v0.8.10.md).
 
 - Chrome 158 surface add-on (#618): an opt-in profile that exposes the DOM and
@@ -107,8 +134,8 @@ See the [release notes](docs/RELEASE-v0.8.10.md) and the
 
 ## [0.8.9] - 2026-12-05
 
-See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
-[migration note](docs/MIGRATION-v0.8.9.md).
+See the [migration note](docs/MIGRATION-v0.8.9.md) and the
+[archived source-bound performance experiments](docs/RETIRED-NOTES.md).
 
 - CSS backend: the `cssBackend: 'rust'` path was substantially sped up (it was ~+14% wall /
   +18% cpu slower than js at v0.8.8) — certified-invalidation warm cache, batch
@@ -193,7 +220,7 @@ older binaries are rejected rather than reused.
 
 ## [0.8.8] - 2026-12-02
 
-See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
+See the [archived release record](tools/parity/README.md#historical-checkpoint-notes).
 
 - Skip the native element missing-property diagnostic interceptor when logging is
   off. Ordinary lookup keeps missing, own, inherited, Symbol and expando behavior;
@@ -354,7 +381,7 @@ an exact 0.8.8 artifact version; older binaries are rejected rather than reused.
   fell 11.81% across seven ABBA blocks; packed Vitest wall time fell 0.59% and CPU
   0.87% (six wins). Allocation calls fell 65.04% and cumulatively requested bytes
   61.55% for six identical metadata outputs. No CSS backend default or cache
-  invalidation changed. See [the experiment report](docs/benchmarks/css-architecture-experiments-2026-11-28.md).
+  invalidation changed. See [the archived experiment report](docs/RETIRED-NOTES.md).
 
 - Serialize native request-template envelopes directly into a bounded initially
   reserved buffer, preserving exact JSON bytes and using checked UTF-8 conversion.
@@ -478,7 +505,7 @@ The npm default DOM and CSS engines remain JavaScript.
   and single-compound selectors take a direct matching path. In the packed
   Vitest benchmark the latest measured N-API candidate took 2.23% less median
   wall time than the previous Rust build and 10.69% more than legacy JS in
-  a separate comparison. [Benchmarks and package identities](README.md#single-compound-selector-matching-2026-11-26)
+  a separate comparison. [Benchmarks and package identities](docs/benchmarks/README-HISTORY.md#single-compound-selector-matching-2026-11-26)
 
 ### Native DOM and browser environment
 

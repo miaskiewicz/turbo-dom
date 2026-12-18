@@ -26,9 +26,12 @@ fn transparent(style: &ComputedStyle) -> Result<bool, String> {
 }
 
 fn invisible(style: &ComputedStyle) -> bool {
-    keyword(style, "visibility").is_some_and(|value| {
-        value.eq_ignore_ascii_case("hidden") || value.eq_ignore_ascii_case("collapse")
-    })
+    style
+        .get("visibility")
+        .map(|value| value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']))
+        .is_some_and(|value| {
+            value.eq_ignore_ascii_case("hidden") || value.eq_ignore_ascii_case("collapse")
+        })
 }
 
 /// Chromium decides content-visibility:auto relevance with a 50% viewport margin.
@@ -112,6 +115,20 @@ fn ancestor_visible(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn invalid_non_css_whitespace_is_not_hidden() {
+        for value in ["hidden\u{a0}", "hidden\u{b}"] {
+            assert!(!invisible(&ComputedStyle::from_pairs([(
+                "visibility",
+                value
+            )])));
+        }
+        assert!(invisible(&ComputedStyle::from_pairs([(
+            "visibility",
+            "\thidden\n"
+        )])));
+    }
     use crate::live::{source_id, testing};
     use turbo_dom::rtdom::Tree;
 

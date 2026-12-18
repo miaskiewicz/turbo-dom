@@ -130,7 +130,10 @@ mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         let cases_value: serde_json::Value = serde_json::from_slice(cases).unwrap();
-        install_independent_html(scope, cases_value[0]["html"].as_str().unwrap());
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            cases_value[0]["html"].as_str().unwrap(),
+        );
         if let Some(base) = cases_value[0]["documentBase"].as_str() {
             let id = scope
                 .get_current_context()
@@ -182,7 +185,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             let source=v8::String::new(scope,"(()=>{const form=document.createElement('form');document.body.append(form);form.innerHTML='<input name=group><input name=group>';const controls=form.elements,list=controls.namedItem('group');return [document,form,controls,list]})()").unwrap();
             let values = v8::Script::compile(scope, source, None)
                 .unwrap()
@@ -253,7 +256,7 @@ mod tests {
         let child = v8::Context::new(scope, Default::default());
         let collection = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             let source=v8::String::new(scope,"(()=>{const form=document.createElement('form');document.body.append(form);form.innerHTML='<input name=group><input name=group>';return form.elements;})()").unwrap();
             let value = v8::Script::compile(scope, source, None)
                 .unwrap()
@@ -263,7 +266,7 @@ mod tests {
         };
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
         let key = v8::String::new(scope, "foreignControls").unwrap();
         let global = parent.global(scope);
         let value = v8::Local::new(scope, &collection);
@@ -284,7 +287,7 @@ mod tests {
             v8::scope!(let scope,isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(
+            crate::browser_env::install_independent_html_checked(
                 scope,
                 "<!doctype html><body><input id='dirty-native' type='radio' checked>",
             );

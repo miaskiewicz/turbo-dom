@@ -1,0 +1,227 @@
+    Blocking waiting for file lock on build directory
+   Compiling turbo-dom-browser-env v0.8.11 (/private/tmp/turbo-dom-image-intrinsics/crates/turbo-dom-browser-env)
+    Finished `test` profile [unoptimized] target(s) in 3m 21s
+     Running unittests src/lib.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/turbo_dom_browser_env-21830504b80b3e87)
+
+running 14 tests
+test browser_env::crate_surface::host_api_tests::data_png_parsed_sources_and_private_load_hooks_ignore_page_poisoning ... ok
+test browser_env::crate_surface::host_api_tests::data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels ... ok
+test browser_env::crate_surface::host_api_tests::data_png_insertion_discovery_survives_consumer_adoption_and_page_poisoning ... ok
+test browser_env::crate_surface::host_api_tests::data_png_parser_insertions_match_chrome158_without_source_reads ... ok
+test browser_env::crate_surface::host_api_tests::data_png_requests_keep_origin_tokens_and_host_override ... ok
+test browser_env::crate_surface::host_api_tests::data_png_limits_and_missing_task_driver_fail_without_pixels ... ok
+test browser_env::crate_surface::host_api_tests::data_png_loads_real_pixels_and_matches_chrome158_timing ... ok
+test browser_env::crate_surface::snapshot_rehydrate_tests::snapshot_restores_real_data_png_source_loading ... ok
+test browser_env::crate_surface::host_api_tests::data_png_adam7_sources_match_chrome158_pass_boundary_controls ... ok
+test browser_env::crate_surface::host_api_tests::data_png_gray_sources_match_dense_chrome158_control ... ok
+test browser_env::crate_surface::host_api_tests::data_png_partial_alpha_patterns_match_dense_chrome158_control ... ok
+test browser_env::crate_surface::host_api_tests::data_png_palette_and_low_bit_sources_match_chrome158_control ... ok
+test browser_env::crate_surface::host_api_tests::data_png_rgb_transparency_keys_match_chrome158_control ... ok
+test browser_env::crate_surface::host_api_tests::data_png_16_bit_gray_paths_match_chrome_and_rgb_stays_explicit ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1787 filtered out; finished in 40.99s
+
+     Running tests/absolute_transform_provider.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/absolute_transform_provider-592d22ec14dd679e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/animation_presentation.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/animation_presentation-359be7bcfdf96986)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/auxiliary_chrome_oracle.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/auxiliary_chrome_oracle-0724feb517359376)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/auxiliary_contexts.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/auxiliary_contexts-22a21d8112e0d218)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s
+
+     Running tests/auxiliary_window_proxy.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/auxiliary_window_proxy-933510ee72baa421)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/composed_css_renderedness.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/composed_css_renderedness-2013f6d4841708cc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/css_effect_lifecycle.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/css_effect_lifecycle-ba0f655ac580989f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running tests/css_effect_shadow.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/css_effect_shadow-8a5e63fbe7dfe8bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/display_transition_boundaries.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/display_transition_boundaries-04e7c7af1d3044cb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+     Running tests/document_replacement.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/document_replacement-bf95d73a31982c65)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/document_round2.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/document_round2-500a8a332458696b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/host_internals_api.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/host_internals_api-e7cb8ffc78e26836)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/hyperlink_activation.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/hyperlink_activation-fbe655d0bd0975dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests/keyframe_length_membership.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/keyframe_length_membership-3e607281c6b717ee)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/missing_member_log.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/missing_member_log-6d271b61ac1d017b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/mutation_result_api.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/mutation_result_api-1e4e5bacf6b283d0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/navigator_profile_chrome158.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/navigator_profile_chrome158-63f5c970ad960c43)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/presented_effects.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/presented_effects-b730814665fecc38)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.00s
+
+     Running tests/public_api.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/public_api-13568aed20af9721)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/reentrant_resource_handoff.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/reentrant_resource_handoff-304c11944252ac8e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/snapshot_blob_cross_isolate.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/snapshot_blob_cross_isolate-dfbc90bd52133720)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/text_decoration_canonical.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/text_decoration_canonical-9305f26adfb1720e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/text_decoration_jsdom.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/text_decoration_jsdom-eaa6926389864d45)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/timezone_api.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/timezone_api-b50b48d6a46b4117)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch-0b6b6aced1baae1e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_conversion.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_conversion-666bba5a3128b533)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_event_intrinsics.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_event_intrinsics-42afa5e09a276c10)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_event_realm.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_event_realm-3b9d28b271f18333)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_event_sequence.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_event_sequence-26dcb36e79fb3ee6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_jsdom.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_jsdom-41108dccb21aa471)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/touch_list_index.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/touch_list_index-0fb044a652e9ee36)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/transition_creation.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/transition_creation-0e34f1a7a7c90019)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/v8_syntax_chrome158.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/v8_syntax_chrome158-a32be9a3a4f48ab8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/worker_context_snapshot.rs (/private/tmp/turbo-dom-browser-env-198-target/debug/deps/worker_context_snapshot-fe86bc827dd76129)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

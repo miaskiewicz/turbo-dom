@@ -90,7 +90,7 @@ new generic click/form default-action adoption semantics.
 ## Earlier implementation validation
 
 The later combined candidate and direct watchdog continuation fix are recorded in
-[`focus-removal-587-acceptance.md`](../../../../../tools/parity/evidence/focus-removal-587-acceptance.md).
+[`focus-removal-587-acceptance.md`](../../../../../tools/parity/README.md#historical-checkpoint-notes).
 The counts below belong to the original focused implementation.
 
 On the frozen implementation, all nine focused native tests pass: normal and

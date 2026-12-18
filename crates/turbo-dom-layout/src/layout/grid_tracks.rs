@@ -1,4 +1,4 @@
-//! Taffy 0.8 resolves percentage preferred widths against the whole grid when
+//! Taffy 0.8 resolves percentage preferred sizes against the whole grid when
 //! computing an item's minimum contribution. CSS treats that cyclic percentage
 //! as indefinite until tracks have been sized. Resolve tracks without it, then
 //! retain those tracks while restoring area-relative sizes for final placement.
@@ -28,39 +28,24 @@ pub(super) fn solve_grid(
     let auto_repeat = repeat::has_auto_repeat(tree.style(root).unwrap());
     let root_input = tree.style(root).unwrap();
     let row_repeat = has_row_repeat(root_input);
+    let cyclic_height = leaves
+        .iter()
+        .any(|id| has_cyclic_height(tree.style(*id).unwrap()));
     if !requires_probe(tree, root, leaves) {
         solve(tree, root, items, dimensions, fill, ctx);
         return;
     }
     let mut root_style = tree.style(root).unwrap().clone();
     let (row_count, row_basis) = capacity_rows(&root_style);
-    let mut probe = if auto_repeat {
-        repeat::probe_style(root_style.clone(), dimensions.1)
-    } else {
-        root_style.clone()
-    };
-    if row_repeat {
-        probe.grid_template_rows = counted_rows(&root_style, row_basis);
-    }
-    let mut originals: Vec<_> = leaves
-        .iter()
-        .map(|id| tree.style(*id).unwrap().clone())
-        .collect();
-    if super::grid_capacity::needed(
-        originals.iter(),
-        probe.grid_template_columns.len(),
-        row_count,
-    ) {
-        super::grid_capacity::prepare(
-            &mut originals,
-            probe.grid_template_columns.len(),
-            row_count,
-            root_style.grid_auto_flow,
-        );
-        for (id, style) in leaves.iter().zip(&originals) {
-            tree.set_style(*id, style.clone()).unwrap();
-        }
-    }
+    let (probe, originals) = grid_probe(
+        tree,
+        leaves,
+        &root_style,
+        dimensions.1,
+        auto_repeat,
+        row_repeat,
+        (row_count, row_basis),
+    );
     defer_intrinsic_styles(tree, leaves, &originals);
     tree.set_style(root, probe).unwrap();
     solve(tree, root, items, dimensions, fill, ctx);
@@ -97,8 +82,9 @@ pub(super) fn solve_grid(
         Some(&areas),
         (trailing, false, None),
     );
+    defer_cyclic_heights(tree, leaves, cyclic_height);
     solve(tree, root, items, dimensions, fill, ctx);
-    if !row_repeat {
+    if !row_repeat && !cyclic_height {
         return;
     }
     // Resolve percentage frames and actual inline widths before row intrinsic
@@ -112,16 +98,26 @@ pub(super) fn solve_grid(
         original.row_end = actual.row_end;
     }
     root_style.grid_template_rows = authored_rows;
-    let row_offsets = collapse_rows(
-        tree,
-        (root, leaves, items),
-        dimensions,
-        fill,
-        ctx,
-        &root_style,
-        &mut info,
+    let row_offsets = if row_repeat {
+        collapse_rows(
+            tree,
+            (root, leaves, items),
+            dimensions,
+            fill,
+            ctx,
+            &root_style,
+            &mut info,
+        )
+    } else {
+        None
+    };
+    let row_trailing = resolved_row_tracks(
+        &mut root_style,
+        &info,
+        row_offsets.as_deref(),
+        row_basis,
+        cyclic_height,
     );
-    let row_trailing = final_row_tracks(&mut root_style, &info, row_offsets.as_deref(), row_basis);
     tree.set_style(root, root_style).unwrap();
     restore_items(
         tree,
@@ -129,9 +125,78 @@ pub(super) fn solve_grid(
         originals,
         &info,
         Some(&areas),
-        (trailing, row_offsets.is_some(), row_trailing),
+        (
+            trailing,
+            row_offsets.is_some() || cyclic_height,
+            row_trailing,
+        ),
     );
     solve(tree, root, items, dimensions, fill, ctx);
+}
+
+fn grid_probe(
+    tree: &mut TaffyTree<usize>,
+    leaves: &[TaffyId],
+    root_style: &Style,
+    width: f32,
+    auto_repeat: bool,
+    row_repeat: bool,
+    (row_count, row_basis): (usize, Option<f32>),
+) -> (Style, Vec<Style>) {
+    let mut probe = if auto_repeat {
+        repeat::probe_style(root_style.clone(), width)
+    } else {
+        root_style.clone()
+    };
+    if row_repeat {
+        probe.grid_template_rows = counted_rows(root_style, row_basis);
+    }
+    let mut originals: Vec<_> = leaves
+        .iter()
+        .map(|id| tree.style(*id).unwrap().clone())
+        .collect();
+    if super::grid_capacity::needed(
+        originals.iter(),
+        probe.grid_template_columns.len(),
+        row_count,
+    ) {
+        super::grid_capacity::prepare(
+            &mut originals,
+            probe.grid_template_columns.len(),
+            row_count,
+            root_style.grid_auto_flow,
+        );
+        for (id, style) in leaves.iter().zip(&originals) {
+            tree.set_style(*id, style.clone()).unwrap();
+        }
+    }
+    (probe, originals)
+}
+
+fn defer_cyclic_heights(tree: &mut TaffyTree<usize>, leaves: &[TaffyId], cyclic_height: bool) {
+    if cyclic_height {
+        for id in leaves {
+            let mut style = tree.style(*id).unwrap().clone();
+            if has_cyclic_height(&style) {
+                defer_height(&mut style);
+                tree.set_style(*id, style).unwrap();
+            }
+        }
+    }
+}
+
+fn resolved_row_tracks(
+    root_style: &mut Style,
+    info: &DetailedGridInfo,
+    row_offsets: Option<&[f32]>,
+    row_basis: Option<f32>,
+    cyclic_height: bool,
+) -> Option<super::GridPlacement> {
+    if cyclic_height && row_offsets.is_none() {
+        freeze_rows(root_style, info, &info.rows.gutters, row_basis)
+    } else {
+        final_row_tracks(root_style, info, row_offsets, row_basis)
+    }
 }
 
 fn has_row_repeat(style: &Style) -> bool {
@@ -283,7 +348,7 @@ fn intrinsic_style(original: &Style) -> Option<Style> {
         intrinsic.grid_row = Line::default();
         return Some(intrinsic);
     }
-    if !has_cyclic_width(original) {
+    if !has_cyclic_width(original) && !has_cyclic_height(original) {
         return None;
     }
     let mut intrinsic = original.clone();
@@ -304,7 +369,24 @@ fn intrinsic_style(original: &Style) -> Option<Style> {
         };
     }
     defer_edges(&mut intrinsic);
+    defer_height(&mut intrinsic);
     Some(intrinsic)
+}
+
+fn defer_height(style: &mut Style) {
+    for value in [&mut style.size.height, &mut style.max_size.height] {
+        if cyclic_percentage(*value) {
+            *value = Dimension::auto();
+        }
+    }
+    if cyclic_percentage(style.min_size.height) {
+        let raw = style.min_size.height.into_raw();
+        style.min_size.height = if raw.is_calc() {
+            Dimension::calc(fixed_calc(raw.calc_value(), true))
+        } else {
+            Dimension::length(0.0)
+        };
+    }
 }
 
 fn fixed_calc(token: *const (), nonnegative: bool) -> *const () {
@@ -344,7 +426,7 @@ fn defer_edges(style: &mut Style) {
 }
 
 fn needs_intrinsic_style(style: &Style) -> bool {
-    has_cyclic_width(style) || has_deferred_placement(style)
+    has_cyclic_width(style) || has_cyclic_height(style) || has_deferred_placement(style)
 }
 
 fn has_deferred_placement(style: &Style) -> bool {
@@ -360,6 +442,18 @@ fn has_cyclic_width(style: &Style) -> bool {
         .into_iter()
         .any(cyclic_percentage)
         || cyclic_edges(style)
+}
+
+fn has_cyclic_height(style: &Style) -> bool {
+    style.position != Position::Absolute
+        && style.display != Display::None
+        && [
+            style.size.height,
+            style.min_size.height,
+            style.max_size.height,
+        ]
+        .into_iter()
+        .any(cyclic_percentage)
 }
 
 fn cyclic_edges(style: &Style) -> bool {
@@ -639,6 +733,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn cyclic_height_minimum_keeps_only_nonnegative_fixed_contribution() {
+        let _scope = super::super::native_tree::CalcScope::new(None);
+        for (minimum, expected) in [(12.5, 12.5), (-4.0, 0.0)] {
+            let original = Style {
+                size: taffy::Size {
+                    height: Dimension::percent(0.5),
+                    ..Style::default().size
+                },
+                max_size: taffy::Size {
+                    height: Dimension::percent(0.8),
+                    ..Style::default().max_size
+                },
+                min_size: taffy::Size {
+                    height: Dimension::calc(super::super::native_tree::calc(25.0, minimum)),
+                    ..Style::default().min_size
+                },
+                ..Style::default()
+            };
+            let intrinsic = intrinsic_style(&original).unwrap();
+            assert!(intrinsic.size.height.is_auto());
+            assert!(intrinsic.max_size.height.is_auto());
+            let token = intrinsic.min_size.height.into_raw().calc_value();
+            assert_eq!(
+                super::super::native_tree::resolve_for_test(token, 1000.0),
+                expected
+            );
+            assert_eq!(original.size.height, Dimension::percent(0.5));
+        }
+        let original = Style {
+            min_size: taffy::Size {
+                height: Dimension::percent(0.2),
+                ..Style::default().min_size
+            },
+            ..Style::default()
+        };
+        let intrinsic = intrinsic_style(&original).unwrap();
+        assert_eq!(intrinsic.min_size.height, Dimension::length(0.0));
+    }
+
+    #[test]
     fn cyclic_edges_keep_fixed_calc_terms_and_restore_original_declarations() {
         let _scope = super::super::native_tree::CalcScope::new(None);
         let token = super::super::native_tree::calc(10.0, 4.1);
@@ -819,5 +953,148 @@ mod tests {
         tree.compute_layout_with_measure(root, available, measure);
         assert_eq!(tree.layout(absolute).unwrap().location.y, before);
         assert_eq!(tree.layout(absolute).unwrap().size.height, 10.0);
+    }
+    #[test]
+    fn reachable_probe_normalizes_repeat_axes_without_mutating_authored_styles() {
+        let mut tree = TaffyTree::<usize>::new();
+        let item = Style::default();
+        let leaf = tree.new_leaf_with_context(item.clone(), 0);
+        let root = Style {
+            display: Display::Grid,
+            grid_template_columns: vec![TrackSizingFunction::Repeat(
+                GridTrackRepetition::AutoFit,
+                vec![taffy::NonRepeatedTrackSizingFunction::from_length(10.0_f32)],
+            )],
+            grid_template_rows: vec![TrackSizingFunction::Repeat(
+                GridTrackRepetition::AutoFill,
+                vec![taffy::NonRepeatedTrackSizingFunction::from_length(10.0_f32)],
+            )],
+            size: taffy::Size {
+                width: Dimension::length(40.0),
+                height: Dimension::length(20.0),
+            },
+            ..Style::default()
+        };
+        let authored = root.clone();
+        let (probe, originals) =
+            grid_probe(&mut tree, &[leaf], &root, 40.0, true, true, (2, Some(20.0)));
+        assert_eq!(
+            probe.grid_template_columns,
+            vec![TrackSizingFunction::from_length(10.0_f32); 4]
+        );
+        assert_eq!(
+            probe.grid_template_rows,
+            vec![TrackSizingFunction::from_length(10.0_f32); 2]
+        );
+        assert_eq!(originals, vec![item]);
+        assert_eq!(root, authored);
+    }
+
+    #[test]
+    fn reachable_probe_clips_overbudget_areas_and_publishes_prepared_placements() {
+        let mut tree = TaffyTree::<usize>::new();
+        let item = Style {
+            grid_column: Line {
+                start: line(2000),
+                end: line(2001),
+            },
+            ..Style::default()
+        };
+        let leaf = tree.new_leaf_with_context(item.clone(), 0);
+        let root = Style {
+            display: Display::Grid,
+            grid_template_columns: vec![TrackSizingFunction::from_length(10.0_f32)],
+            ..Style::default()
+        };
+        let (_, originals) = grid_probe(&mut tree, &[leaf], &root, 10.0, false, false, (1, None));
+        assert_ne!(originals[0].grid_column, item.grid_column);
+        assert_eq!(tree.style(leaf).unwrap(), &originals[0]);
+        assert!(!super::super::grid_capacity::needed(originals.iter(), 1, 1));
+        assert_eq!(item.grid_column.start, line(2000));
+    }
+
+    #[test]
+    fn reachable_cyclic_height_deferral_preserves_fixed_leaf_styles() {
+        let mut tree = TaffyTree::<usize>::new();
+        let cyclic = Style {
+            size: taffy::Size {
+                height: Dimension::percent(0.5),
+                ..Style::default().size
+            },
+            ..Style::default()
+        };
+        let fixed = Style {
+            size: taffy::Size {
+                height: Dimension::length(10.0),
+                ..Style::default().size
+            },
+            ..Style::default()
+        };
+        let a = tree.new_leaf_with_context(cyclic.clone(), 0);
+        let b = tree.new_leaf_with_context(fixed.clone(), 1);
+        defer_cyclic_heights(&mut tree, &[a, b], false);
+        assert_eq!(tree.style(a).unwrap(), &cyclic);
+        defer_cyclic_heights(&mut tree, &[a, b], true);
+        assert!(tree.style(a).unwrap().size.height.is_auto());
+        assert_eq!(tree.style(b).unwrap(), &fixed);
+    }
+
+    #[test]
+    fn reachable_row_resolution_selects_authored_or_retained_native_tracks() {
+        let tracks = taffy::DetailedGridTracksInfo {
+            negative_implicit_tracks: 0,
+            explicit_tracks: 0,
+            positive_implicit_tracks: 0,
+            sizes: vec![10.0],
+            gutters: vec![0.0, 0.0],
+        };
+        let info = DetailedGridInfo {
+            columns: tracks.clone(),
+            rows: tracks,
+            items: Vec::new(),
+        };
+        let authored = Style {
+            grid_template_rows: vec![TrackSizingFunction::from_length(20.0_f32)],
+            ..Style::default()
+        };
+        let mut unchanged = authored.clone();
+        resolved_row_tracks(&mut unchanged, &info, None, Some(20.0), false);
+        assert_eq!(unchanged.grid_template_rows, authored.grid_template_rows);
+        for (cyclic, offsets) in [
+            (true, None),
+            (false, Some([0.0, 0.0].as_slice())),
+            (true, Some([0.0, 0.0].as_slice())),
+        ] {
+            let mut retained = authored.clone();
+            resolved_row_tracks(&mut retained, &info, offsets, Some(20.0), cyclic);
+            assert_eq!(
+                retained.grid_template_rows,
+                [0.0_f32, 10.0, 0.0].map(TrackSizingFunction::from_length)
+            );
+            assert_eq!(retained.gap.height, LengthPercentage::length(0.0));
+        }
+    }
+
+    #[test]
+    fn reachable_cyclic_grid_height_uses_the_explicit_row_basis() {
+        let fonts = crate::text::FontRegistry::new();
+        let boxes = crate::layout_boxes("<!doctype html><style>*{margin:0;padding:0}.grid{display:grid;width:100px;grid-template-columns:100px;grid-template-rows:20px}.child{height:50%}</style><div class=grid data-cid=grid><div class=child data-cid=child></div></div>", "", 200.0, 100.0, &fonts, &mut crate::Diagnostics::default()).unwrap();
+        let grid = boxes.iter().find(|b| b.cid == "grid").unwrap();
+        let child = boxes.iter().find(|b| b.cid == "child").unwrap();
+        assert_eq!((grid.width, grid.height), (100.0, 20.0));
+        assert_eq!(
+            (child.x, child.y, child.width, child.height),
+            (0.0, 0.0, 100.0, 10.0)
+        );
+    }
+
+    #[test]
+    fn reachable_repeated_rows_retain_the_implicit_overflow_row() {
+        let fonts = crate::text::FontRegistry::new();
+        let boxes = crate::layout_boxes("<!doctype html><style>*{margin:0;padding:0}.grid{display:grid;width:100px;height:40px;grid-template-columns:100px;grid-template-rows:repeat(auto-fill,10px)}.child{height:5px}</style><div class=grid data-cid=grid><div class=child data-cid=first></div><div class=child></div><div class=child></div><div class=child></div><div class=child data-cid=last></div></div>", "", 200.0, 100.0, &fonts, &mut crate::Diagnostics::default()).unwrap();
+        let first = boxes.iter().find(|b| b.cid == "first").unwrap();
+        let last = boxes.iter().find(|b| b.cid == "last").unwrap();
+        assert_eq!((first.y, first.height), (0.0, 5.0));
+        assert_eq!((last.y, last.height), (40.0, 5.0));
     }
 }

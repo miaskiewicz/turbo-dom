@@ -2785,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "cssparser",
  "getrandom 0.3.4",
@@ -2799,37 +2799,46 @@ dependencies = [
  "smallvec",
  "smol_str",
  "unicode-bidi",
+ "xml",
 ]
 
 [[package]]
 name = "turbo-dom-browser-env"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "cssparser",
+ "encoding_rs",
  "kurbo",
  "lightningcss",
+ "proc-macro2",
  "psl",
  "rustc-hash 2.1.2",
  "serde",
  "serde_json",
  "sha2",
  "svgtypes",
+ "syn 2.0.117",
  "turbo-dom",
  "turbo-dom-layout",
+ "turbo-dom-raster",
  "turbo-dom-v8",
+ "unicode-bidi",
+ "unicode-properties",
+ "unicode-script",
  "url",
- "xml",
 ]
 
 [[package]]
 name = "turbo-dom-layout"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "core-foundation",
  "core-text",
+ "cssparser",
  "encoding_rs",
  "hyphenation",
  "jpeg-decoder",
+ "kurbo",
  "png 0.18.1",
  "resvg",
  "rustybuzz",
@@ -2837,6 +2846,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "svgtypes",
  "taffy",
  "thiserror 2.0.18",
  "turbo-dom",
@@ -2847,7 +2857,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-parser"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "html5ever",
  "markup5ever_rcdom",
@@ -2866,7 +2876,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-raster"
-version = "0.8.10"
+version = "0.8.11"
 dependencies = [
  "base64",
  "core-foundation",

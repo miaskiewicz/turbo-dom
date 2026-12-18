@@ -152,6 +152,23 @@ pub(crate) fn layout(
     layout_with(html, css, viewport, layout_scale, |_| {})
 }
 
+/// Layout text fixtures with caller fonts, even without bundled fonts.
+pub(crate) fn layout_with_fixture_fonts(
+    html: &str,
+    css: &str,
+    viewport: (f32, f32),
+    layout_scale: Option<f32>,
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts(
+        html,
+        css,
+        viewport,
+        layout_scale,
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    )
+}
+
 /// [`layout`] of the parsed `html` after `prepare` sets embedder state on the tree (the
 /// fullscreen stack the binding reports, miaskiewicz/turbo-dom#82).
 pub(crate) fn layout_with(
@@ -179,6 +196,60 @@ pub(crate) fn layout_with_fonts(
     layout_scale: Option<f32>,
     prepare: impl FnOnce(&mut Tree),
     fonts: &FontRegistry,
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        css,
+        (width, height),
+        layout_scale,
+        prepare,
+        fonts,
+        (false, false),
+    )
+}
+
+pub(crate) fn certified_clip_layout(html: &str) -> (Tree, LayoutSnapshot, SourceStyles) {
+    certified_clip_layout_in_viewport(html, (400.0, 400.0))
+}
+
+pub(crate) fn certified_clip_layout_in_viewport(
+    html: &str,
+    viewport: (f32, f32),
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        "",
+        viewport,
+        Some(1.0),
+        |_| {},
+        &FontRegistry::new(),
+        (true, false),
+    )
+}
+
+pub(crate) fn painted_clip_layout_in_viewport(
+    html: &str,
+    viewport: (f32, f32),
+) -> (Tree, LayoutSnapshot, SourceStyles) {
+    layout_with_fonts_and_clip_proof(
+        html,
+        "",
+        viewport,
+        Some(1.0),
+        |_| {},
+        &FontRegistry::new(),
+        (true, true),
+    )
+}
+
+fn layout_with_fonts_and_clip_proof(
+    html: &str,
+    css: &str,
+    (width, height): (f32, f32),
+    layout_scale: Option<f32>,
+    prepare: impl FnOnce(&mut Tree),
+    fonts: &FontRegistry,
+    (certify, paint): (bool, bool),
 ) -> (Tree, LayoutSnapshot, SourceStyles) {
     let mut tree = Tree::parse(html);
     prepare(&mut tree);
@@ -216,14 +287,42 @@ pub(crate) fn layout_with_fonts(
     };
     let mut diagnostics = Diagnostics::default();
     let (snapshot, styles) = if let Some(layout_scale) = layout_scale {
-        snapshot(
-            &style,
-            &captured,
-            &LiveOptions { layout_scale },
-            |styled| Ok(collect(styled)),
-            &inputs,
-            &mut diagnostics,
-        )
+        let post_cascade = |styled: &mut [StyledNode]| {
+            fn certify_nodes(nodes: &mut [StyledNode]) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        element.style = element
+                            .style
+                            .clone()
+                            .with_native_clip_context_from(&element.style, 1.0);
+                        certify_nodes(&mut element.children);
+                    }
+                }
+            }
+            if certify {
+                certify_nodes(styled);
+            }
+            Ok(collect(styled))
+        };
+        if paint {
+            super::snapshot_with_paint(
+                &style,
+                &captured,
+                &LiveOptions { layout_scale },
+                post_cascade,
+                &inputs,
+                &mut diagnostics,
+            )
+        } else {
+            snapshot(
+                &style,
+                &captured,
+                &LiveOptions { layout_scale },
+                post_cascade,
+                &inputs,
+                &mut diagnostics,
+            )
+        }
         .unwrap()
     } else {
         let styled = super::style::style(&style, &captured).unwrap();

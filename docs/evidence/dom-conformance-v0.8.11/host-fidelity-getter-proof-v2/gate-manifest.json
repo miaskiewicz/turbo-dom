@@ -1,0 +1,12 @@
+{
+  "sourceCommit": "0ef004e9f0701f0eb76d8610db58b3402f76d9b5",
+  "captureManifestSha256": "23fdad47f7a1a290600c4c0e2f0010ecebb0975c1eb4d02172c5a01236b4de4f",
+  "artifacts": {
+    "README.md": "4bfab750d045b7c9acb94d838677ced0a14df11b39166c4148e735045c94d3fd",
+    "normal-commit.log.gz": "94ecf0a83d0b2b16d447cdc2603452860df0c45ba8407654652b36593bbe0a95",
+    "exact-coverage.json": "74a8d2850e67570b949585d1966a46be8810575e6bda554b158b887934132eec",
+    "exact-coverage.cjs": "25ccc0220436a211ead94cf753182b44004e2770841c4f0390febf830f3627e6",
+    "merged-runtime-v8cov.json.gz": "697ce815a7a30e04ed0196611e8ab0cacaf6bf5d9a8b77344c63cf6c23397228",
+    "gate.json": "b274b9cffbc408d5485a12db00b7bf6c3c7aee1f9b2a1c2cf0e06111fe58060c"
+  }
+}

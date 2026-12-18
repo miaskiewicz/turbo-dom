@@ -1,0 +1,197 @@
+{
+  "initial": [
+    [
+      50,
+      45,
+      100,
+      80
+    ],
+    [
+      140,
+      72,
+      20,
+      10
+    ],
+    [
+      55,
+      72,
+      20,
+      10
+    ]
+  ],
+  "flow": [
+    40,
+    110,
+    20,
+    10
+  ],
+  "scrollExtent": [
+    110,
+    260
+  ],
+  "initialHits": [
+    "f",
+    ""
+  ],
+  "scrolled": [
+    [
+      50,
+      25,
+      100,
+      80
+    ],
+    [
+      140,
+      42,
+      20,
+      10
+    ],
+    [
+      55,
+      42,
+      20,
+      10
+    ]
+  ],
+  "scrolledHits": [
+    "f",
+    ""
+  ],
+  "scroll": [
+    20,
+    10
+  ],
+  "nested": {
+    "initial": [
+      [
+        45,
+        37,
+        100,
+        80
+      ],
+      [
+        55,
+        52,
+        100,
+        80
+      ],
+      [
+        145,
+        79,
+        20,
+        10
+      ],
+      [
+        60,
+        79,
+        20,
+        10
+      ]
+    ],
+    "scrollExtent": [
+      110,
+      260
+    ],
+    "initialHits": [
+      "f",
+      ""
+    ],
+    "scrolled": [
+      [
+        45,
+        17,
+        100,
+        80
+      ],
+      [
+        55,
+        32,
+        100,
+        80
+      ],
+      [
+        145,
+        49,
+        20,
+        10
+      ],
+      [
+        60,
+        49,
+        20,
+        10
+      ]
+    ],
+    "scrolledHits": [
+      "f",
+      ""
+    ]
+  },
+  "relativeCases": [
+    {
+      "owner": "will-change:transform;position:relative;right:10px;bottom:15px",
+      "rect": [
+        35,
+        22,
+        20,
+        10
+      ]
+    },
+    {
+      "owner": "translate:10px -5px;position:relative;left:10px;top:15px",
+      "rect": [
+        65,
+        47,
+        20,
+        10
+      ]
+    },
+    {
+      "owner": "scale:-1.5 0.5;position:relative;left:10px;top:15px",
+      "rect": [
+        137.5,
+        68.5,
+        30,
+        5
+      ]
+    },
+    {
+      "owner": "rotate:90deg;position:relative;left:10px;top:15px",
+      "rect": [
+        123,
+        40,
+        10,
+        20
+      ]
+    },
+    {
+      "owner": "will-change:transform;position:relative;left:10.01px;top:-2.01px",
+      "rect": [
+        55,
+        35,
+        20,
+        10
+      ]
+    },
+    {
+      "owner": "will-change:transform;position:relative;left:10.015625px;top:-2.015625px",
+      "rect": [
+        55.015625,
+        34.984375,
+        20,
+        10
+      ]
+    },
+    {
+      "owner": "will-change:transform;position:relative;left:1000000px;top:-1000000px",
+      "rect": [
+        1000045,
+        -999963,
+        20,
+        10
+      ]
+    }
+  ],
+  "browser": "158.0.8127.88",
+  "probeSha256": "fe0e7fcfadcf2252fc563a1e0f09dd968bb17913e14d4511f1a2fadf48673e6b"
+}

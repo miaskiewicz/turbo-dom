@@ -52,7 +52,11 @@ pub fn screenshot_element_rects(
 ) -> Result<Vec<Option<ScreenshotRect>>, String> {
     let mut decoded = crate::image_paint::decode_all(images);
     crate::capture_resources::add_metadata(&mut decoded, options.image_metadata);
-    crate::image_paint::add_data_uri_images(&mut decoded, external_css, html);
+    crate::image_paint::add_data_uri_images(
+        &mut decoded,
+        options.ordered_author_css.unwrap_or(external_css),
+        html,
+    );
     let tree = turbo_dom_layout::parse_html_tree(html);
     let mut elements = tree.query_selector_all("*").to_vec();
     let mut replaced = |tree: &Tree, old, new| {
@@ -70,26 +74,30 @@ pub fn screenshot_element_rects(
         options,
         Some(&mut replaced),
     );
-    let output = turbo_dom_layout::with_fractional_css_geometry(|| {
-        options.with_fonts(|fonts| {
-            turbo_dom_layout::set_media_viewport_height(viewport.height as f32);
-            turbo_dom_layout::layout_html_tree_recorded_in_viewport_with(
-                &tree,
-                "",
-                (viewport.width as f32, viewport.height as f32),
-                fonts,
-                &ImageCtx {
-                    resolver: &crate::image_paint::AssetResolver(&decoded),
-                    body_height: None,
-                },
-                &HtmlOptions {
-                    linked_css: external_css,
-                    uncapped_images: true,
-                    ..HtmlOptions::default()
-                },
-                |styled| crate::apply_idl_states(styled, options.idl_states),
-                &mut turbo_dom_layout::Diagnostics::default(),
-            )
+    let output = crate::with_author_css(&tree, options, |tree| {
+        turbo_dom_layout::with_media_environment(options.media, || {
+            turbo_dom_layout::with_fractional_css_geometry(|| {
+                options.with_fonts(|fonts| {
+                    turbo_dom_layout::set_media_viewport_height(viewport.height as f32);
+                    turbo_dom_layout::layout_html_tree_recorded_in_viewport_with(
+                        tree,
+                        "",
+                        (viewport.width as f32, viewport.height as f32),
+                        fonts,
+                        &ImageCtx {
+                            resolver: &crate::image_paint::AssetResolver(&decoded),
+                            body_height: None,
+                        },
+                        &HtmlOptions {
+                            linked_css: external_css,
+                            uncapped_images: true,
+                            ..HtmlOptions::default()
+                        },
+                        |styled| crate::apply_idl_states(styled, options.idl_states),
+                        &mut turbo_dom_layout::Diagnostics::default(),
+                    )
+                })
+            })
         })
     });
     Ok(resolve(&elements, &output, element_indices))

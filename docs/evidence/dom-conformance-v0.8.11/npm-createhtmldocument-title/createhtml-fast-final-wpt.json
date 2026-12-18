@@ -1,0 +1,139 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M src/runtime/dom.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-createhtmldocument-title/createhtml-fast-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-createhtmldocument-title/createhtml-fast-chrome.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-createhtmldocument-title/createhtmldoc-title-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-createhtmldocument-title/createhtmldoc-title-chrome.json\n?? test/npm-createhtmldocument-title.test.mjs\n",
+    "trackedDiffSha256": "25290b0f6b1950ccbbc2243c6dca568f5aaac777baddd6a924fd6d78de5ee8d6",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "208c7b16e390d8723d644be62930e37633e7865a6fe87293c6314b109400b99d"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "91ec3561788ef6a80e7d7a616ed69a8b88389295fe5d180cbf755baeb3c2b743"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "883cb60eaef8f271cc81d3da2c63539c134629c6",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 0,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 13,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/DOMImplementation-createHTMLDocument.html",
+      "results": [
+        {
+          "name": "createHTMLDocument test 0: \"\",\"\",\"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 1: null,\"null\",\"null\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 2: undefined,undefined,\"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 3: \"foo  bar baz\",\"foo  bar baz\",\"foo bar baz\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 4: \"foo\\t\\tbar baz\",\"foo\\t\\tbar baz\",\"foo bar baz\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 5: \"foo\\n\\nbar baz\",\"foo\\n\\nbar baz\",\"foo bar baz\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 6: \"foo\\f\\fbar baz\",\"foo\\f\\fbar baz\",\"foo bar baz\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument test 7: \"foo\\r\\rbar baz\",\"foo\\r\\rbar baz\",\"foo bar baz\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Missing title argument",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument(): metadata",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument(): characterSet aliases",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument(): URL parsing",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createHTMLDocument(): document location getter is null",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/DOMImplementation-createHTMLDocument.html": "4494f6f78f81e836eae1b8d7f7fee4fd77845a9d958a293aa33f5cb04ea7c16f",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/nodes/DOMImplementation-createHTMLDocument.js": "380b8d707db8e3722374c1c5ae9094027c5df9cc60dcfc9d51a757ae9bf70f88"
+      },
+      "classicHost": {
+        "model": "preparsed-document-output-suppressed"
+      },
+      "variant": "/dom/nodes/DOMImplementation-createHTMLDocument.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 # turbo-dom-v8
 
+The 0.8.11 DOM-family update retains this derivative's independent published
+version. Later family layout, canvas and raster work does not change this
+package's source/ABI or turn historical SDK/decoder receipts into final-family
+validation. Canvas capture and trusted touch use the existing V8/renderer graph;
+they do not require a new derivative release or a new Fast API. Final family
+checks still need exact source and artifact receipts. See the
+[family release notes](../../docs/RELEASE-v0.8.11.md).
+
 ## Chrome 158 release
 
 `turbo-dom-v8 158.0.0` is published on crates.io. It is generated from
@@ -29,15 +37,18 @@ offline audit schema; its deliberately false publication flags are not the live
 publisher's state. The archived native/platform receipt at `5444d3eb` retains its
 original scope and is supplemented by the fresh publication matrix.
 
-## DOM-family 0.8.10 integration
+## DOM-family 0.8.11 integration
 
 The DOM-family release uses the already published **158.0.0** fork; it does not
-bump V8 to 0.8.10. Compared with the historical 150 graph, direct consumers must
+bump V8 to 0.8.11. Compared with the historical 150 graph, direct consumers must
 adapt upstream callback contracts, including Promise-returning synthetic-module
 evaluation, and rebuild against the matching 158 SDK/bindings. Keep one fork in
 the graph. Product release notes do not grant permission to relabel an SDK or
 modify an existing registry version. The frozen `README-158.md`, source pins and
-published package inputs are unchanged by this documentation update.
+published package inputs are unchanged by this documentation update. The
+[guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) uses the reviewed native graph on
+macOS; it does not extend the published SDK receipts into a full 0.8.11 product
+platform, host or consumer certification.
 
 ## Historical 150 distribution
 

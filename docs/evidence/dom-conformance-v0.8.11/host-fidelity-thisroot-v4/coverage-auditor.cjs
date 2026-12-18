@@ -1,0 +1,17 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
+const {TestCoverage}=require('internal/test_runner/coverage');
+const root='/Users/grzegorz/.codex/worktrees/wpt-host-fidelity-audit/turbo-dom';
+const directory='/private/tmp/host-fidelity-thisroot-v4-final-v8cov';
+const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+const options={cwd:root,coverageIncludeGlobs:['src/runtime/**'],coverageExcludeGlobs:[],coverageIncludeAll:false,sourceMaps:false,lineCoverage:100,branchCoverage:97.3,functionCoverage:100};
+const collector=new TestCoverage(directory,undefined,options);
+const merged=collector.getCoverageFromDirectory();
+const summary=collector.summary(),t=summary.totals;
+if(!summary.files.length||!t.totalLineCount||!t.totalFunctionCount||!t.totalBranchCount)throw Error('empty coverage cannot clear floor');
+const exact={lines:t.coveredLineCount===t.totalLineCount,functions:t.coveredFunctionCount===t.totalFunctionCount,branches:BigInt(t.coveredBranchCount)*1000n>=BigInt(t.totalBranchCount)*973n};
+const profileFiles=fs.readdirSync(directory).filter(name=>/^coverage-.+\.json$/.test(name)).sort().map(name=>{const bytes=fs.readFileSync(path.join(directory,name));return{name,bytes:bytes.length,sha256:hash(bytes)}});
+const data={kind:'read-only integer audit of normal pre-commit V8 coverage',sourceCommit:'0f255a33b131af93cc80951b277f50724ba4764f',node:process.version,nodeExecutableSha256:hash(fs.readFileSync(process.execPath)),nodeInternalCoverageSha256:hash(process.binding('natives')['internal/test_runner/coverage']),normalGate:'Unchanged package.json npm test:cov through normal git pre-commit hook; NODE_V8_COVERAGE only retains raw files.',collector:'Installed Node internal/test_runner/coverage TestCoverage with same include/exclude/threshold options',options,totals:t,exactBranchPercent:100*t.coveredBranchCount/t.totalBranchCount,exactBranchCheck:{coveredTimes1000:String(BigInt(t.coveredBranchCount)*1000n),totalTimes973:String(BigInt(t.totalBranchCount)*973n),passed:exact.branches},exact,profileFiles,sourceFiles:summary.files.map(file=>({path:file.path,sha256:hash(fs.readFileSync(file.path)),coveredBranches:file.coveredBranchCount,totalBranches:file.totalBranchCount})),limits:'This audits measured JS runtime coverage only. It does not certify WPT hosts, unexecuted platform paths or runtime semantic conformance.'};
+fs.writeFileSync('/private/tmp/host-fidelity-thisroot-v4-final-exact-coverage.json',JSON.stringify(data,null,2)+'\n');
+fs.writeFileSync('/private/tmp/host-fidelity-thisroot-v4-final-merged-v8cov.json.gz',zlib.gzipSync(JSON.stringify({result:merged}),{level:9}));
+if(!Object.values(exact).every(Boolean))throw Error('exact required coverage floor not met');
+console.log(JSON.stringify({totals:t,exactBranchPercent:data.exactBranchPercent,exactBranchCheck:data.exactBranchCheck,exact,profiles:profileFiles.length},null,2));

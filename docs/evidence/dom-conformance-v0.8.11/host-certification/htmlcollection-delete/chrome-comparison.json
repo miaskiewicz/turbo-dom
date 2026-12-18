@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/collections/HTMLCollection-delete.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 2,
+      "count": 4
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 4
+    }
+  }
+}

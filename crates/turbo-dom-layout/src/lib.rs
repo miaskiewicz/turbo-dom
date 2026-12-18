@@ -28,6 +28,7 @@ pub mod perf;
 pub mod style;
 #[cfg(feature = "svg-rasterize")]
 pub mod svg;
+pub mod svg_text_sources;
 pub mod tag;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
@@ -39,7 +40,7 @@ pub use html_layout::{
     layout_html_tree_capture_in_viewport_with, layout_html_tree_in_viewport,
     layout_html_tree_in_viewport_with, layout_html_tree_in_viewport_with_optional_sources,
     layout_html_tree_recorded_in_viewport_with, layout_html_with_images, parse_html_tree,
-    style_html_tree, CidBox, HtmlOptions,
+    style_html_tree, with_document_author_css, CidBox, HtmlOptions,
 };
 pub use image::{ImageResolver, NoImages};
 pub use layout::canvas_content::{canvas_bitmap_size, canvas_image_name};
@@ -56,9 +57,9 @@ pub use layout::{
 };
 pub use style::{
     build_cascade, build_cascade_with_width, document_root_font_px, root_font_px, root_font_scope,
-    set_media_viewport_height, set_media_viewport_width, style_input, Cascade, ComputedStyle,
-    RootFontScope, Roots, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText,
-    TreeView,
+    set_media_viewport_height, set_media_viewport_width, style_input, with_media_environment,
+    Cascade, ColorScheme, ComputedStyle, MediaEnvironment, NativeTopLayerBackdrop, RootFontScope,
+    Roots, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
 };
 pub use tag::{Attr, MarkerClassifier, MarkerKind, Tag};
 pub use text::{

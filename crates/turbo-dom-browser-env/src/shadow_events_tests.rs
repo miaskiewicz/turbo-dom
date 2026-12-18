@@ -53,7 +53,7 @@ pub(super) fn control_mismatches(probe: &str, cases: &str, control: &str) -> Vec
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_with_html_checked(scope, cases[0]["html"].as_str().unwrap());
     let code = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
     let code = v8::String::new(scope, &code).unwrap();
     v8::tc_scope!(let scope, scope);

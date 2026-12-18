@@ -1,0 +1,55 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "9dda34fa2f852f9e909b4c1e3b82fb7097336e396ce629bc5043a4205a743d0e",
+  "result": [
+    {
+      "reads": [
+        "type"
+      ],
+      "data": null
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "data": null
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type"
+      ],
+      "error": "TypeError"
+    }
+  ]
+}

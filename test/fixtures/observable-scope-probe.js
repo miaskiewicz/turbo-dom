@@ -1,0 +1,43 @@
+({a,b}) => {
+  const rows=[];const add=(name,value)=>rows.push([name,value]);
+  const target=new a.EventTarget(),node=a.document.createElement('i'),text=new a.Text('text');
+  add('constructors are per window',a.EventTarget!==b.EventTarget&&a.Node!==b.Node&&a.Element!==b.Element);
+  add('target constructor identity',target.constructor===a.EventTarget);
+  add('target direct prototype',Object.getPrototypeOf(target)===a.EventTarget.prototype);
+  add('target prototype constructor',a.EventTarget.prototype.constructor===a.EventTarget);
+  add('target prototype root',Object.getPrototypeOf(Object.getPrototypeOf(a.EventTarget.prototype))===null);
+  add('target prototype readonly',Object.getOwnPropertyDescriptor(a.EventTarget,'prototype').writable===false);
+  add('node parent prototype',Object.getPrototypeOf(a.Node.prototype)===a.EventTarget.prototype);
+  add('element parent prototype',Object.getPrototypeOf(a.Element.prototype)===a.Node.prototype);
+  add('text parent prototype',Object.getPrototypeOf(a.Text.prototype)===a.CharacterData.prototype);
+  add('document parent prototype',Object.getPrototypeOf(a.Document.prototype)===a.Node.prototype);
+  add('node constants',a.Node.ELEMENT_NODE===1&&a.Element.DOCUMENT_NODE===9);
+  add('node own realm',node instanceof a.Node&&node instanceof a.EventTarget);
+  add('node foreign realm',node instanceof b.Node||node instanceof b.EventTarget);
+  add('target foreign realm',target instanceof b.EventTarget);
+  add('text constructor identity',text.constructor===a.Text&&Object.getPrototypeOf(text)===a.Text.prototype);
+  add('body constructor identity',a.document.body.constructor===a.HTMLBodyElement);
+  add('div aliases element prototype',a.HTMLDivElement.prototype===a.HTMLElement.prototype);
+  add('when method identity',node.when===a.EventTarget.prototype.when&&target.when===node.when);
+  add('when method metadata',[target.when.name,target.when.length,Object.hasOwn(target.when,'prototype')]);
+  class Child extends a.EventTarget {}const child=new Child();
+  add('subclass constructor',child.constructor===Child&&Object.getPrototypeOf(child)===Child.prototype);
+  add('subclass membership',child instanceof Child&&child instanceof a.EventTarget&&!(target instanceof Child));
+  add('fake prototype membership',Object.create(a.EventTarget.prototype) instanceof a.EventTarget);
+  let fakeRejected=false;try{a.EventTarget.prototype.when.call(Object.create(a.EventTarget.prototype),'x')}catch(error){fakeRejected=error.name==='TypeError'}add('fake target rejected',fakeRejected);
+  const prototype=Object.getPrototypeOf(node);b.document.adoptNode(node);
+  add('adoption keeps prototype',Object.getPrototypeOf(node)===prototype);
+  add('adoption keeps realm',node instanceof a.Node&&!(node instanceof b.Node)&&node.ownerDocument===b.document);
+  const imported=b.document.importNode(node);add('import gets new realm',imported instanceof b.Node&&!(imported instanceof a.Node));
+  class Custom extends a.HTMLElement {constructor(){super();this.ready=true;}}
+  a.customElements.define('observable-scope-control',Custom);
+  const custom=a.document.createElement('observable-scope-control');
+  add('custom element shape',custom instanceof Custom&&custom instanceof a.Node&&custom.ready===true&&typeof custom.when==='function');
+  const controller=new a.AbortController(),signal=controller.signal;
+  add('signal own realm',signal instanceof a.AbortSignal&&signal instanceof a.EventTarget);
+  add('signal foreign realm',signal instanceof b.AbortSignal||signal instanceof b.EventTarget);
+  add('signal parent prototype',Object.getPrototypeOf(a.AbortSignal.prototype)===a.EventTarget.prototype);
+  const request=new a.Request('http://wpt.test/control',{signal}),reason={};controller.abort(reason);
+  add('request signal exact reason',request.signal.aborted&&request.signal.reason===reason);
+  return rows;
+}

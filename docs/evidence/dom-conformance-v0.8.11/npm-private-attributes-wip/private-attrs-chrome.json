@@ -1,0 +1,42 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "sameRemoved": true,
+    "oldOwner": true,
+    "secondDetached": true,
+    "reinserted": true,
+    "oldValue": "2",
+    "current": "detached",
+    "nsIdentity": true,
+    "nsPrefix": "p",
+    "nsName": "p:item",
+    "nsValue": "v2",
+    "owner": true,
+    "attrs": [
+      "a",
+      "p:item"
+    ],
+    "records": [
+      [
+        "a",
+        null,
+        "1"
+      ],
+      [
+        "a",
+        null,
+        "2"
+      ],
+      [
+        "item",
+        "urn:x",
+        null
+      ],
+      [
+        "item",
+        "urn:x",
+        "v1"
+      ]
+    ]
+  }
+}

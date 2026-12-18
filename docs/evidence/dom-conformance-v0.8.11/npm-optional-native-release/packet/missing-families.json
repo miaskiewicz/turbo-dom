@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "ce585a280a8d709cc654508e1a4d3b7619a7bdda",
+  "fullTarSha256": "8ec767f1138203116faf96757e123813f70562eab8cb3054d98bb955075f3633",
+  "scope": "actual local Node26/Mac installed missing-file controls; not other-platform execution",
+  "rows": [
+    {
+      "missing": "collection",
+      "tar": "/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/optional-native-release-package-v2-umWaVi/pack-missing-collection-v2/miaskiewicz-turbo-dom-0.8.11.tgz",
+      "observed": {
+        "missing": "collection",
+        "collection": {
+          "available": false,
+          "reason": "native-api-invalid"
+        },
+        "promise": {
+          "available": true,
+          "backend": "public-v8-promise-then",
+          "nodeAbi": "147",
+          "target": "darwin-arm64"
+        },
+        "text": "fallback",
+        "nativeCollection": false,
+        "observable": "function",
+        "explicitCollectionError": "Error",
+        "explicitCollectionMessage": "Native collection backend unavailable"
+      }
+    },
+    {
+      "missing": "both",
+      "tar": "/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/optional-native-release-package-v2-umWaVi/pack-missing-both-v2/miaskiewicz-turbo-dom-0.8.11.tgz",
+      "observed": {
+        "missing": "both",
+        "collection": {
+          "available": false,
+          "reason": "native-api-invalid"
+        },
+        "promise": {
+          "available": false,
+          "reason": "native-payload-unavailable",
+          "code": "MODULE_NOT_FOUND",
+          "nodeAbi": "147",
+          "target": "darwin-arm64"
+        },
+        "text": "fallback",
+        "nativeCollection": false,
+        "observable": "undefined",
+        "explicitCollectionError": "Error",
+        "explicitCollectionMessage": "Native collection backend unavailable"
+      }
+    }
+  ]
+}

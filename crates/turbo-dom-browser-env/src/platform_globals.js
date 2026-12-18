@@ -7,10 +7,8 @@
 //     (`__tsNs.urlNative`, see native_url_dispatch). The JS here only marshals strings and keeps a
 //     URL and its live `searchParams` object in sync, as the standard's "URL object" association
 //     requires.
-//   * TextEncoder / TextDecoder implement the WHATWG UTF-8 encoder and the UTF-8 decoder state
-//     machine (streaming, fatal, ignoreBOM, BOM stripping) in JS — a real codec, not a stub. Only
-//     the UTF-8 label family is supported (TextEncoder is UTF-8-only by spec; TextDecoder's other
-//     encodings are out of scope here and raise RangeError like an unknown label).
+//   * TextEncoder and the UTF-8 TextDecoder fast path run in JS. Other WHATWG decoders use
+//     the streaming encoding_rs backend, with BOM and fatal handling exposed by this module.
 //
 // Captured-intrinsics rule (turbo-dom#199): every builtin this module calls at run time is a
 // reference captured at install (before any page script), invoked through the captured
@@ -23,8 +21,11 @@
 // Chrome 158 (platform_globals_chrome158.json).
 (function () {
   'use strict';
-  const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
-  const urlNative = g.__urlNative;
+  const ns = __tsNs, bare = ns.platformGlobalsWindow === false;
+  const realGlobal = globalThis, g = bare ? Object.create(realGlobal) : realGlobal;
+  const make = ns.makeNativeFunction;
+  const urlNative = ns.urlNative || g.__urlNative, codecNative = ns.textCodecNative || g.__textCodecNative;
+  try { delete g.__textCodecNative; } catch (e) { /* always configurable here */ }
   try { delete g.__urlNative; } catch (e) { /* always configurable here */ }
   if (typeof make !== 'function' || typeof urlNative !== 'function') return;
 
@@ -58,6 +59,17 @@
     wmSet = WeakMap.prototype.set,
     wsAdd = WeakSet.prototype.add,
     wsHas = WeakSet.prototype.has;
+  // Keep host-provided constructors and accessor-backed providers without invoking getters.
+  let decoderOwner = g, hostDecoder;
+  while (decoderOwner && !hostDecoder) {
+    hostDecoder = getOwnPropertyDescriptor(decoderOwner, 'TextDecoder');
+    if (!hostDecoder) decoderOwner = getPrototypeOf(decoderOwner);
+  }
+  const keepHostDecoder = !!hostDecoder && (
+    typeof hostDecoder.value === 'function' || getOwnPropertyDescriptor(hostDecoder, 'get') !== undefined ||
+    getOwnPropertyDescriptor(hostDecoder, 'set') !== undefined ||
+    (decoderOwner === g && !hostDecoder.configurable)
+  );
   // Typed-array / DataView instance getters, captured so `decode`'s BufferSource read never touches
   // a page-patched prototype getter.
   const TAproto = getPrototypeOf(Uint8.prototype);
@@ -68,7 +80,14 @@
     taTag = getOwnPropertyDescriptor(TAproto, toStringTag).get,
     dvByteLen = getOwnPropertyDescriptor(DataViewC.prototype, 'byteLength').get,
     dvByteOff = getOwnPropertyDescriptor(DataViewC.prototype, 'byteOffset').get,
-    dvBuffer = getOwnPropertyDescriptor(DataViewC.prototype, 'buffer').get;
+    dvBuffer = getOwnPropertyDescriptor(DataViewC.prototype, 'buffer').get,
+    abByteLen = getOwnPropertyDescriptor(ArrBuf.prototype, 'byteLength').get,
+    SAB = g.SharedArrayBuffer,
+    sabByteLen = typeof SAB === 'function' ? getOwnPropertyDescriptor(SAB.prototype, 'byteLength').get : null;
+
+  // Share real platform brands with host serializers without page property reads.
+  const setRecord = ns.platformSetRecord;
+  const registerPlatform = (value, kind) => setRecord(value, { __proto__: null, kind });
 
   const mapGet = (m, k) => apply(wmGet, m, [k]);
   const mapSet = (m, k, v) => apply(wmSet, m, [k, v]);
@@ -109,6 +128,33 @@
     return ctor;
   };
 
+  // DOM-DEVIATION:legacy-domerror: Chrome 158 still exposes this removed interface.
+  let domErrorOwner = g, domErrorDescriptor;
+  while (domErrorOwner && !domErrorDescriptor) {
+    domErrorDescriptor = getOwnPropertyDescriptor(domErrorOwner, 'DOMError');
+    if (!domErrorDescriptor) domErrorOwner = getPrototypeOf(domErrorOwner);
+  }
+  if (ns.platformGlobalsWindow !== false && !domErrorDescriptor) {
+    const domErrorState = new WeakMapC();
+    function domString(value) {
+      if (typeof value === 'symbol') throw new TypeErr('Cannot convert a Symbol value to a string');
+      return StringCtor(value);
+    }
+    function DOMErrorImpl(name, message) {
+      if (arguments.length < 1) throw new TypeErr('DOMError requires an argument');
+      mapSet(domErrorState, this, { name: domString(name), message: message === undefined ? '' : domString(message) });
+    }
+    const domErrorValue = (self) => {
+      const value = mapGet(domErrorState, self);
+      if (!value) throw new TypeErr('Illegal invocation');
+      return value;
+    };
+    accessor(DOMErrorImpl.prototype, 'name', function () { return domErrorValue(this).name; });
+    accessor(DOMErrorImpl.prototype, 'message', function () { return domErrorValue(this).message; });
+    tag(DOMErrorImpl.prototype, 'DOMError');
+    iface(DOMErrorImpl, 'DOMError', 1);
+  }
+
   // %IteratorPrototype% (the object with the shared @@iterator that returns `this`), captured at
   // install from a pristine Array iterator. A URLSearchParams iterator's prototype inherits from it,
   // so `it[Symbol.iterator]() === it` without defining @@iterator on the iterator itself — matching
@@ -139,6 +185,7 @@
   function URLSearchParamsImpl(init) {
     const list = [];
     mapSet(paramsState, this, { list, url: null });
+    registerPlatform(this, 'URLSearchParams');
     if (init === undefined || init === null) return;
     const objectInit = typeof init === 'object' || typeof init === 'function';
     const iterator = objectInit ? init[iteratorSym] : undefined;
@@ -282,6 +329,7 @@
   const newParams = () => {
     const usp = objectCreate(URLSearchParamsCtor.prototype);
     mapSet(paramsState, usp, { list: [], url: null });
+    registerPlatform(usp, 'URLSearchParams');
     return usp;
   };
 
@@ -307,6 +355,7 @@
     const comp = urlNative('parse', input, baseArg);
     if (comp === null) throw new TypeErr("Failed to construct 'URL': Invalid URL");
     mapSet(urlState, this, { comp: jsonParse(comp), params: null });
+    registerPlatform(this, 'URL');
   }
   const UP = URLImpl.prototype;
   // A read-only component getter and a component getter+setter pair (the setter runs the WHATWG
@@ -448,7 +497,7 @@
     return read;
   };
   const encoderBrand = new WeakSetC();
-  function TextEncoderImpl() { setAdd(encoderBrand, this); }
+  function TextEncoderImpl() { setAdd(encoderBrand, this); registerPlatform(this, 'TextEncoder'); }
   const TE = TextEncoderImpl.prototype;
   const brandEncoder = (self) => { if (!setHas(encoderBrand, self)) throw new TypeErr('Illegal invocation'); };
   accessor(TE, 'encoding', function () { brandEncoder(this); return 'utf-8'; });
@@ -502,7 +551,7 @@
       if (c >= 65 && c <= 90) c += 32;
       normalized += fromCharCode(c);
     }
-    return UTF8_LABELS[normalized] ? 'utf-8' : null;
+    return typeof codecNative === 'function' ? codecNative('label', normalized) : (UTF8_LABELS[normalized] ? 'utf-8' : null);
   };
   const decoderState = new WeakMapC();
   const brandDecoder = (self) => {
@@ -551,39 +600,50 @@
   const empty = () => ({ bytes: new Uint8(0), length: 0 });
   const viewOf = (input) => {
     if (input === undefined) return empty();
-    if (input instanceof ArrBuf) {
-      try { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
-      catch (_e) { return empty(); }
-    }
     if (isView(input)) {
-      // All slot reads inside the try: a detached buffer — or a guest that forces a wrong
-      // DataView/TypedArray brand via Symbol.hasInstance (self-DoS only) — throws here and yields
-      // "" rather than an uncaught error out of decode(). (instanceof is kept over a captured-slot
-      // brand check to avoid a thrown-exception probe per decode on this hot path.)
+      let dv = false;
+      try { apply(dvByteLen, input, []); dv = true; } catch (_e) { /* a typed array */ }
       try {
-        const dv = input instanceof DataViewC;
         const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
         const offset = apply(dv ? dvByteOff : taByteOff, input, []);
         const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
         return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen };
       } catch (_e) { return empty(); }
     }
+    let buffer = false;
+    try { apply(abByteLen, input, []); buffer = true; } catch (_e) { /* check shared */ }
+    if (!buffer && sabByteLen) {
+      try { apply(sabByteLen, input, []); buffer = true; } catch (_e) { /* not a buffer */ }
+    }
+    if (buffer) {
+      try { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
+      catch (_e) { return empty(); }
+    }
     throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
   };
+  const decoderOptions = (options) => {
+    if (options === undefined || options === null) return {};
+    if (typeof options !== 'object' && typeof options !== 'function') throw new TypeErr('The provided value is not a dictionary.');
+    return options;
+  };
   function TextDecoderImpl(label, options) {
-    const normalized = label === undefined ? 'utf-8' : normalizeLabel(usv(label));
+    const labelText = label === undefined ? 'utf-8' : usv(label);
+    const opts = decoderOptions(options);
+    const fatal = !!opts.fatal, ignoreBOM = !!opts.ignoreBOM;
+    const normalized = normalizeLabel(labelText);
     if (normalized === null)
-      throw new RangeErr("Failed to construct 'TextDecoder': The encoding label provided ('" + usv(label) + "') is invalid.");
-    const opts = options === undefined || options === null ? {} : options;
+      throw new RangeErr("Failed to construct 'TextDecoder': The encoding label provided ('" + labelText + "') is invalid.");
     const state = {
       encoding: normalized,
-      fatal: !!opts.fatal,
-      ignoreBOM: !!opts.ignoreBOM,
+      fatal,
+      ignoreBOM,
+      nativeToken: null,
       doNotFlush: false,
       bomSeen: false,
       bytesNeeded: 0, bytesSeen: 0, codePoint: 0, lower: 0x80, upper: 0xbf,
     };
     mapSet(decoderState, this, state);
+    registerPlatform(this, 'TextDecoder');
   }
   const TD = TextDecoderImpl.prototype;
   accessor(TD, 'encoding', function () { return brandDecoder(this).encoding; });
@@ -591,18 +651,60 @@
   accessor(TD, 'ignoreBOM', function () { return brandDecoder(this).ignoreBOM; });
   method(TD, 'decode', function (input, options) {
     const d = brandDecoder(this);
-    const stream = !!(options && options.stream);
+    const view = viewOf(input);
+    const stream = !!decoderOptions(options).stream;
     if (!d.doNotFlush) { resetSeq(d); d.bomSeen = false; }
     d.doNotFlush = stream;
-    const view = viewOf(input);
-    let out = decodeBytes(d, view.bytes, view.length);
-    if (!stream) out += decodeFlush(d);
+    let out;
+    if (d.encoding === 'utf-8' && !d.fatal) {
+      out = decodeBytes(d, view.bytes, view.length);
+      if (!stream) out += decodeFlush(d);
+    } else {
+      if (!d.nativeToken) d.nativeToken = codecNative('open', d.encoding);
+      out = codecNative('decode', d.nativeToken, view.bytes, !stream, d.fatal);
+      if (out === false) {
+        d.nativeToken = null; d.doNotFlush = false;
+        throw new TypeErr('TextDecoder stream state is unavailable');
+      }
+      // DOM-DEVIATION:text-decoder-fatal-reset
+      // Only a fatal streaming error in spec mode returns this reset signal.
+      if (out === true) {
+        d.nativeToken = null;
+        d.doNotFlush = false;
+        decodeThrow();
+      }
+      if (!stream) d.nativeToken = null;
+      if (out === null) decodeThrow();
+    }
     if (!d.ignoreBOM && !d.bomSeen && out.length > 0) {
-      if (charCode(out, 0) === 0xfeff) out = sliceFrom(out, 1);
+      if ((d.encoding === 'utf-8' || d.encoding === 'utf-16le' || d.encoding === 'utf-16be') && charCode(out, 0) === 0xfeff) out = sliceFrom(out, 1);
       d.bomSeen = true;
     }
     return out;
   }, 0);
   tag(TD, 'TextDecoder');
-  iface(TextDecoderImpl, 'TextDecoder', 0);
+  if (!keepHostDecoder) iface(TextDecoderImpl, 'TextDecoder', 0);
+  // Bare installs publish all constructors together; failed commits restore host slots.
+  if (bare) {
+    const names = ['URLSearchParams', 'URL', 'TextEncoder', 'TextDecoder'];
+    const previous = [], committed = [];
+    for (let i = 0; i < names.length; i++) previous[i] = getOwnPropertyDescriptor(realGlobal, names[i]);
+    try {
+      for (let i = 0; i < names.length; i++) {
+        const descriptor = getOwnPropertyDescriptor(g, names[i]);
+        if (descriptor) {
+          defineProperty(realGlobal, names[i], descriptor);
+          committed[committed.length] = i;
+        }
+      }
+      ns.standalonePlatformGlobalsInstalled = true;
+    } catch (error) {
+      for (let i = committed.length - 1; i >= 0; i--) {
+        const index = committed[i];
+        if (previous[index]) defineProperty(realGlobal, names[index], previous[index]);
+        else delete realGlobal[names[index]];
+      }
+      throw error;
+    }
+  }
 })();

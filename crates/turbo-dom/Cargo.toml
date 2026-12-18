@@ -1,6 +1,6 @@
 [package]
 name = "turbo-dom"
-version = "0.8.10"
+version = "0.8.11"
 edition = "2021"
 # Consolidation MSRV for turbo-dom, -layout and -raster (smol_str 0.3.6 sets the floor).
 rust-version = "1.89"
@@ -20,6 +20,8 @@ crate-type = ["rlib"]
 computed-style-grammar = ["dep:lightningcss", "dep:getrandom"]
 
 [dependencies]
+# XML parser shared by the browser and npm runtimes.
+xml = "1.4"
 # Spec-compliant WHATWG parser (same core as turbo-dom). The runtime builds its
 # COW tree directly over the SoA this produces.
 html5ever = "0.39"

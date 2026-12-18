@@ -48,7 +48,7 @@ fn mouse_coordinates_match_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let actual = run_probe!(scope, include_str!("mouse_coordinates_probe.js"));
     let expected: serde_json::Value =
@@ -132,7 +132,7 @@ fn mouse_geometry_target_relative_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
 
     let control_json = include_str!("mouse_geometry_chrome158.json");

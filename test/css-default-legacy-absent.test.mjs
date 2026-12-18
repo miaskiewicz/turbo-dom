@@ -18,6 +18,7 @@ function absent(body){
 }
 test('absent CSS capability preserves ordinary public cascade specificity, expansions and declared values',()=>absent(`
  const {document,window}=runtime.createEnvironment('<body><style>/*x*/ ; } @media screen {p{color:blue}} p { color: red; margin:1px 2px 3px 4px; padding:0; border:1px solid red; background:blue; broken; :empty; } #target { color:green!important; } p {} trailing</style><p id="target">x</p>');
+ let delivered=0;const observed=new window.MutationObserver(()=>delivered++);observed.observe(document.body,{attributes:true});document.body.setAttribute('data-test','1');await Promise.resolve();assert.equal(delivered,1);observed.disconnect();
  const p=document.querySelector('p'),style=window.getComputedStyle(p);assert.equal(style.color,'rgb(0, 128, 0)');assert.equal(style.marginLeft,'4px');assert.equal(style.marginTop,'1px');assert.equal(style.paddingRight,'0px');assert.equal(style.borderTopWidth,'1px');assert.equal(style.borderStyle,'solid');assert.equal(style.borderColor,'rgb(255, 0, 0)');assert.equal(style.backgroundColor,'rgb(0, 0, 255)');assert.equal(style.unknown,'');
  p.setAttribute('style','color:purple; width:0; font-family:A,B;');const inline=window.getComputedStyle(p);assert.equal(inline.color,'rgb(128, 0, 128)');assert.equal(inline.width,'0px');assert.equal(inline.fontFamily,'A, B');
 `));

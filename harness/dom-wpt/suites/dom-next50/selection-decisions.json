@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "replacements": [
+    {
+      "removed": "dom/nodes/MutationObserver-document.html",
+      "added": "dom/nodes/moveBefore/mutation-observer.html",
+      "reason": "Original requires incremental HTML parser records and dynamic parser script execution. Replacement checks core move semantics through observer records without a parser timing host."
+    },
+    {
+      "removed": "dom/ranges/Range-cloneContents.html",
+      "added": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-deleteContents.html",
+      "added": "dom/nodes/getElementsByClassName-30.htm",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-extractContents-dynamic-end.html",
+      "added": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-extractContents.html",
+      "added": "dom/xpath-evaluation-detached-nodes.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-insertNode.html",
+      "added": "dom/nodes/moveBefore/live-range-updates.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/ranges/Range-surroundContents.html",
+      "added": "dom/nodes/moveBefore/nonce.html",
+      "reason": "Original requires live frames, separate frame globals or unload reentry. Replacement checks a distinct core ownership, collection or move contract without those host dependencies."
+    },
+    {
+      "removed": "dom/events/Event-dispatch-redispatch.html",
+      "added": "dom/events/Event-timestamp-high-resolution.html",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    },
+    {
+      "removed": "dom/events/Event-dispatch-single-activation-behavior.html",
+      "added": "dom/observable/tentative/observable-toArray.any.js",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    },
+    {
+      "removed": "dom/events/EventListener-invoke-legacy.html",
+      "added": "dom/observable/tentative/observable-some.any.js",
+      "reason": "Original requires trusted input, navigation or CSS animation infrastructure. Replacement checks event clock origin or subscription completion/cancellation without device or render infrastructure."
+    },
+    {
+      "removed": "dom/nodes/NodeList-static-length-getter-tampered-1.html",
+      "added": "dom/nodes/Comment-in-doctype.xhtml",
+      "reason": "Replaces a static NodeList performance stress test with a compact XML comment/tree parsing contract; keeps duplicate tampered-length variants out of the list."
+    },
+    {
+      "removed": "dom/xpath-evaluation-detached-nodes.html",
+      "added": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+      "reason": "Replaces a detached XPath stress fixture that hits explicit expression/tree resource caps with live child-element counting after SVG namespace mutation."
+    },
+    {
+      "removed": "dom/abort/abort-signal-timeout.html",
+      "added": "dom/events/event-global.html",
+      "reason": "Original depends on detached-frame active-time or cross-frame constructor realm semantics. Existing dom-401 retains abort any/timeout coverage. Replacement checks current-event restoration or dispatch across EventTarget types including AbortSignal."
+    },
+    {
+      "removed": "dom/abort/reason-constructor.html",
+      "added": "dom/events/event-global-event-targets.html",
+      "reason": "Original depends on detached-frame active-time or cross-frame constructor realm semantics. Existing dom-401 retains abort any/timeout coverage. Replacement checks current-event restoration or dispatch across EventTarget types including AbortSignal."
+    },
+    {
+      "removed": "dom/nodes/Node-isConnected.html",
+      "added": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+      "reason": "Original uses cross-frame connected-state setup. Replacement checks document ownership visibility for disconnected node moves through getElementById and dynamic Window named access."
+    },
+    {
+      "removed": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "added": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
+      "reason": "Original uses cross-document frame adoption. Replacement checks live document lookup and Window named access when moving a shadow host, retaining ownership and lookup isolation scope."
+    },
+    {
+      "removed": "dom/nodes/namespaced-attribute-mutations.html",
+      "added": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+      "reason": "Original uses promise/frame/shadow cross-document namespace mutation setup. Replacement checks ID mutation after moving across a shadow boundary and live document/Window lookup isolation."
+    },
+    {
+      "removed": "dom/nodes/moveBefore/nonce.html",
+      "added": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "reason": "Pinned Chrome158 fails the authored nonce-after-insertBefore assertion; do not distort Chrome profile to force a raw pass. Replacement checks a distinct SVG live child count after removal.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-chrome158-nonce.html.json"
+      }
+    },
+    {
+      "removed": "dom/nodes/Comment-in-doctype.xhtml",
+      "added": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "reason": "Pinned Chrome158 exposes the internal-subset comment as a document sibling and fails the authored assertion. Replacement checks namespace-aware firstElementChild in SVG with mixed namespace children.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-chrome158-Comment-in-doctype.xhtml.json"
+      }
+    },
+    {
+      "removed": "dom/nodes/ParentNode-replaceChildren.html",
+      "added": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "reason": "Pinned Chrome158 returns three raw Document replace-all validity failures in 31 rows, matching the Chrome profile. Retain the spec-only validity fix separately. Replacement checks saved DOMImplementation ownership after its browsing context is removed using a genuine blank-frame realm.",
+      "chromeControl": {
+        "outcome": "raw WPT FAIL: 3 of 31",
+        "report": "/Users/grzegorz/github-flux/turbo-dom/.evidence/dom-next50-work/chrome-controls/next50-core-ParentNode-replaceChildren-chrome158.json"
+      }
+    },
+    {
+      "removed": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "added": "dom/events/element-click.html",
+      "reason": "Pinned Chrome158 returns four raw failures in six rows for standalone EventTarget/Window/MessagePort dispatch order; existing Chrome profile preserves that behavior. Replacement tests synthetic element click and task-driven state change without trusted input."
+    },
+    {
+      "removed": "dom/events/EventListener-handleEvent.html",
+      "added": "dom/events/event-disabled-dynamic.html",
+      "reason": "Pinned Chrome158 returns two raw failures in six rows for non-callable handleEvent; existing Chrome profile preserves that behavior. Replacement tests synthetic click after dynamic disabled-state changes."
+    },
+    {
+      "removed": "dom/nodes/Document-createElementNS.html",
+      "added": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "reason": "Pinned Chrome158 returns raw multicolon qualified-name failures in the original596-row source; preserve that profile behavior separately. Replacement checks broad node equality in genuine XHTML/XML documents, including two documents with distinct internal subsets, and passes14 raw Chrome rows."
+    },
+    {
+      "removed": "dom/ranges/Range-mutations-dataChange.html",
+      "added": "dom/nodes/Node-isConnected.html",
+      "reason": "The 2,808-row data-assignment grid exceeded the unchanged 60-second native budget in spec-mode loaded-host controls. An explicitly non-qualifying timing diagnostic completed at 62.815 seconds with all authored assertions passing; that does not convert the timeouts to passes. Keep its reviewed adapter and failed observations outside the final selection. The distinct replacement checks the core connected-root contract through ordinary mutation and four nested blank frames, including retained nodes after frame removal. Range-mutations-replaceData.html retains partial-replacement boundary coverage; do not claim full data-assignment setter-grid coverage.",
+      "externalEvidence": [
+        ".evidence/dom-next50-work/precheck-89c33759f-next50/browserEnv-spec-report.json",
+        ".evidence/dom-next50-work/range-admission-849077173/spec-Range-mutations-dataChange.html.json",
+        ".evidence/dom-next50-work/spec-dataChange-profile-89c33759f/analysis.json"
+      ],
+      "timeoutPolicy": "No selected strict budget was increased to make the excluded grid pass."
+    }
+  ]
+}

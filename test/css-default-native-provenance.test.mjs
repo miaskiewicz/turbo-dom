@@ -21,8 +21,9 @@ test('public GCS serves the cached row for a raw attribute poke but re-observes 
 });
 test('public GCS refuses foreign proxy receiver, attrs, cache, buffer and dirty state without traps',()=>{
  {const {window,element}=setup(),probe=trap(element);refused(()=>window.getComputedStyle(probe.proxy),probe);}
- for(const field of ['__attrs','__kids']){const {window,element}=setup(),probe=trap();element[field]=probe.proxy;refused(()=>window.getComputedStyle(element),probe);}
- for(const field of ['__cache','__buf']){const {document,window,element}=setup(),probe=trap();document[field]=probe.proxy;refused(()=>window.getComputedStyle(element),probe);}
+ {const {window,element}=setup(),probe=trap();Object.defineProperty(element,'__attrs',{configurable:true,value:probe.proxy});assert.equal(window.getComputedStyle(element).color,'rgb(255, 0, 0)');assert.equal(probe.count(),0);}
+ for(const field of ['__kids']){const {window,element}=setup(),probe=trap();Object.defineProperty(element,field,{configurable:true,value:probe.proxy});refused(()=>window.getComputedStyle(element),probe);}
+ for(const field of ['__cache','__buf']){const {document,window,element}=setup(),probe=trap();Object.defineProperty(document,field,{configurable:true,value:probe.proxy});refused(()=>window.getComputedStyle(element),probe);}
  {const {window,input}=setup(),probe=trap();input.__checked=probe.proxy;refused(()=>window.getComputedStyle(input),probe);}
 });
 test('public GCS refuses unknown CSSOM, adopted, rule and media proxies before traps',()=>{

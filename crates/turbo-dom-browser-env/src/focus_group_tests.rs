@@ -26,7 +26,7 @@ fn run_focus_steps(steps: &serde_json::Value) -> serde_json::Value {
     assert!(crate::browser_env::set_computed_font_defaults(
         context, "Times", 16.0
     ));
-    crate::browser_env::install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -115,7 +115,7 @@ fn with_focus_doc(
     assert!(crate::browser_env::set_computed_font_defaults(
         context, "Times", 16.0
     ));
-    crate::browser_env::install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     {
         v8::tc_scope!(let tc, scope);
         let source = v8::String::new(tc, setup).unwrap();
@@ -448,6 +448,27 @@ fn every_member_avoids_page_patched_builtins() {
     );
 }
 
+#[test]
+fn offscreen_transfer_creates_backing_canvas_without_page_object_hooks() {
+    let actual = run(r#"(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 7; canvas.height = 9;
+      const hasOwn = Object.prototype.hasOwnProperty;
+      const setPrototype = Object.setPrototypeOf;
+      let calls = 0;
+      try {
+        Object.prototype.hasOwnProperty = function(){ calls++; throw new Error('page hasOwnProperty'); };
+        Object.setPrototypeOf = function(){ calls++; throw new Error('page setPrototypeOf'); };
+        const offscreen = canvas.transferControlToOffscreen();
+        return [calls, offscreen.width, offscreen.height, offscreen instanceof OffscreenCanvas];
+      } finally {
+        Object.prototype.hasOwnProperty = hasOwn;
+        Object.setPrototypeOf = setPrototype;
+      }
+    })()"#);
+    assert_eq!(actual, serde_json::json!([0, 7, 9, true]));
+}
+
 /// The FrozenArray<Element> reflection setters convert a non-object to a sequence by throwing,
 /// like Chrome 156 (measured headless on localhost): a string is never iterated, so `''` no
 /// longer clears the references and `'x'` reports the sequence conversion, not an element check.
@@ -486,4 +507,62 @@ fn sequential_focus_rejects_a_non_document_target() {
         SequentialFocusStep::Rejected
     ));
     crate::browser_env::reset();
+}
+
+#[test]
+fn smil_mutations_do_not_read_patched_promise_species() {
+    let actual = run(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      svg.innerHTML='<rect><animate attributeName="x" from="0" to="10" dur="1s"/></rect>';
+      await Promise.resolve();
+      const descriptor=Object.getOwnPropertyDescriptor(Promise,Symbol.species);let hits=0,error='';
+      try{Object.defineProperty(Promise,Symbol.species,{configurable:true,get(){hits++;return Promise;}});svg.innerHTML='<rect><animate attributeName="x" from="0" to="20" dur="1s"/></rect>';}catch(e){error=e.name}finally{Object.defineProperty(Promise,Symbol.species,descriptor)}
+      return {hits,error};
+    })()"#);
+    assert_eq!(actual, serde_json::json!({"hits":0,"error":""}));
+}
+
+#[test]
+fn sequential_focus_leaves_a_live_child_frame_and_blurs_its_leaf() {
+    with_focus_doc(
+        "<iframe id=f></iframe><button id=after>after</button>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';globalThis.leaf=child.getElementById('leaf');globalThis.events=[];leaf.addEventListener('blur',()=>events.push('blur'));leaf.addEventListener('focusout',()=>events.push('focusout'));leaf.focus();",
+        |scope, doc| {
+            assert_eq!(active_id(scope), "f");
+            assert!(matches!(sequential_focus_navigation(scope, doc, false, SequentialFocusOrigin::ActiveElement), SequentialFocusStep::Focused(_)));
+            assert_eq!(active_id(scope), "after");
+            let code = v8::String::new(scope, "JSON.stringify([events,child.activeElement===child.body])").unwrap();
+            assert_eq!(v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_rust_string_lossy(scope), r#"[["blur","focusout"],true]"#);
+        },
+    );
+}
+
+#[test]
+fn sequential_child_entry_revalidates_leaf_after_parent_blur_changes_owner() {
+    with_focus_doc(
+        "<input id=first><iframe id=f></iframe>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';globalThis.leaf=child.getElementById('leaf');globalThis.other=document.implementation.createHTMLDocument('');globalThis.focused=0;leaf.addEventListener('focus',()=>focused++);document.getElementById('first').focus();document.getElementById('first').addEventListener('blur',()=>other.body.appendChild(other.adoptNode(leaf)),{once:true});",
+        |scope, _| {
+            let code = v8::String::new(scope, "child").unwrap();
+            let child = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_object(scope).unwrap();
+            assert!(matches!(sequential_focus_navigation(scope, child, false, SequentialFocusOrigin::FrameEntry), SequentialFocusStep::Rejected));
+            let code = v8::String::new(scope, "focused===0&&leaf.ownerDocument===other&&child.activeElement===child.body").unwrap();
+            assert!(v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().is_true());
+        },
+    );
+}
+
+#[test]
+fn sequential_child_entry_yields_to_focus_set_by_parent_blur_listener() {
+    with_focus_doc(
+        "<input id=first><input id=redirect><iframe id=f></iframe>",
+        "globalThis.child=document.getElementById('f').contentDocument;child.body.innerHTML='<input id=leaf>';document.getElementById('first').focus();document.getElementById('first').addEventListener('blur',()=>document.getElementById('redirect').focus(),{once:true});",
+        |scope, _| {
+            let code = v8::String::new(scope, "child").unwrap();
+            let child = v8::Script::compile(scope, code, None).unwrap().run(scope).unwrap().to_object(scope).unwrap();
+            assert!(matches!(sequential_focus_navigation(scope, child, false, SequentialFocusOrigin::FrameEntry), SequentialFocusStep::Rejected));
+            assert_eq!(active_id(scope), "redirect");
+        },
+    );
 }

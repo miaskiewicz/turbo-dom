@@ -1,0 +1,172 @@
+{
+  "scope": "Separate one-fixture watchdog diagnostic; no archived battery outcome replaced; historical timeout cause unknown",
+  "sourceBase": "0645134c29a26e3dd19a9098890811ed5c71aa61",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+  "resources": {
+    "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js": "7e79d4f9660647b69b0ec966eb0249d41d9a0fa8fbd48266d6b3e0fdbaf38f12",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "fixtureBudgetMs": 15000,
+  "binary": {
+    "path": "/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/turbo-dom-parser.darwin-arm64.node",
+    "sha256Before": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f",
+    "sha256After": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f"
+  },
+  "node": "v26.11.0",
+  "rows": [
+    {
+      "version": "old",
+      "workerSha256": "8a818565baff3da342935f3db16624c06474424fde4e8c31777b41ada397361d",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "execution": {
+        "script": "/private/tmp/generated-watchdog-old-71GGja/harness/dom-wpt/nodes-generated-worker.mjs",
+        "pid": 12435,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T11:55:39.215Z",
+        "finishedAt": "2026-12-15T11:55:49.331Z",
+        "wallElapsedMs": 10116,
+        "elapsedMs": 10115,
+        "firstOutputMs": 124,
+        "stdoutBytes": 761,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 12435
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 10049,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 115085,
+              "systemCPUTime": 21254,
+              "maxRSS": 77568,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5605,
+              "majorPageFault": 94,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 0,
+              "involuntaryContextSwitches": 440
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            9.61474609375,
+            27.08056640625,
+            17.47705078125
+          ],
+          "freeMemoryBytes": 83561381888
+        },
+        "hostEnd": {
+          "loadAverage": [
+            11.61474609375,
+            26.9169921875,
+            17.5302734375
+          ],
+          "freeMemoryBytes": 82645729280
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        }
+      },
+      "stdout": "{\"file\":\"dom/nodes/ParentNode-querySelector-xml-capitalization.window.js\",\"results\":[{\"name\":\"Descendant combinator\",\"status\":0,\"message\":null},{\"name\":\"Descendant combinator with *\",\"status\":0,\"message\":null},{\"name\":\"Child combinator\",\"status\":1,\"message\":\"assert_equals: test expected null but got Element node <Test>\\n        content\\n        <my-tag>abc</my-tag>\\n    <...\"}],\"complete\":{\"status\":0,\"message\":null},\"resources\":{\"dom/nodes/ParentNode-querySelector-xml-capitalization.window.js\":\"7e79d4f9660647b69b0ec966eb0249d41d9a0fa8fbd48266d6b3e0fdbaf38f12\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}}",
+      "stderr": ""
+    },
+    {
+      "version": "new",
+      "workerSha256": "f21f7cfcf2a7630529eee13d44fc418676526a89d46f0b088a3caeab5e343f1d",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/nodes-generated-worker.mjs",
+        "pid": 12859,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T11:55:49.331Z",
+        "finishedAt": "2026-12-15T11:55:49.514Z",
+        "wallElapsedMs": 183,
+        "elapsedMs": 183,
+        "firstOutputMs": 178,
+        "stdoutBytes": 761,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 12859
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 99,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 146731,
+              "systemCPUTime": 35928,
+              "maxRSS": 79152,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5697,
+              "majorPageFault": 94,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 0,
+              "involuntaryContextSwitches": 533
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            11.61474609375,
+            26.9169921875,
+            17.5302734375
+          ],
+          "freeMemoryBytes": 82643664896
+        },
+        "hostEnd": {
+          "loadAverage": [
+            11.61474609375,
+            26.9169921875,
+            17.5302734375
+          ],
+          "freeMemoryBytes": 82543460352
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        }
+      },
+      "stdout": "{\"file\":\"dom/nodes/ParentNode-querySelector-xml-capitalization.window.js\",\"results\":[{\"name\":\"Descendant combinator\",\"status\":0,\"message\":null},{\"name\":\"Descendant combinator with *\",\"status\":0,\"message\":null},{\"name\":\"Child combinator\",\"status\":1,\"message\":\"assert_equals: test expected null but got Element node <Test>\\n        content\\n        <my-tag>abc</my-tag>\\n    <...\"}],\"complete\":{\"status\":0,\"message\":null},\"resources\":{\"dom/nodes/ParentNode-querySelector-xml-capitalization.window.js\":\"7e79d4f9660647b69b0ec966eb0249d41d9a0fa8fbd48266d6b3e0fdbaf38f12\",\"resources/testharness.js\":\"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\",\"resources/testharnessreport.js\":\"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}}",
+      "stderr": ""
+    }
+  ]
+}

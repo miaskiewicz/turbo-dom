@@ -1,0 +1,4 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.argv[2],headless:true});try{const page=await browser.newPage();console.log(JSON.stringify(await page.evaluate(async()=>{
+const events=[],values=[];addEventListener('error',e=>{events.push(['error',e.error?.message]);e.preventDefault()});addEventListener('unhandledrejection',e=>{events.push(['rejection',e.reason?.message]);e.preventDefault()});let reject;const p=new Promise((_,r)=>reject=r);const c=new AbortController();Observable.from(p).subscribe({next:v=>values.push(v),error:e=>values.push('error:'+e.message),complete:()=>values.push('complete')},{signal:c.signal});c.abort();reject(Error('late promise'));await new Promise(r=>setTimeout(r,30));return {values,events};
+})));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

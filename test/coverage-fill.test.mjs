@@ -56,7 +56,7 @@ test('unknown pseudo is a SyntaxError; valid stateful ones never match (honest)'
   const { document } = fresh();
   document.body.innerHTML = '<div id="d"></div>';
   // Chrome 156 rejects an unknown pseudo-class (miaskiewicz/turbo-dom#18)
-  assert.throws(() => document.getElementById('d').matches(':totally-made-up'), SyntaxError);
+  assert.throws(() => document.getElementById('d').matches(':totally-made-up'), {name:'SyntaxError'});
   assert.equal(document.getElementById('d').matches(':hover'), false);
 });
 
@@ -118,16 +118,17 @@ test('MutationObserver without subtree ignores descendant mutations', async () =
 });
 
 // -------------------------------------------------------------- stubs ----
-test('canvas 2D context stub: measureText, getImageData, gradients', () => {
+test('canvas 2D context: measureText, getImageData, gradients', () => {
   const { document } = fresh();
-  const ctx = document.createElement('canvas').getContext('2d');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
   assert.equal(ctx.measureText('hello').width, 30); // 5 * 6
   const img = ctx.getImageData(0, 0, 1, 1);
-  assert.equal(img.width, 0);
+  assert.equal(img.width, 1);
   const g = ctx.createLinearGradient(0, 0, 1, 1);
   g.addColorStop(0, '#fff'); // no throw
-  ctx.fillRect(0, 0, 1, 1);   // arbitrary no-op method
-  assert.equal(ctx.canvas, null);
+  ctx.fillRect(0, 0, 1, 1);
+  assert.equal(ctx.canvas, canvas);
 });
 
 test('FileReader.readAsText resolves async', async () => {
@@ -200,7 +201,7 @@ test('live collection traps handle symbol + non-index keys', () => {
   const c = document.getElementsByTagName('i');
   assert.equal(c[Symbol('x')], undefined);                          // get: symbol fallthrough
   assert.equal(c.noSuchProp, undefined);                             // get: unknown string key
-  assert.equal(Symbol.iterator in c, false);                         // has: non-string key
+  assert.equal(Symbol.iterator in c, true);                          // inherited iterator
   assert.equal(Object.getOwnPropertyDescriptor(c, 'item'), undefined); // descriptor: non-index string
 });
 
@@ -390,7 +391,7 @@ test('option:checked matches selected options; :selected is not a pseudo-class',
   document.body.innerHTML = '<select><option>a</option><option selected>b</option></select>';
   assert.equal(document.querySelectorAll('option:checked').length, 1);
   // Chrome 156 rejects `:selected` (it was a runtime extension; miaskiewicz/turbo-dom#18)
-  assert.throws(() => document.querySelectorAll('option:selected'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('option:selected'), {name:'SyntaxError'});
 });
 
 test('dataset getOwnPropertyDescriptor is undefined for a missing attr', () => {
@@ -519,20 +520,14 @@ test('Element.requestFullscreen resolves; toDataURL is the empty data URL', asyn
   assert.equal(document.createElement('canvas').toDataURL(), 'data:,');
 });
 
-test('namespaced attr-node shims: getAttributeNodeNS / setAttributeNodeNS', () => {
-  const { document } = fresh();
-  const el = document.createElement('div');
-  el.setAttribute('foo', 'bar');
+test('namespaced attr nodes use namespace and local name', () => {
+  const { document } = fresh(), el = document.createElement('div');
+  el.setAttributeNS('http://x', 'p:foo', 'bar');
   const node = el.getAttributeNodeNS('http://x', 'foo');
-  assert.equal(node.name, 'foo');
-  assert.equal(node.value, 'bar');
-  // setAttributeNodeNS delegates to setAttributeNode (returns prev or null)
-  const prev = el.setAttributeNodeNS({ name: 'foo', value: 'baz' });
-  assert.equal(prev.value, 'bar');
-  assert.equal(el.getAttribute('foo'), 'baz');
-  const none = el.setAttributeNodeNS({ name: 'new', value: '1' });
-  assert.equal(none, null);
-  assert.equal(el.getAttribute('new'), '1');
+  assert.equal(node.name, 'p:foo'); assert.equal(node.value, 'bar');
+  const replacement = document.createAttributeNS('http://x', 'q:foo'); replacement.value = 'baz';
+  assert.equal(el.setAttributeNodeNS(replacement), node);
+  assert.equal(el.getAttributeNS('http://x', 'foo'), 'baz');
 });
 
 // ====================================================================
@@ -745,9 +740,8 @@ test('Range.toString returns "" when start container has no children accessor', 
   const c = document.getElementById('c');
   const r = document.createRange();
   // cross-container range (start != end) on element container → toString returns ''
-  r.startContainer = c;
-  r.endContainer = c.children[0];
-  r.startOffset = 0; r.endOffset = 0;
+  r.setStart(c, 0);
+  r.setEnd(c.children[0], 0);
   assert.equal(r.toString(), '');
 });
 
@@ -1506,8 +1500,8 @@ test('nth-child with empty arg + sibling skip over text/comment nodes', () => {
   assert.equal(items[0].nextElementSibling, items[1]);
   assert.equal(items[1].previousElementSibling, items[0]);
   // :nth-child() with an empty / garbage argument is a SyntaxError (Chrome 156)
-  assert.throws(() => document.querySelectorAll('li:nth-child()'), SyntaxError);
-  assert.throws(() => document.querySelectorAll('li:nth-child(foo)'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('li:nth-child()'), {name:'SyntaxError'});
+  assert.throws(() => document.querySelectorAll('li:nth-child(foo)'), {name:'SyntaxError'});
 });
 
 test(':root is the document element only, not a detached element', () => {
@@ -1674,12 +1668,12 @@ test('SVG className/viewBox/length wrappers read missing vs present attrs', () =
 // ==== batch 22: collections has trap ================================
 // ====================================================================
 
-test('live collection has trap covers item/forEach/named keys', () => {
+test('live collection has trap covers item and named keys', () => {
   const { document } = fresh();
   document.body.innerHTML = '<form><input name="fld"></form>';
   const coll = document.querySelector('form').elements;
   assert.equal('item' in coll, true);
-  assert.equal('forEach' in coll, true);
+  assert.equal('forEach' in coll, false);
   assert.equal('0' in coll, true);
   assert.equal('99' in coll, false);
   assert.equal('length' in coll, true);
@@ -1797,7 +1791,7 @@ test('createEvent returns the right event subclass per legacy name', () => {
   assert.ok(document.createEvent('UIEvents') instanceof window.UIEvent);
   assert.ok(document.createEvent('FocusEvent') instanceof window.FocusEvent);
   assert.ok(document.createEvent('Whatever') instanceof window.Event);
-  assert.ok(document.createEvent() instanceof window.Event); // default arg
+  assert.throws(() => document.createEvent(), TypeError);
 });
 
 test('importNode clones; adoptNode re-homes a buffer-backed subtree', () => {
@@ -2050,9 +2044,9 @@ test('compareDocumentPosition: contains / contained / following / preceding', ()
   assert.ok(c.compareDocumentPosition(a) & 8);  // a contains c
   assert.ok(a.compareDocumentPosition(b) & 4);  // b follows a
   assert.ok(b.compareDocumentPosition(a) & 2);  // a precedes b
-  // disconnected node → 1
+  // Disconnected nodes include implementation-specific order.
   const orphan = document.createElement('i');
-  assert.equal(a.compareDocumentPosition(orphan), 1);
+  assert.ok([35, 37].includes(a.compareDocumentPosition(orphan)));
 });
 
 test('getRootNode composed climbs through shadow; isConnected reflects tree', () => {
@@ -2388,7 +2382,7 @@ test('SVG element tagName keeps case; attributes expose xlink namespace', () => 
   document.body.innerHTML = '<svg><use xlink:href="#a"></use></svg>';
   const use = document.querySelector('use');
   assert.equal(use.tagName, 'use'); // svg ns → not uppercased
-  const xlinkAttr = [...use.attributes].find((a) => a.name === 'href' && a.prefix === 'xlink');
+  const xlinkAttr = [...use.attributes].find((a) => a.name === 'xlink:href' && a.prefix === 'xlink');
   assert.ok(xlinkAttr);
   assert.equal(xlinkAttr.namespaceURI, 'http://www.w3.org/1999/xlink');
 });
@@ -2511,6 +2505,10 @@ test('Storage.key out of range returns null; canvas createPattern stub', async (
   s.setItem('a', '1');
   assert.equal(s.key(5), null); // out of range
   const ctx = stubs.makeCanvasStub();
+  assert.equal(ctx.canvas, null);
+  assert.equal(ctx.measureText('x').width, 6);
+  assert.equal(ctx.getImageData().data.length, 0);
+  assert.equal(ctx.clearRect(), undefined);
   const pat = ctx.createPattern();
   pat.addColorStop(0, '#000'); // no throw
   const rad = ctx.createRadialGradient();

@@ -15,12 +15,85 @@
 
 #[cfg(test)]
 mod caret_inline_provenance_tests;
-mod fixed_containing;
+pub(crate) mod fixed_containing;
+mod frame_layers;
+pub use frame_layers::{
+    capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
+    FrameLayerContent, FrameLayerError, FrameLayerHost, FrameLayerRecord, FrameLayerScope,
+    FrameLayerSnapshot, FrameProjectionError, FrameUnavailable, FrameViewportIntersectionError,
+    HostFrameCaptureError, HostFrameDescriptor, HostFrameLayerSnapshot, HostFrameProjection,
+    HostFrameTransform, HostFrameViewport, HostFrameViewportIntersection,
+};
 mod geometry;
 mod hit_geometry;
+mod layer_clip_cubic;
+pub use layer_clip_cubic::{
+    NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
+    NativeLayerCubicClipPointError, NativeLayerCubicPointRelation,
+    NativeLayerScrolledCubicClipPoint, NativeLayerScrolledCubicClipPointBatch,
+    NativeLayerScrolledCubicClipPointError,
+};
+mod layer_clip_vector;
+pub use layer_clip_vector::{
+    NativeLayerLinearClipInput, NativeLayerScrolledVectorClipPoint,
+    NativeLayerScrolledVectorClipPointBatch, NativeLayerScrolledVectorClipPointError,
+    NativeLayerVectorClipPoint, NativeLayerVectorClipPointBatch, NativeLayerVectorClipPointError,
+    NativeLayerVectorPointRelation,
+};
+mod layer_clip_scroll;
+pub use layer_clip_scroll::{
+    NativeLayerScrollOffset, NativeLayerScrolledClipPoint, NativeLayerScrolledClipPointBatch,
+    NativeLayerScrolledClipPointError,
+};
+mod layer_clip_points;
+pub use layer_clip_points::{
+    NativeLayerClipPoint, NativeLayerClipPointBatch, NativeLayerClipPointError,
+};
+mod layer_content;
+pub use layer_content::{
+    LayerFragmentContent, LayerNativeGlyph, LayerNativeText, LayerPaintContent,
+    LayerPaintContentKind, LayerSourceText, LayerSourceTextContent,
+};
+mod layer_clip_region;
+pub use layer_clip_region::{NativeLayerClipRegion, NativeLayerClipRegionError};
+mod layer_clip_aabb;
+pub use layer_clip_aabb::{
+    NativeLayerClipAabbError, NativeLayerClipAabbObservation, NativeLayerClipAabbRelation,
+};
+mod layer_clip_chain;
+pub use layer_clip_chain::{
+    NativeLayerClipChain, NativeLayerClipChainError, NativeLayerClipEntry, NativeLayerClipKind,
+    NativeLayerClipOrigin,
+};
+mod layer_descendants;
+pub use layer_descendants::{
+    NativeDescendantBounds, NativeDescendantBoundsBatch, NativeDescendantBoundsError,
+};
+mod layer_viewport;
+pub use layer_viewport::{
+    LayerNestedScrollEvidence, LayerViewportAabbBatch, LayerViewportAabbError,
+    LayerViewportAabbItem, LayerViewportAabbRelation,
+};
+mod layer_hit;
+pub use layer_hit::{LayerNativeHitError, LayerNativeHitObservation, LayerNativeHitScroll};
+mod layer_overlap;
+pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
+mod structural;
+pub use structural::{
+    capture_layer_structural_sources, LayerStructuralContent, LayerStructuralError,
+    LayerStructuralOmission, LayerStructuralSnapshot, LayerStructuralSource,
+};
+mod layer_stack;
+pub use layer_stack::{
+    LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
+    LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility, LayerNativeZIndexApplicability,
+    LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
+};
 mod metrics;
 mod paint_metadata;
+mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
+pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
@@ -36,8 +109,8 @@ pub(crate) mod text_units;
 
 use crate::layout::{block, boxgen};
 use crate::{
-    Cascade, Diagnostics, FontRegistry, Fragment, ImageCtx, NodeId, StyleInput, StyleOptions,
-    StyledNode,
+    Cascade, ComputedStyle, Diagnostics, FontRegistry, Fragment, ImageCtx, NodeId, StyleInput,
+    StyleOptions, StyledNode,
 };
 use std::collections::BTreeMap;
 
@@ -94,6 +167,8 @@ pub struct SnapshotInputs<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SnapshotError {
+    #[error("CSS variable computation exceeded its limits or could not be resolved")]
+    VariableComputation,
     #[error("viewport dimensions must be finite and greater than zero")]
     InvalidViewport,
     #[error("native HTML viewport dimensions must be finite and non-negative")]
@@ -177,8 +252,18 @@ pub struct SnapshotSource {
     pub descendant_fragment_indices: Vec<usize>,
 }
 
+pub(crate) struct WillChangeCertificate {
+    pub(crate) chain: Vec<(SourceId, ComputedStyle)>,
+    pub(crate) siblings: Vec<(SourceId, SourceId, ComputedStyle)>,
+}
+
 pub struct LayoutSnapshot {
+    will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
+    grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
+    has_vector_clip: bool,
+    native_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
+    native_context_reasons: BTreeMap<u32, NativeBoxContextInfo>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -196,6 +281,7 @@ pub struct LayoutSnapshot {
     html_layout_scale: Option<f32>,
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
+    svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -204,6 +290,48 @@ pub struct LayoutSnapshot {
 }
 
 impl LayoutSnapshot {
+    pub(crate) fn will_change_owner_certificate(
+        &self,
+        id: SourceId,
+    ) -> Option<&WillChangeCertificate> {
+        self.will_change_owners.get(&id)
+    }
+    pub(crate) fn grid_owner_certificate(&self, id: SourceId) -> Option<&WillChangeCertificate> {
+        self.grid_owner_evidence.get(&id)
+    }
+    pub(crate) fn will_change_owner_ids(&self) -> impl Iterator<Item = SourceId> + '_ {
+        self.will_change_owners
+            .keys()
+            .chain(self.grid_owner_evidence.keys())
+            .copied()
+    }
+
+    /// Certified simple SVG text geometry captured from the live styled tree.
+    #[must_use]
+    pub fn svg_text_simple(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::svg_text_sources::SvgTextSimpleGeometry> {
+        self.svg_text_simple
+            .get(&source)
+            .map(|(geometry, _)| geometry)
+    }
+
+    /// Unrounded glyph end positions for certified SVG text hit testing.
+    #[must_use]
+    pub fn svg_text_hit_ends(&self, source: SourceId) -> Option<&[f64]> {
+        self.svg_text_simple
+            .get(&source)
+            .map(|(_, ends)| ends.as_slice())
+    }
+
+    pub(crate) fn set_svg_text_simple(
+        &mut self,
+        values: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
+    ) {
+        self.svg_text_simple = values;
+    }
+
     /// Paint evidence captured from the complete styled forest before layout.
     /// Incomplete source provenance cannot certify component isolation.
     #[must_use]
@@ -346,6 +474,26 @@ impl LayoutSnapshot {
     pub fn text_runs(&self) -> &[SnapshotTextRun] {
         &self.text_runs
     }
+    /// Whether a path or polygon clip cannot be reconstructed by native paint.
+    #[must_use]
+    pub fn has_unavailable_vector_clips(&self) -> bool {
+        self.has_vector_clip
+            && self
+                .paint_metadata
+                .as_ref()
+                .is_none_or(|metadata| !metadata.supports_vector_clip_paint())
+    }
+
+    pub(crate) fn matches_native_hit_style(
+        &self,
+        id: SourceId,
+        style: &crate::ComputedStyle,
+    ) -> bool {
+        self.native_hit_style_proofs
+            .get(&id)
+            .is_some_and(|captured| captured.same_storage(style))
+    }
+
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
     #[must_use]
     pub fn text_sources(&self) -> &[SnapshotTextSource] {
@@ -355,6 +503,13 @@ impl LayoutSnapshot {
     pub fn galley(&self) -> &Fragment {
         &self.galley
     }
+    /// An owned view of the native paint tree for this single snapshot.
+    /// It does not provide frame capture, visibility, or browser-parity evidence.
+    #[must_use]
+    pub fn paint_stack(&self) -> PaintStack {
+        paint_stack::capture(&self.galley)
+    }
+
     /// Context-owned back-to-front order, separate from fragment ancestry.
     #[must_use]
     pub fn paint_order(&self) -> &[usize] {
@@ -482,22 +637,43 @@ pub fn snapshot_html_styled_tree_with_paint(
     diags: &mut Diagnostics,
 ) -> Result<LayoutSnapshot, TextSnapshotError> {
     let mut snapshot = snapshot_html_styled_tree_with_text(styled, identities, inputs, diags)?;
-    let mut metadata = paint_metadata::capture(styled, identities, inputs.width);
-    let owners = snapshot
-        .fragments
-        .iter()
-        .map(|fragment| {
-            (
-                fragment.layout_node_id,
+    snapshot.capture_paint_metadata(styled, identities, inputs.width);
+    Ok(snapshot)
+}
+
+impl LayoutSnapshot {
+    pub(crate) fn capture_paint_metadata(
+        &mut self,
+        styled: &[StyledNode],
+        identities: &[SourceIdentity],
+        width: f32,
+    ) {
+        let mut metadata = paint_metadata::capture(styled, identities, width);
+        let owners = self
+            .fragments
+            .iter()
+            .map(|fragment| {
+                (
+                    fragment.layout_node_id,
+                    fragment
+                        .source_id
+                        .or_else(|| fragment.source_ancestors.last().copied()),
+                )
+            })
+            .collect();
+        let direct_owners = self
+            .fragments
+            .iter()
+            .filter(|fragment| fragment.kind == GeometryKind::BorderBox)
+            .filter_map(|fragment| {
                 fragment
                     .source_id
-                    .or_else(|| fragment.source_ancestors.last().copied()),
-            )
-        })
-        .collect();
-    metadata.remap(&snapshot.galley, &owners);
-    snapshot.paint_metadata = Some(metadata);
-    Ok(snapshot)
+                    .map(|source| (fragment.layout_node_id, source))
+            })
+            .collect();
+        metadata.remap(&self.galley, &owners, &direct_owners);
+        self.paint_metadata = Some(metadata);
+    }
 }
 
 /// Style a live forest using the continuous HTML text geometry policy.
@@ -535,7 +711,7 @@ pub fn snapshot_html_styled_tree_with_svg_viewports(
         diags,
         Some(true),
         Some(plan),
-        &[],
+        (&[], false, false),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -547,6 +723,20 @@ pub fn snapshot_html_styled_tree_with_native_text(
     options: &NativeTextOptions<'_>,
     inputs: &SnapshotInputs,
     diags: &mut Diagnostics,
+) -> Result<LayoutSnapshot, SvgSnapshotError> {
+    snapshot_html_styled_tree_with_native_text_evidence(
+        styled, identities, options, inputs, diags, false, false,
+    )
+}
+
+pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
+    styled: &[StyledNode],
+    identities: &[SourceIdentity],
+    options: &NativeTextOptions<'_>,
+    inputs: &SnapshotInputs,
+    diags: &mut Diagnostics,
+    no_generated_content: bool,
+    grid_live_evidence: bool,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     validate_native_viewport(inputs)?;
     text::validate_source_budget(styled)?;
@@ -563,7 +753,11 @@ pub fn snapshot_html_styled_tree_with_native_text(
         diags,
         Some(true),
         Some(plan),
-        options.original_text,
+        (
+            options.original_text,
+            no_generated_content,
+            grid_live_evidence,
+        ),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -626,7 +820,7 @@ fn capture_styled(
         diags,
         html_text_metrics,
         None,
-        &[],
+        (&[], false, false),
     )
 }
 
@@ -659,6 +853,177 @@ fn validate_capture_viewport(
     }
 }
 
+// Bounded identity evidence for the narrow native cubic-hit path.
+fn native_hit_style_proofs(
+    styled: &[StyledNode],
+    identities: &[SourceIdentity],
+) -> BTreeMap<SourceId, crate::ComputedStyle> {
+    fn walk(
+        nodes: &[StyledNode],
+        path: &mut Vec<usize>,
+        ids: &BTreeMap<&[usize], SourceId>,
+        out: &mut BTreeMap<SourceId, crate::ComputedStyle>,
+        count: &mut usize,
+    ) -> bool {
+        if path.len() > 64 {
+            // tarpaulin::unreachable: identity paths are capped at 64 before recursion
+            return false;
+        }
+        for (index, node) in nodes.iter().enumerate() {
+            *count += 1;
+            if *count > 4096 {
+                return false;
+            }
+            path.push(index);
+            if let StyledNode::Element(element) = node {
+                let Some(&id) = ids.get(path.as_slice()) else {
+                    return false;
+                };
+                out.insert(id, element.style.clone());
+                if !walk(&element.children, path, ids, out, count) {
+                    return false;
+                }
+            }
+            path.pop();
+        }
+        true
+    }
+    if identities.len() > 4096
+        || identities
+            .iter()
+            .try_fold(0usize, |n, identity| {
+                (identity.path.len() <= 64)
+                    .then(|| n.checked_add(identity.path.len()))
+                    .flatten()
+            })
+            .is_none_or(|n| n > 65_536)
+    {
+        return BTreeMap::new();
+    }
+    let ids = identities
+        .iter()
+        .map(|identity| (identity.path.as_slice(), identity.id))
+        .collect();
+    let mut out = BTreeMap::new();
+    if !walk(styled, &mut Vec::new(), &ids, &mut out, &mut 0) {
+        out.clear();
+    }
+    out
+}
+
+struct NativeBoxContextInfo {
+    flags: u16,
+    z_index_style: LayerNativeZIndexStyle,
+    z_index_applies: bool,
+    visibility: LayerNativeVisibility,
+    top_layer: Option<crate::layout::boxgen::NativeTopLayerBox>,
+}
+
+fn native_visibility(style: &ComputedStyle) -> LayerNativeVisibility {
+    match style
+        .get("visibility")
+        .map(|value| value.trim_matches([' ', '\t', '\n', '\r', '\u{c}']))
+    {
+        None => LayerNativeVisibility::DefaultVisible,
+        Some(value) if value.eq_ignore_ascii_case("visible") => LayerNativeVisibility::Visible,
+        Some(value) if value.eq_ignore_ascii_case("hidden") => LayerNativeVisibility::Hidden,
+        Some(value) if value.eq_ignore_ascii_case("collapse") => LayerNativeVisibility::Collapse,
+        Some(_) => LayerNativeVisibility::Other,
+    }
+}
+
+// Preserve the exact post-boxgen styles that feed the native context predicate.
+// A missing/ambiguous/over-budget tree leaves detailed reasons unavailable.
+fn native_context_reasons(
+    root: &crate::layout::boxgen::LayoutBox,
+) -> BTreeMap<u32, NativeBoxContextInfo> {
+    use crate::layout::boxgen::BoxKind;
+    let mut out = BTreeMap::new();
+    let mut pending = vec![(root, false)];
+    let mut visited = 0usize;
+    while let Some((node, parent_is_flex_or_grid)) = pending.pop() {
+        visited += 1;
+        if visited > 10_000 {
+            return BTreeMap::new();
+        }
+        let position = crate::layout::value::position_of(&node.style);
+        let flags = crate::layout::paint::style_context_reasons(&node.style, position)
+            | if position == crate::layout::value::Position::Static {
+                0
+            } else {
+                1 << 12
+            };
+        let z_index_style = match node.style.get("z-index") {
+            None => LayerNativeZIndexStyle::Absent,
+            Some(value) if value.len() <= 128 => LayerNativeZIndexStyle::Value(value.to_owned()),
+            Some(_) => LayerNativeZIndexStyle::OmittedTooLong,
+        };
+        let visibility = native_visibility(&node.style);
+        let z_index_applies =
+            position != crate::layout::value::Position::Static || parent_is_flex_or_grid;
+        if out
+            .insert(
+                node.node_id.0,
+                NativeBoxContextInfo {
+                    flags,
+                    z_index_style,
+                    z_index_applies,
+                    visibility,
+                    top_layer: node.native_top_layer,
+                },
+            )
+            .is_some()
+        {
+            return BTreeMap::new();
+        }
+        if let BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) = &node.kind
+        {
+            if children.len() > 10_000usize.saturating_sub(visited + pending.len()) {
+                return BTreeMap::new();
+            }
+            let flex_or_grid = matches!(&node.kind, BoxKind::Flex(_) | BoxKind::Grid(_));
+            pending.extend(children.iter().map(|child| (child, flex_or_grid)));
+        }
+    }
+    out
+}
+
+fn prepare_auto_keys(
+    styled: &[StyledNode],
+    build_sources: &mut sources::BuildSources,
+    grid_owner_evidence: &BTreeMap<SourceId, WillChangeCertificate>,
+    no_generated_content: bool,
+    grid_live_evidence: bool,
+) {
+    if no_generated_content {
+        fixed_containing::auto_refinement_keys(styled, &mut build_sources.auto_refinement_keys);
+    }
+    if no_generated_content && grid_live_evidence {
+        let accepted: std::collections::HashSet<_> = grid_owner_evidence
+            .values()
+            .filter(|certificate| {
+                certificate.chain.last().is_some_and(|(_, style)| {
+                    style
+                        .get("position")
+                        .is_some_and(|value| value.trim() == "fixed")
+                })
+            })
+            .flat_map(|certificate| {
+                certificate
+                    .siblings
+                    .iter()
+                    .map(|(id, parent, _)| (*id, *parent))
+            })
+            .collect();
+        let mut keys = std::collections::HashMap::new();
+        fixed_containing::auto_min_keys(styled, build_sources, &accepted, &mut keys);
+        build_sources.auto_min_keys = keys;
+    }
+}
+
 fn capture_styled_with_plan(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
@@ -666,11 +1031,24 @@ fn capture_styled_with_plan(
     diags: &mut Diagnostics,
     html_text_metrics: Option<bool>,
     plan: Option<svg_viewports::Plan>,
-    original_text: &[SourceTextUnits<'_>],
+    (original_text, no_generated_content, grid_live_evidence): (&[SourceTextUnits<'_>], bool, bool),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
+    if crate::style::has_variable_failure(styled) {
+        return Err(SnapshotError::VariableComputation);
+    }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    fixed_containing::validate(styled, false)?;
+    let (planar_live_enabled, will_change_owners, grid_owner_evidence) =
+        fixed_containing::validate(
+            styled,
+            identities,
+            false,
+            no_generated_content,
+            grid_live_evidence,
+        )?;
+    let grid_owner_evidence = grid_owner_evidence.unwrap_or_default();
+    let will_change_owner_enabled = will_change_owners.is_some();
+    let will_change_owners = will_change_owners.unwrap_or_default();
     let (mut build_sources, mut sources) = sources::prepare(
         styled,
         identities,
@@ -678,25 +1056,52 @@ fn capture_styled_with_plan(
         html_text_metrics == Some(true),
     )?;
     build_sources.inline_borders = html_text_metrics == Some(true);
+    prepare_auto_keys(
+        styled,
+        &mut build_sources,
+        &grid_owner_evidence,
+        no_generated_content,
+        grid_live_evidence,
+    );
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
-    let (tree, mut records, next_id) = boxgen::build_sourced_tree(styled, build_sources);
+    let (tree, mut records, next_id, auto_refinement_nodes, auto_min_nodes) =
+        boxgen::build_sourced_tree(styled, build_sources);
+    let native_context_reasons = native_context_reasons(&tree);
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
-    let (galley, metrics, text, transforms, sticky) = block::layout_tree_live(
-        &tree,
-        (inputs.width, inputs.height),
-        inputs.fonts,
-        inputs.images,
-        diags,
-        block::TextLayoutPolicy {
-            start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
-            original_units: native_units,
-        },
-    );
+    let policy = block::TextLayoutPolicy {
+        no_generated_content,
+        planar_live_enabled,
+        will_change_owner_enabled,
+        auto_min_nodes,
+        start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
+        original_units: native_units,
+    };
+    let (galley, metrics, text, transforms, sticky) = if auto_refinement_nodes.is_empty() {
+        block::layout_tree_live(
+            &tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+        )
+    } else {
+        block::layout_tree_live_refined(
+            &tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+            &auto_refinement_nodes,
+        )
+        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
+    };
     text::alias_sources(text.as_ref(), &mut records);
     let collapsed_text_sources = text
         .as_ref()
@@ -718,8 +1123,14 @@ fn capture_styled_with_plan(
     let exceeded = text.as_ref().is_some_and(|text| text.exceeded);
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
+    let has_vector_clip = has_native_vector_clip(styled);
     let mut snapshot = LayoutSnapshot {
+        will_change_owners,
+        grid_owner_evidence,
         paint_metadata: None,
+        has_vector_clip,
+        native_hit_style_proofs: native_hit_style_proofs(styled, identities),
+        native_context_reasons,
         galley,
         fragments,
         paint_order,
@@ -737,12 +1148,37 @@ fn capture_styled_with_plan(
         html_layout_scale: font_layout_scale,
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
+        svg_text_simple: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         sticky,
     };
     range_projection::place_boxes(&mut snapshot);
+    validate_fixed_snapshot(styled, &snapshot)?;
     Ok((snapshot, exceeded))
+}
+
+fn validate_fixed_snapshot(
+    styled: &[StyledNode],
+    snapshot: &LayoutSnapshot,
+) -> Result<(), SnapshotError> {
+    if fixed_containing::contains_transformed_fixed(styled, false) && !text_finite::valid(snapshot)
+    {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(())
+}
+
+fn has_native_vector_clip(styled: &[StyledNode]) -> bool {
+    let mut pending: Vec<&StyledNode> = styled.iter().collect();
+    let mut has_vector_clip = false;
+    while let Some(node) = pending.pop() {
+        if let StyledNode::Element(element) = node {
+            has_vector_clip |= crate::layout::value::has_vector_clip(&element.style);
+            pending.extend(&element.children);
+        }
+    }
+    has_vector_clip
 }
 
 fn apply_native_plan(
@@ -816,5 +1252,29 @@ mod text_budget_contracts {
             checked_text_capture(snapshot, capture.exceeded),
             Err(TextSnapshotError::Budget)
         ));
+    }
+}
+
+#[cfg(test)]
+mod focused_context_budget_tests {
+    use super::*;
+
+    #[test]
+    fn focused_context_inventory_discards_over_budget_real_boxes() {
+        let leaf = StyledNode::Element(crate::style::StyledElement {
+            tag: crate::Tag::Html("div".into()),
+            attrs: vec![],
+            style: crate::ComputedStyle::from_pairs([("display", "block")]),
+            children: vec![],
+            source: None,
+        });
+        for (children, allowed) in [(9_999, true), (10_000, false)] {
+            let root = crate::layout::boxgen::build_box_tree(&vec![leaf.clone(); children]);
+            let context = native_context_reasons(&root);
+            assert_eq!(context.is_empty(), !allowed, "{children}");
+            if allowed {
+                assert_eq!(context.len(), 10_000);
+            }
+        }
     }
 }

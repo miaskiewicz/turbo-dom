@@ -1,4 +1,7 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
+
+use sha2::{Digest, Sha256};
 
 use turbo_dom::{Handle, Tree};
 
@@ -333,6 +336,104 @@ fn border(snapshot: &LayoutSnapshot, node: Handle) -> (f32, f32) {
         .find(|f| f.kind == GeometryKind::BorderBox)
         .unwrap();
     (fragment.rect.width, fragment.rect.height)
+}
+
+#[test]
+fn variable_budget_fails_before_post_cascade_can_erase_evidence() {
+    let doc = Styled::new("<div id='subject'></div>");
+    let subject = doc.el("subject");
+    let mut css = String::from("--x0:1px;");
+    for n in 1..24 {
+        write!(css, "--x{n}:var(--x{}) var(--x{});", n - 1, n - 1).unwrap();
+    }
+    css.push_str("inline-size:var(--x23)");
+    let rules = [rule(&css, &[subject], (0, 0, 1))];
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: rules.iter().map(Some).collect(),
+    }];
+    let called = std::cell::Cell::new(false);
+    let result = doc.run(&origins, &[], &|_| Ok(0), |_| {
+        called.set(true);
+        Ok(())
+    });
+    assert!(!called.get());
+    assert!(matches!(
+        result,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::VariableComputation
+            )
+        )))
+    ));
+}
+
+#[test]
+fn uncertified_actual_parent_preserves_legacy_absolute_scroll_and_hit() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let doc = Styled::new(
+        "<body><div id=p><div id=spacer></div><div id=owner><div id=a></div></div></div></body>",
+    );
+    let [parent, spacer, owner, child] = ["p", "spacer", "owner", "a"].map(|id| doc.el(id));
+    let rules = [
+        rule(
+            "position:absolute;left:40px;top:30px;width:100px;height:100px",
+            &[parent],
+            (0, 0, 1),
+        ),
+        rule("height:20px", &[spacer], (0, 0, 1)),
+        rule(
+            "display:block;width:100px;height:80px;overflow:hidden;will-change:transform",
+            &[owner],
+            (0, 0, 1),
+        ),
+        rule(
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            &[child],
+            (0, 0, 1),
+        ),
+    ];
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: rules.iter().map(Some).collect(),
+    }];
+    let (snapshot, styles) = doc
+        .run(&origins, &[], &|_| Ok(0), |styled| {
+            fn rebuild_parent(nodes: &mut [StyledNode], parent: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(parent) {
+                        element.style = crate::ComputedStyle::from_pairs(element.style.iter());
+                    }
+                    rebuild_parent(&mut element.children, parent);
+                }
+            }
+            rebuild_parent(styled, parent);
+            Ok(super::testing::collect(styled))
+        })
+        .unwrap();
+    let id = |handle| source_id(DOCUMENT, handle);
+    let rect = metrics::element_geometry(&snapshot, id(child))
+        .unwrap()
+        .bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [45.0, 37.0, 20.0, 10.0]
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id(owner), [0.0, 10.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, id(child), &offsets).unwrap(),
+        [0.0, 20.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [50.0, 20.0])
+            .unwrap()
+            .first(),
+        Some(&id(child))
+    );
 }
 
 #[test]
@@ -969,4 +1070,5533 @@ fn hidden_presentation_in_live_style_respects_html_state_and_author_origin() {
             Display::Block
         ]
     );
+}
+
+#[test]
+fn host_layer_positions_rank_rules_and_preserve_hints() {
+    let tree = Tree::parse("<table id=x width=50></table>");
+    let target = tree.get_element_by_id("x").unwrap();
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let make_rule = |css: &str| PreMatched {
+        depth: 0,
+        declarations: parse_declarations(css),
+        targets: vec![MatchedTarget {
+            source: source_id(DOCUMENT, target),
+            specificity: (1, 0, 0),
+        }],
+    };
+    let first = make_rule("width:20px; color:red");
+    let second = make_rule("width:30px; color:revert-layer");
+    let origins = [OriginRules {
+        origin: crate::style::CascadeOrigin::Author,
+        rules: vec![Some(&first), Some(&second)],
+    }];
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let styled_sources =
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(1)]])).unwrap();
+    let styles = super::testing::collect(&styled_sources);
+    let resolved = &styles[&source_id(DOCUMENT, target)].style;
+    assert_eq!(resolved.get("width"), Some("30px"));
+    assert_eq!(resolved.get("color"), Some("red"));
+    let styled_sources =
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(0)]])).unwrap();
+    let styles = super::testing::collect(&styled_sources);
+    assert_eq!(
+        styles[&source_id(DOCUMENT, target)].style.get("width"),
+        Some("30px")
+    );
+    let ranks = [vec![Some(1), Some(0)]];
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (_, layered_styles) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 2.0 },
+        &layers,
+        |styled| Ok(super::testing::collect(styled)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        layered_styles[&source_id(DOCUMENT, target)]
+            .style
+            .get("width"),
+        Some("20px")
+    );
+    assert!(matches!(
+        super::style::style_with_layers(&style, &capture, Some(&[])),
+        Err(LiveError::Embedder(_))
+    ));
+    assert!(matches!(
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(usize::MAX), None]])),
+        Err(LiveError::Embedder(_))
+    ));
+}
+
+fn grid_snapshot_with_proof(html: &str) -> Result<LayoutSnapshot, LiveError> {
+    grid_snapshot_with_proof_and_styles(html).map(|(snapshot, _)| snapshot)
+}
+
+fn grid_snapshot_with_proof_and_styles(
+    html: &str,
+) -> Result<(LayoutSnapshot, crate::cssom_view::scroll::SourceStyles), LiveError> {
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    // Text controls need caller fonts without bundled-fonts.
+    let fonts = crate::test_support::fixture_fonts();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+}
+
+#[test]
+fn transformed_flex_and_grid_containers_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-formatting-owner-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-formatting-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 400);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn literal_flex_factors_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-factors-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-factors-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 922);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn grid_gap_shorthand_cascade_matches_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-gap-cascade-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-gap-cascade-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 18);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        let parent_style = &styles.get(&id("g")).unwrap().style;
+        for (property, axis) in [("row-gap", "row"), ("column-gap", "column")] {
+            assert_eq!(
+                parent_style.get(property).unwrap_or("normal"),
+                case["computed"][axis].as_str().unwrap(),
+                "{case}"
+            );
+        }
+
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn grid_track_proofs_retain_non_css_whitespace() {
+    for (property, value) in [
+        ("grid-template-rows", "20px"),
+        ("grid-auto-rows", "20px"),
+        ("grid-auto-columns", "auto"),
+        ("grid-auto-flow", "row"),
+    ] {
+        let css = format!("{property}:{value}\u{a0}");
+        let declarations = parse_declarations(&css);
+        assert_eq!(declarations[0].value, format!("{value}\u{a0}"));
+        let html = format!("<!doctype html><body><div style='display:grid;width:100px;grid-template-columns:50px 50px;{css}'><div style='width:50px;height:80px'></div><div style='width:50px;transform:translate(1px,0)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{css}");
+    }
+}
+
+#[test]
+fn relative_grid_item_widths_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-relative-width-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-relative-width-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 645);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        if case["unsupported"] == true {
+            assert!(grid_snapshot_with_proof(html).is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn inline_formatting_owners_bind_their_full_ancestry() {
+    use crate::cssom_view::scroll;
+    use std::collections::BTreeMap;
+    for (display, tracks, width) in [
+        ("inline-flex", "", "50px"),
+        ("inline-grid", "grid-template-columns:100px;", "auto"),
+    ] {
+        let html = |extra| {
+            format!("<!doctype html><body style='margin:0'><div id=o style='position:absolute;left:40px;top:30px'><div style='display:{display};width:100px;height:auto;{tracks}'><div style='width:{width};height:80px;transform:translate(1px,2px)'><div id=f style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></div>{extra}</div></body>")
+        };
+        let input = html("");
+        let tree = Tree::parse(&input);
+        let (snapshot, mut styles) = grid_snapshot_with_proof_and_styles(&input)
+            .unwrap_or_else(|e| panic!("{display}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        styles
+            .get_mut(&id("o"))
+            .unwrap()
+            .style
+            .set("font-size", "20px".into());
+        assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+        assert!(grid_snapshot_with_proof(&html("<span>x</span>")).is_err());
+    }
+}
+
+#[test]
+fn wrapped_flex_factor_bounds_keep_native_weights_finite() {
+    for (width, factor) in [("100px", "flex-grow:3e38"), ("10px", "flex-shrink:3e38")] {
+        let html = format!("<!doctype html><body style='margin:0'><div style='display:flex;flex-wrap:wrap;width:{width};height:auto'><div style='width:40px;height:20px;{factor}'></div><div style='width:40px;height:20px;{factor};transform:translate(1px,2px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{factor}");
+    }
+}
+
+#[test]
+fn literal_wrapping_flex_lines_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-wrap-general-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-wrap-general-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 907);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        if case["unsupported"] == true {
+            assert!(grid_snapshot_with_proof(html).is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["g", "p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][2].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn implicit_grid_rows_preserve_fixed_item_frames() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-implicit-rows-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-implicit-rows-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 2298);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        if case["unsupported"] == true {
+            assert!(grid_snapshot_with_proof(html).is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["g", "p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][2].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
+fn formatting_whitespace_preserves_fixed_owner_source_paths() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-formatting-whitespace-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-formatting-whitespace-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 43);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        if case["unsupported"] == true {
+            assert!(grid_snapshot_with_proof(html).is_err(), "{case}");
+            continue;
+        }
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+        if case["kind"] == "flex" && case["count"] == 2 {
+            let mut changed = styles;
+            changed
+                .get_mut(&id("s0"))
+                .unwrap()
+                .style
+                .set("width", "41px".to_owned());
+            assert!(
+                scroll::scroll_translation(&snapshot, &changed, id("f"), &BTreeMap::new()).is_err()
+            );
+            if case["leafWidth"].as_u64().is_some() {
+                changed
+                    .get_mut(&id("s0"))
+                    .unwrap()
+                    .style
+                    .set("width", "40px".to_owned());
+                changed
+                    .get_mut(&id("l0"))
+                    .unwrap()
+                    .style
+                    .set("width", "36px".to_owned());
+                assert!(
+                    scroll::scroll_translation(&snapshot, &changed, id("f"), &BTreeMap::new())
+                        .is_err()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn grid_fixed_owner_rejects_unproven_profiles_even_with_host_proof() {
+    let parent = "display:grid;width:50px;grid-template-columns:50px";
+    let item = "width:100px;height:80px;transform:translate(1px,0)";
+    let fixed = "position:fixed;left:50%;top:50%;width:20%;height:50%";
+    let check = |parent: &str, item: &str, fixed: &str| {
+        let html = format!("<!doctype html><body><div style='{parent}'><div style='{item}'><div style='{fixed}'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {item} / {fixed}"
+        );
+    };
+    for suffix in [
+        "grid-template-columns:auto",
+        "grid-template-columns:50PX",
+        "grid-template-columns:50px 50px",
+        "width:60px",
+        "height:80px",
+        "gap:1px",
+        "padding:1px",
+        "align-items:center",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "position:relative",
+        "overflow:hidden",
+        "--x:50px;grid-template-columns:var(--x)",
+        "grid-template:auto / 50px",
+    ] {
+        check(&format!("{parent};{suffix}"), item, fixed);
+    }
+    for suffix in [
+        "margin:1px",
+        "padding:1px",
+        "border:1px solid red",
+        "position:relative",
+        "float:left",
+        "align-self:center",
+        "grid-column:1",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "transform-style:preserve-3d",
+        "transform:rotate(0deg)",
+        "opacity:0.5",
+        "--w:100px;width:var(--w)",
+    ] {
+        check(parent, &format!("{item};{suffix}"), fixed);
+    }
+    for suffix in [
+        "inset-inline-start:5px",
+        "transform:translate(1px)",
+        "filter:blur(1px)",
+        "opacity:0.5",
+        "left:calc(1px + 2px)",
+        "--x:5px;left:var(--x)",
+    ] {
+        check(parent, item, &format!("{fixed};{suffix}"));
+    }
+    let html = format!("<!doctype html><body><div style='display:flex'><div style='{parent}'><div style='{item}'><div style='{fixed}'></div></div></div></div></body>");
+    assert!(grid_snapshot_with_proof(&html).is_err());
+}
+
+#[test]
+fn grid_capture_witness_bounds_deep_trees_without_blocking_ordinary_layout() {
+    let outer = "<div>".repeat(130);
+    let close = "</div>".repeat(130);
+    let plain = format!("<!doctype html><body>{outer}<div></div>{close}</body>");
+    assert!(grid_snapshot_with_proof(&plain).is_ok());
+    let grid = format!("<!doctype html><body>{outer}<div style='display:grid;width:50px;grid-template-columns:50px'><div style='width:100px;height:80px;transform:translate(1px,0)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div>{close}</body>");
+    assert!(grid_snapshot_with_proof(&grid).is_err());
+}
+
+#[test]
+fn host_evidence_grid_fixed_item_probe() {
+    let tree = Tree::parse("<!doctype html><body style='margin:0'><div id=g style='display:grid;width:50px;grid-template-columns:50px'><div id=p style='width:100px;height:80px;transform:translate(1px,0)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snapshot, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    for (name, expected) in [
+        ("p", [1.0, 0.0, 100.0, 80.0]),
+        ("f", [51.0, 40.0, 20.0, 40.0]),
+    ] {
+        let source = snapshot
+            .source(source_id(DOCUMENT, tree.get_element_by_id(name).unwrap()))
+            .unwrap();
+        let rect = source
+            .fragment_indices
+            .iter()
+            .map(|&i| &snapshot.fragments()[i])
+            .find(|f| f.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .transformed_bounds;
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn host_evidence_grid_geometry_scroll_and_hit_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree = Tree::parse("<!doctype html><body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:50px;grid-template-columns:50px'><div id=p style='width:100px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:75%;top:75%;width:30%;height:50%'></div><div id=a style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let fixed_id = source_id(DOCUMENT, tree.get_element_by_id("f").unwrap());
+        let index = bad
+            .identities
+            .iter()
+            .position(|identity| identity.id == fixed_id)
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("f").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let owner_handle = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(owner) {
+                        element.children.swap(0, 1);
+                    }
+                    swap(&mut element.children, owner);
+                }
+            }
+            swap(nodes, owner_handle);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        changed,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+            )
+        )))
+    ));
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn replace(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(owner) {
+                        element.style = crate::ComputedStyle::from_pairs(element.style.iter());
+                    }
+                    replace(&mut element.children, owner);
+                }
+            }
+            replace(nodes, owner_handle);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        changed,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+            )
+        )))
+    ));
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("p"), [0.0, 10.0])]);
+    for (index, name) in ["g", "p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        for (actual, key) in [
+            ([rect.x, rect.y, rect.width, rect.height], "initial"),
+            (
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+                "scrolled",
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snapshot, &styles, id("p")).unwrap();
+    assert_eq!([extent.width, extent.height], [105, 100]);
+    assert_eq!(oracle["extent"], serde_json::json!([105, 100]));
+    for (offsets, y) in [(BTreeMap::new(), 95.0), (offsets, 65.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &offsets, [120.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snapshot, &styles, &offsets, [145.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    assert_eq!(oracle["hits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scrolledHits"], serde_json::json!(["f", ""]));
+    let fixed = id("f");
+    let original = styles.get(&fixed).unwrap().style.clone();
+    let replacement = styles.get(&id("a")).unwrap().style.clone();
+    styles.get_mut(&fixed).unwrap().style = replacement;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [120.0, 95.0]).is_err());
+    styles.get_mut(&fixed).unwrap().style = original;
+    let parent = styles.get(&fixed).unwrap().parent;
+    styles.get_mut(&fixed).unwrap().parent = None;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&fixed).unwrap().parent = parent;
+    styles.remove(&fixed);
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [120.0, 95.0]).is_err());
+}
+
+#[test]
+fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
+    let tree = Tree::parse("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px)'><div style='height:80px'></div><div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let options = LiveOptions { layout_scale: 2.0 };
+    let default = snapshot(
+        &style,
+        &captured,
+        &options,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(default.is_err());
+    let (result, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = source_id(DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let source = result.source(id).unwrap();
+    let rect = source
+        .fragment_indices
+        .iter()
+        .map(|&i| &result.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [46.0, 72.0, 20.0, 40.0]
+    );
+    let ranks: Vec<_> = origins
+        .iter()
+        .map(|origin| vec![None; origin.rules.len()])
+        .collect();
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let (layered, ()) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &layers,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let layered_rect = layered
+        .source(id)
+        .unwrap()
+        .fragment_indices
+        .iter()
+        .map(|&i| &layered.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(layered_rect, rect);
+}
+
+#[test]
+fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
+    struct CountingImages(std::cell::Cell<usize>);
+    impl crate::ImageResolver for CountingImages {
+        fn resolve(&self, _: &str) -> Option<&[u8]> {
+            None
+        }
+        fn intrinsic(&self, _: &str) -> Option<crate::image::Intrinsic> {
+            self.0.set(self.0.get() + 1);
+            Some(crate::image::Intrinsic::new(10, 10, false))
+        }
+    }
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-auto-nested-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-auto-nested-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let val = |key| case[key].as_str().unwrap();
+        let target = format!(
+            "<div id='target' style='position:fixed;left:5px;width:20px;{}'>{}</div>",
+            val("fixed"),
+            case["targetText"].as_str().unwrap_or("")
+        );
+        let positioned = if case["direct"] == true {
+            target
+        } else {
+            let flow = case["wrapperFlow"]
+                .as_str()
+                .map_or_else(String::new, |style| format!("<div style='{style}'></div>"));
+            format!("<div style='{}'>{flow}{target}</div>", val("wrapper"))
+        };
+        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}'><div style='{}'>{}</div>{positioned}</div><img src='test.png'></body>", val("owner"), val("flow"), case["text"].as_str().unwrap_or(""));
+        let html = if let Some(ancestor) = case["ancestor"].as_str() {
+            html.replace(
+                "<body style='margin:0'>",
+                &format!("<body style='margin:0'><div style='{ancestor}'>"),
+            )
+            .replace("<img src='test.png'>", "</div><img src='test.png'>")
+        } else {
+            html
+        };
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let captured = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        // Text controls need caller fonts without bundled-fonts.
+        let fonts = crate::test_support::fixture_fonts();
+        let resolver = CountingImages(std::cell::Cell::new(0));
+        let images = ImageCtx {
+            resolver: &resolver,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let options = LiveOptions { layout_scale: 2.0 };
+        assert!(snapshot(
+            &style,
+            &captured,
+            &options,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &options,
+            &[],
+            |styled| Ok(super::testing::collect(styled)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_eq!(resolver.0.get(), 1);
+        let target = source_id(DOCUMENT, tree.get_element_by_id("target").unwrap());
+        let rect = snapshot
+            .source(target)
+            .unwrap()
+            .fragment_indices
+            .iter()
+            .map(|&i| &snapshot.fragments()[i])
+            .find(|f| f.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .transformed_bounds;
+        for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{case}: got {got}, expected {expected}"
+            );
+        }
+        if case["flow"] == "height:80px"
+            || case["flow"] == "height:70px"
+            || (case["flow"].as_str().unwrap().starts_with("float:") && rect.height > 0.0)
+        {
+            let offsets = std::collections::BTreeMap::new();
+            assert_eq!(
+                crate::cssom_view::hit::elements_at_point(
+                    &snapshot,
+                    &styles,
+                    &offsets,
+                    [
+                        f64::from(rect.x + rect.width / 2.0),
+                        f64::from(rect.y + rect.height / 2.0)
+                    ]
+                )
+                .unwrap()
+                .first(),
+                Some(&target)
+            );
+            let offsets = std::collections::BTreeMap::from([(
+                crate::cssom_view::scroll::VIEWPORT,
+                [0.0, 20.0],
+            )]);
+            assert_eq!(
+                crate::cssom_view::scroll::scroll_translation(&snapshot, &styles, target, &offsets)
+                    .unwrap(),
+                [0.0, 20.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn host_content_evidence_rejects_negative_dimensions() {
+    for (owner, flow, nested) in [
+        ("max-height:-1px", "height:80px", false),
+        ("max-height:-1px", "height:80px", true),
+        ("", "height:80px;max-height:-1px", true),
+        ("width:-1px", "height:80px", false),
+        ("", "height:80px;max-width:-1px", false),
+        ("", "height:80px;max-width:-1px", true),
+    ] {
+        let target =
+            "<div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div>";
+        let fixed = if nested {
+            format!("<div>{target}</div>")
+        } else {
+            target.to_owned()
+        };
+        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;{owner};transform:translate(1px,2px)'><div style='{flow}'></div>{fixed}</div></body>");
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let captured = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 2.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            result.is_err(),
+            "owner={owner}, flow={flow}, nested={nested}"
+        );
+    }
+}
+
+#[test]
+fn live_paint_snapshot_is_opt_in_and_keeps_source_identity() {
+    let doc = Styled::new("<body style='margin:0'><div id=a style='width:20px;height:20px;background:red'></div></body>");
+    let source = source_id(DOCUMENT, doc.el("a"));
+    let (ordinary, ()) = doc.run(&[], &[], &|_| Ok(0), |_| Ok(())).unwrap();
+    assert!(ordinary.paint_metadata().is_none());
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    let style = LiveStyle {
+        tree: live(&doc.tree, &provider),
+        origins: &[],
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (painted, ()) = snapshot_with_paint(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(painted.paint_metadata().unwrap().supports_component_paint());
+    assert_eq!(
+        painted.source(source).unwrap().fragment_indices,
+        ordinary.source(source).unwrap().fragment_indices
+    );
+    assert_eq!(
+        painted.source(source).unwrap().path,
+        ordinary.source(source).unwrap().path
+    );
+    let mut missing = capture_light(&doc.tree, &doc.children);
+    missing.identities.retain(|identity| identity.id != source);
+    if let Ok((partial, ())) = snapshot_with_paint(
+        &style,
+        &missing,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    ) {
+        assert!(!partial.paint_metadata().unwrap().supports_component_paint());
+    }
+    let override_style =
+        |node| (node == doc.el("a")).then_some("width:20px;height:20px;filter:blur(1px)");
+    let effect_style = LiveStyle {
+        inline_override: &override_style,
+        ..style
+    };
+    let (effect, ()) = snapshot_with_paint(
+        &effect_style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(!effect.paint_metadata().unwrap().supports_component_paint());
+}
+
+#[test]
+fn host_evidence_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;width:100px;height:80px'><div id=a style='width:60px;height:80px'></div><div id=b style='width:60px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [50, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [120.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [142.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [120.0, 75.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_fixed_owner_rejects_unproven_profiles() {
+    let check = |parent: &str, sibling: &str, owner: &str| {
+        let html=format!("<body style='margin:0'><div style='{parent}'><div style='{sibling}'></div><div style='{owner}'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {sibling} / {owner}"
+        );
+    };
+    let p = "display:flex;width:100px;height:80px";
+    let sibling = "width:60px;height:80px";
+    let owner = "width:60px;height:80px;transform:translate(1px,0px)";
+    for suffix in [
+        "flex-wrap:wrap",
+        "gap:1px",
+        "margin:1px",
+        "padding:1px",
+        "border:1px solid red",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "overflow:hidden",
+        "opacity:0.5",
+        "visibility:collapse",
+        "flex-flow:row\u{a0}",
+        "width:100.015625px",
+        "width:10.01px",
+    ] {
+        check(&format!("{p};{suffix}"), sibling, owner);
+    }
+    for suffix in [
+        "flex:var(--missing,1)",
+        "order:1",
+        "min-width:0",
+        "margin:1px",
+        "visibility:collapse",
+        "--w:60px;width:var(--w)",
+    ] {
+        check(p, &format!("{sibling};{suffix}"), owner);
+        check(p, sibling, &format!("{owner};{suffix}"));
+    }
+}
+
+#[test]
+fn multi_flex_equal_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_rejects_unaligned_child_percentages_and_remainders() {
+    for child in [
+        "left:33.3%;top:50%;width:20%;height:50%",
+        "left:50%;top:33%;width:20%;height:50%",
+        "left:50%;top:50%;width:33.3%;height:50%",
+        "left:50%;top:50%;width:20%;height:33%",
+        "left:-33.3%;top:50%;width:20%;height:50%",
+    ] {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;{child}'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{child}");
+    }
+    let html="<body style='margin:0'><div style='display:flex;width:100px;height:80px'><div style='width:40px;height:80px'></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_err());
+}
+
+#[test]
+fn multi_flex_rejects_unproven_ancestor_flow_and_translation() {
+    let flex="<div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div>";
+    for html in [
+        format!("<body style='margin:0'><div style='height:10.01px'></div>{flex}</body>"),
+        format!("<body style='margin:0'><div style='position:absolute;left:10.01px'>{flex}</div></body>"),
+        format!("<body style='margin:0'><div style='transform:translate(1px,0px);height:80px'>{flex}</div></body>"),
+        format!("<body style='margin:0'>{}</body>",flex.replace("translate(1px,0px)","translate(0.1px,0px)")),
+    ] {
+        assert!(grid_snapshot_with_proof(&html).is_err(),"{html}");
+    }
+}
+
+#[test]
+fn empty_flex_items_with_content_proof_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-chrome158.json"
+    ))
+    .unwrap();
+    let html = oracle["plainMarkup"].as_str().unwrap();
+    let tree = Tree::parse(html);
+    let snapshot = grid_snapshot_with_proof(html).unwrap();
+    for (index, name) in ["a", "b"].into_iter().enumerate() {
+        let source = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        let r = crate::cssom_view::metrics::element_geometry(&snapshot, source)
+            .unwrap()
+            .bounds;
+        let want: Vec<f32> = oracle["plainRects"][index]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_f64().unwrap() as f32)
+            .collect();
+        assert_eq!([r.x, r.y, r.width, r.height].as_slice(), want);
+    }
+}
+
+#[test]
+fn multi_flex_rejects_malformed_ancestor_frame_whitespace() {
+    for (name, space) in [("nbsp", '\u{a0}'), ("vt", '\u{b}')] {
+        for property in [
+            "padding",
+            "padding-left",
+            "margin",
+            "margin-left",
+            "border-width",
+            "border-left-width",
+        ] {
+            let html = format!("<body style='margin:0'><div style='position:absolute;left:40px;top:30px;{property}:10px;{property}:0px{space}'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>");
+            assert!(
+                grid_snapshot_with_proof(&html).is_err(),
+                "{name} {property}"
+            );
+        }
+    }
+    let html="<body style='margin:0'><div style='height:80px;transform:translate(1px,0px);--x:none;transform:var(--x)'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_err());
+}
+
+#[test]
+fn malformed_multi_flex_frame_whitespace_matches_chrome_control() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/multi-flex-whitespace-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/multi-flex-whitespace-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        assert_eq!(case["value"], "10px");
+        assert!(
+            grid_snapshot_with_proof(case["html"].as_str().unwrap()).is_err(),
+            "{} {}",
+            case["name"],
+            case["property"]
+        );
+    }
+}
+
+#[test]
+fn multi_flex_unequal_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-unequal-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-unequal-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_unequal_remainders_fail_closed() {
+    for (width, first, second) in [(99, 60, 40), (100, 61, 40), (95, 40, 80)] {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:{width}px;height:80px'><div style='width:{first}px;height:80px'></div><div style='width:{second}px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{width}/{first}/{second}"
+        );
+    }
+}
+
+#[test]
+fn host_evidence_unequal_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-unequal-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-unequal-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;width:90px;height:80px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [120.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [132.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [120.0, 75.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_reverse_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn host_evidence_reverse_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;flex-direction:row-reverse;width:90px;height:80px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [60.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(!hit::elements_at_point(&snap, &styles, &offsets, [72.0, y])
+            .unwrap()
+            .contains(&id("f")));
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [60.0, 75.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_gap_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-gap-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-gap-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn host_evidence_gap_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-gap-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-gap-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;width:100px;column-gap:10px;height:80px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [130.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [142.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [130.0, 75.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_zero_fractional_and_full_gap_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-gap-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["specialCases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let result = grid_snapshot_with_proof(html);
+        let snap = result.unwrap_or_else(|e| panic!("{}: {e:?}", case["gap"]));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["gap"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_rejects_unproven_gaps() {
+    for suffix in [
+        "column-gap:-1px",
+        "column-gap:1%",
+        "column-gap:0.01px",
+        "column-gap:101px",
+        "column-gap:1000001px",
+        "column-gap:1px\u{a0}",
+        "column-gap:1px\u{b}",
+        "--g:1px;column-gap:var(--g)",
+        "gap:1px 2px 3px",
+        "--g:1px;row-gap:var(--g)",
+        "column-gap:2px;gap:4px\u{a0}",
+    ] {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:100px;height:80px;{suffix}'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{suffix}");
+    }
+}
+
+#[test]
+fn multi_flex_gap_reverse_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-gap-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-gap-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn host_evidence_gap_reverse_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-gap-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-gap-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;flex-direction:row-reverse;width:100px;column-gap:10px;height:80px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [60.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(!hit::elements_at_point(&snap, &styles, &offsets, [72.0, y])
+            .unwrap()
+            .contains(&id("f")));
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [60.0, 75.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_center_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-center-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-center-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn host_evidence_center_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-center-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-center-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;justify-content:center;align-items:center;width:100px;column-gap:10px;height:120px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 95.0), (offsets, 65.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [130.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [142.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [130.0, 95.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_center_reverse_items_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-center-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-center-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn host_evidence_center_reverse_multi_flex_matches_chrome_and_checks_siblings() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-center-reverse-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-center-reverse-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree=Tree::parse("<body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=p style='display:flex;flex-direction:row-reverse;justify-content:center;align-items:center;width:100px;column-gap:10px;height:120px'><div id=a style='width:80px;height:80px'></div><div id=b style='width:40px;height:80px;overflow:hidden;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div><div id=q style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div><div id=z style='position:fixed;left:0;top:250px;width:5px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let index = bad
+            .identities
+            .iter()
+            .position(|v| v.id == source_id(DOCUMENT, tree.get_element_by_id("a").unwrap()))
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap());
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let flex = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    if let StyledNode::Element(element) = node {
+                        if element.source == Some(owner) {
+                            element.children.swap(0, 1);
+                        }
+                        swap(&mut element.children, owner);
+                    }
+                }
+            }
+            swap(nodes, flex);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(changed.is_err());
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["p", "a", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [rect.x, rect.y, rect.width, rect.height]),
+            (
+                "scrolled",
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snap, &styles, id("b")).unwrap();
+    assert_eq!([extent.width, extent.height], [30, 260]);
+    for (offsets, y) in [(BTreeMap::new(), 95.0), (offsets, 65.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [60.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(!hit::elements_at_point(&snap, &styles, &offsets, [72.0, y])
+            .unwrap()
+            .contains(&id("f")));
+    }
+    let sibling = id("a");
+    let original = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snap, &styles, id("w"), &BTreeMap::new()).is_ok());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [60.0, 95.0]).is_err());
+    styles.get_mut(&sibling).unwrap().style = original;
+    styles.remove(&sibling);
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn centered_multi_flex_rejects_unaligned_offsets() {
+    for suffix in [
+        "justify-content:center;width:120.015625px",
+        "align-items:center;height:80.015625px",
+        "justify-content:CENTER",
+        "align-items:CENTER",
+        "--x:center;justify-content:var(--x)",
+        "--x:center;align-items:var(--x)",
+    ] {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:120px;height:80px;{suffix}'><div style='width:40px;height:80px'></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{suffix}");
+    }
+}
+
+#[test]
+fn ancestor_gap_does_not_invalidate_unrelated_no_gap_flex() {
+    let html="<body style='margin:0'><div style='gap:5px'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_ok());
+}
+
+#[test]
+fn multi_flex_alignment_modes_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-align-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-align-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_alignment_rejects_unproven_distribution() {
+    for suffix in [
+        "justify-content:space-evenly;width:120px",
+        "justify-content:space-between;width:120.01px",
+        "justify-content:space-around;width:120.015625px",
+        "justify-content:space-evenly;width:120.015625px",
+        "justify-content:start;flex-direction:row-reverse",
+        "justify-content:end;flex-direction:row-reverse",
+        "justify-content:baseline",
+        "align-items:baseline",
+    ] {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:120px;height:80px;{suffix}'><div style='width:40px;height:80px'></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{suffix}");
+    }
+}
+
+#[test]
+fn distributed_flex_alignment_scroll_hit_and_clip_match_chrome() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-align-chrome158.json"
+    ))
+    .unwrap();
+    let case = &oracle["hitCase"];
+    let tree = Tree::parse(case["markup"].as_str().unwrap());
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snap, styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let r = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [r.x, r.y, r.width, r.height]),
+            (
+                "scrolled",
+                [r.x - shift[0], r.y - shift[1], r.width, r.height],
+            ),
+        ] {
+            let expected: Vec<f32> = case[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, y) in [(BTreeMap::new(), 115.0), (offsets, 85.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [177.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [195.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+}
+
+#[test]
+fn multi_flex_order_evidence_rejects_reordered_fresh_styles() {
+    use crate::cssom_view::{hit, scroll};
+    use std::collections::BTreeMap;
+    fn capture_with_children(
+        tree: &Tree,
+        children: &HashMap<Handle, Vec<Handle>>,
+    ) -> (
+        crate::layout_snapshot::LayoutSnapshot,
+        crate::cssom_view::scroll::SourceStyles,
+    ) {
+        let captured = capture_light(tree, children);
+        let matched = super::testing::prematch(tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        assert!(snapshot(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn clear(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style.clear_native_source_order();
+                            }
+                            clear(&mut element.children, target);
+                        }
+                    }
+                }
+                clear(nodes, tree.get_element_by_id("a").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+        snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap()
+    }
+    let tree=Tree::parse("<!doctype html><body style='margin:0'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:flex;width:120px;height:80px'><div id=a style='width:60px;height:80px'></div><div id=b style='width:60px;height:80px'></div><div id=p style='width:60px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let (snapshot, mut styles) = capture_with_children(&tree, &children);
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let fixed = id("f");
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_ok());
+    let mut reordered = children.clone();
+    reordered
+        .get_mut(&tree.get_element_by_id("g").unwrap())
+        .unwrap()
+        .swap(0, 1);
+    let (_, fresh_styles) = capture_with_children(&tree, &reordered);
+    assert!(scroll::scroll_translation(&snapshot, &fresh_styles, fixed, &BTreeMap::new()).is_err());
+    assert!(
+        hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), [80.0, 50.0]).is_err()
+    );
+    let mut moved = children.clone();
+    moved
+        .get_mut(&tree.get_element_by_id("g").unwrap())
+        .unwrap()
+        .swap(0, 2);
+    let (moved_snapshot, moved_styles) = capture_with_children(&tree, &moved);
+    assert_ne!(
+        crate::cssom_view::metrics::element_geometry(&snapshot, fixed)
+            .unwrap()
+            .bounds,
+        crate::cssom_view::metrics::element_geometry(&moved_snapshot, fixed)
+            .unwrap()
+            .bounds
+    );
+    assert!(scroll::scroll_translation(&snapshot, &moved_styles, fixed, &BTreeMap::new()).is_err());
+    assert!(
+        hit::elements_at_point(&snapshot, &moved_styles, &BTreeMap::new(), [80.0, 50.0]).is_err()
+    );
+    let original = styles.get(&id("a")).unwrap().style.clone();
+    let sibling = styles.get(&id("b")).unwrap().style.clone();
+    styles.get_mut(&id("a")).unwrap().style = sibling;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original.clone();
+    styles
+        .get_mut(&id("a"))
+        .unwrap()
+        .style
+        .clear_native_source_order();
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original.clone();
+    let path = original.native_source_order().unwrap().1.to_vec();
+    styles
+        .get_mut(&id("a"))
+        .unwrap()
+        .style
+        .set_native_source_order(
+            source_id(DOCUMENT + 1, tree.get_element_by_id("a").unwrap()).0,
+            &path,
+        );
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&id("a")).unwrap().style = original;
+    styles.get_mut(&id("a")).unwrap().parent = None;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+}
+
+#[test]
+fn multi_flex_content_sibling_probe() {
+    let html="<body style='margin:0'><div style='display:flex;width:160px;height:80px'><div style='width:80px;height:80px'><div style='width:100px;height:20px'></div></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_ok());
+}
+
+#[test]
+fn multi_flex_content_siblings_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-content-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-flex-content-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap();
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let rect = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{} {name}: {got} vs {want}",
+                    case["count"]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_content_overlap_scroll_hit_and_clip_match_chrome() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-content-chrome158.json"
+    ))
+    .unwrap();
+    let case = &oracle["hitCase"];
+    let tree = Tree::parse(case["markup"].as_str().unwrap());
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("b"), [0.0, 10.0])]);
+    for (index, name) in ["a", "leaf", "b", "f", "q"].into_iter().enumerate() {
+        let source = id(name);
+        let r = metrics::element_geometry(&snap, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snap, &styles, source, &offsets).unwrap();
+        for (key, actual) in [
+            ("initial", [r.x, r.y, r.width, r.height]),
+            (
+                "scrolled",
+                [r.x - shift[0], r.y - shift[1], r.width, r.height],
+            ),
+        ] {
+            let expected: Vec<f32> = case[key]["rects"][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, y) in [(BTreeMap::new(), 75.0), (offsets, 45.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snap, &styles, &offsets, [155.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snap, &styles, &offsets, [175.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    let leaf = id("leaf");
+    styles.get_mut(&leaf).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [155.0, 75.0]).is_err());
+}
+
+#[test]
+fn multi_flex_content_sibling_rejects_unproven_profiles() {
+    let check = |parent: &str, content: &str| {
+        let html=format!("<body style='margin:0'><div style='display:flex;width:{parent};height:80px'><div style='width:80px;height:80px'>{content}</div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {content}"
+        );
+    };
+    check("100px", "<div style='width:20px;height:20px'></div>");
+    for content in [
+        "text",
+        "<span style='width:20px;height:20px'></span>",
+        "<img style='width:20px;height:20px'>",
+        "<div style='width:20px;height:20px'><div></div></div>",
+        "<div style='width:20%;height:20px'></div>",
+        "<div style='width:20px;height:auto'></div>",
+        "<div style='width:20px;height:20px;position:relative'></div>",
+        "<div style='width:20px;height:20px;float:left'></div>",
+        "<div style='width:20px;height:20px;margin:1px'></div>",
+        "<div style='width:20px;height:20px;overflow:auto'></div>",
+        "<div style='width:20px;height:20px;transform:translate(1px,0)'></div>",
+        "<div style='--x:20px;width:var(--x);height:20px'></div>",
+    ] {
+        check("160px", content);
+    }
+}
+
+#[test]
+fn multi_flex_content_sibling_overflow_matches_chrome() {
+    use crate::cssom_view::{hit, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-flex-content-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["siblingCases"].as_array().unwrap() {
+        let tree = Tree::parse(case["markup"].as_str().unwrap());
+        let children = light_children(&tree);
+        let captured = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let (snap, styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        let extent = scroll::scroll_metrics(&snap, &styles, id("a")).unwrap();
+        assert_eq!(
+            [extent.width, extent.height],
+            [
+                case["extent"][0].as_i64().unwrap() as i32,
+                case["extent"][1].as_i64().unwrap() as i32
+            ]
+        );
+        let hits = hit::elements_at_point(&snap, &styles, &BTreeMap::new(), [125.0, 35.0]).unwrap();
+        assert_eq!(
+            hits.first() == Some(&id("leaf")),
+            case["hit"] == "leaf",
+            "{}",
+            case["overflow"]
+        );
+    }
+}
+
+#[test]
+fn host_evidence_flex_wrap_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-wrap-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-wrap-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 20);
+    for case in oracle["cases"].as_array().unwrap() {
+        host_evidence_flex_wrap_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_flex_wrap_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let count = case["count"].as_u64().unwrap() as usize;
+    let owner = case["owner"].as_u64().unwrap() as usize;
+    let items:String=(0..count).map(|i|if i==owner {format!("<div id=p style='width:60px;height:60px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:{};width:20px;height:10px'></div></div>",case["left"].as_str().unwrap(),case["top"].as_str().unwrap())}else{format!("<div id=s{i} style='width:60px;height:60px'></div>")}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:flex;flex-wrap:wrap;width:100px;height:{}px;align-content:flex-start'>{items}</div></div></body>",count*60);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if flex_wrap_guard_case(count, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            for (a, b) in [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ]
+            .into_iter()
+            .zip(case[key][i].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][2].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if flex_wrap_guard_case(count, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
+                .unwrap()
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
+                .unwrap()
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
+    }
+    let sibling_name = format!("s{}", i32::from(owner == 0));
+    let sibling = id(&sibling_name);
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
+}
+
+#[test]
+fn flex_wrap_rejects_unproven_profiles() {
+    let check = |parent: &str, first: &str, owner: &str, fixed: &str| {
+        let html=format!("<!doctype html><body style='margin:0'><div style='{parent}'><div style='{first}'></div><div style='{owner}'><div style='{fixed}'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {first} / {owner} / {fixed}"
+        );
+    };
+    let parent = "display:flex;flex-wrap:wrap;width:100px;height:120px;align-content:flex-start";
+    let first = "width:60px;height:60px";
+    let owner = "width:60px;height:60px;overflow:hidden;transform:translate(1px,0)";
+    let fixed = "position:fixed;left:5px;top:7px;width:20px;height:10px";
+    for suffix in [
+        "flex-wrap:wrap-reverse;align-content:start",
+        "height:140.1px",
+        "align-content:baseline",
+        "align-items:baseline",
+        "justify-content:safe center",
+        "row-gap:1px",
+        "column-gap:1%",
+        "flex-direction:column",
+    ] {
+        check(&format!("{parent};{suffix}"), first, owner, fixed);
+    }
+    for suffix in [
+        "width:40.1px",
+        "height:60.5px",
+        "height:50.1px",
+        "flex:var(--missing,1)",
+        "margin:1px",
+    ] {
+        check(parent, &format!("{first};{suffix}"), owner, fixed);
+    }
+    for suffix in ["height:auto", "transform:rotate(10deg)", "width:50.1px"] {
+        check(parent, first, &format!("{owner};{suffix}"), fixed);
+    }
+    check(parent, first, owner, &format!("{fixed};top:33.333%"));
+}
+
+#[test]
+fn host_evidence_multi_grid_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-multi-grid-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-multi-grid-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 18);
+    for case in oracle["cases"].as_array().unwrap() {
+        host_evidence_multi_grid_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_multi_grid_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let tracks = case["tracks"].as_array().unwrap();
+    let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
+    let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+    let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'></div>")}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if grid_guard_case(widths, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn alter(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style =
+                                    crate::ComputedStyle::from_pairs(element.style.iter());
+                            }
+                            alter(&mut element.children, target);
+                        }
+                    }
+                }
+                alter(nodes, tree.get_element_by_id("s").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "s", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][3].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if grid_guard_case(widths, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
+                .unwrap()
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
+                .unwrap()
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
+    }
+    let sibling = id("s");
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
+}
+
+#[test]
+fn multi_grid_rejects_unproven_profiles() {
+    let check = |parent: &str, sibling: &str, owner: &str, fixed: &str| {
+        let html=format!("<!doctype html><body style='margin:0'><div style='{parent}'><div style='{sibling}'></div><div style='{owner}'><div style='{fixed}'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {sibling} / {owner} / {fixed}"
+        );
+    };
+    let parent = "display:grid;width:100px;grid-template-columns:50px 50px";
+    let sibling = "width:50px;height:80px";
+    let owner = "width:50px;height:80px;overflow:hidden;transform:translate(1px,0)";
+    let fixed = "position:fixed;left:5px;top:7px;width:20px;height:10px";
+    for suffix in [
+        "gap:1%",
+        "grid-template-columns:40px 50px",
+        "grid-template-columns:50.5px 49.5px",
+        "grid-template-columns:33px 33px 34px",
+        "direction:rtl",
+        "grid-auto-flow:column",
+    ] {
+        check(&format!("{parent};{suffix}"), sibling, owner, fixed);
+    }
+    for suffix in ["grid-column:2", "margin:1px"] {
+        check(parent, &format!("{sibling};{suffix}"), owner, fixed);
+    }
+    for suffix in ["transform:rotate(10deg)", "grid-column:2", "width:40px"] {
+        check(parent, sibling, &format!("{owner};{suffix}"), fixed);
+    }
+    check(parent, sibling, owner, &format!("{fixed};left:33.333%"));
+}
+
+#[test]
+fn multi_flex_content_shrink_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-shrink-content-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-shrink-content-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_content_shrink_rejects_larger_automatic_minimum() {
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px'><div style='width:1000001px;height:20px'></div></div><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_err());
+    for value in ["1px", "auto", "min-content", "var(--x)", "0px\u{a0}"] {
+        let with_min = html.replace(
+            "width:40px;height:80px'><div style='width:1000001px",
+            &format!("width:40px;height:80px;--x:0;min-width:{value}'><div style='width:1000001px"),
+        );
+        assert!(grid_snapshot_with_proof(&with_min).is_err(), "{value}");
+    }
+}
+
+#[test]
+fn host_evidence_grid_content_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-content-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-content-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 24);
+    for case in oracle["cases"].as_array().unwrap() {
+        host_evidence_grid_content_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_grid_content_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let tracks = case["tracks"].as_array().unwrap();
+    let widths = [tracks[0].as_u64().unwrap(), tracks[1].as_u64().unwrap()];
+    let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+    let items: String = widths.iter().enumerate().map(|(i,w)| if i==owner {format!("<div id=p style='width:{w}px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())} else {format!("<div id=s style='width:{w}px;height:80px'><div id=l style='width:20px;height:{}px'></div></div>",case["leafHeight"].as_u64().unwrap())}).collect();
+    let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{}px;grid-template-columns:{}px {}px'>{items}</div></div></body>",widths[0]+widths[1],widths[0],widths[1]);
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if grid_guard_case(widths, owner, case) {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let mut duplicate = capture.clone();
+        duplicate.identities.push(duplicate.identities[0].clone());
+        assert!(snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &duplicate,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let altered = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| {
+                fn alter(nodes: &mut [StyledNode], target: Handle) {
+                    for node in nodes {
+                        if let StyledNode::Element(element) = node {
+                            if element.source == Some(target) {
+                                element.style =
+                                    crate::ComputedStyle::from_pairs(element.style.iter());
+                            }
+                            alter(&mut element.children, target);
+                        }
+                    }
+                }
+                alter(nodes, tree.get_element_by_id("s").unwrap());
+                Ok(())
+            },
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(altered.is_err());
+    }
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["g", "p", "s", "l", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][4].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if grid_guard_case(widths, owner, case) {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("g").unwrap())
+            .unwrap()
+            .swap(0, 1);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let (fresh_snapshot, fresh_styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("f"))
+                .unwrap()
+                .bounds,
+            metrics::element_geometry(&fresh_snapshot, id("f"))
+                .unwrap()
+                .bounds
+        );
+        assert!(
+            scroll::scroll_translation(&snapshot, &fresh_styles, id("f"), &BTreeMap::new())
+                .is_err()
+        );
+        assert!(hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err());
+    }
+    let sibling = id("l");
+    let old = styles.get(&sibling).unwrap().style.clone();
+    styles.get_mut(&sibling).unwrap().style = crate::ComputedStyle::default();
+    assert!(scroll::scroll_translation(&snapshot, &styles, id("f"), &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).is_err());
+    styles.get_mut(&sibling).unwrap().style = old;
+}
+
+#[test]
+fn multi_grid_content_rejects_unproven_profiles() {
+    let check = |leaf: &str, inner: &str| {
+        let html=format!("<!doctype html><body style='margin:0'><div style='display:grid;width:100px;grid-template-columns:50px 50px'><div style='width:50px;height:80px'><div style='{leaf}'>{inner}</div></div><div style='width:50px;height:80px;overflow:hidden;transform:translate(1px,0)'><div style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{leaf} / {inner}");
+    };
+    for suffix in [
+        "width:50%",
+        "width:60px",
+        "height:auto",
+        "height:20.5px",
+        "position:relative",
+        "float:left",
+        "transform:translate(1px,0)",
+        "margin:1px",
+        "grid-column:2",
+        "overflow:hidden",
+    ] {
+        check(&format!("width:20px;height:20px;{suffix}"), "");
+    }
+    check("width:20px;height:20px", "text");
+    check("width:20px;height:20px", "<div></div>");
+}
+
+#[test]
+fn host_evidence_many_grid_tracks_matches_chrome() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-many-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-many-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 76);
+    for case in oracle["cases"].as_array().unwrap() {
+        let tracks = case["tracks"].as_array().unwrap();
+        let widths: Vec<_> = tracks.iter().map(|w| w.as_u64().unwrap()).collect();
+        let owner = case["ownerIndex"].as_u64().unwrap() as usize;
+        let rows: Vec<_> = case["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| h.as_u64().unwrap())
+            .collect();
+        let item_widths: Vec<_> = (0..widths.len() * rows.len())
+            .map(|i| widths[i % widths.len()])
+            .collect();
+        let items: String = item_widths.iter().enumerate().map(|(i,w)| {
+            let h = rows[i/widths.len()];
+            if i==owner || case["allOwners"] == true {
+                let id = if i==owner { "p".to_owned() } else { format!("s{i}") };
+                let fixed = if i==owner { "f".to_owned() } else { format!("f{i}") };
+                format!("<div id={id} style='width:{w}px;height:{h}px;overflow:hidden;transform:translate(1px,0)'><div id={fixed} style='position:fixed;left:{};top:7px;width:20px;height:10px'></div></div>",case["left"].as_str().unwrap())
+            } else { format!("<div id=s{i} style='width:{w}px;height:{h}px'></div>") }
+        }).collect();
+        let columns = widths
+            .iter()
+            .map(|w| format!("{w}px"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let row_style = if rows.len() > 1 {
+            format!(
+                ";grid-template-rows:{};column-gap:{}px;row-gap:{}px",
+                rows.iter()
+                    .map(|h| format!("{h}px"))
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                case["columnGap"],
+                case["rowGap"]
+            )
+        } else {
+            String::new()
+        };
+        let width = widths.iter().sum::<u64>() as f64
+            + case["columnGap"].as_f64().unwrap() * (widths.len() - 1) as f64;
+        let html=format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:{width}px;grid-template-columns:{columns}{row_style}'>{items}</div></div></body>");
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let capture = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 240.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 240.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |nodes| Ok(super::testing::collect(nodes)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (i, name) in ["g", "p", "f", "u"].into_iter().enumerate() {
+            let rect = metrics::element_geometry(&snapshot, id(name))
+                .unwrap()
+                .bounds;
+            for (key, offsets) in [
+                ("initial", BTreeMap::new()),
+                (
+                    "scrolled",
+                    BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+                ),
+            ] {
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                let got = [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ];
+                let want = case[key][i].as_array().unwrap();
+                for (a, b) in got.into_iter().zip(want) {
+                    assert!(
+                        (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                        "{name} {key}: {case}"
+                    );
+                }
+            }
+        }
+        let r = case["initial"][2].as_array().unwrap();
+        let point = [
+            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+        ];
+        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+        assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+        if widths == [40, 40, 40] && owner == 0 && case["left"] == "5px" {
+            let mut reordered = children.clone();
+            reordered
+                .get_mut(&tree.get_element_by_id("g").unwrap())
+                .unwrap()
+                .swap(0, 2);
+            let fresh_capture = capture_light(&tree, &reordered);
+            let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+            let fresh_style = LiveStyle {
+                tree: live(&tree, &fresh_provider),
+                origins: &origins,
+                scope_depth: &|_| Ok(0),
+                inline_override: &|_| None,
+                inline_declarations: &|text| Ok(parse_declarations(text)),
+            };
+            let (fresh_snapshot, fresh_styles) =
+                snapshot_with_stacking_contexts_no_generated_content(
+                    &fresh_style,
+                    &fresh_capture,
+                    &LiveOptions { layout_scale: 1.0 },
+                    &[],
+                    |nodes| Ok(super::testing::collect(nodes)),
+                    &inputs,
+                    &mut Diagnostics::default(),
+                )
+                .unwrap();
+            assert_ne!(
+                metrics::element_geometry(&snapshot, id("f"))
+                    .unwrap()
+                    .bounds,
+                metrics::element_geometry(&fresh_snapshot, id("f"))
+                    .unwrap()
+                    .bounds
+            );
+            assert!(scroll::scroll_translation(
+                &snapshot,
+                &fresh_styles,
+                id("f"),
+                &BTreeMap::new()
+            )
+            .is_err());
+            assert!(
+                hit::elements_at_point(&snapshot, &fresh_styles, &BTreeMap::new(), point).is_err()
+            );
+        }
+    }
+}
+
+#[test]
+fn many_grid_tracks_reject_unproven_profiles() {
+    let item = "<div style='width:40px;height:80px'></div>";
+    let owner = "<div style='width:40px;height:80px;transform:translate(1px,0)'><div style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div>";
+    let check = |columns: &str, width: usize, siblings: &str| {
+        let html = format!("<!doctype html><body><div style='display:grid;width:{width}px;grid-template-columns:{columns}'>{owner}{siblings}</div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{html}");
+    };
+    check("40px 40px 40px 40px 40px", 201, &item.repeat(4));
+    check("40px 40px 40px", 160, &item.repeat(3));
+    check("40px 40.5px 39.5px", 120, &item.repeat(2));
+    let content =
+        "<div style='width:40px;height:80px'><div style='width:10px;height:10px'></div></div>";
+    check("40px 40px 40px", 120, &format!("{item}{content}"));
+    check("40px 40px 40px", 120, &content.repeat(2));
+    let bad = "<div style='width:40px;height:80px;grid-column:3'></div>";
+    check("40px 40px 40px", 120, &format!("{item}{bad}"));
+}
+
+#[test]
+fn multi_flex_content_auto_min_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_rejects_unproven_mixed_paths() {
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div id=fixed-owner style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div><div style='display:flex;width:60px;height:80px'><div id=absolute-owner style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:absolute;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div></body>";
+    // Multiple visible sibling paths lack a shared source proof and fail closed.
+    assert!(grid_snapshot_with_proof(html).is_err());
+}
+
+fn grid_snapshot_without_proof(html: &str) -> Result<LayoutSnapshot, LiveError> {
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .map(|(snapshot, ())| snapshot)
+}
+
+#[test]
+fn multi_flex_auto_min_requires_generated_content_proof() {
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:10px;height:20px'></div></div></div></body>";
+    assert!(grid_snapshot_without_proof(html).is_err());
+    assert!(grid_snapshot_with_proof(html).is_ok());
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_match_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-leaves-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-leaves-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_rejects_unproven_profiles() {
+    let html = |leaves: &str| {
+        format!("<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'>{leaves}</div></div></body>")
+    };
+    let leaf = "<div style='width:10px;height:2px'></div>";
+    assert!(grid_snapshot_with_proof(&html(&leaf.repeat(9))).is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:1000001px;height:2px'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:var(--x);height:2px'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_with_proof(&html(&format!(
+        "{leaf}<div style='width:20px;height:2px;overflow:auto'></div>"
+    )))
+    .is_err());
+    assert!(grid_snapshot_without_proof(&html(&leaf.repeat(2))).is_err());
+}
+
+#[test]
+fn multi_flex_auto_min_multiple_leaves_rejects_stale_source() {
+    use crate::cssom_view::scroll;
+    use std::collections::BTreeMap;
+    let html = "<body style='margin:0'><div style='display:flex;width:60px;height:80px'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div id=f style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div id=a style='width:10px;height:2px'></div><div id=b style='width:20px;height:2px'></div></div></div></body>";
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snap, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for name in ["a", "b"] {
+        let saved = styles.get(&id(name)).unwrap().style.clone();
+        styles.get_mut(&id(name)).unwrap().style = crate::ComputedStyle::default();
+        assert!(scroll::scroll_translation(&snap, &styles, id("f"), &BTreeMap::new()).is_err());
+        styles.get_mut(&id(name)).unwrap().style = saved;
+    }
+}
+
+#[test]
+fn host_evidence_auto_fixed_order_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-auto-order-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-auto-order-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 12);
+    for case in oracle["cases"].as_array().unwrap() {
+        host_evidence_auto_fixed_order_matches_chrome_case(case);
+    }
+}
+
+fn host_evidence_auto_fixed_order_matches_chrome_case(case: &serde_json::Value) {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let mut flows = vec![
+        "<div id=a style='height:30px'></div>",
+        "<div id=b style='height:50px'></div>",
+    ];
+    let fixed = format!(
+        "<div id=f style='position:fixed;left:5px;top:{};width:20px;height:50%'></div>",
+        case["top"].as_str().unwrap()
+    );
+    flows.insert(case["fixedIndex"].as_u64().unwrap() as usize, &fixed);
+    let html = format!("<!doctype html><body id=u style='margin:0;height:1000px'><div id=p style='position:absolute;left:40px;top:30px;width:100px;overflow:{};transform:translate(1px,2px)'>{}</div></body>",case["overflow"].as_str().unwrap(),flows.join(""));
+    let tree = Tree::parse(&html);
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 240.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 240.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    if auto_fixed_guard_case(case, "hidden") {
+        assert!(snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+    }
+    let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap_or_else(|e| panic!("{case}: {e:?}"));
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    for (i, name) in ["p", "a", "b", "f", "u"].into_iter().enumerate() {
+        let rect = metrics::element_geometry(&snapshot, id(name))
+            .unwrap()
+            .bounds;
+        for (key, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            let shift = scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+            let got = [
+                rect.x - shift[0],
+                rect.y - shift[1],
+                rect.width,
+                rect.height,
+            ];
+            let want = case[key][i].as_array().unwrap();
+            for (a, b) in got.into_iter().zip(want) {
+                assert!(
+                    (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001,
+                    "{name} {key}: {case}"
+                );
+            }
+        }
+    }
+    let r = case["initial"][3].as_array().unwrap();
+    let point = [
+        r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+        r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+    ];
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+    assert_eq!(hits.first() == Some(&id("f")), case["hit"] == "f", "{case}");
+    if auto_fixed_guard_case(case, "visible") {
+        let mut reordered = children.clone();
+        reordered
+            .get_mut(&tree.get_element_by_id("p").unwrap())
+            .unwrap()
+            .swap(1, 2);
+        let fresh_capture = capture_light(&tree, &reordered);
+        let fresh_provider = |h: Handle| reordered.get(&h).map_or(&[][..], Vec::as_slice);
+        let fresh_style = LiveStyle {
+            tree: live(&tree, &fresh_provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let (fresh, ()) = snapshot_with_stacking_contexts_no_generated_content(
+            &fresh_style,
+            &fresh_capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_ne!(
+            metrics::element_geometry(&snapshot, id("a"))
+                .unwrap()
+                .bounds,
+            metrics::element_geometry(&fresh, id("a")).unwrap().bounds
+        );
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_frozen_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-freeze-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-freeze-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_freeze_rejects_oversubscribed_minima() {
+    for justify in ["center", "end", "flex-end"] {
+        let html = format!("<body style='margin:0'><div style='display:flex;width:60px;height:80px;justify-content:{justify}'><div style='width:40px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:25%;height:50%'></div></div><div style='width:40px;height:80px'><div style='width:40px;height:2px'></div></div><div style='width:40px;height:80px'><div style='width:40px;height:2px'></div></div></div></body>");
+        assert!(grid_snapshot_with_proof(&html).is_err(), "{justify}");
+        let odd = html
+            .replace("width:40px;height:2px", "width:30px;height:2px")
+            .replacen("width:30px;height:2px", "width:30.015625px;height:2px", 1);
+        assert!(
+            grid_snapshot_with_proof(&odd).is_err(),
+            "{justify} fractional"
+        );
+    }
+}
+
+#[test]
+fn multi_flex_auto_min_capped_matches_chrome() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-auto-min-clamp-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-auto-min-clamp-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["markup"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let snap = grid_snapshot_with_proof(html).unwrap_or_else(|e| panic!("{case:?}: {e:?}"));
+        for (index, name) in ["b", "f"].into_iter().enumerate() {
+            let id = source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+            let r = crate::cssom_view::metrics::element_geometry(&snap, id)
+                .unwrap()
+                .bounds;
+            for (got, want) in [r.x, r.y, r.width, r.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{case:?} {name}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn coverage_live_layer_wrapper_preserves_ranks_callbacks_and_validation() {
+    let doc = Styled::new("<!doctype html><body style='display:block;margin:0'><div id=x style='display:block;height:10px'></div></body>");
+    let target = doc.el("x");
+    let first = rule("width:20px;color:red", &[target], (0, 1, 0));
+    let second = rule("width:30px;color:blue", &[target], (0, 1, 0));
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: vec![Some(&first), Some(&second)],
+    }];
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    let style = LiveStyle {
+        tree: live(&doc.tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let ranks = [vec![Some(1), Some(0)]];
+    let contexts = [source_id(DOCUMENT, target)];
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &contexts,
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let calls = std::cell::Cell::new(0);
+    let (snapshot, values) = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &layers,
+        |nodes| {
+            calls.set(calls.get() + 1);
+            Ok(super::testing::collect(nodes))
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert_eq!(calls.get(), 1);
+    let resolved = &values[&source_id(DOCUMENT, target)].style;
+    assert_eq!(resolved.get("width"), Some("20px"));
+    assert_eq!(resolved.get("color"), Some("red"));
+    let border = snapshot
+        .source(source_id(DOCUMENT, target))
+        .unwrap()
+        .fragment_indices
+        .iter()
+        .map(|&index| &snapshot.fragments()[index])
+        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+        .unwrap();
+    assert_eq!(
+        [
+            border.transformed_bounds.width,
+            border.transformed_bounds.height
+        ],
+        [20.0, 10.0]
+    );
+    let error = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &layers,
+        |_| Err::<(), _>("host cascade veto".to_owned()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .err();
+    assert_eq!(
+        error,
+        Some(LiveError::Embedder("host cascade veto".to_owned()))
+    );
+    let bad_layers = LiveLayerPositions {
+        origins: &[],
+        context_sources: &contexts,
+    };
+    let error = snapshot_with_layer_positions(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        &bad_layers,
+        |_| {
+            calls.set(calls.get() + 1);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .err();
+    assert_eq!(
+        error,
+        Some(LiveError::Embedder(
+            "native layer metadata is invalid".to_owned()
+        ))
+    );
+    assert_eq!(calls.get(), 1);
+    let foreign = [source_id(DOCUMENT + 1, target)];
+    let foreign_layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &foreign,
+    };
+    assert_eq!(
+        snapshot_with_layer_positions(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &foreign_layers,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .err(),
+        Some(invalid_context())
+    );
+}
+
+fn coverage_live_styled<'a>(
+    tree: &'a Tree,
+    provider: &'a dyn Fn(Handle) -> &'a [Handle],
+    capture: &LiveCapture,
+) -> Vec<StyledNode> {
+    super::style::style(
+        &LiveStyle {
+            tree: live(tree, provider),
+            origins: &[],
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        },
+        capture,
+    )
+    .unwrap()
+}
+
+#[test]
+fn coverage_live_witness_rejects_real_oversized_capture_and_path_totals() {
+    for count in [64, 4096] {
+        let doc = Styled::new(&format!(
+            "<!doctype html><body style='display:grid'>{}</body>",
+            "<i></i>".repeat(count)
+        ));
+        let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+        let capture = capture_light(&doc.tree, &doc.children);
+        let styled = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert_eq!(capture.identities.len() > 4096, count == 4096);
+        assert_eq!(
+            grid_capture_witness(&styled, &capture).is_some(),
+            count == 64
+        );
+    }
+    let doc = Styled::new(&format!(
+        "<!doctype html><body style='display:grid'>{}<section>{}</section>{}</body>",
+        "<div>".repeat(70),
+        "<i></i>".repeat(600),
+        "</div>".repeat(70)
+    ));
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    assert!(capture.identities.len() < 4096);
+    assert!(capture
+        .identities
+        .iter()
+        .all(|identity| identity.path.len() <= 128));
+    assert!(
+        capture
+            .identities
+            .iter()
+            .map(|identity| identity.path.len())
+            .sum::<usize>()
+            > 32768
+    );
+    let styled = coverage_live_styled(&doc.tree, &provider, &capture);
+    assert!(grid_capture_witness(&styled, &capture).is_none());
+}
+
+#[test]
+fn coverage_live_witness_rejects_host_composition_changes_at_budget_boundaries() {
+    // Each document is real. Only the public composed-children callback changes
+    // between capture and styling; the witness must reject the stale provenance.
+    for (depth, children, expected_path) in [(0, 4096, 3), (125, 1, 128), (70, 600, 73)] {
+        let doc = Styled::new(&format!(
+            "<!doctype html><body style='display:grid'>{}<section id=branch>{}</section>{}</body>",
+            "<div>".repeat(depth),
+            "<i></i>".repeat(children),
+            "</div>".repeat(depth)
+        ));
+        let branch = doc.el("branch");
+        let mut hidden = doc.children.clone();
+        hidden.insert(branch, Vec::new());
+        let reveal = std::cell::Cell::new(false);
+        let provider = |h: Handle| {
+            let children = if reveal.get() { &doc.children } else { &hidden };
+            children.get(&h).map_or(&[][..], Vec::as_slice)
+        };
+        let capture = capture(&live(&doc.tree, &provider)).unwrap();
+        let branch_path = capture
+            .identities
+            .iter()
+            .find(|identity| identity.id == source_id(DOCUMENT, branch))
+            .unwrap()
+            .path
+            .len();
+        assert_eq!(branch_path, expected_path);
+        let before = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert!(grid_capture_witness(&before, &capture).is_some());
+        reveal.set(true);
+        assert_eq!(capture.tree_version, doc.tree.version);
+        let after = coverage_live_styled(&doc.tree, &provider, &capture);
+        assert_ne!(before, after);
+        assert!(grid_capture_witness(&after, &capture).is_none());
+    }
+}
+
+#[test]
+fn real_image_paint_keeps_its_kind_and_inset_rect_in_layer_capture() {
+    use crate::layout_snapshot::{LayerCaptureIdentity, LayerFragmentKind};
+    let (tree, snapshot, _) = super::testing::layout(
+        "<!doctype html><img id=image src='data:image/png;base64,iVBORw0KGgo' style='display:block;width:8px;height:6px;padding:3px'>",
+        "body{margin:0}",
+        (200.0, 200.0),
+        Some(1.0),
+    );
+    let source = super::testing::id(&tree, "#image");
+    let capture = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        usize::MAX,
+    );
+    let items: Vec<_> = capture
+        .items
+        .iter()
+        .filter(|item| item.source_id == Some(source.0))
+        .collect();
+    assert_eq!(items.len(), 2);
+    let border = items
+        .iter()
+        .find(|item| item.kind == LayerFragmentKind::BorderBox)
+        .unwrap();
+    let paint = items
+        .iter()
+        .find(|item| item.kind == LayerFragmentKind::ImagePaint)
+        .unwrap();
+    assert_eq!(border.border_or_fragment_rect, [0.0, 0.0, 14.0, 12.0]);
+    assert_eq!(paint.border_or_fragment_rect, [3.0, 3.0, 8.0, 6.0]);
+    assert_eq!(paint.layout_node_id, border.layout_node_id);
+    assert_ne!(paint.fragment_id, border.fragment_id);
+}
+
+#[test]
+fn layered_quirks_paragraph_keeps_ua_margin_provenance_after_author_rollback() {
+    use crate::style::{CascadeOrigin, UA_QUIRKY_MARGIN_START};
+    for (doctype, author_css, expected_ua) in [
+        ("", "", true),
+        ("", "margin-top:1em", false),
+        ("", "margin-top:revert", true),
+        ("<!doctype html>", "", false),
+    ] {
+        let tree = Tree::parse(&format!("{doctype}<p id=p>text</p>"));
+        let target = tree.get_element_by_id("p").unwrap();
+        let children = light_children(&tree);
+        let capture = capture_light(&tree, &children);
+        assert_eq!(capture.quirks, doctype.is_empty());
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let rule = |css: &str| PreMatched {
+            depth: 0,
+            declarations: parse_declarations(css),
+            targets: vec![MatchedTarget {
+                source: source_id(DOCUMENT, target),
+                specificity: (0, 0, 1),
+            }],
+        };
+        let ua = rule("display:block;margin-top:1em");
+        let author = rule(author_css);
+        let origins = [
+            OriginRules {
+                origin: CascadeOrigin::UserAgent,
+                rules: vec![Some(&ua)],
+            },
+            OriginRules {
+                origin: CascadeOrigin::Author,
+                rules: vec![Some(&author)],
+            },
+        ];
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let nodes = super::style::style_with_layers(
+            &style,
+            &capture,
+            Some(&[vec![Some(0)], vec![Some(0)]]),
+        )
+        .unwrap();
+        let styles = super::testing::collect(&nodes);
+        let resolved = &styles[&source_id(DOCUMENT, target)].style;
+        assert_eq!(resolved.get("margin-top"), Some("1em"));
+        let mask: u8 = resolved
+            .get(UA_QUIRKY_MARGIN_START)
+            .map_or(0, |value| value.parse().unwrap());
+        assert_eq!(mask & 1 != 0, expected_ua, "{doctype:?}/{author_css}");
+    }
+}
+
+fn flex_wrap_guard_case(count: usize, owner: usize, case: &serde_json::Value) -> bool {
+    count == 2 && owner == 0 && case["left"] == "5px" && case["top"] == "0px"
+}
+fn grid_guard_case(widths: [u64; 2], owner: usize, case: &serde_json::Value) -> bool {
+    widths == [50, 50] && owner == 0 && case["left"] == "5px"
+}
+fn auto_fixed_guard_case(case: &serde_json::Value, overflow: &str) -> bool {
+    case["fixedIndex"] == 0 && case["top"] == "50%" && case["overflow"] == overflow
 }

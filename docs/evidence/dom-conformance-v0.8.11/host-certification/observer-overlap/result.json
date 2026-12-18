@@ -1,0 +1,101 @@
+{
+  "hashes": {
+    "dom/nodes/MutationObserver-overlapping-registrations.html": "a8e7e4a53148a65815f6ab908fa21408fd92ee4d5279b8b23bb7f770b8529ca3",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Observers registered on separate targets do not share registrations",
+            0
+          ],
+          [
+            "An observer matching through multiple registrations receives one record with the requested old value",
+            0
+          ],
+          [
+            "Distinct observers matching the same mutation receive records using their own options",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Observers registered on separate targets do not share registrations",
+            0
+          ],
+          [
+            "An observer matching through multiple registrations receives one record with the requested old value",
+            0
+          ],
+          [
+            "Distinct observers matching the same mutation receive records using their own options",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Observers registered on separate targets do not share registrations",
+            1
+          ],
+          [
+            "An observer matching through multiple registrations receives one record with the requested old value",
+            1
+          ],
+          [
+            "Distinct observers matching the same mutation receive records using their own options",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Observers registered on separate targets do not share registrations",
+            1
+          ],
+          [
+            "An observer matching through multiple registrations receives one record with the requested old value",
+            1
+          ],
+          [
+            "Distinct observers matching the same mutation receive records using their own options",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

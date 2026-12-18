@@ -1,0 +1,114 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/cohorts/selectors.mjs\n M harness/dom-wpt/frame-realm-document.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n",
+    "trackedDiffSha256": "d2136df48996a24b83aa73c655c00767a410f8c1d4c643fec9638dd8904015ab",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "b20de5fefe14936bc6e018cd8b3add94f95468a0",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 9,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html": "adb5e217b96de31c71ce7963c129af146898631c01a535ca4b689e5293f0e407",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": ":has(> .marked) on the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":empty on the old and new parents when moving an element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":empty on the old and new parents when moving a Text node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":first-child on siblings in the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":last-child on siblings in the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":nth-child(2) on later siblings in the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":nth-last-child(2) on earlier siblings in the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ".a + .b on the next siblings in the old and new parents",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": ":first-child when reordering children of the same parent",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

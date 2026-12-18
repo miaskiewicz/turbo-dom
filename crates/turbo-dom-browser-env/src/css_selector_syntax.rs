@@ -272,6 +272,7 @@ struct Context {
 #[derive(Default)]
 struct State {
     supported: bool,
+    allow_sensitive: bool,
 }
 
 /// A selector list admitted by the author grammar, serialized as Chrome reports it.
@@ -303,7 +304,10 @@ fn list<'i>(
     let mut items = Vec::new();
     loop {
         let mut item = String::new();
-        let mut nested = State { supported: true };
+        let mut nested = State {
+            supported: true,
+            allow_sensitive: state.allow_sensitive,
+        };
         let parsed = input.parse_until_before(Delimiter::Comma, |input| {
             complex(input, context, &mut item, &mut nested)
         });
@@ -491,7 +495,11 @@ fn attribute_name<'i>(input: &mut Parser<'i, '_>, name: &mut String) -> Fallible
     Ok(())
 }
 
-fn attribute<'i>(input: &mut Parser<'i, '_>, out: &mut String) -> Fallible<'i> {
+fn attribute<'i>(
+    input: &mut Parser<'i, '_>,
+    out: &mut String,
+    allow_sensitive: bool,
+) -> Fallible<'i> {
     skip_whitespace(input);
     let mut name = String::new();
     attribute_name(input, &mut name)?;
@@ -521,10 +529,13 @@ fn attribute<'i>(input: &mut Parser<'i, '_>, out: &mut String) -> Fallible<'i> {
     skip_whitespace(input);
     if !input.is_exhausted() {
         let flag = identifier(input)?;
-        if !flag.eq_ignore_ascii_case("i") {
+        if flag.eq_ignore_ascii_case("i") {
+            out.push_str(" i");
+        } else if allow_sensitive && flag.eq_ignore_ascii_case("s") {
+            out.push_str(" s");
+        } else {
             return fail(input);
         }
-        out.push_str(" i");
         skip_whitespace(input);
     }
     input.expect_exhausted().map_err(basic)?;
@@ -560,7 +571,7 @@ fn compound<'i>(
                 out.push_str(input.slice_from(position));
             }
             Token::SquareBracketBlock if element.is_none() => {
-                input.parse_nested_block(|input| attribute(input, out))?;
+                input.parse_nested_block(|input| attribute(input, out, state.allow_sensitive))?;
             }
             Token::Colon => pseudo(input, context, out, &mut element, state)?,
             Token::WhiteSpace(_) | Token::Delim('>' | '+' | '~') => {
@@ -929,10 +940,13 @@ fn element_arg_pt_name<'i>(input: &mut Parser<'i, '_>, out: &mut String) -> Fall
     Ok(())
 }
 
-fn admit(source: &str) -> Option<Admitted> {
+fn admit(source: &str, allow_sensitive: bool) -> Option<Admitted> {
     let mut source = ParserInput::new(source);
     let mut input = Parser::new(&mut source);
-    let mut state = State { supported: true };
+    let mut state = State {
+        supported: true,
+        allow_sensitive,
+    };
     let items = input
         .parse_entirely(|input| list(input, Context::default(), false, &mut state))
         .ok()?;
@@ -946,19 +960,28 @@ fn admit(source: &str) -> Option<Admitted> {
 /// Validate and serialize an author selector list. Validation is pure, so the
 /// bounded memo only avoids re-tokenizing selectors repeated by DOM queries.
 pub(super) fn selector_list(source: &str) -> Option<Admitted> {
+    selector_list_with_sensitive(source, false)
+}
+
+pub(super) fn selector_list_with_sensitive(
+    source: &str,
+    allow_sensitive: bool,
+) -> Option<Admitted> {
     thread_local! {
-        static MEMO: RefCell<HashMap<String, Option<Admitted>>> = RefCell::default();
+        static MEMO: RefCell<[HashMap<String, Option<Admitted>>; 2]> = RefCell::new([HashMap::new(), HashMap::new()]);
     }
-    if let Some(hit) = MEMO.with(|memo| memo.borrow().get(source).cloned()) {
+    let policy = usize::from(allow_sensitive);
+    if let Some(hit) = MEMO.with(|memo| memo.borrow()[policy].get(source).cloned()) {
         return hit;
     }
-    let admitted = admit(source);
+    let admitted = admit(source, allow_sensitive);
     MEMO.with(|memo| {
         let mut memo = memo.borrow_mut();
-        if memo.len() >= 512 {
-            memo.clear();
+        if memo[0].len() + memo[1].len() >= 512 {
+            memo[0].clear();
+            memo[1].clear();
         }
-        memo.insert(source.to_owned(), admitted.clone());
+        memo[policy].insert(source.to_owned(), admitted.clone());
     });
     admitted
 }

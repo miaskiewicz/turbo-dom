@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "5dc23323ef021a8c10cd3c2c97059c10d691994c",
+  "followupSourceCommit": "f745bda034c0717cb86d85b5f71fa9cb9ca494be",
+  "files": {
+    "README.md": {
+      "bytes": 4647,
+      "sha256": "19983b6067f14170224b1408b0544be48b674a78e3f78598e905852cb319a15c"
+    },
+    "followup-takerecords-f745/packet.json.gz": {
+      "bytes": 16030,
+      "sha256": "c85bb385ea8a287d23017b2c4b9b7ac087ad4e86a5f6930512cee53a1e3f22bf"
+    },
+    "followup-takerecords-f745/summary.json": {
+      "bytes": 812,
+      "sha256": "97dbac6d5d2ce2a1cf85aa2f81679ed00fc83bb1e0246276a5b961be9cc4cb15"
+    },
+    "followup-takerecords-f745/verify.py": {
+      "bytes": 1795,
+      "sha256": "0114202d32638eca9589224af2bf3eacc0f2accf930f25fc297ef43656b7c120"
+    },
+    "packet.json.gz": {
+      "bytes": 5448909,
+      "sha256": "683c45cce5cfef12c93948ce13785458feaa74b6f73b6d9ccd34bb5e6f5f63a1"
+    },
+    "summary.json": {
+      "bytes": 10892,
+      "sha256": "5c7a81534ddfbe35792dd5e9eb0acf943a8d82cc34064425da8bbc486ab220a5"
+    },
+    "verify.py": {
+      "bytes": 3987,
+      "sha256": "e3367638b2152266a087b633a50c10389b8c7104db1257fbee0a4a35777df28c"
+    }
+  }
+}

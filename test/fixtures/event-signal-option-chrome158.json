@@ -1,0 +1,30 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "3e65ead7f0e9b23a9757c9eeb65ccf858115088d6489845ca7663e28a0b6327e",
+  "result": {
+    "calls": [
+      "capture",
+      "once",
+      "passive",
+      "signal"
+    ],
+    "errors": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "none",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "none"
+    ]
+  }
+}

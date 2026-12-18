@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the current architecture and `README.md` for usage. `turbo-dom-spec.md` preserves the original npm JS runtime design.
+Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the current architecture and `README.md` for usage. The original npm design is preserved in the [historical archive](docs/RETIRED-NOTES.md).
 
 ## What this is
 
@@ -68,7 +68,7 @@ and the Rust runtime (`crates/turbo-dom`, the workspace-member crate published t
 crate — so there's no duplicated copy to keep in sync (the root parser crate has no rtdom module).
 rtdom's line coverage is gated in CI at 100%
 (`cargo tarpaulin --engine llvm -p turbo-dom --include-files 'crates/turbo-dom/src/*'`); the
-other floors are turbo-dom-layout 99.8, turbo-dom-raster 100 (default / avif / jxl) and
+other floors are turbo-dom-layout 99.75, turbo-dom-raster 100 (default / avif / jxl) and
 turbo-dom-browser-env 97.6 (`ci.yml` `coverage` matrix; blocking). The root parser package's `src/core.rs` is
 gated at 100% too (`--include-files src/core.rs`; `src/core/conformance_tests.rs` runs html5lib-tests
 and the Chrome 156 control through the `Node` and `Soa` outputs) — its `src/lib.rs` / `src/spike.rs`

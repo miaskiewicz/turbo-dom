@@ -1,4 +1,11 @@
+import { retireCanvasDocument } from './canvas.mjs';
+import {admitEnvironmentCreation} from './owned-global-window.mjs';
+export {getCollectionHostSupport} from './collection-host.mjs';
+import {setDocumentCollectionBackend} from './collections.mjs';
+export {getXPathSupport} from './xpath.mjs';
+export { getObservableSupport } from './observable.mjs';
 export { NodeFilter } from './node-filter.mjs';
+import { resolveDomConformance, validateDomConformance, setDocumentConformance } from './conformance.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
 import {validateCssResultProtocol} from './css-result-protocol.mjs';
 // turbo-dom test runtime — assembles Layers 1–5 into a jsdom-like environment.
@@ -9,16 +16,16 @@ import {validateCssResultProtocol} from './css-result-protocol.mjs';
 //   env.reset();                 // Layer 5: cheap per-file reset
 //   env.reset('<body>next</body>');
 
-import { Document } from './dom.mjs';
-import { initializeDocumentBase } from './url-reflection.mjs';
+import { Document, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mjs';
+import { initializeDocumentBase, refreshDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
-import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
+import { getParser, setParserMode, parseBufferForRuntime, parserAllowsOptionalNativeHost } from './parser.mjs';
 
 export {
-  ELEMENT_NODE, TEXT_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
-  Node, Text, Comment, DocumentType, Element, SVGElement, MathMLElement, DocumentFragment, ShadowRoot,
-  DOMParser, XMLSerializer, MutationObserver, Document, Event, CustomEvent, parseDocument,
+  ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, PROCESSING_INSTRUCTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
+  Node, Attr, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, HTMLElement, DOMTokenList, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGElement, SVGAElement, MathMLElement, DocumentFragment, ShadowRoot,
+  DOMParser, XMLSerializer, MutationObserver, MutationRecord, Document, HTMLDocument, XMLDocument, DOMImplementation, Event, CustomEvent, parseDocument,
 } from './dom.mjs';
 
 // Custom element state seam (public API): the state behind `:defined` (custom-elements.mjs),
@@ -94,6 +101,9 @@ function environmentBackendOptions(options) {
 }
 
 export function createEnvironment(html = '<!doctype html><html><head></head><body></body></html>', options = {}) {
+  admitEnvironmentCreation();
+  const mode = validateDomConformance(options.domConformance, options.chromeVersion);
+  const profile = resolveDomConformance(mode);
   const {domBackend,cssBackend}=environmentBackendOptions(options);
   if (domBackend === 'rust') throw new Error('turbo-dom: domBackend "rust" requires a Node browser-env binding, which this build does not include');
   if (domBackend !== 'js') throw new TypeError('turbo-dom: domBackend must be "js" or "rust"');
@@ -107,34 +117,45 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   // Layer 1: native parse → immutable SoA buffer (typed arrays, one boundary copy).
   let currentHtml = String(html);
   let soa = parseBufferCached(currentHtml, cssBackend !== 'js');
+  let exact = prepareHtmlPiDocumentUnits(currentHtml);
 
   // Layer 2: Document over the buffer (nodes inflate lazily from the arrays).
   const document = new Document();
+  setDocumentConformance(document, profile.id);
+  const collectionBackend=options.collectionBackend??'auto';
+  setDocumentCollectionBackend(document,collectionBackend,collectionBackend==='auto'&&parserAllowsOptionalNativeHost());
   // declarative shadow roots only when the source even mentions them (cheap gate)
   const maybePromote = () => { if (currentHtml.includes('shadowroot')) promoteDeclarativeShadowRoots(document); };
-  document.__load(soa);
+  loadHtmlDocument(document, soa, exact);
   maybePromote();
 
   // Layer 3: lazy window.
   const win = createWindow(document, options);
-  initializeDocumentBase(document);
+  if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
 
   return {
     window: win.window,
     document,
+    get conformance() { return profile; },
     touched: win.touched,
     globalKeys: win.globalKeys,
 
     // Layer 5: arena-style reset. Re-point at the (re)parsed buffer, drop the
     // owned overlay + node cache + materialized globals. Class machinery stays warm.
     reset(nextHtml) {
-      if (nextHtml !== undefined) { currentHtml = String(nextHtml); soa = parseBufferCached(currentHtml, cssBackend !== 'js'); }
-      document.__load(soa);       // drops __cache + __kids overlay, keeps the buffer if reused
+      if (nextHtml !== undefined) {
+        const source = String(nextHtml), parsed = parseBufferCached(source, cssBackend !== 'js'), units = prepareHtmlPiDocumentUnits(source);
+        currentHtml = source; soa = parsed; exact = units;
+      }
+      retireCanvasDocument(document);
+      loadHtmlDocument(document, soa, exact);       // drops __cache + __kids overlay, keeps the buffer if reused
       maybePromote();
       win.resetGlobals();
-      initializeDocumentBase(document);
+      if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
       document.__active = null;
       document.__cookieJar = null;
     },
   };
 }
+
+export { resolveDomConformance, LATEST_SUPPORTED_CHROME_VERSION, SUPPORTED_CHROME_VERSIONS } from './conformance.mjs';

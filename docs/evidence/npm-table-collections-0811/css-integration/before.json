@@ -1,0 +1,22 @@
+[
+  {
+    "mode": "chrome",
+    "kind": "real",
+    "outcome": "turbo-dom: CSS DOM snapshot unknown native prototype"
+  },
+  {
+    "mode": "chrome",
+    "kind": "unknown-prototype",
+    "outcome": "turbo-dom: CSS DOM snapshot unknown native prototype"
+  },
+  {
+    "mode": "spec",
+    "kind": "real",
+    "outcome": "turbo-dom: CSS DOM snapshot unknown native prototype"
+  },
+  {
+    "mode": "spec",
+    "kind": "unknown-prototype",
+    "outcome": "turbo-dom: CSS DOM snapshot unknown native prototype"
+  }
+]

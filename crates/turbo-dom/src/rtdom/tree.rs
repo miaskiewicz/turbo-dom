@@ -8,6 +8,7 @@
 //!
 //! Reads come straight off the buffer (zero alloc) unless an overlay exists.
 
+use super::conformance_profile::DomDecision;
 use crate::core::{self, Soa};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
@@ -117,6 +118,15 @@ impl Handle {
     }
 }
 
+/// A bounded normalization request could not begin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NormalizeError {
+    /// The root handle is not live in this tree.
+    InvalidRoot,
+    /// The node, ancestry, or UTF-16 budget would be exceeded.
+    LimitExceeded,
+}
+
 /// A node created at runtime (not read from the parse buffer). Each variant carries
 /// exactly the data its node type needs — a text node cannot hold a namespace, an
 /// element always has one — so the old `(node_type, name, ns)` triple's invalid
@@ -130,6 +140,7 @@ enum NewNode {
     Attribute {
         data: Box<NativeAttribute>,
         owner: Option<Handle>,
+        materialized: bool,
     },
     Text(DomString),
     CData(DomString),
@@ -144,6 +155,7 @@ enum NewNode {
 struct ProcessingInstructionData {
     target: DomString,
     data: DomString,
+    attributes: RefCell<Option<(DomConformance, pi_pseudoattrs::Attributes)>>,
 }
 #[derive(Clone)]
 struct DoctypeData {
@@ -254,16 +266,16 @@ impl AttrList {
             Self::Namespaced(Box::new(records.into_iter().collect()))
         }
     }
-    fn get(&self, name: &str) -> Option<&str> {
+    fn get(&self, name: &str, spec: bool) -> Option<&str> {
         match self {
             Self::Plain(rows) => rows
                 .iter()
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.as_str()),
-            Self::Namespaced(rows) => rows
-                .iter()
-                .find(|record| record.qualified == name)
-                .map(|record| record.value.as_str()),
+            Self::Namespaced(rows) => {
+                qualified_index(rows, spec, |record| record.qualified == name)
+                    .map(|index| rows[index].value.as_str())
+            }
         }
     }
     fn for_each(&self, mut callback: impl FnMut(Option<&str>, &str, &str, Option<&str>, &str)) {
@@ -314,10 +326,10 @@ impl AttrList {
             Self::Plain(_) => unreachable!(),
         }
     }
-    fn set(&mut self, name: &str, value: &str) -> NativeAttribute {
-        self.set_qualified(DomString::from(name), value)
+    fn set(&mut self, name: &str, value: &str, spec: bool) -> NativeAttribute {
+        self.set_qualified(DomString::from(name), value, spec)
     }
-    fn set_qualified(&mut self, name: DomString, value: &str) -> NativeAttribute {
+    fn set_qualified(&mut self, name: DomString, value: &str, spec: bool) -> NativeAttribute {
         match self {
             Self::Plain(rows) => {
                 if let Some((_, slot)) = rows.iter_mut().find(|(key, _)| *key == name) {
@@ -328,7 +340,9 @@ impl AttrList {
                 NativeAttribute::plain(name, value.into())
             }
             Self::Namespaced(rows) => {
-                if let Some(record) = rows.iter_mut().find(|record| record.qualified == name) {
+                if let Some(index) = qualified_index(rows, spec, |record| record.qualified == name)
+                {
+                    let record = &mut rows[index];
                     record.legacy.value = value.into();
                     record.clone()
                 } else {
@@ -341,7 +355,7 @@ impl AttrList {
     }
     fn set_namespace(&mut self, attribute: NativeAttribute) {
         if attribute.ns.is_none() && attribute.prefix.is_none() && matches!(self, Self::Plain(_)) {
-            self.set_qualified(attribute.qualified, &attribute.legacy.value);
+            self.set_qualified(attribute.qualified, &attribute.legacy.value, false);
             return;
         }
         let rows = self.records_mut();
@@ -354,10 +368,10 @@ impl AttrList {
             rows.push(attribute);
         }
     }
-    fn remove(&mut self, name: &str) -> Option<NativeAttribute> {
-        self.remove_qualified(&DomString::from(name))
+    fn remove(&mut self, name: &str, spec: bool) -> Option<NativeAttribute> {
+        self.remove_qualified(&DomString::from(name), spec)
     }
-    fn remove_qualified(&mut self, name: &DomString) -> Option<NativeAttribute> {
+    fn remove_qualified(&mut self, name: &DomString, spec: bool) -> Option<NativeAttribute> {
         match self {
             Self::Plain(rows) => {
                 let index = rows.iter().position(|(key, _)| key == name)?;
@@ -365,7 +379,7 @@ impl AttrList {
                 Some(NativeAttribute::plain(name, value))
             }
             Self::Namespaced(rows) => {
-                let index = rows.iter().position(|record| &record.qualified == name)?;
+                let index = qualified_index(rows, spec, |record| &record.qualified == name)?;
                 Some(rows.remove(index))
             }
         }
@@ -543,7 +557,11 @@ mod document_stream;
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
-pub use document_stream::{DocumentStream, FragmentAction, FragmentFilter, FragmentMutation};
+#[path = "pi_pseudoattrs.rs"]
+mod pi_pseudoattrs;
+pub use document_stream::{
+    DocumentStream, FragmentAction, FragmentFilter, FragmentMutation, StreamShadowRoot,
+};
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
 mod processing_instructions_tests;
@@ -555,7 +573,7 @@ mod unit_tokenizer;
 #[path = "native_attributes.rs"]
 mod native_attributes;
 pub use native_attributes::AttributeDataUtf16;
-use native_attributes::{NativeAttribute, NativeMutationNames};
+use native_attributes::{qualified_index, NativeAttribute, NativeMutationNames};
 
 #[path = "names_utf16.rs"]
 mod names_utf16;
@@ -587,11 +605,20 @@ pub use storage::{
 };
 pub use tree_access::{LocalAttributes, ParseOptions};
 
+/// Policy for the documented DOM Standard/Chrome 158 differences.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DomConformance {
+    Chrome158,
+    Spec,
+}
+
 pub struct Tree {
+    dom_conformance: DomConformance,
     buf: Soa,
     source_positions: FxHashMap<Handle, SourcePosition>,
     source_attribute_positions: FxHashMap<Handle, FxHashMap<Box<[u16]>, SourcePosition>>,
     compat_mode: &'static str,
+    html_document: bool,
     /// Chrome-mode processing instructions in fragment parsing (`parser_units.rs`).
     processing_instructions: bool,
     null_fragment_scripts: bool,
@@ -740,10 +767,67 @@ pub(crate) struct QueryCache {
 }
 
 impl Tree {
+    /// Per-tree policy; changing it invalidates selectors and style generations.
+    pub fn set_dom_conformance(&mut self, mode: DomConformance) {
+        let mode = mode.canonical();
+        if self.dom_conformance != mode {
+            self.dom_conformance = mode;
+            self.bump();
+        }
+    }
+    #[must_use]
+    pub fn dom_conformance(&self) -> DomConformance {
+        self.dom_conformance
+    }
+    #[must_use]
+    #[doc(hidden)]
+    pub fn uses_standard(&self, decision: DomDecision) -> bool {
+        self.dom_conformance.uses_standard(decision)
+    }
+    #[must_use]
+    pub fn is_spec_mode(&self) -> bool {
+        self.dom_conformance == DomConformance::Spec
+    }
+
     #[must_use]
     pub fn parse(html: &str) -> Tree {
         let (buf, compat_mode) = core::parse_html_soa_with_compat_mode(html);
         Self::from_soa(buf, compat_mode)
+    }
+
+    /// Create an empty, no-quirks XML document without an HTML parse.
+    #[must_use]
+    pub fn empty_xml_document() -> Tree {
+        let buf = Soa {
+            node_type: vec![9],
+            ns: vec![0],
+            tag_id: vec![0],
+            parent: vec![-1],
+            first_child: vec![-1],
+            next_sib: vec![-1],
+            text_id: vec![-1],
+            pub_id: vec![-1],
+            sys_id: vec![-1],
+            attr_start: vec![-1],
+            attr_count: vec![0],
+            ..Soa::default()
+        };
+        let mut tree = Self::from_soa(buf, "CSS1Compat");
+        tree.html_document = false;
+        tree
+    }
+
+    /// Set the document type used for selector name matching.
+    /// XML documents compare element names case-sensitively.
+    pub fn set_html_document(&mut self, html: bool) {
+        if self.html_document != html {
+            self.html_document = html;
+            self.bump();
+        }
+    }
+
+    pub(super) fn is_html_document(&self) -> bool {
+        self.html_document
     }
 
     /// A fresh tree viewing a parsed `SoA` buffer (no overlays yet).
@@ -755,6 +839,8 @@ impl Tree {
             source_positions: FxHashMap::default(),
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
+            html_document: true,
+            dom_conformance: DomConformance::default(),
             processing_instructions: false,
             null_fragment_scripts: false,
             buf_len,
@@ -1080,7 +1166,10 @@ impl Tree {
     }
     pub fn get_attribute(&self, h: Handle, name: &str) -> Option<&str> {
         if let Some(ov) = self.attrs_ov.get(h) {
-            return ov.get(name);
+            return ov.get(
+                name,
+                self.uses_standard(DomDecision::AttributeNullNamespacePriority),
+            );
         }
         if self.is_new(h) {
             return None;
@@ -1089,7 +1178,11 @@ impl Tree {
         if start < 0 {
             return None;
         }
-        for index in start as usize..start as usize + self.buf.attr_count[h.idx()] as usize {
+        self.parsed_attribute_by_name(h, name, start as usize)
+    }
+    fn parsed_attribute_by_name(&self, h: Handle, name: &str, start: usize) -> Option<&str> {
+        let mut first = None;
+        for index in start..start + self.buf.attr_count[h.idx()] as usize {
             let local = &self.buf.attr_names[self.buf.attr_name_id[index] as usize];
             let prefix = &self.buf.attr_prefixes[self.buf.attr_prefix_id[index] as usize];
             let matches = if prefix.is_empty() {
@@ -1100,10 +1193,23 @@ impl Tree {
                     == Some(local.as_str())
             };
             if matches {
-                return Some(&self.buf.attr_values[self.buf.attr_value_id[index] as usize]);
+                let value = &self.buf.attr_values[self.buf.attr_value_id[index] as usize];
+                let namespace = if self.namespace(h) == Namespace::Html {
+                    None
+                } else {
+                    parsed_attribute_namespace(prefix, local)
+                };
+                if self.uses_standard(DomDecision::AttributeNullNamespacePriority)
+                    || namespace.is_none()
+                {
+                    return Some(value);
+                }
+                if first.is_none() {
+                    first = Some(value.as_str());
+                }
             }
         }
-        None
+        first
     }
     /// Borrow a scalar compatibility value from an exact namespace/local identity.
     /// Queries use this seam without allocating owned attribute records per element.
@@ -1180,6 +1286,17 @@ impl Tree {
             }
         });
     }
+    /// Whether an element has an attribute in a nonempty namespace.
+    /// This reads borrowed native attribute records without copying their values.
+    #[must_use]
+    pub fn has_namespaced_attributes(&self, h: Handle) -> bool {
+        let mut found = false;
+        self.for_each_attr_namespace(h, |namespace, _, _, _, _| {
+            found |= namespace.is_some_and(|namespace| !namespace.is_empty());
+        });
+        found
+    }
+
     pub fn for_each_attr_full(&self, h: Handle, mut callback: impl FnMut(&str, &str, &str)) {
         self.for_each_attr_namespace(h, |_, prefix, local, _, value| {
             callback(prefix, local, value);
@@ -1240,6 +1357,28 @@ impl Tree {
         self.native_attribute_namespaced(node, namespace, local)
             .map(|data| data.legacy)
     }
+    pub(super) fn foreign_attribute_case_value(
+        &self,
+        node: Handle,
+        name: &str,
+        any_namespace: bool,
+        mut matches: impl FnMut(&[u16]) -> bool,
+    ) -> bool {
+        for attribute in self.native_attributes(node) {
+            if (!any_namespace && attribute.ns.is_some())
+                || !attribute.local.eq_ignore_ascii_case(name)
+                || attribute.local.has_unpaired_units()
+            {
+                continue;
+            }
+            let selected = matches(&self.native_attribute_value(node, &attribute));
+            if selected || !any_namespace {
+                return selected;
+            }
+        }
+        false
+    }
+
     fn native_attributes(&self, node: Handle) -> Vec<NativeAttribute> {
         self.attrs_ov.get(node).map_or_else(
             || {
@@ -1276,6 +1415,7 @@ impl Tree {
                 namespace, qualified, value,
             ))),
             owner: None,
+            materialized: true,
         })
     }
     fn native_attribute_data(&self, node: Handle) -> Option<&NativeAttribute> {
@@ -1322,15 +1462,75 @@ impl Tree {
             .into_iter()
             .find(|record| record.ns == namespace && record.local == local)?;
         let key = (owner, namespace, local);
-        if let Some(node) = self.attribute_nodes.get(&key) {
-            return Some(*node);
+        if let Some(node) = self.attribute_nodes.get(&key).copied() {
+            self.set_attribute_node_materialized(node, true);
+            return Some(node);
         }
         let node = self.push_node(NewNode::Attribute {
             data: Box::new(data),
             owner: Some(owner),
+            materialized: true,
         });
         self.attribute_nodes.insert(key, node);
         Some(node)
+    }
+    /// Whether an Attr was materialized before a private native read.
+    #[must_use]
+    pub fn attribute_node_is_materialized_for_name(
+        &self,
+        owner: Handle,
+        namespace: Option<&str>,
+        local: &str,
+    ) -> bool {
+        let key = (
+            owner,
+            namespace
+                .filter(|value| !value.is_empty())
+                .map(DomString::from),
+            DomString::from(local),
+        );
+        self.attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node))
+    }
+    /// Whether an Attr was materialized before an internal tree transfer.
+    #[must_use]
+    pub fn attribute_node_is_materialized_units(
+        &self,
+        owner: Handle,
+        namespace: Option<&[u16]>,
+        local: &[u16],
+    ) -> bool {
+        let key = (
+            owner,
+            namespace
+                .filter(|value| !value.is_empty())
+                .map(DomString::from_units),
+            DomString::from_units(local),
+        );
+        self.attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node))
+    }
+    fn attribute_node_is_materialized(&self, node: Handle) -> bool {
+        self.is_new(node)
+            && matches!(
+                self.new_nodes.get(node, self.buf_len),
+                NewNode::Attribute {
+                    materialized: true,
+                    ..
+                }
+            )
+    }
+    /// Restore Attr materialization state during an internal tree transfer.
+    pub fn set_attribute_node_materialized(&mut self, node: Handle, value: bool) {
+        if self.is_new(node) {
+            if let NewNode::Attribute { materialized, .. } =
+                self.new_nodes.get_mut(node, self.buf_len)
+            {
+                *materialized = value;
+            }
+        }
     }
     fn sync_attribute_node(&mut self, owner: Handle, data: &NativeAttribute) {
         let key = (owner, data.ns.clone(), data.local.clone());
@@ -1338,7 +1538,7 @@ impl Tree {
             if let NewNode::Attribute { data: current, .. } =
                 self.new_nodes.get_mut(node, self.buf_len)
             {
-                **current = data.clone();
+                current.legacy.value.clone_from(&data.legacy.value);
             }
         }
     }
@@ -1354,11 +1554,11 @@ impl Tree {
             }
         }
     }
-    pub fn set_attribute_node(
-        &mut self,
+    fn validate_attribute_attachment(
+        &self,
         owner: Handle,
         node: Handle,
-    ) -> Result<Option<Handle>, &'static str> {
+    ) -> Result<NativeAttribute, &'static str> {
         if self.node_type(owner) != NodeType::Element {
             return Err("TypeError");
         }
@@ -1372,16 +1572,43 @@ impl Tree {
         {
             return Err("InUseAttributeError");
         }
+        Ok(data)
+    }
+    pub fn set_attribute_node(
+        &mut self,
+        owner: Handle,
+        node: Handle,
+    ) -> Result<Option<Handle>, &'static str> {
+        let data = self.validate_attribute_attachment(owner, node)?;
+        let key = (owner, data.ns.clone(), data.local.clone());
+        let previously_materialized = self
+            .attribute_nodes
+            .get(&key)
+            .is_some_and(|node| self.attribute_node_is_materialized(*node));
         let replaced = self.attribute_node_key(owner, data.ns.clone(), data.local.clone());
         if replaced == Some(node) {
             return Ok(replaced);
         }
         if let Some(old) = replaced {
             let old_data = self.native_attribute_data(old).unwrap().clone();
+            // DOM-DEVIATION:attribute-node-prefix: Chrome preserves the element slot name.
+            if !previously_materialized && !self.uses_standard(DomDecision::AttributeNodePrefix) {
+                let mut detached = data.clone();
+                detached.legacy.value.clone_from(&old_data.legacy.value);
+                if let NewNode::Attribute { data: current, .. } =
+                    self.new_nodes.get_mut(old, self.buf_len)
+                {
+                    **current = detached;
+                }
+            }
             self.detach_attribute_node(owner, &old_data);
         }
         let units = self.node_value_utf16(node).unwrap_or_default();
-        self.set_native_attribute_record(owner, &data);
+        self.set_native_attribute_ns_record(
+            owner,
+            &data,
+            !self.uses_standard(DomDecision::AttributeNodePrefix),
+        );
         self.retain_native_attribute_value(owner, &data, &units);
         self.attribute_units
             .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -1415,7 +1642,7 @@ impl Tree {
         };
         data.legacy.value = value.into();
         if let Some(owner) = self.attribute_owner(node) {
-            self.set_native_attribute_record(owner, &data);
+            self.set_native_attribute_ns_value(owner, &data);
         } else {
             self.attribute_units
                 .remove(&(node, data.ns.clone(), data.local.clone()));
@@ -1426,13 +1653,32 @@ impl Tree {
             }
         }
     }
-    fn set_native_attribute_record(&mut self, owner: Handle, data: &NativeAttribute) {
+    fn set_native_attribute_ns_value(&mut self, owner: Handle, data: &NativeAttribute) {
+        self.set_native_attribute_ns_record(owner, data, true);
+    }
+    fn set_native_attribute_ns_record(
+        &mut self,
+        owner: Handle,
+        data: &NativeAttribute,
+        preserve_name: bool,
+    ) {
         let key = (owner, data.ns.clone(), data.local.clone());
-        let old = self
+        let old_record = self
             .native_attributes(owner)
             .into_iter()
-            .find(|record| record.ns == data.ns && record.local == data.local)
+            .find(|record| record.ns == data.ns && record.local == data.local);
+        let old = old_record
+            .as_ref()
             .map(|record| record.legacy.value.to_string());
+        // setAttributeNS changes an existing value without renaming its Attr.
+        let mut preserved;
+        let data = if let Some(record) = old_record.filter(|_| preserve_name) {
+            preserved = record;
+            preserved.legacy.value.clone_from(&data.legacy.value);
+            &preserved
+        } else {
+            data
+        };
         let old_units = if self.is_recording() {
             self.attribute_units.get(&key).cloned()
         } else {
@@ -1716,13 +1962,17 @@ impl Tree {
         false
     }
 
-    /// Whether the subtree of `h` holds a form-associated (or possibly form-associated custom)
-    /// element, or one naming its form owner.
+    /// Whether this subtree can change form ownership or validity when moved.
     fn has_form_content(&self, h: Handle) -> bool {
         // Pre-order walk over the sibling links: no per-node child list.
         let mut node = h;
         loop {
-            if self.is_form_element(node) || self.get_attribute(node, "form").is_some() {
+            if self.is_form_element(node)
+                || self.get_attribute(node, "form").is_some()
+                || self
+                    .get_attribute(node, "id")
+                    .is_some_and(|id| !id.is_empty())
+            {
                 return true;
             }
             if let Some(child) = self.first_child_handle(node) {
@@ -1847,10 +2097,14 @@ impl Tree {
         self.bump_form_change(h, name);
     }
 
-    /// A change of `h` that can move form validity (an attribute other than `class`, `style`,
-    /// `aria-*`, `data-*`; text; form state) inside or of a form-associated element.
+    /// A change that can move form validity or form-owner resolution.
     fn bump_form_change(&mut self, h: Handle, name: &str) {
-        let inert = matches!(name, "class" | "style" | "id" | "title" | "role" | "hidden")
+        // Any ID can change the first element found by a control's form attribute.
+        if name == "id" {
+            self.form_gen = self.selector_version;
+            return;
+        }
+        let inert = matches!(name, "class" | "style" | "title" | "role" | "hidden")
             || name.starts_with("aria-")
             || name.starts_with("data-");
         if !inert && (self.touches_forms(h) || name == "form") {
@@ -2060,8 +2314,9 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, Some(value));
+        let spec = self.uses_standard(DomDecision::AttributeNullNamespacePriority);
         let ov = self.ensure_attrs(h);
-        let changed = ov.set(name, value);
+        let changed = ov.set(name, value, spec);
         self.attribute_units
             .remove(&(h, changed.ns.clone(), changed.local.clone()));
         self.sync_attribute_node(h, &changed);
@@ -2080,8 +2335,9 @@ impl Tree {
         };
         let old_units = self.recorded_attribute_units(h, name);
         let styled = self.attribute_change_is_styled(h, name, None);
+        let spec = self.uses_standard(DomDecision::AttributeNullNamespacePriority);
         let ov = self.ensure_attrs(h);
-        let removed = ov.remove(name);
+        let removed = ov.remove(name, spec);
         if let Some(removed) = &removed {
             self.detach_attribute_node(h, removed);
             self.attribute_units
@@ -2287,6 +2543,7 @@ impl Tree {
                 None
             };
             let old_units = self.recorded_character_units(h);
+            self.invalidate_processing_instruction_attributes(h);
             self.text_ov.insert(h, text.into());
             self.bump_node(h);
             self.bump_form_change(h, "");
@@ -2331,7 +2588,7 @@ impl Tree {
     // ---- CharacterData mutation (text/comment nodes) -------------------------------------------
     // The DOM's CharacterData methods use UTF-16 offsets/counts. Records a
     // characterData mutation so a MutationObserver (Lexical's editor model) sees the edit.
-    /// Set the text of a text/comment node directly (`CharacterData.data` / `nodeValue` setter).
+    /// Set a character-data node value directly, including processing instructions.
     pub fn set_node_value(&mut self, h: Handle, text: &str) {
         let nt = self.node_type(h);
         if nt == NodeType::Attribute {
@@ -2340,7 +2597,10 @@ impl Tree {
         }
         if !matches!(
             nt,
-            NodeType::Text | NodeType::CDataSection | NodeType::Comment
+            NodeType::Text
+                | NodeType::CDataSection
+                | NodeType::Comment
+                | NodeType::ProcessingInstruction
         ) {
             return;
         }
@@ -2350,6 +2610,7 @@ impl Tree {
             None
         };
         let old_units = self.recorded_character_units(h);
+        self.invalidate_processing_instruction_attributes(h);
         self.text_ov.insert(h, text.into());
         self.bump_node(h);
         self.bump_form_change(h, "");
@@ -2477,10 +2738,92 @@ impl Tree {
             ProcessingInstructionData {
                 target: target.into(),
                 data: data.into(),
+                attributes: RefCell::new(None),
             },
         )));
         self.bump_detached();
         h
+    }
+
+    fn invalidate_processing_instruction_attributes(&self, node: Handle) {
+        if self.is_live(node) && self.is_new(node) {
+            if let NewNode::ProcessingInstruction(data) = self.new_ref(node) {
+                *data.attributes.borrow_mut() = None;
+            }
+        }
+    }
+
+    /// Return the current parsed pseudo-attributes of a processing instruction.
+    pub fn processing_instruction_attributes(
+        &self,
+        node: Handle,
+    ) -> Option<Vec<(Vec<u16>, Vec<u16>)>> {
+        if !self.is_live(node) || !self.is_new(node) {
+            return None;
+        }
+        let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
+            return None;
+        };
+        if data
+            .attributes
+            .borrow()
+            .as_ref()
+            .is_none_or(|(mode, _)| *mode != self.dom_conformance)
+        {
+            let value = self.node_value_utf16(node)?;
+            *data.attributes.borrow_mut() = Some((
+                self.dom_conformance,
+                pi_pseudoattrs::parse_with_profile(
+                    &value,
+                    self.uses_standard(DomDecision::PiAttributeValues),
+                    self.uses_standard(DomDecision::PiAttributeTrailingMarkup),
+                    self.uses_standard(DomDecision::PiAttributeReparseOrder),
+                ),
+            ));
+        }
+        data.attributes
+            .borrow()
+            .as_ref()
+            .map(|(_, attrs)| attrs.clone())
+    }
+
+    /// Retain attributes after a binding updates the instruction's data.
+    pub fn set_processing_instruction_attribute_cache(
+        &self,
+        node: Handle,
+        attrs: Vec<(Vec<u16>, Vec<u16>)>,
+    ) -> bool {
+        if !self.is_live(node) || !self.is_new(node) {
+            return false;
+        }
+        let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
+            return false;
+        };
+        *data.attributes.borrow_mut() = Some((self.dom_conformance, attrs));
+        true
+    }
+
+    /// Serialize processing-instruction pseudo-attributes using Chrome behavior.
+    #[must_use]
+    pub fn serialize_processing_instruction_attributes(
+        attrs: &[(Vec<u16>, Vec<u16>)],
+        xml: bool,
+    ) -> Vec<u16> {
+        pi_pseudoattrs::serialize(attrs, xml, false)
+    }
+
+    /// Serialize pseudo-attributes using this tree's conformance mode.
+    #[must_use]
+    pub fn serialize_processing_instruction_attributes_for_mode(
+        &self,
+        attrs: &[(Vec<u16>, Vec<u16>)],
+        xml: bool,
+    ) -> Vec<u16> {
+        pi_pseudoattrs::serialize(
+            attrs,
+            xml,
+            self.uses_standard(DomDecision::PiAttributeValues),
+        )
     }
 
     /// Extract the parser's template-content fragment from its representation.
@@ -2537,6 +2880,127 @@ impl Tree {
             self.bump_form_change(h, "");
         }
         core::discard_node(frag);
+    }
+
+    fn check_normalize_depth(&self, root: Handle, max_nodes: usize) -> Result<(), NormalizeError> {
+        let mut ancestor = Some(root);
+        let mut depth = 0usize;
+        while let Some(node) = ancestor {
+            depth = depth.checked_add(1).ok_or(NormalizeError::LimitExceeded)?;
+            if depth > max_nodes {
+                return Err(NormalizeError::LimitExceeded);
+            }
+            ancestor = self.parent(node);
+        }
+        Ok(())
+    }
+    fn normalize_children(
+        &self,
+        node: Handle,
+        remaining: usize,
+    ) -> Result<Vec<Handle>, NormalizeError> {
+        let mut children = Vec::new();
+        if let Some(list) = self.children_ov.get(node) {
+            if list.len() > remaining {
+                return Err(NormalizeError::LimitExceeded);
+            }
+            children.extend(list.iter().copied());
+        } else if !self.is_new(node) {
+            let mut next = self.buf.first_child[node.idx()];
+            while next >= 0 {
+                if children.len() == remaining {
+                    return Err(NormalizeError::LimitExceeded);
+                }
+                children.push(Handle(next as u32));
+                next = self.buf.next_sib[next as usize];
+            }
+        }
+        Ok(children)
+    }
+    fn normalize_descendants(&mut self, descendants: Vec<Handle>) {
+        for node in descendants {
+            if self.node_type(node) != NodeType::Text {
+                continue;
+            }
+            let units = self.node_value_utf16(node).unwrap_or_default();
+            let Some(parent) = self.parent(node) else {
+                continue;
+            };
+            if units.is_empty() {
+                self.remove_child(parent, node);
+            } else if let Some(previous) = self
+                .previous_sibling(node)
+                .filter(|&p| self.node_type(p) == NodeType::Text)
+            {
+                let len = self.node_value_utf16(previous).unwrap_or_default().len();
+                self.replace_data_utf16(previous, len, 0, &units);
+                self.remove_child(parent, node);
+            }
+        }
+    }
+    fn normalize_text_budget(
+        &self,
+        node: Handle,
+        text_units: usize,
+        max_text_units: usize,
+    ) -> Result<usize, NormalizeError> {
+        if self.node_type(node) == NodeType::Text {
+            let remaining = max_text_units.saturating_sub(text_units);
+            let len = self.character_string(node).map_or_else(
+                || {
+                    self.node_value_borrowed(node)
+                        .unwrap_or("")
+                        .encode_utf16()
+                        .take(remaining.saturating_add(1))
+                        .count()
+                },
+                |value| value.units_len_at_most(remaining),
+            );
+            let text_units = text_units
+                .checked_add(len)
+                .ok_or(NormalizeError::LimitExceeded)?;
+            if text_units > max_text_units {
+                return Err(NormalizeError::LimitExceeded);
+            }
+            return Ok(text_units);
+        }
+        Ok(text_units)
+    }
+    /// Normalize exclusive text descendants within explicit resource limits.
+    ///
+    /// `max_nodes` bounds the root plus descendants and the root's ancestry;
+    /// `max_text_units` bounds the total input UTF-16 units of descendant text.
+    /// Refusal happens before any mutation or record is made. Work and retained
+    /// old-value records can be quadratic in these caller-selected bounds. This
+    /// core helper does not implement live Range updates or Web IDL semantics.
+    pub fn try_normalize_bounded(
+        &mut self,
+        root: Handle,
+        max_nodes: usize,
+        max_text_units: usize,
+    ) -> Result<(), NormalizeError> {
+        if !self.is_live(root) {
+            return Err(NormalizeError::InvalidRoot);
+        }
+        if max_nodes == 0 {
+            return Err(NormalizeError::LimitExceeded);
+        }
+        self.check_normalize_depth(root, max_nodes)?;
+        let mut pending = vec![root];
+        let mut descendants = Vec::new();
+        let mut scheduled = 1usize;
+        let mut text_units = 0usize;
+        while let Some(node) = pending.pop() {
+            if node != root {
+                descendants.push(node);
+                text_units = self.normalize_text_budget(node, text_units, max_text_units)?;
+            }
+            let children = self.normalize_children(node, max_nodes - scheduled)?;
+            scheduled += children.len();
+            pending.extend(children.into_iter().rev());
+        }
+        self.normalize_descendants(descendants);
+        Ok(())
     }
 
     // ---- ChildNode / ParentNode manipulation (spec methods) -----------------------------------
@@ -2633,6 +3097,12 @@ impl Tree {
                 }
             }
         }
+        // Converting arguments to a fragment moves a repeated node to its last
+        // position. The insertion and its mutation record must use that final list.
+        let mut seen = FxHashSet::default();
+        flat.reverse();
+        flat.retain(|node| seen.insert(*node));
+        flat.reverse();
         let reference = match anchor {
             Anchor::Before(reference) => reference,
             Anchor::After(Some(previous)) => self.next_sibling(previous),
@@ -2657,16 +3127,27 @@ impl Tree {
             self.record_event(rec, previous, reference, None);
         }
     }
+    fn valid_adjacent_element(&self, h: Handle, el: Handle) -> bool {
+        self.is_live(h)
+            && self.is_live(el)
+            && self.node_type(h) == NodeType::Element
+            && self.node_type(el) == NodeType::Element
+    }
     /// `insertAdjacentElement(position, element)` — position is beforebegin | afterbegin | beforeend
     /// | afterend (case-insensitive). Returns true if inserted.
     pub fn insert_adjacent_element(&mut self, h: Handle, position: &str, el: Handle) -> bool {
+        if !self.valid_adjacent_element(h, el) {
+            return false;
+        }
         let position = position.to_ascii_lowercase();
         // The node `el` goes into: `h`'s parent for beforebegin/afterend, else `h`.
         let target = match position.as_str() {
             "beforebegin" | "afterend" => self.parent(h),
             _ => Some(h),
         };
-        if target.is_some_and(|t| self.is_inclusive_ancestor(el, t)) {
+        if target.is_some_and(|t| {
+            self.node_type(t) == NodeType::Document || self.is_inclusive_ancestor(el, t)
+        }) {
             return false;
         }
         match position.as_str() {
@@ -2702,6 +3183,16 @@ impl Tree {
     /// beforeend/afterbegin, else the parent's) and insert the resulting nodes at `position`.
     pub fn insert_adjacent_html(&mut self, h: Handle, position: &str, html: &str) {
         let pos = position.to_ascii_lowercase();
+        if !matches!(
+            pos.as_str(),
+            "beforebegin" | "afterbegin" | "beforeend" | "afterend"
+        ) || (matches!(pos.as_str(), "beforebegin" | "afterend")
+            && self
+                .parent(h)
+                .is_none_or(|parent| self.node_type(parent) == NodeType::Document))
+        {
+            return;
+        }
         let ctx_h = match pos.as_str() {
             "beforebegin" | "afterend" => self.parent(h).unwrap_or(h),
             _ => h,
@@ -2715,13 +3206,36 @@ impl Tree {
                 let first = self.first_child(h);
                 self.insert_nodes(h, &kids, Anchor::Before(first), Vec::new());
             }
-            _ => self.insert_nodes(h, &kids, Anchor::Before(None), Vec::new()), // beforeend (default)
+            "beforeend" => self.insert_nodes(h, &kids, Anchor::Before(None), Vec::new()),
+            _ => unreachable!("position validated above"),
         }
         core::discard_node(frag);
     }
-    /// `toggleAttribute(name, force?)` — add when absent (or force=Some(true)), remove when present
-    /// (or force=Some(false)). Returns whether the attribute is present afterward.
+    /// Toggle an exact-case attribute name. Call `toggle_attribute_with_html_document`
+    /// when the caller can prove the element belongs to an HTML document.
     pub fn toggle_attribute(&mut self, h: Handle, name: &str, force: Option<bool>) -> bool {
+        self.toggle_attribute_with_html_document(h, name, force, false)
+    }
+
+    /// Toggle with an explicit document mode; only HTML elements in HTML
+    /// documents ASCII-fold the name. The caller must supply the actual mode.
+    pub fn toggle_attribute_with_html_document(
+        &mut self,
+        h: Handle,
+        name: &str,
+        force: Option<bool>,
+        html_document: bool,
+    ) -> bool {
+        let lower;
+        let name = if html_document
+            && self.namespace(h) == Namespace::Html
+            && name.bytes().any(|b| b.is_ascii_uppercase())
+        {
+            lower = name.to_ascii_lowercase();
+            lower.as_str()
+        } else {
+            name
+        };
         let present = self.has_attribute(h, name);
         let want = force.unwrap_or(!present);
         if want {
@@ -2753,7 +3267,7 @@ impl Tree {
         qualified: &str,
         value: &str,
     ) {
-        self.set_native_attribute_record(
+        self.set_native_attribute_ns_value(
             h,
             &NativeAttribute::from_legacy(AttributeData::new(namespace, qualified, value)),
         );
@@ -2770,7 +3284,7 @@ impl Tree {
     }
 
     /// Import parser intermediates on a heap stack, retaining native parent links.
-    fn import_node(&mut self, node: &core::Node) -> Handle {
+    pub(super) fn import_node(&mut self, node: &core::Node) -> Handle {
         let root = self.import_scalar_shallow(node);
         let mut pending = vec![(node, root)];
         while let Some((source, target)) = pending.pop() {
@@ -2971,6 +3485,25 @@ enum Anchor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalize_skips_a_stale_child_link_without_a_parent() {
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.create_element("root");
+        let text = tree.create_text_node("keep");
+        tree.append_child(root, text);
+        // Model a stale child link during an internal detach: the child remains
+        // scheduled, but its parent link has already been cleared.
+        tree.parent_ov.insert(text, None);
+        tree.try_normalize_bounded(root, 2, 4).unwrap();
+        assert_eq!(tree.children(root), vec![text]);
+        assert_eq!(tree.parent(text), None);
+        assert_eq!(tree.node_value(text).as_deref(), Some("keep"));
+        // Repair the controlled invalid state before exercising normal mutation.
+        tree.parent_ov.insert(text, Some(root));
+        tree.try_normalize_bounded(root, 2, 4).unwrap();
+        assert_eq!(tree.node_value(text).as_deref(), Some("keep"));
+    }
 
     fn t(html: &str) -> Tree {
         Tree::parse(html)
@@ -3200,6 +3733,25 @@ mod tests {
         let slotted = tree.create_element("b");
         tree.append_child(shadow, slotted);
         assert_eq!(tree.style_generation(slotted, OWN), tree.selector_version);
+    }
+
+    #[test]
+    fn form_style_generation_tracks_external_owner_id_changes_and_moves() {
+        let mut tree = t("<form id=f></form><div><input form=f><span id=target></span></div>");
+        let form = tree.query_selector("form").unwrap();
+        let target = tree.query_selector("#target").unwrap();
+        let body = tree.query_selector("body").unwrap();
+        let marker = tree.create_element("div");
+        tree.set_attribute(marker, "id", "f");
+        let before = tree.style_generation(target, FORMS);
+        tree.insert_before(body, marker, Some(form));
+        let inserted = tree.style_generation(target, FORMS);
+        assert!(inserted > before);
+        tree.remove_child(body, marker);
+        let removed = tree.style_generation(target, FORMS);
+        assert!(removed > inserted);
+        tree.set_attribute(form, "id", "other");
+        assert!(tree.style_generation(target, FORMS) > removed);
     }
 
     /// Form validity moves with changes inside or of form-associated elements, and with
@@ -3573,6 +4125,19 @@ mod tests {
     }
 
     #[test]
+    fn namespaced_attribute_check_reads_parser_and_live_overlays() {
+        let mut tree = t("<div id=x></div><svg><use xlink:href='#x'></use></svg>");
+        let div = tree.query_selector("div").unwrap();
+        let use_element = tree.query_selector("use").unwrap();
+        assert!(!tree.has_namespaced_attributes(div));
+        assert!(tree.has_namespaced_attributes(use_element));
+        tree.set_attribute_ns(div, Some("http://www.w3.org/1999/xlink"), "foo:href", "#x");
+        assert!(tree.has_namespaced_attributes(div));
+        tree.remove_attribute_ns(div, Some("http://www.w3.org/1999/xlink"), "href");
+        assert!(!tree.has_namespaced_attributes(div));
+    }
+
+    #[test]
     fn for_each_attr_borrows_both_sources() {
         let tree = t("<a href=/x data-k=v>hi</a>");
         let a = tree
@@ -3807,7 +4372,7 @@ mod tests {
         );
         assert_eq!(
             tree.attribute_data(namespaced).unwrap().prefix.as_deref(),
-            Some("two")
+            Some("one")
         );
         tree.remove_attribute_ns(other, Some("urn:test"), "name");
         assert_eq!(tree.attribute_owner(namespaced), None);
@@ -3856,8 +4421,8 @@ mod tests {
         let first = tree
             .attribute_namespaced(element, Some("urn:first"), "name")
             .unwrap();
-        assert_eq!(first.prefix.as_deref(), Some("new"));
-        assert_eq!(first.qualified_name, "new:name");
+        assert_eq!(first.prefix.as_deref(), Some("same"));
+        assert_eq!(first.qualified_name, "same:name");
         tree.remove_attribute_ns(element, Some(xlink), "href");
         assert_eq!(
             tree.get_attribute_ns(element, None, "href").as_deref(),
@@ -4211,6 +4776,295 @@ mod tests {
     }
 
     #[test]
+    fn toggle_attribute_folds_html_names_and_preserves_foreign_case() {
+        let mut tree = t("<main><div id=x hidden=seed></div><svg id=s></svg></main>");
+        let html = tree.get_element_by_id("x").unwrap();
+        let svg = tree.get_element_by_id("s").unwrap();
+        tree.start_recording();
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", None, true));
+        assert!(tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(true), true));
+        assert!(tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(true), true));
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(false), true));
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(false), true));
+        let records = tree.take_mutation_events();
+        assert_eq!(records.len(), 3);
+        assert_eq!(
+            records
+                .iter()
+                .map(|e| e.record.attribute_name())
+                .collect::<Vec<_>>(),
+            [Some("hidden"); 3]
+        );
+        assert_eq!(
+            records
+                .iter()
+                .map(|e| e.record.old_value())
+                .collect::<Vec<_>>(),
+            [Some("seed"), None, Some("")]
+        );
+        assert!(tree.toggle_attribute_with_html_document(svg, "VIEWBOX", None, true));
+        assert!(tree.has_attribute(svg, "VIEWBOX"));
+        assert!(!tree.has_attribute(svg, "viewbox"));
+        let xhtml = tree.create_element_namespace(Some("http://www.w3.org/1999/xhtml"), "div");
+        assert!(tree.toggle_attribute_with_html_document(xhtml, "HIDDEN", None, false));
+        assert!(tree.has_attribute(xhtml, "HIDDEN"));
+        assert!(!tree.has_attribute(xhtml, "hidden"));
+        assert!(tree.toggle_attribute(xhtml, "hidden", None));
+        assert!(tree.has_attribute(xhtml, "HIDDEN"));
+        assert!(tree.has_attribute(xhtml, "hidden"));
+    }
+
+    #[test]
+    fn processing_instruction_node_value_updates_and_records_lossless_old_value() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let pi = tree.create_processing_instruction_utf16("pi", &[0xd800, 65]);
+        tree.append_child(root, pi);
+        tree.start_recording();
+        tree.set_node_value(pi, "new");
+        tree.set_node_value(root, "ignored");
+        assert_eq!(tree.processing_instruction_target(pi), Some("pi"));
+        assert_eq!(tree.node_value_utf16(pi), Some(vec![110, 101, 119]));
+        assert_eq!(tree.children(root), [pi]);
+        let records = tree.take_mutation_events_utf16();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].event.record.target(), pi);
+        assert_eq!(records[0].old_value, Some(vec![0xd800, 65]));
+    }
+
+    #[test]
+    fn adjacent_element_rejects_invalid_receivers_and_document_parent() {
+        let mut tree = t("<main><i id=x></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let html = tree.query_selector("html").unwrap();
+        let x = tree.get_element_by_id("x").unwrap();
+        let el = tree.create_element("b");
+        let text = tree.create_text_node("text");
+        let invalid = Handle::from_raw(u32::MAX);
+        tree.start_recording();
+        assert!(!tree.insert_adjacent_element(html, "beforebegin", el));
+        assert!(!tree.insert_adjacent_element(html, "afterend", html));
+        assert!(!tree.insert_adjacent_element(x, "beforebegin", text));
+        assert!(!tree.insert_adjacent_element(text, "beforeend", el));
+        assert!(!tree.insert_adjacent_element(invalid, "beforeend", el));
+        assert!(!tree.insert_adjacent_element(x, "beforeend", invalid));
+        assert_eq!(tree.children(root), [x]);
+        assert_eq!(tree.parent(html), Some(tree.root()));
+        assert!(tree.parent(el).is_none());
+        assert!(tree.parent(text).is_none());
+        assert_eq!(tree.take_mutation_events(), []);
+    }
+
+    #[test]
+    fn adjacent_html_rejects_bad_positions_without_mutation_or_allocation() {
+        let mut tree = t("<main><i id=x></i></main>");
+        let x = tree.get_element_by_id("x").unwrap();
+        let detached = tree.create_element("div");
+        let document_element = tree.query_selector("html").unwrap();
+        let watermark = tree.allocated_handle_limit();
+        tree.start_recording();
+        tree.insert_adjacent_html(x, "bad", "<b>wrong</b>");
+        tree.insert_adjacent_html(detached, "beforebegin", "<b>wrong</b>");
+        tree.insert_adjacent_html(detached, "afterend", "<b>wrong</b>");
+        tree.insert_adjacent_html(document_element, "beforebegin", "<b>wrong</b>");
+        tree.insert_adjacent_html(document_element, "afterend", "<b>wrong</b>");
+        let units = [60, 98, 62, 0xd800, 60, 47, 98, 62];
+        tree.insert_adjacent_html_utf16(x, "bad", &units);
+        tree.insert_adjacent_html_utf16(detached, "beforebegin", &units);
+        tree.insert_adjacent_html_utf16(detached, "afterend", &units);
+        tree.insert_adjacent_html_utf16(document_element, "beforebegin", &units);
+        tree.insert_adjacent_html_utf16(document_element, "afterend", &units);
+        assert_eq!(tree.allocated_handle_limit(), watermark);
+        assert_eq!(tree.children(x), []);
+        assert_eq!(tree.children(detached), []);
+        assert_eq!(tree.take_mutation_events(), []);
+    }
+
+    #[test]
+    fn adjacent_html_utf16_batches_inserted_children() {
+        let mut tree = t("<main><i id=end></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let end = tree.get_element_by_id("end").unwrap();
+        let units = [
+            60, 98, 62, 0xd800, 60, 47, 98, 62, 60, 117, 62, 89, 60, 47, 117, 62,
+        ];
+        tree.start_recording();
+        tree.insert_adjacent_html_utf16(root, "afterbegin", &units);
+        let children = tree.children(root);
+        let events = tree.take_mutation_events();
+        assert_eq!(children.len(), 3);
+        assert_eq!(children[2], end);
+        assert_eq!(tree.text_content_utf16(children[0]), vec![0xd800]);
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].record.added(), &children[..2]);
+        assert_eq!(events[0].previous_sibling, None);
+        assert_eq!(events[0].next_sibling, Some(end));
+    }
+
+    #[test]
+    fn adjacent_html_utf16_batches_all_four_positions() {
+        let units = [
+            60, 98, 62, 0xd800, 60, 47, 98, 62, 60, 117, 62, 89, 60, 47, 117, 62,
+        ];
+        for position in ["afterbegin", "beforeend", "beforebegin", "afterend"] {
+            let mut tree = t("<main><i id=end></i></main>");
+            let root = tree.query_selector("main").unwrap();
+            let end = tree.get_element_by_id("end").unwrap();
+            let target = if matches!(position, "beforebegin" | "afterend") {
+                end
+            } else {
+                root
+            };
+            tree.start_recording();
+            tree.insert_adjacent_html_utf16(target, position, &units);
+            let children = tree.children(root);
+            let events = tree.take_mutation_events();
+            let prepend = matches!(position, "afterbegin" | "beforebegin");
+            let added = if prepend {
+                &children[..2]
+            } else {
+                &children[1..]
+            };
+            assert_eq!(events.len(), 1, "{position}");
+            assert_eq!(events[0].record.added(), added, "{position}");
+            assert_eq!(
+                events[0].previous_sibling,
+                if prepend { None } else { Some(end) },
+                "{position}"
+            );
+            assert_eq!(
+                events[0].next_sibling,
+                if prepend { Some(end) } else { None },
+                "{position}"
+            );
+            assert_eq!(tree.text_content_utf16(added[0]), vec![0xd800]);
+        }
+    }
+
+    #[test]
+    fn bounded_normalize_preserves_utf16_record_order_and_cdata() {
+        let mut tree = t("<main><span></span></main>");
+        let root = tree.query_selector("main").unwrap();
+        let nested = tree.query_selector("span").unwrap();
+        let first = tree.create_text_node_utf16(&[0xd800, 65]);
+        let empty = tree.create_text_node("");
+        let next = tree.create_text_node_utf16(&[0xdc00]);
+        let cdata = tree.create_cdata_section_utf16(&[67]);
+        for n in [first, empty, next, cdata] {
+            tree.insert_before(root, n, Some(nested));
+        }
+        let a = tree.create_text_node("D");
+        let b = tree.create_text_node("E");
+        tree.append_child(nested, a);
+        tree.append_child(nested, b);
+        tree.start_recording();
+        assert_eq!(tree.try_normalize_bounded(root, 20, 6), Ok(()));
+        assert_eq!(tree.children(root), [first, cdata, nested]);
+        assert_eq!(tree.node_value_utf16(first), Some(vec![0xd800, 65, 0xdc00]));
+        assert_eq!(tree.children(nested), [a]);
+        assert_eq!(tree.node_value_utf16(a), Some(vec![68, 69]));
+        assert!(
+            tree.parent(empty).is_none() && tree.parent(next).is_none() && tree.parent(b).is_none()
+        );
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 5);
+        assert_eq!(events[0].event.record.removed(), [empty]);
+        assert_eq!(events[1].old_value, Some(vec![0xd800, 65]));
+        assert_eq!(events[1].event.record.target(), first);
+        assert_eq!(events[2].event.record.removed(), [next]);
+        assert_eq!(events[3].old_value, Some(vec![68]));
+        assert_eq!(events[4].event.record.removed(), [b]);
+        assert_eq!(tree.try_normalize_bounded(root, 20, 6), Ok(()));
+        assert_eq!(tree.take_mutation_events(), []);
+    }
+
+    #[test]
+    fn bounded_normalize_records_interleaved_empty_and_multiple_texts() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let a = tree.create_text_node("A");
+        let empty = tree.create_text_node("");
+        let b = tree.create_text_node("B");
+        let c = tree.create_text_node("C");
+        for n in [a, empty, b, c] {
+            tree.append_child(root, n);
+        }
+        tree.start_recording();
+        assert_eq!(tree.try_normalize_bounded(root, 10, 3), Ok(()));
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 5);
+        assert_eq!(events[0].event.record.removed(), [empty]);
+        assert_eq!(events[1].old_value, Some(vec![65]));
+        assert_eq!(events[1].event.record.target(), a);
+        assert_eq!(events[2].event.record.removed(), [b]);
+        assert_eq!(events[3].old_value, Some(vec![65, 66]));
+        assert_eq!(events[3].event.record.target(), a);
+        assert_eq!(events[4].event.record.removed(), [c]);
+        assert_eq!(tree.node_value(a).as_deref(), Some("ABC"));
+    }
+
+    #[test]
+    fn bounded_normalize_refusal_is_atomic() {
+        let mut tree = t("<main><i></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(root, a);
+        tree.append_child(root, b);
+        tree.start_recording();
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 20),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(root, 20, 1),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(Handle::from_raw(u32::MAX), 20, 20),
+            Err(NormalizeError::InvalidRoot)
+        );
+        assert_eq!(tree.children(root).len(), 3);
+        assert_eq!(tree.node_value_utf16(a), Some(vec![65]));
+        assert_eq!(tree.node_value_utf16(b), Some(vec![66]));
+        assert_eq!(tree.take_mutation_events(), []);
+    }
+
+    #[test]
+    fn bounded_normalize_handles_deep_trees_without_recursion() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let mut parent = root;
+        for _ in 0..1000 {
+            let child = tree.create_element("div");
+            tree.append_child(parent, child);
+            parent = child;
+        }
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(parent, a);
+        tree.append_child(parent, b);
+        assert_eq!(tree.try_normalize_bounded(root, 1100, 2), Ok(()));
+        assert_eq!(tree.children(parent), [a]);
+        assert_eq!(tree.node_value(a).as_deref(), Some("AB"));
+    }
+
+    #[test]
+    fn child_node_duplicate_arguments_record_the_final_fragment_order() {
+        let mut tree = t("<main><i id=a></i><i id=b></i></main><aside><i id=x></i></aside>");
+        let dest = tree.query_selector("aside").unwrap();
+        let a = tree.get_element_by_id("a").unwrap();
+        let b = tree.get_element_by_id("b").unwrap();
+        let x = tree.get_element_by_id("x").unwrap();
+        tree.start_recording();
+        tree.before(x, &[a, b, a]);
+        assert_eq!(tree.children(dest), [b, a, x]);
+        let records = tree.take_mutation_events();
+        let added = records.iter().find(|e| e.record.target() == dest).unwrap();
+        assert_eq!(added.record.added(), [b, a]);
+    }
+
+    #[test]
     fn after_and_replace_with_nodes_containing_next_sibling() {
         // DOM spec: ChildNode.after()/replaceWith() insert before the "viable next
         // sibling" — the first following sibling NOT in the argument list. When the
@@ -4344,5 +5198,75 @@ mod tests {
         }));
         assert_eq!(visits, 4);
         assert!(!tree.any_child(parent, |_| false));
+    }
+    #[test]
+    fn materialized_attribute_lookup_matches_both_name_encodings() {
+        let mut tree = t("<div id=x></div><svg xlink:href='target'></svg>");
+        let owner = tree.get_element_by_id("x").unwrap();
+        let local: Vec<u16> = "id".encode_utf16().collect();
+        assert!(!tree.attribute_node_is_materialized_for_name(owner, None, "id"));
+        assert!(!tree.attribute_node_is_materialized_units(owner, Some(&[]), &local));
+        let attr = tree.attribute_node(owner, None, "id").unwrap();
+        assert!(tree.attribute_node_is_materialized_for_name(owner, Some(""), "id"));
+        assert!(tree.attribute_node_is_materialized_units(owner, None, &local));
+        assert_eq!(tree.attribute_owner(attr), Some(owner));
+        let svg = tree.query_selector("svg").unwrap();
+        assert_eq!(tree.get_attribute(svg, "xlink:href"), Some("target"));
+        let ns = "http://www.w3.org/1999/xlink";
+        tree.attribute_node(svg, Some(ns), "href").unwrap();
+        assert!(tree.attribute_node_is_materialized_for_name(svg, Some(ns), "href"));
+        assert!(tree.attribute_node_is_materialized_units(
+            svg,
+            Some(&ns.encode_utf16().collect::<Vec<_>>()),
+            &"href".encode_utf16().collect::<Vec<_>>()
+        ));
+    }
+
+    #[test]
+    fn instruction_cache_rejects_other_node_kinds() {
+        let mut tree = t("<div></div>");
+        let parsed = tree.query_selector("div").unwrap();
+        let created = tree.create_element("span");
+        for node in [parsed, created, Handle(u32::MAX)] {
+            assert_eq!(tree.processing_instruction_attributes(node), None);
+            assert!(!tree.set_processing_instruction_attribute_cache(node, vec![]));
+        }
+    }
+
+    #[test]
+    fn normalize_checks_parsed_and_overlay_node_budgets_before_changes() {
+        let mut tree = t("<div>A<span></span>B</div>");
+        let root = tree.root();
+        assert_eq!(
+            tree.try_normalize_bounded(root, 0, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(tree.try_normalize_bounded(root, 99, 99), Ok(()));
+        let root = tree.create_element("main");
+        let a = tree.create_text_node("A");
+        let b = tree.create_text_node("B");
+        tree.append_child(root, a);
+        tree.append_child(root, b);
+        assert_eq!(
+            tree.try_normalize_bounded(root, 2, 99),
+            Err(NormalizeError::LimitExceeded)
+        );
+        assert_eq!(tree.children(root), [a, b]);
+    }
+
+    #[test]
+    fn shadow_host_arguments_match_the_host_and_child_combinators() {
+        let mut tree = t("<main class=active></main>");
+        let host = tree.query_selector("main").unwrap();
+        let shadow = tree.attach_shadow(host);
+        let child = tree.create_element("span");
+        tree.append_child(shadow, child);
+        assert!(tree.matches_scoped(child, ":host(.active) > span", shadow));
+        assert!(tree.matches_scoped(host, ":host(.active)", shadow));
+        assert!(!tree.matches_scoped(child, ":host(.other) > span", shadow));
     }
 }

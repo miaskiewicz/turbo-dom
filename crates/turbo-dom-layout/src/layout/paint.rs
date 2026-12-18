@@ -91,24 +91,76 @@ fn child_node<'a>(
     }
 }
 
+pub(crate) const CONTEXT_FIXED: u16 = 1 << 0;
+pub(crate) const CONTEXT_STICKY: u16 = 1 << 1;
+pub(crate) const CONTEXT_ISOLATION: u16 = 1 << 2;
+pub(crate) const CONTEXT_CONTAINMENT: u16 = 1 << 3;
+pub(crate) const CONTEXT_FILTER: u16 = 1 << 4;
+pub(crate) const CONTEXT_BACKDROP_FILTER: u16 = 1 << 5;
+pub(crate) const CONTEXT_PERSPECTIVE: u16 = 1 << 6;
+pub(crate) const CONTEXT_CLIP_PATH: u16 = 1 << 7;
+pub(crate) const CONTEXT_MASK_IMAGE: u16 = 1 << 8;
+pub(crate) const CONTEXT_BLEND: u16 = 1 << 9;
+pub(crate) const CONTEXT_WILL_CHANGE: u16 = 1 << 10;
+pub(crate) const CONTEXT_PRESENTATION: u16 = 1 << 11;
+pub(crate) const CONTEXT_INDIVIDUAL_IDENTITY: u16 = 1 << 13;
+
+fn effect_context_reasons(style: &ComputedStyle) -> u16 {
+    let mut bits = 0;
+    for (name, bit) in [
+        ("filter", CONTEXT_FILTER),
+        ("backdrop-filter", CONTEXT_BACKDROP_FILTER),
+        ("perspective", CONTEXT_PERSPECTIVE),
+        ("clip-path", CONTEXT_CLIP_PATH),
+        ("mask-image", CONTEXT_MASK_IMAGE),
+    ] {
+        if style.get(name).is_some_and(|value| value != "none") {
+            bits |= bit;
+        }
+    }
+    bits
+}
+
+pub(crate) fn style_context_reasons(style: &ComputedStyle, position: Position) -> u16 {
+    let mut bits = 0;
+    if style.has_stacking_context() {
+        bits |= CONTEXT_PRESENTATION;
+    }
+    if crate::layout_snapshot::fixed_containing::literal_individual_identity(style)
+        && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+            style,
+            super::value::display_of(style),
+            false,
+        )
+    {
+        bits |= CONTEXT_INDIVIDUAL_IDENTITY;
+    }
+    match position {
+        Position::Fixed => bits |= CONTEXT_FIXED,
+        Position::Sticky => bits |= CONTEXT_STICKY,
+        _ => {}
+    }
+    if style.get("isolation") == Some("isolate") {
+        bits |= CONTEXT_ISOLATION;
+    }
+    if containment_context(style.get("contain").unwrap_or("")) {
+        bits |= CONTEXT_CONTAINMENT;
+    }
+    bits |= effect_context_reasons(style);
+    if style
+        .get("mix-blend-mode")
+        .is_some_and(|value| value != "normal")
+    {
+        bits |= CONTEXT_BLEND;
+    }
+    if style.get("will-change").is_some_and(will_change_context) {
+        bits |= CONTEXT_WILL_CHANGE;
+    }
+    bits
+}
+
 pub(crate) fn style_context(style: &ComputedStyle, position: Position) -> bool {
-    style.has_stacking_context()
-        || matches!(position, Position::Fixed | Position::Sticky)
-        || style.get("isolation") == Some("isolate")
-        || containment_context(style.get("contain").unwrap_or(""))
-        || [
-            "filter",
-            "backdrop-filter",
-            "perspective",
-            "clip-path",
-            "mask-image",
-        ]
-        .iter()
-        .any(|name| style.get(name).is_some_and(|value| value != "none"))
-        || style
-            .get("mix-blend-mode")
-            .is_some_and(|value| value != "normal")
-        || style.get("will-change").is_some_and(will_change_context)
+    style_context_reasons(style, position) != 0
 }
 
 fn containment_context(value: &str) -> bool {

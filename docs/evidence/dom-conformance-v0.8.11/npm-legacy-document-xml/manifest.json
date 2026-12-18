@@ -1,0 +1,12 @@
+{
+  "baseline": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "wpt": "e4262470e942d456c363f674c6b5eec749845aca",
+  "files": {
+    "chrome-158-historical.html.json": "45356637a4f605c9d95210a148d1ff7090cc1660b7683521384d3c46fb225e61",
+    "identity.json": "957891cec4fd27b0cbdd1e467f913c9ce6cb874049ed38f4fada294524646a7d",
+    "spec-historical.html.json": "e0264a23829083b06c63c96071c8f50e33afb30ad90d388f8f551002a426095e",
+    "summary.json": "d1bdb8cf85dae4bd10f844783d6f0347b003412de900ca58a0b55afa8087861f",
+    "build.log": "2cd1834a947a178ebf3dfeb6d6ae4b81fc6cdb704a8f91bc01e7d69f0f4156e8"
+  },
+  "rawSha256": "0dfea5ad5bdac123663491990e12aa34ee41503e95e8a5472c5c33f506a4ee3a"
+}

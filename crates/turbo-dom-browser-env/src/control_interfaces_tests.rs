@@ -45,7 +45,7 @@ pub(crate) fn observe_against_control(
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     if let Some(base) = cases[0]["documentBase"].as_str() {
         let id = scope
             .get_current_context()
@@ -54,6 +54,12 @@ pub(crate) fn observe_against_control(
             .0;
         let _dom = DomScope::enter(id);
         event_handlers::install(scope, None, base);
+        // These controls were collected on a page at documentBase.
+        let setup = format!(
+            "(()=>{{const u=new URL({});for(const key of ['href','origin','protocol','host','hostname','port','pathname','search','hash'])location[key]=u[key]}})()",
+            serde_json::to_string(base).unwrap()
+        );
+        crate::browser_env::run_js_checked(scope, &setup);
     }
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();

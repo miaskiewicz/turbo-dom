@@ -1,0 +1,100 @@
+[
+  {
+    "label": "chrome-to-spec",
+    "modes": {
+      "source": false,
+      "target": true
+    },
+    "rows": [
+      {
+        "op": "adoptNode",
+        "warm": false,
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "value": "x\ty",
+        "sourceValue": "x\ty",
+        "same": true,
+        "owner": true
+      },
+      {
+        "op": "adoptNode",
+        "warm": true,
+        "before": "x y",
+        "data": "a=\"x\ty\"",
+        "value": "x\ty",
+        "sourceValue": "x\ty",
+        "same": true,
+        "owner": true
+      },
+      {
+        "op": "importNode",
+        "warm": false,
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "value": "x\ty",
+        "sourceValue": "x y",
+        "same": false,
+        "owner": true
+      },
+      {
+        "op": "importNode",
+        "warm": true,
+        "before": "x y",
+        "data": "a=\"x\ty\"",
+        "value": "x\ty",
+        "sourceValue": "x y",
+        "same": false,
+        "owner": true
+      }
+    ]
+  },
+  {
+    "label": "spec-to-chrome",
+    "modes": {
+      "source": true,
+      "target": false
+    },
+    "rows": [
+      {
+        "op": "adoptNode",
+        "warm": false,
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "value": "x y",
+        "sourceValue": "x y",
+        "same": true,
+        "owner": true
+      },
+      {
+        "op": "adoptNode",
+        "warm": true,
+        "before": "x\ty",
+        "data": "a=\"x\ty\"",
+        "value": "x y",
+        "sourceValue": "x y",
+        "same": true,
+        "owner": true
+      },
+      {
+        "op": "importNode",
+        "warm": false,
+        "before": null,
+        "data": "a=\"x\ty\"",
+        "value": "x y",
+        "sourceValue": "x\ty",
+        "same": false,
+        "owner": true
+      },
+      {
+        "op": "importNode",
+        "warm": true,
+        "before": "x\ty",
+        "data": "a=\"x\ty\"",
+        "value": "x y",
+        "sourceValue": "x\ty",
+        "same": false,
+        "owner": true
+      }
+    ]
+  }
+]

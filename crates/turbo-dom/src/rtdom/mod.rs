@@ -32,6 +32,7 @@ pub mod serialize;
 pub mod stubs;
 pub mod svg;
 pub mod tree;
+pub mod xml_documents;
 
 #[cfg(test)]
 mod bench;
@@ -45,5 +46,15 @@ mod gauntlet;
 pub use events::{Dom, Event};
 pub use node_ref::{DocumentExt, NodeRef};
 pub use tree::{
-    Handle, LocalAttributes, ParseOptions, Siblings, SourcePosition, StyleFilter, StyleScope, Tree,
+    DomConformance, Handle, LocalAttributes, ParseOptions, Siblings, SourcePosition, StyleFilter,
+    StyleScope, Tree,
+};
+
+#[cfg(test)]
+mod conformance_modes;
+
+mod conformance_profile;
+pub use conformance_profile::{
+    ChromeProfile, ChromeProfileError, DomDecision, LATEST_SUPPORTED_CHROME_VERSION,
+    SUPPORTED_CHROME_VERSIONS,
 };

@@ -1,0 +1,134 @@
+{
+  "kind": "bounded native assertion delivery fix proof; no full battery rerun",
+  "guardSourceCommit": "4bbd575f1ea5319cf4b041e3bd3e7ea925c035cc",
+  "unitFixtureFollowup": "e0bff0e11c9407df8805dfd0a9fb33af8ae0ac28",
+  "moduleSha256": "3f7e29a2088080ab6726dc695f6a92a973567c0c91c2918a4ec58fe00cf5bbbd",
+  "captureSha256": "844ff866d4bc805e528fa03c2d8733e1074c73781459a32add30e2a729cd89d6",
+  "deliveredHarnessSha256": "5602158a889fd0448af32ce0e62e28f1541c1c49c23e48d6183b32e6fe9d51d1",
+  "harnessSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+  "newSourceRequirements": 367,
+  "newSelectedVariantRequirements": 368,
+  "existingClassicLoadVariants": 33,
+  "controlTestFile": {
+    "pass": 21,
+    "fail": 0,
+    "skipped": 0,
+    "realNativeTests": 20,
+    "consumerSchemaUnitTests": 1,
+    "scope": "Test blocks, not WPT variants. Detailed per-subprocess output is not separately retained for these aggregate tests; full raw40execution replay is separate."
+  },
+  "fullHarness": {
+    "tests": 891,
+    "pass": 592,
+    "fail": 0,
+    "skipped": 299
+  },
+  "normalGate": {
+    "tests": 2436,
+    "pass": 2433,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchNumerator": 19457,
+    "branchDenominator": 19983
+  },
+  "formerEscapeReplay": {
+    "baselines": 20,
+    "healthy": 20,
+    "attempts": 20,
+    "caught": 20,
+    "escaped": 0,
+    "unexecuted": 0,
+    "routes": [
+      "abort-any-window.mjs",
+      "browser-env-async.mjs",
+      "browser-env-document.mjs",
+      "browser-env-worker.mjs",
+      "events-document-worker.mjs",
+      "events-synchronous-async-worker.mjs",
+      "frame-realm-document.mjs",
+      "nodes-document-worker.mjs",
+      "observer-authored-async-worker.mjs",
+      "xml-browser-env-worker.mjs"
+    ],
+    "modes": [
+      "chrome-158",
+      "spec"
+    ]
+  },
+  "registrationIdentities": [
+    "test",
+    "async_test",
+    "promise_test",
+    "promise_setup",
+    "setup",
+    "done",
+    "add_result_callback",
+    "add_completion_callback"
+  ],
+  "assertionObservations": [
+    {
+      "name": "assert_equals",
+      "message": "assert_equals: expected 2 but got 1"
+    },
+    {
+      "name": "assert_false",
+      "message": "assert_false: expected false got true"
+    },
+    {
+      "name": "assert_in_array",
+      "message": "assert_in_array: value 1 not in array [2]"
+    },
+    {
+      "name": "assert_not_equals",
+      "message": "assert_not_equals: got disallowed value 1"
+    },
+    {
+      "name": "assert_readonly",
+      "message": "assert_readonly: descriptor [[Writable]] expected false got true"
+    },
+    {
+      "name": "assert_throws_dom",
+      "message": "assert_throws_dom: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "assert_throws_exactly",
+      "message": "assert_throws_exactly: function \"()=>{throw {}}\" threw object \"[object Object]\" but we expected it to throw object \"[object Object]\""
+    },
+    {
+      "name": "assert_true",
+      "message": "assert_true: expected true got false"
+    },
+    {
+      "name": "assert_unreached",
+      "message": "assert_unreached: Reached unreachable code"
+    },
+    {
+      "name": "assert_array_equals",
+      "message": "assert_array_equals: expected property 0 to be 2 but got 1 (expected array [2] got [1])"
+    },
+    {
+      "name": "assert_throws_js",
+      "message": "assert_throws_js: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "assert_implements",
+      "message": "assert_implements: undefined"
+    },
+    {
+      "name": "assert_class_string",
+      "message": "assert_class_string: expected \"[object Array]\" but got \"[object Object]\""
+    }
+  ],
+  "limits": [
+    "Final-state identity and 13 sampled throw observations; temporary changes restored before measure are outside proof.",
+    "Registration identity does not prove every original test body ran; custom helper families outside13 are not separately certified.",
+    "Ten former escaped native routes sampled in both modes. Requirement registry is not execution or whole401 certification.",
+    "Historical full battery and mutation sweep remain unchanged. No claim for npm escaped route repair in this packet.",
+    "Native binaries are not embedded; exact-source build inputs, SDK hashes, commands and binary hashes are retained.",
+    "Raw V8 process files remain local; portable packet keeps merged runtime profiles, exact totals and original profile hash list.",
+    "Original generated programs recovered by reversing fixed instrumentation and verified against contemporaneous original SHA; recovery manifest retained."
+  ]
+}

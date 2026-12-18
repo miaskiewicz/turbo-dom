@@ -1,0 +1,49 @@
+{
+  "verdict": "clear bounded source/build/gate merge",
+  "commit": "ce585a280a8d709cc654508e1a4d3b7619a7bdda",
+  "sourceHashes": {
+    "native-promise/README.md": "814f2b7d44e1ad478706d804596ad77dea1aaf8b3a1afadd93c6548748fe1a9f",
+    "native-promise/inventory.json": "5ed551aedbcac3af48a45bcc1a151304212c860904afe011f54aec56a12f0a9f",
+    "scripts/build-promise-host.mjs": "61d06ceaeeb847a1ca7be4cb28c57df5123c90ffb07c2c74974822cbed3f567c",
+    "scripts/promise-host-artifacts.py": "18a6f9d1dac78d05d7b0e7b242249986c7ca87cad6cd76a14d9dd32a16730929",
+    "scripts/test_promise_host_artifacts.py": "27b0d80fdab87633ce8d893f1ee346952cec55fe7b331e21d429ac1cbe8e4309",
+    "src/runtime/promise-host.mjs": "439880669f77109418a3eaa3cd260c614c8cd5013b543fceb957f14232b77ac0",
+    "test/promise-host-native.test.mjs": "acbe62af3c81822102d3f8918536eaef3e68efbeaeb74851a6efe92500694e6c",
+    "test/promise-host.test.mjs": "de8fcd7392749047ee1b729a9de81adf952935201afdb734bccf65813c033b33"
+  },
+  "actualPayload": {
+    "sha256": "c08ec9ea46ada92ffd00fe53d3a989541edf48293e19579c6df84dc1ded345fc",
+    "receiptSha256": "e86efc2883fca1e706326a4a21fae6984fba4c4eb7eed8da7002f6e05584c77f",
+    "sixReceiptBindingsMatch": true,
+    "pointerCompression": 0,
+    "sandbox": 0,
+    "node": "26.11.0",
+    "abi": 147,
+    "target": "darwin-arm64"
+  },
+  "independentTests": {
+    "requiredRuntimeAndNative": {
+      "total": 19,
+      "pass": 19,
+      "fail": 0,
+      "skip": 0
+    },
+    "structuralPython": {
+      "pass": 7,
+      "fail": 0
+    }
+  },
+  "normalGate": {
+    "total": 2543,
+    "pass": 2534,
+    "fail": 0,
+    "skip": 7,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.38,
+    "logSha256": "16f74cba48e2ca65eb8b5ac7670d464aba3b90fb52c09b6f5a94340fa9e93004"
+  },
+  "semantics": "ABI147 numericPC0/SB0 admission before dlopen, exception/missing flags unavailable; olderABI skips new config reads. Builder force-process-config binds actual process settings; typed receipt/inventory. CPP/API unchanged.",
+  "limits": "Actualnew nativeexecution onNode26macOSarm64 only. PC1 subprocess is metadata simulation, not actual custom-binary certification. No new Node18/22/foreignplatform/battery proof. No build by reviewer."
+}

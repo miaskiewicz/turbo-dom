@@ -1,0 +1,43 @@
+(() => {
+  const out = {};
+  out.methods = ["addEventListener", "removeEventListener", "dispatchEvent"].map(name => window[name] === EventTarget.prototype[name]);
+  out.inherited = !Object.hasOwn(window, "addEventListener");
+  const element = document.createElement("div");
+  document.body.appendChild(element);
+  let custom = false, nullish = false;
+  window.addEventListener.call(element, "custom", function () { custom = this === element; });
+  window.addEventListener.call(null, "custom", function () { nullish = this === window; }, {once: true});
+  element.dispatchEvent(new Event("custom", {bubbles: true}));
+  out.receivers = [custom, nullish];
+  const target = new EventTarget(), outer = new Event("outer"), inner = new Event("inner");
+  const current = [];
+  target.addEventListener("inner", {get handleEvent() { current.push(window.event === inner); return () => {}; }});
+  target.addEventListener("outer", {get handleEvent() { current.push(window.event === outer); return () => { target.dispatchEvent(inner); current.push(window.event === outer); }; }});
+  target.dispatchEvent(outer);
+  current.push(window.event === undefined);
+  out.current = current;
+  const host = document.createElement("div"); document.body.appendChild(host);
+  const child = host.attachShadow({mode: "closed"}).appendChild(document.createElement("i"));
+  let shadow = false;
+  child.addEventListener("shadow", () => { shadow = window.event === undefined; });
+  child.dispatchEvent(new Event("shadow"));
+  out.shadowHidden = shadow;
+  const marker = new Error("event-report-control"), failures = [];
+  const old = window.onerror;
+  window.onerror = (message, file, line, col, error) => { failures.push(typeof message === "string" && error === marker && window.event.error === marker); return true; };
+  let continued = false, escaped = false;
+  element.addEventListener("failure", () => { throw marker; });
+  element.addEventListener("failure", () => { continued = true; });
+  try { element.dispatchEvent(new Event("failure")); } catch { escaped = true; }
+  out.failure = [failures, continued, escaped, window.event === undefined];
+  window.onerror = old;
+  const checkbox = document.body.appendChild(document.createElement("input")); checkbox.type = "checkbox";
+  checkbox.onclick = event => { checkbox.type = "date"; event.preventDefault(); };
+  checkbox.dispatchEvent(new MouseEvent("click", {cancelable: true}));
+  const radio1 = document.body.appendChild(document.createElement("input")), radio2 = document.body.appendChild(document.createElement("input"));
+  radio1.type = radio2.type = "radio"; radio1.name = radio2.name = "event-control"; radio2.checked = true;
+  radio1.onclick = event => { radio1.type = "date"; event.preventDefault(); };
+  radio1.dispatchEvent(new MouseEvent("click", {cancelable: true}));
+  out.canceledTypeChange = [checkbox.checked, radio1.checked, radio2.checked];
+  return out;
+})()

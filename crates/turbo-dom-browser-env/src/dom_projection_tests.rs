@@ -204,7 +204,10 @@ fn replaced_document_preserves_traversal_and_equality_on_all_native_node_kinds()
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     for _ in 0..3 {
-        install_independent_html(scope, "<!doctype html><body><div></div></body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body><div></div></body>",
+        );
         let code = v8::String::new(scope, r#"(()=>{
           const host=document.querySelector('div'),root=host.attachShadow({mode:'open'});
           root.innerHTML='<b>shadow</b>tail';
@@ -240,7 +243,7 @@ fn first_native_wrapping_does_not_call_page_modified_projection_intrinsics() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body></body>");
     let code = v8::String::new(scope, r#"(()=>{
       const originals=[Function.prototype.call,Object.setPrototypeOf,Object.prototype.hasOwnProperty,
         WeakSet.prototype.has,WeakSet.prototype.add,Array.prototype.forEach,String.prototype.toUpperCase,String.prototype.slice];
@@ -278,7 +281,7 @@ fn parser_created_controls_use_private_projectors_despite_page_constructor_gette
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<body><input id='latent-input' value='native'></body>",
     );
@@ -328,7 +331,7 @@ fn interrupted_native_wrapping_leaves_no_unprojected_cached_object() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body></body>");
     let id = context.get_slot::<DomContextId>().unwrap().0;
     let _dom = DomScope::enter(id);
     let handle = with_tree_mut(|tree| tree.create_element("input")).unwrap();
@@ -359,7 +362,7 @@ fn html_namespace_local_names_and_foreign_control_brands_match_chrome() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let probe = include_str!("element_interface_probe.js");
     let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
     let source = v8::String::new(scope, &source).unwrap();
@@ -417,7 +420,7 @@ fn canvas_paint_bookkeeping_does_not_call_page_replaced_weakset_members() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         r#"(()=>{
@@ -463,7 +466,7 @@ fn every_weakset_bookkeeping_site_uses_captured_intrinsics() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><select id='s'><option id='o1'>a</option><option id='o2'>b</option></select></body>",
     );
@@ -536,7 +539,7 @@ fn sibling_bootstrap_files_use_captured_intrinsics_under_prototype_poison() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         r#"(()=>{
@@ -605,7 +608,7 @@ fn every_species_getter_used_by_iframe_install_is_captured_at_bootstrap() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     super::crate_surface::run_engine_script(
         scope,
         "globalThis.__capturedSpecies = {
@@ -685,4 +688,119 @@ fn every_species_getter_used_by_iframe_install_is_captured_at_bootstrap() {
          so consumers can dispatch through a captured reference — got {got}"
     );
     reset();
+}
+
+#[test]
+fn doctype_equality_compares_private_public_and_system_ids() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const create = (name, pub, sys) => document.implementation.createDocumentType(name, pub, sys);
+      const a = create('q', 'a\ud800', 's'), equal = create('q', 'a\ud800', 's');
+      const differentPublic = create('q', 'a\ud801', 's');
+      const differentSystem = create('q', 'a\ud800', 't');
+      const differentName = create('r', 'a\ud800', 's');
+      const clone = a.cloneNode();
+      const frame = document.createElement('iframe'); document.body.append(frame);
+      const foreign = frame.contentDocument.implementation.createDocumentType('q', 'a\ud800', 's');
+      let calls = 0;
+      for (const key of ['name', 'publicId', 'systemId']) Object.defineProperty(a, key, {get(){calls++; throw Error('guest getter')}});
+      const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, '1');
+      Object.defineProperty(Array.prototype, '1', { configurable: true, get(){calls++; throw Error('guest array getter')}, set(){calls++; throw Error('guest array setter')} });
+      try {
+        return a.isEqualNode(equal) && equal.isEqualNode(a) && a.isEqualNode(clone)
+          && a.isEqualNode(foreign) && foreign.isEqualNode(a)
+          && !a.isEqualNode(differentName) && !a.isEqualNode(differentPublic)
+          && !a.isEqualNode(differentSystem) && calls === 0;
+      } finally {
+        if (descriptor) Object.defineProperty(Array.prototype, '1', descriptor);
+        else delete Array.prototype[1];
+      }
+    })()"#).unwrap();
+    v8::tc_scope!(let catch, scope);
+    let result = v8::Script::compile(catch, source, None)
+        .and_then(|script| script.run(catch))
+        .unwrap_or_else(|| panic!("{}", thrown(catch.exception(), catch)));
+    assert!(result.is_true());
+}
+
+#[test]
+fn doctype_equality_survives_snapshot_rehydration() {
+    super::tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    doctype_equality_compares_private_public_and_system_ids();
+}
+
+#[test]
+fn element_equality_uses_expanded_names_and_private_attributes() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const make = (ns, name, attrNs, attrName, val) => {
+        const e = document.createElementNS(ns, name);
+        if (attrName) e.setAttributeNS(attrNs, attrName, val);
+        return e;
+      };
+      const a = make('urn:a', 'p:item', 'urn:attr', 'p:id', 'value');
+      const b = make('urn:a', 'p:item', 'urn:attr', 'other:id', 'value');
+      const badNs = make('urn:b', 'p:item', 'urn:attr', 'p:id', 'value');
+      const badPrefix = make('urn:a', 'q:item', 'urn:attr', 'p:id', 'value');
+      const badLocal = make('urn:a', 'p:other', 'urn:attr', 'p:id', 'value');
+      const badAttrNs = make('urn:a', 'p:item', 'urn:other', 'p:id', 'value');
+      const badAttrLocal = make('urn:a', 'p:item', 'urn:attr', 'p:other', 'value');
+      const badValue = make('urn:a', 'p:item', 'urn:attr', 'p:id', 'wrong');
+      const frame = document.createElement('iframe'); document.body.append(frame);
+      const foreign = frame.contentDocument.createElementNS('urn:a', 'p:item');
+      foreign.setAttributeNS('urn:attr', 'z:id', 'value');
+      let calls = 0;
+      for (const key of ['namespaceURI','prefix','localName','attributes'])
+        Object.defineProperty(a, key, {get(){calls++; throw Error('guest getter')}});
+      Object.defineProperty(b, 'getAttributeNodeNS', {value(){calls++; throw Error('guest method')}});
+      const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, '0');
+      Object.defineProperty(Array.prototype, '0', {configurable:true,get(){calls++;throw Error('guest array getter')},set(){calls++;throw Error('guest array setter')}});
+      try {
+        return a.isEqualNode(b) && b.isEqualNode(a) && a.isEqualNode(foreign) && foreign.isEqualNode(a)
+          && !a.isEqualNode(badNs) && !a.isEqualNode(badPrefix) && !a.isEqualNode(badLocal)
+          && !a.isEqualNode(badAttrNs) && !a.isEqualNode(badAttrLocal) && !a.isEqualNode(badValue)
+          && calls === 0;
+      } finally {
+        if (descriptor) Object.defineProperty(Array.prototype, '0', descriptor); else delete Array.prototype[0];
+      }
+    })()"#).unwrap();
+    v8::tc_scope!(let catch, scope);
+    let result = v8::Script::compile(catch, source, None)
+        .and_then(|script| script.run(catch))
+        .unwrap_or_else(|| panic!("{}", thrown(catch.exception(), catch)));
+    assert!(result.is_true());
+}
+
+#[test]
+fn element_equality_survives_snapshot_rehydration() {
+    super::tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    element_equality_uses_expanded_names_and_private_attributes();
 }

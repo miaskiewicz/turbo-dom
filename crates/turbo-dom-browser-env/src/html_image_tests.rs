@@ -36,16 +36,34 @@ fn control() -> serde_json::Value {
 fn run(scope: &mut v8::PinScope, source: &str) -> serde_json::Value {
     v8::tc_scope!(let scope, scope);
     let code = format!(
-        "Promise.resolve(({})).then(value=>globalThis.imageResult=JSON.stringify(value),error=>globalThis.imageResult='ERROR '+String(error&&error.stack||error))",
+        "globalThis.imageResult=undefined;Promise.resolve(({})).then(value=>globalThis.imageResult=JSON.stringify(value),error=>globalThis.imageResult='ERROR '+String(error&&error.stack||error))",
         source.trim().trim_end_matches(';')
     );
     let code = v8::String::new(scope, &code).unwrap();
     let _ = v8::Script::compile(scope, code, None)
         .and_then(|script| script.run(scope))
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
-    scope.perform_microtask_checkpoint();
     let key = v8::String::new(scope, "imageResult").unwrap();
     let global = scope.get_current_context().global(scope);
+    for _ in 0..100 {
+        scope.perform_microtask_checkpoint();
+        if global.get(scope, key.into()).unwrap().is_string() {
+            break;
+        }
+        let source = v8::String::new(
+            scope,
+            "__imageTasks.length ? (__imageTasks.shift()(), true) : false",
+        )
+        .unwrap();
+        assert!(
+            v8::Script::compile(scope, source, None)
+                .unwrap()
+                .run(scope)
+                .unwrap()
+                .is_true(),
+            "image probe waits on no task"
+        );
+    }
     let result = global.get(scope, key.into()).unwrap();
     assert!(result.is_string(), "probe did not settle");
     let result = result.to_rust_string_lossy(scope);
@@ -61,7 +79,12 @@ fn session(setup: &str, probe: bool) -> (serde_json::Value, Option<serde_json::V
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, cases()[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        cases()[0]["html"].as_str().unwrap(),
+    );
+    crate::browser_env::run_js_checked(scope,"globalThis.__imageTasks=[];setTimeout=callback=>{__imageTasks.push(callback);return __imageTasks.length}");
+    capture_popover_scheduler(scope);
     let document = {
         let id = context.get_slot::<DomContextId>().unwrap().0;
         let _dom = DomScope::enter(id);
@@ -121,28 +144,12 @@ fn image_state_with_host_load_state_matches_chrome156_control() {
     assert_eq!(actual, expected);
 }
 
-/// Without host state (turbo-test: nothing loads, nothing is laid out) images report Chrome's
-/// not-loading, not-rendered answer: everything matches except the decodable images' natural
-/// size, the loaded image's `decode()` (resolved in Chrome, rejected as undecodable here) and the
-/// rendered boxes (`width` / `height` / `x` / `y`), which only a loader and a layout know.
+/// Bounded inline PNGs decode without a host image loader. Layout still comes
+/// from the host, so rendered dimensions/positions keep the bare-binding values.
 #[test]
-fn image_state_without_host_reports_not_loading_defaults() {
+fn image_state_with_builtin_png_without_layout_matches_control() {
     let mut expected = control();
     let actual = probe_with("true");
-    let loaded = &mut expected["parsed"]["loaded"];
-    assert_eq!(
-        (&loaded["naturalWidth"], &loaded["naturalHeight"]),
-        (&serde_json::json!(3), &serde_json::json!(2))
-    );
-    loaded["naturalWidth"] = serde_json::json!(0);
-    loaded["naturalHeight"] = serde_json::json!(0);
-    let undecodable = expected["decode"]["parsed"]["broken"].clone();
-    let decoded = &mut expected["decode"]["parsed"]["loaded"];
-    assert_eq!(decoded, &serde_json::json!("resolved"));
-    *decoded = undecodable;
-    // turbo-dom#26: without a layout no image is being rendered and nothing has a natural size,
-    // so width / height are the attribute (else 0) and x / y are 0 — Chrome's answer for the
-    // hidden images without a natural size ([width, height, x, y, naturalWidth, naturalHeight]).
     let placed = &mut expected["dimensions"]["placed"];
     assert_eq!(placed["sized"], serde_json::json!([40, 30, 20, 10, 3, 2]));
     assert_eq!(placed["styled"], serde_json::json!([10, 5, 23, 40, 3, 2]));
@@ -152,11 +159,11 @@ fn image_state_without_host_reports_not_loading_defaults() {
         serde_json::json!([3, 2, 0, 0, 3, 2])
     );
     for (id, row) in [
-        ("sized", serde_json::json!([40, 30, 0, 0, 0, 0])),
-        ("styled", serde_json::json!([40, 30, 0, 0, 0, 0])),
-        ("intrinsic", serde_json::json!([0, 0, 0, 0, 0, 0])),
-        ("hidden", serde_json::json!([40, 30, 0, 0, 0, 0])),
-        ("hiddenIntrinsic", serde_json::json!([0, 0, 0, 0, 0, 0])),
+        ("sized", serde_json::json!([40, 30, 0, 0, 3, 2])),
+        ("styled", serde_json::json!([40, 30, 0, 0, 3, 2])),
+        ("intrinsic", serde_json::json!([3, 2, 0, 0, 3, 2])),
+        ("hidden", serde_json::json!([40, 30, 0, 0, 3, 2])),
+        ("hiddenIntrinsic", serde_json::json!([3, 2, 0, 0, 3, 2])),
     ] {
         placed[id] = row;
     }

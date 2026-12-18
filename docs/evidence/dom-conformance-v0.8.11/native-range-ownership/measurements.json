@@ -1,0 +1,832 @@
+{
+  "schema": 1,
+  "kind": "targeted original WPT cost comparison; no stock-result relabel",
+  "baselineCommit": "ce21243060cdb9a9159d34a9bc7052c6a53e08e8",
+  "buildCommand": "cargo build --offline --locked -p turbo-dom-browser-env --features host-internals --example wpt_classic_probe",
+  "profile": "dev (unoptimized + debuginfo)",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sdk": {
+    "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "sourcePatchSha256": "cfe9522161c23c346a48608aa59ff6f0c01f5d0fa043e26b36a26c7b04a01840",
+  "textOnlyPatchSha256": "37a936016ac431f508ca94cca571dd9e499a4c080323ac1dbcca47b735dae21b",
+  "baseline": {
+    "binarySha256": "00b335742aa119a0b04afb505d90e0dab77f3e03d580a6ded2b29b4050d389f7",
+    "fixtureSource": "/private/tmp/range-frozen-diagnostics-869f0c1e2-v1",
+    "cases": [
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "chrome-158",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          2.560546875,
+          2.3369140625,
+          2.30419921875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 30613,
+        "loadAfter": [
+          2.34619140625,
+          2.30419921875,
+          2.29248046875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-appendData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-appendData.html": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "907c71ae2a1b7702fa4752063fe1a724a5f57a7631e88fdb0a3eacf3290cb939"
+        ],
+        "htmlSha256": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+        "loadBefore": [
+          2.34619140625,
+          2.30419921875,
+          2.29248046875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 17114,
+        "loadAfter": [
+          2.38916015625,
+          2.31591796875,
+          2.29638671875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 384
+        },
+        "resultsSha256": "f6e17e3fe300a7641432ecd10774bf0fafc79a211cbf42960d3295fafe963976"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "spec",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          2.38916015625,
+          2.31591796875,
+          2.29638671875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 31196,
+        "loadAfter": [
+          2.2041015625,
+          2.283203125,
+          2.28466796875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-insertData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-insertData.html": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "01939bf454fdfc738c8736504b40b5e9a90ebe093b8181e5231915fe638afb75"
+        ],
+        "htmlSha256": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+        "loadBefore": [
+          2.2041015625,
+          2.283203125,
+          2.28466796875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 15576,
+        "loadAfter": [
+          1.9365234375,
+          2.2197265625,
+          2.26123046875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 382
+        },
+        "resultsSha256": "39621ce8fde6bc7e0f9e5278aa617233951ccdf0296f21c1dc74edfd146b2d2f"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-splitText.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-mutations-splitText.html": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "bffe85122e3fd36121776fb28f554ce5c154fecd25afae3db4d17db214ca93ef"
+        ],
+        "htmlSha256": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+        "loadBefore": [
+          1.9365234375,
+          2.2197265625,
+          2.26123046875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 2448,
+        "loadAfter": [
+          1.9365234375,
+          2.2197265625,
+          2.26123046875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 116
+        },
+        "resultsSha256": "2e1d86d52b1545d7e88a1d8af8b9b8a5d827754e15d2c02e0494860feea7aed5"
+      },
+      {
+        "file": "dom/ranges/Range-set.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "94265654a0473cf3304e26ffa6c36de5483eda5e79a6c96d1b0ce5770bb3d9fd"
+        ],
+        "htmlSha256": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+        "loadBefore": [
+          1.9365234375,
+          2.2197265625,
+          2.26123046875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 2638,
+        "loadAfter": [
+          1.861328125,
+          2.19921875,
+          2.25341796875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "message": null,
+            "status": 0
+          },
+          "reason": null,
+          "results": 10920
+        },
+        "resultsSha256": "e761138286bb91e0396e53ff2a62ef7a25458f1952543eecfa4583488ed2dccd"
+      }
+    ],
+    "kind": "same original WPT fixtures and original fixed budgets; no score reclassification"
+  },
+  "textOnly": {
+    "binarySha256": "a5f2dfd3adf74de6e7674fcb0d3a5cf720bd08f6240fa875f51b74388ca213cc",
+    "fixtureSource": "/private/tmp/range-frozen-diagnostics-869f0c1e2-v1",
+    "cases": [
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "chrome-158",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          2.2451171875,
+          2.27587890625,
+          2.27783203125
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 30665,
+        "loadAfter": [
+          2.00390625,
+          2.21533203125,
+          2.25439453125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-appendData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-appendData.html": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "907c71ae2a1b7702fa4752063fe1a724a5f57a7631e88fdb0a3eacf3290cb939"
+        ],
+        "htmlSha256": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+        "loadBefore": [
+          2.00390625,
+          2.21533203125,
+          2.25439453125
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 15136,
+        "loadAfter": [
+          1.78076171875,
+          2.1552734375,
+          2.23193359375
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 384
+        },
+        "resultsSha256": "f6e17e3fe300a7641432ecd10774bf0fafc79a211cbf42960d3295fafe963976"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "spec",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          1.78076171875,
+          2.1552734375,
+          2.23193359375
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 29842,
+        "loadAfter": [
+          1.70556640625,
+          2.09326171875,
+          2.20556640625
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-insertData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-insertData.html": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "01939bf454fdfc738c8736504b40b5e9a90ebe093b8181e5231915fe638afb75"
+        ],
+        "htmlSha256": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+        "loadBefore": [
+          1.70556640625,
+          2.09326171875,
+          2.20556640625
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 15287,
+        "loadAfter": [
+          1.548828125,
+          2.0390625,
+          2.18359375
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 382
+        },
+        "resultsSha256": "39621ce8fde6bc7e0f9e5278aa617233951ccdf0296f21c1dc74edfd146b2d2f"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-splitText.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-mutations-splitText.html": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "bffe85122e3fd36121776fb28f554ce5c154fecd25afae3db4d17db214ca93ef"
+        ],
+        "htmlSha256": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+        "loadBefore": [
+          1.548828125,
+          2.0390625,
+          2.18359375
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 2424,
+        "loadAfter": [
+          1.548828125,
+          2.0390625,
+          2.18359375
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 116
+        },
+        "resultsSha256": "2e1d86d52b1545d7e88a1d8af8b9b8a5d827754e15d2c02e0494860feea7aed5"
+      },
+      {
+        "file": "dom/ranges/Range-set.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "94265654a0473cf3304e26ffa6c36de5483eda5e79a6c96d1b0ce5770bb3d9fd"
+        ],
+        "htmlSha256": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+        "loadBefore": [
+          1.548828125,
+          2.0390625,
+          2.18359375
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 2631,
+        "loadAfter": [
+          1.50439453125,
+          2.021484375,
+          2.17626953125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "message": null,
+            "status": 0
+          },
+          "reason": null,
+          "results": 10920
+        },
+        "resultsSha256": "e761138286bb91e0396e53ff2a62ef7a25458f1952543eecfa4583488ed2dccd"
+      }
+    ],
+    "kind": "same original WPT fixtures and original fixed budgets; no score reclassification"
+  },
+  "candidate": {
+    "driverSha256": "a2a8207b575fa93d7d84a7df3c2a14f12eb9fc63e0d8873710f1a9805652720a",
+    "binarySha256": "cf7c38d00db3ba20c2e25793a1a612e1ccf9bc526bfba3cb71ea63ce96c800a2",
+    "fixtureSource": "/private/tmp/range-frozen-diagnostics-869f0c1e2-v1",
+    "cases": [
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "chrome-158",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          4.06005859375,
+          3.09033203125,
+          2.8271484375
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 20185,
+        "loadAfter": [
+          3.400390625,
+          3.001953125,
+          2.8017578125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-appendData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-appendData.html": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "907c71ae2a1b7702fa4752063fe1a724a5f57a7631e88fdb0a3eacf3290cb939"
+        ],
+        "htmlSha256": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+        "loadBefore": [
+          3.400390625,
+          3.001953125,
+          2.8017578125
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 10131,
+        "loadAfter": [
+          3.25830078125,
+          2.984375,
+          2.7978515625
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 384
+        },
+        "resultsSha256": "f6e17e3fe300a7641432ecd10774bf0fafc79a211cbf42960d3295fafe963976"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-deleteData.html",
+        "mode": "spec",
+        "budget": 55000,
+        "resources": {
+          "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+        ],
+        "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+        "loadBefore": [
+          3.25830078125,
+          2.984375,
+          2.7978515625
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 19510,
+        "loadAfter": [
+          2.6162109375,
+          2.8544921875,
+          2.7548828125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 564
+        },
+        "resultsSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-insertData.html",
+        "mode": "spec",
+        "budget": 30000,
+        "resources": {
+          "dom/ranges/Range-mutations-insertData.html": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "01939bf454fdfc738c8736504b40b5e9a90ebe093b8181e5231915fe638afb75"
+        ],
+        "htmlSha256": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+        "loadBefore": [
+          2.6162109375,
+          2.8544921875,
+          2.7548828125
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 10143,
+        "loadAfter": [
+          2.3671875,
+          2.79296875,
+          2.73388671875
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 382
+        },
+        "resultsSha256": "39621ce8fde6bc7e0f9e5278aa617233951ccdf0296f21c1dc74edfd146b2d2f"
+      },
+      {
+        "file": "dom/ranges/Range-mutations-splitText.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-mutations-splitText.html": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+          "bffe85122e3fd36121776fb28f554ce5c154fecd25afae3db4d17db214ca93ef"
+        ],
+        "htmlSha256": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+        "loadBefore": [
+          2.3671875,
+          2.79296875,
+          2.73388671875
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 1799,
+        "loadAfter": [
+          2.25732421875,
+          2.76318359375,
+          2.7236328125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "reason": null,
+          "results": 116
+        },
+        "resultsSha256": "2e1d86d52b1545d7e88a1d8af8b9b8a5d827754e15d2c02e0494860feea7aed5"
+      },
+      {
+        "file": "dom/ranges/Range-set.html",
+        "mode": "spec",
+        "budget": 12000,
+        "resources": {
+          "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+        },
+        "scriptsSha256": [
+          "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+          "94265654a0473cf3304e26ffa6c36de5483eda5e79a6c96d1b0ce5770bb3d9fd"
+        ],
+        "htmlSha256": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+        "loadBefore": [
+          2.25732421875,
+          2.76318359375,
+          2.7236328125
+        ],
+        "timedOut": false,
+        "exitCode": 0,
+        "elapsedMs": 2578,
+        "loadAfter": [
+          2.25732421875,
+          2.76318359375,
+          2.7236328125
+        ],
+        "report": {
+          "outcome": null,
+          "complete": {
+            "message": null,
+            "status": 0
+          },
+          "reason": null,
+          "results": 10920
+        },
+        "resultsSha256": "e761138286bb91e0396e53ff2a62ef7a25458f1952543eecfa4583488ed2dccd"
+      }
+    ],
+    "kind": "same original WPT fixtures and original fixed budgets; no score reclassification"
+  },
+  "focusedTests": {
+    "normal": 12,
+    "snapshot": 12
+  },
+  "limits": [
+    "one sequential quiet replay per full variant; timings are not throughput guarantees",
+    "stock401 results remain unchanged; this is not a new parity score",
+    "No stock401 report is relabeled or credited to this targeted change."
+  ],
+  "reportsArchiveSha256": "851315aad0ac5754ba125562ec1bac9c7f681b4b1b191237a2d6ce67d34763f3",
+  "validation": {
+    "sourceCommit": "11e037c8757c348e3bbc3ab7aba8f0152a557d91",
+    "fullNativeUnit": {
+      "command": "cargo test --offline --locked -p turbo-dom-browser-env --features host-internals,test-support --lib",
+      "exitCode": 0,
+      "passed": 1736,
+      "failed": 0,
+      "ignored": 10,
+      "elapsedSeconds": 226.42,
+      "rawLogSha256": "40c016c35cc74663a1d59531f5726ad64c99bc76efb4fac9c8e3b3997a952e12",
+      "compressedLogSha256": "fbfe1d96c91dd55ec9b90380dc911623b8a07e8194e337cd7b1f7d33a2004cb4",
+      "consoleMessages": {
+        "<unknown>:34276: Uncaught InvalidStateError: The form entry list is already being constructed.": 3,
+        "<unknown>:20605: Uncaught TypeError: formData must be a genuine FormData": 1,
+        "<unknown>:190: Uncaught ReferenceError: Range is not defined": 2,
+        "<unknown>:2905: Uncaught TypeError: Cannot read properties of undefined (reading 'prototype')": 2,
+        "<unknown>:720: Uncaught TypeError: Missing native DOM member: deleteData": 1,
+        "<unknown>:79389: Uncaught TypeError: Cannot read properties of undefined (reading 'prototype')": 1,
+        "<unknown>:2845: Uncaught TypeError: namedLookup is not a function": 13
+      },
+      "consoleMessagesMatchPriorCleanReleaseBaseline": true,
+      "priorCleanReleaseCommit": "bd4c8dedb",
+      "priorRawLogSha256": "ec09bd0eaa493063aa932c6d82c6923cb84e8d3be246a9cc2ee1f5b58f3360ea",
+      "observedHostLoadNearTail": [
+        45.12,
+        27.37,
+        13.02
+      ],
+      "timingIsPerformanceComparison": false
+    },
+    "independentReview": {
+      "reviewedSourceCommit": "11e037c87",
+      "result": "clear",
+      "scope": "source, retained inputs/budgets/results, GC/reentry/publication and artifact identities"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {gunzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+const [repo,wpt,probe,out]=process.argv.slice(2);
+if(!repo||!wpt||!probe||!out||existsSync(out))throw Error('repo, WPT root, frozen probe and new output directory required');
+const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8'}).trim();
+const hash=b=>createHash('sha256').update(b).digest('hex');
+assert.equal(git('status','--porcelain'),'');
+const source=git('rev-parse','HEAD'),probeSha256=hash(readFileSync(probe));
+assert.equal(probeSha256,'f5c2969e1d8915b4d7454f0a2c09c65e5ba5e91a9d3bdc62807addb7e082dfc2');
+const {runWorker}=await import(pathToFileURL(repo+'/harness/dom-wpt/worker-process.mjs'));
+const {validModeEvidence}=await import(pathToFileURL(repo+'/harness/dom-wpt/conformance-mode.mjs'));
+const {validNativeClassicAssertion}=await import(pathToFileURL(repo+'/harness/dom-wpt/native-classic-assertion-proof.mjs'));
+const archive=readFileSync(repo+'/docs/evidence/dom-conformance-v0.8.11/full-mode-candidates-f5f396777/raw-files.json.gz');
+const original=JSON.parse(gunzipSync(archive));
+mkdirSync(out,{recursive:true});
+const records=[];
+for(const mode of ['chrome-158','spec'])for(const file of ['dom/nodes/Node-contains.html','dom/traversal/NodeIterator-removal.html','dom/ranges/Range-collapse.html']){
+ const raw=await runWorker(repo+'/harness/dom-wpt/ranges-classic-worker.mjs',[wpt,file,probe],{timeout:15000,env:{TURBO_DOM_WPT_CONFORMANCE:mode}});
+ assert.equal(raw.status,0,raw.stderr);assert.equal(raw.error,undefined);
+ const result=JSON.parse(raw.stdout),baseline=JSON.parse(original[`browserEnv-${mode}-report.json`]).reports.find(row=>row.file===file);
+ assert.deepEqual(result.results,baseline.results);assert.deepEqual(result.resources,baseline.resources);assert.equal(result.complete.status,0);assert.equal(validModeEvidence(raw.execution,'browserEnv',mode),true);assert.equal(validNativeClassicAssertion(result.classicHost),true);
+ const name=mode+'-'+file.split('/').at(-1).replace('.html','')+'.json';
+ writeFileSync(out+'/'+name,JSON.stringify({source,probe,probeSha256,mode,file,result,execution:raw.execution,status:raw.status,stderr:raw.stderr},null,2)+'\n',{flag:'wx'});
+ records.push({name,file,mode,originalRows:result.results.length,hostRows:result.classicHost.assertionResults.length,modeControls:raw.execution.trace.filter(row=>row.stage==='dom-conformance').length});
+ console.log(JSON.stringify(records.at(-1)));
+}
+assert.equal(git('rev-parse','HEAD'),source);assert.equal(git('status','--porcelain'),'');assert.equal(hash(readFileSync(probe)),probeSha256);
+writeFileSync(out+'/manifest.json',JSON.stringify({kind:'bounded native classic assertion-delivery controls; not host equivalence',source,sourceTree:git('rev-parse','HEAD^{tree}'),probeSha256,probeSource:'f5f396777ae7e15fb636d24b886833350330e63e',baselineArchiveSha256:hash(archive),records},null,2)+'\n',{flag:'wx'});

@@ -242,6 +242,7 @@ fn collect_current<R>(
             .filter(|pin| pin.owner == owner && pin.document.borrow().is_some())
             .map(|pin| pin.node),
     );
+    mutation_observers::may_queue_events();
     DOM.with(|state| {
         let mut state = state.borrow_mut();
         // invariant: natives run under the DomScope of an installed DOM
@@ -269,6 +270,7 @@ fn sweep_scalars(state: &mut DomState) {
     state.popover.sweep_storage(&state.tree);
     state.dialog.sweep_storage(&state.tree);
     state.activation.sweep_storage(&state.tree);
+    state.reconcile_top_layer();
     state.view_transitions.sweep_storage(&state.tree);
     STYLE.with(|styles| {
         styles
@@ -322,7 +324,10 @@ mod contracts {
             v8::scope!(let scope, &mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope, "<body><p id=connected>keep</p></body>");
+            crate::browser_env::install_with_html_checked(
+                scope,
+                "<body><p id=connected>keep</p></body>",
+            );
             v8::Global::new(scope, context)
         };
         body(&mut isolate, &context);
@@ -547,7 +552,13 @@ mod contracts {
                 if frame {
                     let context = v8::Context::new(scope, Default::default());
                     let scope = &mut v8::ContextScope::new(scope, context);
-                    install_independent_html(scope, "<body>foreign</body>");
+                    crate::browser_env::install_independent_html_checked(
+                        scope,
+                        "<body>foreign</body>",
+                    );
+                    // Finish the install job before testing the native job pin.
+                    // WeakRef targets stay alive until a job checkpoint.
+                    scope.perform_microtask_checkpoint();
                     let node = eval(scope, "document.createElement('article')")
                         .to_object(scope)
                         .unwrap();
@@ -581,6 +592,54 @@ mod contracts {
     #[test]
     fn pending_native_job_retains_foreign_inert_document_then_releases_it() {
         foreign_job(false);
+    }
+    #[test]
+    fn weak_ref_target_remains_live_until_job_checkpoint() {
+        run(|isolate, context| {
+            let weak = {
+                v8::scope!(let scope, isolate);
+                let context = v8::Local::new(scope, context);
+                let scope = &mut v8::ContextScope::new(scope, context);
+                let object = eval(
+                    scope,
+                    "(()=>{const value={};new WeakRef(value);return value})()",
+                )
+                .to_object(scope)
+                .unwrap();
+                v8::Weak::new(scope, object)
+            };
+            gc(isolate);
+            assert!(
+                !weak.is_empty(),
+                "WeakRef keeps its target through the current job"
+            );
+            isolate.perform_microtask_checkpoint();
+            gc(isolate);
+            assert!(
+                weak.is_empty(),
+                "the target is collectible after the job boundary"
+            );
+        });
+    }
+    #[test]
+    fn retired_frame_without_native_job_pin_is_released() {
+        run(|isolate, main| {
+            {
+                v8::scope!(let scope, isolate);
+                let main = v8::Local::new(scope, main);
+                let scope = &mut v8::ContextScope::new(scope, main);
+                let context = v8::Context::new(scope, Default::default());
+                let scope = &mut v8::ContextScope::new(scope, context);
+                install_independent_html(scope, "<body>foreign</body>");
+                scope.perform_microtask_checkpoint();
+                let node = eval(scope, "document.createElement('article')")
+                    .to_object(scope)
+                    .unwrap();
+                drop(NativeNodePin::capture(scope, node).unwrap());
+            }
+            gc(isolate);
+            assert_eq!(collect(isolate, main).documents.len(), 1);
+        });
     }
     #[test]
     fn pending_native_job_retains_retired_frame_document_then_releases_it() {
@@ -733,7 +792,7 @@ mod contracts {
                 v8::scope!(let scope,&mut isolate);
                 let context = v8::Context::new(scope, Default::default());
                 let scope = &mut v8::ContextScope::new(scope, context);
-                install_with_html(scope, "<body>teardown</body>");
+                crate::browser_env::install_with_html_checked(scope, "<body>teardown</body>");
                 let node = eval(scope, "document.createElement('aside')")
                     .to_object(scope)
                     .unwrap();

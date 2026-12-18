@@ -35,14 +35,19 @@ use super::value::{
 use super::ImageCtx;
 
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
+    pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
+    pub(crate) no_generated_content: bool,
+    pub(crate) planar_live_enabled: bool,
+    pub(crate) will_change_owner_enabled: bool,
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
         Option<std::sync::Arc<crate::layout_snapshot::text_units::NativeUnitMap>>,
 }
 
 pub(crate) struct Ctx<'a> {
+    pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     /// The writing mode of the logical space being laid out (see [`super::writing`]).
     pub(crate) writing: super::writing::WritingMode,
     pub(crate) fonts: &'a FontRegistry,
@@ -85,8 +90,16 @@ pub(crate) struct Ctx<'a> {
     /// Whether the containing block of `absolute` descendants is the initial containing
     /// block (no positioned ancestor yet); saved/restored with `abs_cb_*`.
     pub(crate) abs_cb_icb: bool,
+    /// Padding-box containing block of the nearest transformed ancestor.
+    pub(crate) fixed_cb: Option<(f32, f32, f32, f32)>,
+    pub(crate) fixed_heights: Option<&'a HashMap<NodeId, f32>>,
     /// Live snapshots use viewport geometry rather than pagination image caps.
     pub(crate) live_geometry: bool,
+    pub(crate) planar_static_safe: bool,
+    pub(crate) planar_live_enabled: bool,
+    pub(crate) will_change_owner_enabled: bool,
+    pub(crate) no_generated_content: bool,
+    pub(crate) fixed_descendants: HashMap<usize, bool>,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
     pub(crate) text_capture: Option<crate::layout_snapshot::text::TextCapture>,
     pub(crate) html_font_metrics: bool,
@@ -146,6 +159,9 @@ pub(crate) struct FloatRect {
 /// insets against: the page for `fixed`, else the nearest positioned ancestor.
 fn containing_block(bs: &BoxStyle, ctx: &Ctx) -> (f32, f32, f32) {
     if bs.position == Position::Fixed {
+        if let Some((x, y, width, _)) = ctx.fixed_cb {
+            return (x, y, width);
+        }
         (0.0, 0.0, ctx.root_w)
     } else {
         (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w)
@@ -352,10 +368,10 @@ fn percentage_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
     }
 }
 
-fn live_child_height(lb: &LayoutBox, bs: &BoxStyle, outer_height: f32, live: bool) -> f32 {
+fn live_child_height(lb: &LayoutBox, bs: &BoxStyle, outer_height: f32, known: bool) -> f32 {
     // The anonymous galley root represents the initial containing block, not
     // an auto-height DOM element whose children lose the viewport basis.
-    if live && lb.node_id == NodeId(0) {
+    if known && lb.node_id == NodeId(0) {
         return outer_height;
     }
     definite_content_height(bs, outer_height)
@@ -574,6 +590,11 @@ fn out_of_flow_width(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 }
 
 fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
+    if bs.position == Position::Fixed {
+        if let Some((_, _, _, height)) = ctx.fixed_cb {
+            return height;
+        }
+    }
     if ctx.live_geometry {
         live_height_basis(bs, ctx)
     } else if in_known_icb(bs, ctx) {
@@ -590,7 +611,7 @@ fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
     ctx.icb_h > 0.0
         && match bs.position {
-            Position::Fixed => true,
+            Position::Fixed => ctx.fixed_cb.is_none(),
             Position::Absolute => ctx.abs_cb_icb,
             _ => false,
         }
@@ -599,7 +620,7 @@ fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
 fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
     match bs.position {
         Position::Absolute => ctx.abs_cb_h,
-        Position::Fixed => ctx.root_h,
+        Position::Fixed => ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3),
         _ => ctx.cb_h,
     }
 }
@@ -607,11 +628,17 @@ fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn native_height_basis(bs: &BoxStyle, ctx: &Ctx) -> Option<f32> {
     if !ctx.html_font_metrics && !super::geometry_policy::fractional() {
         let height = live_height_basis(bs, ctx);
-        return (height > 0.0).then_some(height);
+        let known_zero = ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some(),
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            };
+        return (height > 0.0 || known_zero).then_some(height);
     }
     let (height, known) = match bs.position {
         Position::Absolute => (ctx.abs_cb_h, ctx.abs_cb_h_known),
-        Position::Fixed => (ctx.root_h, true),
+        Position::Fixed => (ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3), true),
         _ => (ctx.cb_h, ctx.cb_h_known),
     };
     known.then_some(height)
@@ -805,7 +832,7 @@ fn lay_atomic(b: &LayoutBox, cw: f32, fs: f32, ctx: &mut Ctx) -> Fragment {
     }
     let replaced = b.is_replaced();
     let root = inline_block(b);
-    if !replaced && bs.width.resolve(cw).is_none() {
+    let mut fragment = if !replaced && bs.width.resolve(cw).is_none() {
         // Shrink-to-fit, then honor `min-width`/`max-width` — google's header "Sign in"
         // pill has `min-width:85px`; unclamped it shrank to its ~68px text and, nearly
         // as tall as wide under `border-radius:100px`, rendered as a circle not a pill.
@@ -832,7 +859,45 @@ fn lay_atomic(b: &LayoutBox, cw: f32, fs: f32, ctx: &mut Ctx) -> Fragment {
         layout_box_sized_isolated(b, &bs, 0.0, 0.0, bbw, ctx)
     } else {
         layout_box(b, 0.0, 0.0, cw, fs, ctx)
+    };
+    if atomic_relative_offset(b, &bs, ctx) {
+        let (dx, dy) = flow_relative_offset(&bs, cw, ctx);
+        fragment.translate(dx, dy);
     }
+    fragment
+}
+
+fn atomic_relative_offset(b: &LayoutBox, bs: &BoxStyle, ctx: &Ctx) -> bool {
+    ctx.live_geometry
+        && ctx.planar_live_enabled
+        && bs.position == Position::Relative
+        && crate::layout_snapshot::fixed_containing::supported_containing_block(&b.style)
+        && fixed_descendant_cached(b, ctx)
+}
+
+fn individual_used_transform(style: &crate::ComputedStyle, w: f32, h: f32) -> Option<Transform2D> {
+    if let Some([a, b, c, d]) = crate::layout_snapshot::fixed_containing::individual_rotate(style) {
+        return Some(Transform2D {
+            matrix: [a as f32, b as f32, c as f32, d as f32, 0.0, 0.0],
+            origin_x: w / 2.0,
+            origin_y: h / 2.0,
+        });
+    }
+    if let Some([x, y]) = crate::layout_snapshot::fixed_containing::individual_scale(style) {
+        return Some(Transform2D {
+            matrix: [x, 0.0, 0.0, y, 0.0, 0.0],
+            origin_x: w / 2.0,
+            origin_y: h / 2.0,
+        });
+    }
+    if let Some([x, y]) = crate::layout_snapshot::fixed_containing::individual_translate_px(style) {
+        return Some(Transform2D {
+            matrix: [1.0, 0.0, 0.0, 1.0, x, y],
+            origin_x: 0.0,
+            origin_y: 0.0,
+        });
+    }
+    None
 }
 
 /// A `::marker` style resolved (its `font-size` is already absolute).
@@ -1455,7 +1520,35 @@ fn flow_atom_baseline(b: &LayoutBox, f: &Fragment) -> Option<f32> {
     if !matches!(b.kind, BoxKind::Flex(_) | BoxKind::Grid(_)) {
         return None;
     }
-    f.children.first().map(|item| {
+    let item = if let BoxKind::Flex(items) = &b.kind {
+        let reverse = matches!(
+            b.style.get("flex-direction").map(str::trim),
+            Some("row-reverse" | "column-reverse")
+        ) && b
+            .style
+            .get("writing-mode")
+            .is_none_or(|value| value.trim().eq_ignore_ascii_case("horizontal-tb"))
+            && b.style
+                .get("flex-wrap")
+                .is_none_or(|value| value.trim() == "nowrap");
+        if reverse {
+            // Baselines use the startmost item after reversing the main axis.
+            items
+                .iter()
+                .rev()
+                .find(|item| !item.out_of_flow())
+                .and_then(|item| {
+                    f.children
+                        .iter()
+                        .find(|fragment| fragment.node_id == item.node_id)
+                })
+        } else {
+            f.children.first()
+        }
+    } else {
+        f.children.first()
+    };
+    item.map(|item| {
         super::list_marker::first_baseline(std::slice::from_ref(item))
             .unwrap_or(item.y + item.height)
             - f.y
@@ -1595,6 +1688,18 @@ fn central_lift(face: &crate::FontFace, font_size: f32, scale: f32) -> f32 {
     ascent - inline::central_metrics(ascent, descent, scale).0
 }
 
+// A top-layer box and its subtree start in viewport scope even when its DOM
+// ancestors have transforms. A transformed box inside it establishes a new scope.
+fn with_fixed_scope<T>(kid: &LayoutBox, ctx: &mut Ctx, f: impl FnOnce(&mut Ctx) -> T) -> T {
+    let saved = ctx.fixed_cb;
+    if kid.style.get("-internal-top-layer").is_some() {
+        ctx.fixed_cb = None;
+    }
+    let result = f(ctx);
+    ctx.fixed_cb = saved;
+    result
+}
+
 /// Lay out an absolutely positioned box from an inline run at its static position
 /// `static_pos` (the line top at its place in the line), as [`place_special_kid`]
 /// does for one between blocks.
@@ -1605,14 +1710,16 @@ fn place_inline_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cw, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
-    let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-    let height = out_of_flow_height(&kbs, ctx);
-    if height > 0.0 {
-        anchor_bottom(&mut frag, &kbs, height, ctx);
-    }
-    frag
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cw, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
+        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+        let height = out_of_flow_height(&kbs, ctx);
+        if can_anchor_bottom(&kbs, ctx, height) {
+            anchor_bottom(&mut frag, &kbs, height, ctx);
+        }
+        frag
+    })
 }
 
 /// Pre-lay the inline sequence in document order, returning `(pieces, atoms,
@@ -1774,7 +1881,15 @@ fn build_inline_pieces(
                     0.0,
                     0.0,
                     0.0,
-                    content_kind(b, &resolve(b, cw, bs.font_size), 0.0, 0.0),
+                    content_kind(
+                        b,
+                        &resolve(b, cw, bs.font_size),
+                        0.0,
+                        0.0,
+                        live_fixed_owner(b, ctx),
+                        ctx.planar_static_safe,
+                        ctx.live_geometry && ctx.will_change_owner_enabled,
+                    ),
                 ));
             }
             InlineItem::Atomic(b) => {
@@ -2232,6 +2347,17 @@ fn layout_flow_child(
 /// IS its containing block (positioned) but that block's height is still
 /// indefinite (`abs_cb_h == 0`), so a `%`-height / `bottom` inset can't resolve.
 fn defer_this_kid(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
+    let absolute = defer_absolute_child(parent, kbs, ctx);
+    // A refinement pass already has the owner's final height, including BFC floats.
+    let transformed_fixed = kbs.position == Position::Fixed
+        && ctx.fixed_heights.is_none()
+        && parent.transform.is_some()
+        && parent.height == LengthPct::Auto
+        && ctx.fixed_cb.is_some();
+    absolute || transformed_fixed
+}
+
+fn defer_absolute_child(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
     kbs.position == Position::Absolute
         && contains_positioned(parent)
         && ctx.abs_cb_h == 0.0
@@ -2255,6 +2381,16 @@ fn place_deferred_abs(
     }
     ctx.abs_cb_h = content_h;
     ctx.abs_cb_h_known = true;
+    let saved_fixed_cb = ctx.fixed_cb;
+    if deferred.iter().any(|(kid, _, _)| {
+        kid.style
+            .get("position")
+            .is_some_and(|position| position.trim().eq_ignore_ascii_case("fixed"))
+    }) {
+        if let Some(cb) = &mut ctx.fixed_cb {
+            cb.3 = content_h;
+        }
+    }
     for (kid, static_pos, rtl_right) in deferred {
         let kbs = positioned_style(kid, cw, fs, ctx);
         let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, *static_pos);
@@ -2263,6 +2399,18 @@ fn place_deferred_abs(
         anchor_bottom(&mut frag, &kbs, content_h, ctx);
         frags.push(frag);
     }
+    ctx.fixed_cb = saved_fixed_cb;
+}
+
+// A definite zero-height containing block still anchors bottom insets.
+fn can_anchor_bottom(bs: &BoxStyle, ctx: &Ctx, height: f32) -> bool {
+    height > 0.0
+        || (ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some() || ctx.root_h > 0.0,
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            })
 }
 
 /// Pull a `bottom`-anchored absolute box (auto `top`) to the CB's bottom edge now
@@ -2300,21 +2448,23 @@ fn place_special_kid(
     ctx: &mut Ctx,
 ) -> Option<Fragment> {
     if kbs.position.is_out_of_flow() {
-        let static_pos = block_static_position(cx, flow);
-        let kbs = &positioned_style(kid, cw, fs, ctx);
-        let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
-        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-        place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
-        // A `bottom`-anchored (auto `top`) box left at its static y by
-        // `out_of_flow_origin` — because its height wasn't known there — is pulled
-        // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
-        // CB defers its absolute children instead, via `place_deferred_abs`, so the
-        // `> 0` guard keeps this off that path.)
-        let height = out_of_flow_height(kbs, ctx);
-        if height > 0.0 {
-            anchor_bottom(&mut frag, kbs, height, ctx);
-        }
-        return Some(frag);
+        return Some(with_fixed_scope(kid, ctx, |ctx| {
+            let static_pos = block_static_position(cx, flow);
+            let kbs = &positioned_style(kid, cw, fs, ctx);
+            let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
+            let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+            place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
+            // A `bottom`-anchored (auto `top`) box left at its static y by
+            // `out_of_flow_origin` — because its height wasn't known there — is pulled
+            // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
+            // CB defers its absolute children instead, via `place_deferred_abs`, so the
+            // `> 0` guard keeps this off that path.)
+            let height = out_of_flow_height(kbs, ctx);
+            if can_anchor_bottom(kbs, ctx, height) {
+                anchor_bottom(&mut frag, kbs, height, ctx);
+            }
+            frag
+        }));
     }
     if kbs.float != Float::None {
         return Some(place_float(
@@ -2876,7 +3026,7 @@ fn layout_content(
             )
         }
         BoxKind::Flex(kids) => super::flex::layout_flex(lb, kids, cx, cy, cw, bs, ctx),
-        BoxKind::Grid(kids) => super::flex::layout_grid(lb, kids, cx, cy, cw, bs.font_size, ctx),
+        BoxKind::Grid(kids) => super::flex::layout_grid(lb, kids, cx, cy, cw, bs, ctx),
         BoxKind::Table(kids) if super::table::is_wrapper(lb) => {
             super::table::layout_wrapper(kids, cx, cy, cw, bs.font_size, ctx)
         }
@@ -2902,7 +3052,15 @@ fn break_meta_of(bs: &BoxStyle) -> BreakMeta {
     }
 }
 
-fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32) -> FragmentContent {
+fn content_kind(
+    lb: &LayoutBox,
+    bs: &BoxStyle,
+    bbw: f32,
+    bbh: f32,
+    live_fixed_owner: bool,
+    planar_static_safe: bool,
+    individual_live: bool,
+) -> FragmentContent {
     match &lb.kind {
         BoxKind::Marker(k) => FragmentContent::Marker(*k),
         _ => FragmentContent::Box {
@@ -2922,15 +3080,157 @@ fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32) -> FragmentCo
             // Resolve a `%` translate against the box size and the `transform-origin`
             // (its `%`/keyword parts) against the box's own width/height. The raster
             // composes this about the box's absolute position.
-            transform: used_transform(bs, bbw, bbh),
+            transform: used_transform(
+                &lb.style,
+                bs,
+                bbw,
+                bbh,
+                live_fixed_owner,
+                planar_static_safe,
+                individual_live,
+            ),
         },
+    }
+}
+
+fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    ctx.live_geometry
+        && (individual_fixed_owner(lb, ctx)
+            || (compound_fixed_owner(lb, ctx) && fixed_descendant_cached(lb, ctx)))
+}
+
+fn individual_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    ctx.will_change_owner_enabled
+        && has_individual_transform(&lb.style)
+        && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+            &lb.style, lb.display, false,
+        )
+}
+
+fn has_individual_transform(style: &crate::ComputedStyle) -> bool {
+    crate::layout_snapshot::fixed_containing::individual_translate_px(style).is_some()
+        || crate::layout_snapshot::fixed_containing::individual_scale(style).is_some()
+        || crate::layout_snapshot::fixed_containing::individual_rotate(style).is_some()
+}
+
+fn compound_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+        || (ctx.planar_live_enabled
+            && crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style))
+}
+
+fn exact_used_transform(
+    style: &crate::ComputedStyle,
+    live: bool,
+    planar_static_safe: bool,
+) -> bool {
+    (live
+        && (crate::layout_snapshot::fixed_containing::exact_compound_2d(style)
+            || crate::layout_snapshot::fixed_containing::exact_planar_3d(style)))
+        || crate::layout_snapshot::fixed_containing::exact_calculated_2d(style)
+        || (planar_static_safe && crate::layout_snapshot::fixed_containing::exact_planar_3d(style))
+}
+
+fn native_used_transform(t: super::value::NativeTransform) -> Option<Transform2D> {
+    let matrix = t.matrix.map(|value| value as f32);
+    let origin_x = t.origin[0] as f32;
+    let origin_y = t.origin[1] as f32;
+    if matrix.iter().all(|value| value.is_finite()) && origin_x.is_finite() && origin_y.is_finite()
+    {
+        return Some(Transform2D {
+            matrix,
+            origin_x,
+            origin_y,
+        });
+    }
+    None
+}
+
+fn fixed_descendant_cached(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    ctx.fixed_descendants
+        .get(&(std::ptr::from_ref(lb) as usize))
+        .copied()
+        .unwrap_or_else(|| has_fixed_descendant(lb))
+}
+
+// Cache original-tree descendants once. Temporary layout copies use the fallback.
+fn collect_fixed_descendants(lb: &LayoutBox, result: &mut HashMap<usize, bool>) -> bool {
+    let mut found = false;
+    let mut visit = |child: &LayoutBox| {
+        let nested = collect_fixed_descendants(child, result);
+        found |= nested
+            || child
+                .style
+                .get("position")
+                .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"));
+    };
+    match &lb.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().for_each(&mut visit),
+        BoxKind::Lines(items) => items.iter().for_each(|item| {
+            if let InlineItem::Atomic(child) = item {
+                visit(child);
+            }
+        }),
+        BoxKind::Marker(_) => {}
+    }
+    result.insert(std::ptr::from_ref(lb) as usize, found);
+    found
+}
+
+// A compound ancestor affects a fixed descendant's live geometry. Other boxes
+// keep the existing fragment policy, including the static and paged paths.
+fn has_fixed_descendant(lb: &LayoutBox) -> bool {
+    fn fixed_or_nested(child: &LayoutBox) -> bool {
+        child
+            .style
+            .get("position")
+            .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"))
+            || has_fixed_descendant(child)
+    }
+    match &lb.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().any(fixed_or_nested),
+        BoxKind::Lines(items) => items
+            .iter()
+            .any(|item| matches!(item, InlineItem::Atomic(child) if fixed_or_nested(child))),
+        BoxKind::Marker(_) => false,
     }
 }
 
 /// `bs`'s `transform` on a `w x h` box: a `%` translate against the box size and the
 /// `transform-origin` (its `%`/keyword parts) against the box's own width/height. The
 /// raster composes it about the box's absolute position.
-fn used_transform(bs: &BoxStyle, w: f32, h: f32) -> Option<Transform2D> {
+fn used_transform(
+    style: &crate::ComputedStyle,
+    bs: &BoxStyle,
+    w: f32,
+    h: f32,
+    live: bool,
+    planar_static_safe: bool,
+    individual_live: bool,
+) -> Option<Transform2D> {
+    if individual_live
+        && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+            style,
+            super::value::display_of(style),
+            false,
+        )
+    {
+        if let Some(transform) = individual_used_transform(style, w, h) {
+            return Some(transform);
+        }
+    }
+    if exact_used_transform(style, live, planar_static_safe) {
+        let t = super::value::native_transform(style, bs, w, h)?;
+        if let Some(transform) = native_used_transform(t) {
+            return Some(transform);
+        }
+    }
     bs.transform.map(|t| {
         let e = t.tx.resolve(w).unwrap_or(0.0);
         let f = t.ty.resolve(h).unwrap_or(0.0);
@@ -2946,8 +3246,22 @@ fn used_transform(bs: &BoxStyle, w: f32, h: f32) -> Option<Transform2D> {
 /// transform, so the image goes inside a box of its own size that carries it (and the
 /// image's stacking metadata); painters and `getBoundingClientRect` compose the
 /// transform from that box. Untransformed images are returned as they are.
-fn transformed_image(image: Fragment, bs: &BoxStyle) -> Fragment {
-    let Some(transform) = used_transform(bs, image.width, image.height) else {
+fn transformed_image(
+    image: Fragment,
+    style: &crate::ComputedStyle,
+    bs: &BoxStyle,
+    live: bool,
+    planar_static_safe: bool,
+) -> Fragment {
+    let Some(transform) = used_transform(
+        style,
+        bs,
+        image.width,
+        image.height,
+        live,
+        planar_static_safe,
+        false,
+    ) else {
         return image;
     };
     let mut outer = Fragment {
@@ -3136,9 +3450,11 @@ pub(crate) fn layout_multicol_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cb_width, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
-    layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cb_width, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
+        layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    })
 }
 
 /// [`layout_box_sized`] for a box that ALWAYS establishes a block formatting
@@ -3218,6 +3534,103 @@ fn expose_aspect_child_height(bs: &BoxStyle, width: f32, ctx: &mut Ctx) {
     }
 }
 
+fn live_containment_owner(lb: &LayoutBox, force_bfc: bool, ctx: &Ctx) -> bool {
+    ctx.live_geometry
+        && (crate::layout_snapshot::fixed_containing::supported_containment_owner(
+            &lb.style, lb.display, force_bfc,
+        ) || (ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, force_bfc,
+            )))
+}
+
+fn own_fixed_child_block(
+    lb: &LayoutBox,
+    bs: &BoxStyle,
+    (bx, by, bbw): (f32, f32, f32),
+    containment_owner: bool,
+    ctx: &Ctx,
+) -> Option<(f32, f32, f32, f32)> {
+    (ctx.live_geometry
+        && ((bs.transform.is_some()
+            && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+            || containment_owner))
+        .then(|| {
+            let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
+            cb.3 = ctx
+                .fixed_heights
+                .and_then(|heights| heights.get(&lb.node_id).copied())
+                .filter(|_| bs.height == LengthPct::Auto)
+                .unwrap_or_else(|| resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical());
+            cb
+        })
+}
+
+fn expose_positioned_child_block(
+    lb: &LayoutBox,
+    bs: &BoxStyle,
+    (bx, by, bbw): (f32, f32, f32),
+    own_height: Option<f32>,
+    containment_owner: bool,
+    own_fixed_cb: Option<(f32, f32, f32, f32)>,
+    ctx: &mut Ctx,
+) {
+    if contains_positioned(bs) || containment_owner {
+        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) = if containment_owner {
+            own_fixed_cb.expect("a supported containment owner has a fixed frame")
+        } else {
+            positioned_child_block(bs, (bx, by, bbw), ctx)
+        };
+        let clamped_auto_owner = ctx.live_geometry
+            && own_height.is_none()
+            && own_fixed_cb.is_some()
+            && crate::layout_snapshot::fixed_containing::supported_containing_block(&lb.style);
+        if clamped_auto_owner {
+            ctx.abs_cb_h = own_fixed_cb.expect("a clamped owner has a fixed frame").3;
+        }
+        ctx.abs_cb_h_known = own_height.is_some() || clamped_auto_owner;
+        ctx.abs_cb_icb = false;
+    }
+}
+
+fn used_box_height(
+    lb: &LayoutBox,
+    bs: &BoxStyle,
+    content_w: f32,
+    content_h: f32,
+    ctx: &mut Ctx,
+) -> (f32, bool) {
+    let sized_h = if lb.containment().height {
+        0.0
+    } else {
+        content_h
+    };
+    let auto_h = aspect_auto_height(bs, content_w).map_or(sized_h, |a| a.max(sized_h));
+    quirks::used_height(lb, bs, (content_w, auto_h, content_h), ctx)
+}
+
+fn restore_outer_floats(
+    saved_floats: Option<Vec<FloatRect>>,
+    content_y: f32,
+    mut content_h: f32,
+    ctx: &mut Ctx,
+) -> f32 {
+    if let Some(outer) = saved_floats {
+        let inner_bottom = ctx
+            .floats
+            .iter()
+            .map(|f| f.bottom)
+            .fold(content_y, f32::max);
+        content_h = content_h.max(inner_bottom - content_y);
+        ctx.floats = outer;
+    }
+    content_h
+}
+
+fn box_establishes_bfc(lb: &LayoutBox, bs: &BoxStyle, force_bfc: bool) -> bool {
+    force_bfc || establishes_bfc(lb, bs)
+}
+
 fn layout_box_sized_impl(
     lb: &LayoutBox,
     bs: &BoxStyle,
@@ -3253,6 +3666,7 @@ fn layout_box_sized_impl(
     let child_quirks = quirks::child_basis(lb, bs, ctx);
     let saved_cb = (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h);
     let saved_abs_known = (ctx.abs_cb_h_known, ctx.abs_cb_icb);
+    let saved_fixed_cb = ctx.fixed_cb;
     let own_height = resolved_live_height(bs.height, native_height_basis(bs, ctx), 0.0);
     // The bottom of a scroll container's content box, for sticky `bottom` insets: a
     // definite height is known now (its content height, whatever the `box-sizing`); an
@@ -3260,11 +3674,19 @@ fn layout_box_sized_impl(
     let view_bottom = own_height.map_or(f32::INFINITY, |_| {
         content_y + resolved_content_height(bs, 0.0, ctx)
     });
-    if contains_positioned(bs) {
-        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) =
-            positioned_child_block(bs, (bx, by, bbw), ctx);
-        ctx.abs_cb_h_known = own_height.is_some();
-        ctx.abs_cb_icb = false;
+    let containment_owner = live_containment_owner(lb, force_bfc, ctx);
+    let own_fixed_cb = own_fixed_child_block(lb, bs, (bx, by, bbw), containment_owner, ctx);
+    expose_positioned_child_block(
+        lb,
+        bs,
+        (bx, by, bbw),
+        own_height,
+        containment_owner,
+        own_fixed_cb,
+        ctx,
+    );
+    if own_fixed_cb.is_some() {
+        ctx.fixed_cb = own_fixed_cb;
     }
     // In-flow `%`-height CB: expose this box's own definite content height to its
     // children (any box, not just positioned) so a `height:100%`/`max-height:100%`
@@ -3272,13 +3694,13 @@ fn layout_box_sized_impl(
     let saved_cb_h = ctx.cb_h;
     let saved_cb_known = ctx.cb_h_known;
     ctx.cb_h_known = child_height_known(lb, own_height, saved_cb_known);
-    ctx.cb_h = live_child_height(lb, bs, saved_cb_h, ctx.live_geometry);
+    ctx.cb_h = live_child_height(lb, bs, saved_cb_h, saved_cb_known);
     expose_aspect_child_height(bs, content_w, ctx);
     apply_content_height_basis(ctx, height_basis);
     // A box that establishes a block formatting context isolates floats: its
     // content does not wrap around outer floats, and the floats placed inside it
     // are contained by (grow) this box rather than escaping to sibling blocks.
-    let bfc = force_bfc || establishes_bfc(lb, bs);
+    let bfc = box_establishes_bfc(lb, bs, force_bfc);
     let saved_floats = bfc.then(|| std::mem::take(&mut ctx.floats));
     let sticky_mark = ctx.sticky_pending.len();
     let sticky_scope = ctx.sticky.enter(
@@ -3300,19 +3722,12 @@ fn layout_box_sized_impl(
             ctx,
         );
     }
-    if let Some(outer) = saved_floats {
-        let inner_bottom = ctx
-            .floats
-            .iter()
-            .map(|f| f.bottom)
-            .fold(content_y, f32::max);
-        content_h = content_h.max(inner_bottom - content_y);
-        ctx.floats = outer;
-    }
+    content_h = restore_outer_floats(saved_floats, content_y, content_h, ctx);
     (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) = saved_cb;
     ctx.cb_h = saved_cb_h;
     ctx.cb_h_known = saved_cb_known;
     (ctx.abs_cb_h_known, ctx.abs_cb_icb) = saved_abs_known;
+    ctx.fixed_cb = saved_fixed_cb;
     // The content-box height honoring an explicit/min/max `height` — a `background`
     // or `mask` image fills the box even when it has no flow content (an empty icon
     // span sized only by `height`, whose measured `content_h` is 0).
@@ -3323,13 +3738,7 @@ fn layout_box_sized_impl(
     // so a square media tile is sized by ratio, not by a `min-height` fallback.
     // Block-axis size containment sizes an auto height as if the box were empty
     // (miaskiewicz/turbo-dom#265); its content overflows.
-    let sized_h = if lb.containment().height {
-        0.0
-    } else {
-        content_h
-    };
-    let auto_h = aspect_auto_height(bs, content_w).map_or(sized_h, |a| a.max(sized_h));
-    let (fill_h, resized) = quirks::used_height(lb, bs, (content_w, auto_h, content_h), ctx);
+    let (fill_h, resized) = used_box_height(lb, bs, content_w, content_h, ctx);
     record_dropped_end_margin(lb, bs, bfc, resized, ctx);
     place_sticky_kids(
         &mut children,
@@ -3347,7 +3756,15 @@ fn layout_box_sized_impl(
         &*ctx,
         &mut children,
     );
-    let mut content = content_kind(lb, bs, bbw, bbh);
+    let mut content = content_kind(
+        lb,
+        bs,
+        bbw,
+        bbh,
+        live_fixed_owner(lb, ctx),
+        ctx.planar_static_safe,
+        ctx.live_geometry && ctx.will_change_owner_enabled,
+    );
     prepend_background_layers(
         lb,
         bs,
@@ -3371,8 +3788,15 @@ fn layout_box_sized_impl(
             .then_some(bs.z_index)
             .flatten(),
         is_positioned: bs.position != Position::Static,
-        establishes_stacking_context: super::paint::style_context(&lb.style, bs.position),
-        clip: super::value::clip_region(&lb.style, bbw, bbh, 1.0),
+        establishes_stacking_context: super::paint::style_context(&lb.style, bs.position)
+            || (ctx.live_geometry && individual_fixed_owner(lb, ctx)),
+        clip: super::value::clip_region_with_inset(
+            &lb.style,
+            bbw,
+            bbh,
+            1.0,
+            lb.style.has_html_clip_reference(),
+        ),
         overflow_clip,
         opacity: bs.opacity,
     };
@@ -3757,6 +4181,10 @@ fn replaced_canvas_fragment(
     fragment
 }
 
+fn unloaded_viewport(loaded: bool, media: super::boxgen::Media) -> bool {
+    !loaded && media == super::boxgen::Media::Viewport
+}
+
 fn replaced_image_box(
     lb: &LayoutBox,
     bs: &BoxStyle,
@@ -3771,7 +4199,7 @@ fn replaced_image_box(
     let src = lb.image.as_ref().filter(|s| s.replaced)?;
     let (intrinsic, loaded) =
         super::imgsize::replaced_intrinsic(ctx.images.resolver, src, &lb.style)?;
-    if !loaded && src.media == super::boxgen::Media::Viewport {
+    if unloaded_viewport(loaded, src.media) {
         return Some(media_viewport_fragment(
             lb, bs, bx, by, cb_width, &intrinsic, ctx,
         ));
@@ -3792,10 +4220,24 @@ fn replaced_image_box(
     physical_placement(&mut sized.placement, ctx);
     let mut fragment = image_fragment(lb, bx, by, &sized, bs);
     if !loaded {
-        fragment.content = content_kind(lb, bs, fragment.width, fragment.height);
+        fragment.content = content_kind(
+            lb,
+            bs,
+            fragment.width,
+            fragment.height,
+            live_fixed_owner(lb, ctx),
+            ctx.planar_static_safe,
+            ctx.live_geometry && ctx.will_change_owner_enabled,
+        );
         return Some(fragment);
     }
-    Some(transformed_image(fragment, bs))
+    Some(transformed_image(
+        fragment,
+        &lb.style,
+        bs,
+        ctx.live_geometry,
+        ctx.planar_static_safe,
+    ))
 }
 
 /// An image's intrinsic size in the logical space being laid out: a vertical space's
@@ -3894,14 +4336,33 @@ fn viewport_fragment(
         y,
         width,
         height,
-        content_kind(lb, style, width, height),
+        content_kind(
+            lb,
+            style,
+            width,
+            height,
+            live_fixed_owner(lb, ctx),
+            ctx.planar_static_safe,
+            ctx.live_geometry && ctx.will_change_owner_enabled,
+        ),
     );
     fragment.break_meta = break_meta_of(style);
     fragment.z_index = (style.position != Position::Static)
         .then_some(style.z_index)
         .flatten();
     fragment.is_positioned = style.position != Position::Static;
-    fragment.establishes_stacking_context = super::paint::style_context(&lb.style, style.position);
+    fragment.establishes_stacking_context = super::paint::style_context(&lb.style, style.position)
+        || (ctx.live_geometry
+            && ctx.will_change_owner_enabled
+            && (crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_scale(&lb.style)
+                    .is_some()
+                || crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
+                    .is_some())
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, false,
+            ));
     fragment.opacity = style.opacity;
     fragment
 }
@@ -3945,7 +4406,13 @@ fn image_fragment(lb: &LayoutBox, bx: f32, by: f32, sized: &SizedImage, bs: &Box
             .flatten(),
         is_positioned: bs.position != Position::Static,
         establishes_stacking_context: super::paint::style_context(&lb.style, bs.position),
-        clip: super::value::clip_region(&lb.style, sized.width, sized.height, 1.0),
+        clip: super::value::clip_region_with_inset(
+            &lb.style,
+            sized.width,
+            sized.height,
+            1.0,
+            lb.style.has_html_clip_reference(),
+        ),
         overflow_clip: None,
         opacity: bs.opacity,
     }
@@ -3954,12 +4421,51 @@ fn image_fragment(lb: &LayoutBox, bx: f32, by: f32, sized: &SizedImage, bs: &Box
 fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &mut Ctx) {
     if let Some(transforms) = &mut ctx.native_transforms {
         let border = bs.border.widths();
-        if let Some(transform) = super::value::native_transform(
-            &lb.style,
-            bs,
-            width + bs.padding.horizontal() + border.horizontal(),
-            height + bs.padding.vertical() + border.vertical(),
-        ) {
+        let individual = ctx.will_change_owner_enabled
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                &lb.style, lb.display, false,
+            );
+        let individual = individual
+            .then(|| {
+                crate::layout_snapshot::fixed_containing::individual_rotate(&lb.style)
+                    .map(|[a, b, c, d]| super::value::NativeTransform {
+                        matrix: [a, b, c, d, 0.0, 0.0],
+                        origin: [
+                            f64::from(width + bs.padding.horizontal() + border.horizontal()) / 2.0,
+                            f64::from(height + bs.padding.vertical() + border.vertical()) / 2.0,
+                        ],
+                    })
+                    .or_else(|| {
+                        crate::layout_snapshot::fixed_containing::individual_scale(&lb.style).map(
+                            |[x, y]| super::value::NativeTransform {
+                                matrix: [f64::from(x), 0.0, 0.0, f64::from(y), 0.0, 0.0],
+                                origin: [
+                                    f64::from(
+                                        width + bs.padding.horizontal() + border.horizontal(),
+                                    ) / 2.0,
+                                    f64::from(height + bs.padding.vertical() + border.vertical())
+                                        / 2.0,
+                                ],
+                            },
+                        )
+                    })
+                    .or_else(|| {
+                        crate::layout_snapshot::fixed_containing::individual_translate_px(&lb.style)
+                            .map(|[x, y]| super::value::NativeTransform {
+                                matrix: [1.0, 0.0, 0.0, 1.0, f64::from(x), f64::from(y)],
+                                origin: [0.0, 0.0],
+                            })
+                    })
+            })
+            .flatten();
+        if let Some(transform) = individual.or_else(|| {
+            super::value::native_transform(
+                &lb.style,
+                bs,
+                width + bs.padding.horizontal() + border.horizontal(),
+                height + bs.padding.vertical() + border.vertical(),
+            )
+        }) {
             transforms.insert(lb.node_id, transform);
         }
     }
@@ -3994,7 +4500,16 @@ fn live_image_fragment(
     let mut outer = image_fragment(lb, bx, by, sized, bs);
     outer.width = width;
     outer.height = height;
-    outer.content = content_kind(lb, bs, width, height);
+    outer.content = content_kind(
+        lb,
+        bs,
+        width,
+        height,
+        crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+            && has_fixed_descendant(lb),
+        false,
+        false,
+    );
     let image = image_fragment(
         lb,
         bx + bs.padding.left + borders.left,
@@ -4050,10 +4565,30 @@ pub(crate) fn layout_tree_in_viewport(
         root,
         cb_width,
         (0.0, icb_height),
-        (false, TextLayoutPolicy::default(), false),
+        (false, TextLayoutPolicy::default(), false, false),
         fonts,
         images,
-        diags,
+        (diags, None),
+    )
+    .frag
+}
+
+/// Screenshot layout gives the anonymous root a definite viewport height.
+pub(crate) fn layout_tree_capture(
+    root: &LayoutBox,
+    (cb_width, icb_height): (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    diags: &mut Diagnostics,
+) -> Fragment {
+    layout_tree_policy(
+        root,
+        cb_width,
+        (0.0, icb_height),
+        (false, TextLayoutPolicy::default(), false, true),
+        fonts,
+        images,
+        (diags, None),
     )
     .frag
 }
@@ -4061,6 +4596,7 @@ pub(crate) fn layout_tree_in_viewport(
 /// [`layout_tree_with_images`] that also returns the boxes laid out as table rows
 /// (source-recording mode; the galley is identical).
 pub(crate) fn layout_tree_recorded(
+    viewport_flow: bool,
     root: &LayoutBox,
     (cb_width, icb_height): (f32, f32),
     fonts: &FontRegistry,
@@ -4071,10 +4607,10 @@ pub(crate) fn layout_tree_recorded(
         root,
         cb_width,
         (0.0, icb_height),
-        (false, TextLayoutPolicy::default(), true),
+        (false, TextLayoutPolicy::default(), true, viewport_flow),
         fonts,
         images,
-        diags,
+        (diags, None),
     );
     (laid.frag, laid.table_rows.unwrap_or_default())
 }
@@ -4101,10 +4637,10 @@ pub(crate) fn layout_tree_live(
         root,
         viewport.0,
         (viewport.1, 0.0),
-        (true, text_start, false),
+        (true, text_start, false, false),
         fonts,
         images,
-        diags,
+        (diags, None),
     );
     (
         laid.frag,
@@ -4113,6 +4649,80 @@ pub(crate) fn layout_tree_live(
         laid.transforms,
         laid.sticky,
     )
+}
+
+/// Re-run live layout with measured auto-height fixed containing blocks.
+/// The result is accepted only when those owners keep their measured size.
+pub(crate) fn layout_tree_live_refined(
+    root: &LayoutBox,
+    viewport: (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    diags: &mut Diagnostics,
+    text_start: TextLayoutPolicy,
+    owners: &HashSet<NodeId>,
+) -> Option<LiveLayout> {
+    struct CachedImages<'a> {
+        source: &'a dyn crate::image::ImageResolver,
+        sizes: std::cell::RefCell<HashMap<String, Option<crate::image::Intrinsic>>>,
+    }
+    impl crate::image::ImageResolver for CachedImages<'_> {
+        fn resolve(&self, name: &str) -> Option<&[u8]> {
+            self.source.resolve(name)
+        }
+        fn intrinsic(&self, name: &str) -> Option<crate::image::Intrinsic> {
+            if let Some(size) = self.sizes.borrow().get(name) {
+                return *size;
+            }
+            let size = self.source.intrinsic(name);
+            self.sizes.borrow_mut().insert(name.to_owned(), size);
+            size
+        }
+    }
+    let cached = CachedImages {
+        source: images.resolver,
+        sizes: std::cell::RefCell::default(),
+    };
+    let images = &ImageCtx {
+        resolver: &cached,
+        body_height: images.body_height,
+    };
+    let mut scratch_diags = Diagnostics::default();
+    let first = layout_tree_policy(
+        root,
+        viewport.0,
+        (viewport.1, 0.0),
+        (true, text_start.clone(), false, false),
+        fonts,
+        images,
+        (&mut scratch_diags, None),
+    );
+    let heights: HashMap<_, _> = first
+        .metrics
+        .iter()
+        .filter(|(node, _)| owners.contains(node))
+        .map(|(node, metrics)| (*node, metrics.content_height + metrics.padding.vertical()))
+        .collect();
+    let second = layout_tree_policy(
+        root,
+        viewport.0,
+        (viewport.1, 0.0),
+        (true, text_start, false, false),
+        fonts,
+        images,
+        (diags, Some(&heights)),
+    );
+    if owners.iter().any(|node| !matches!((first.metrics.get(node), second.metrics.get(node)),
+        (Some(a), Some(b)) if a.content_height == b.content_height && a.content_width == b.content_width && a.padding == b.padding)) {
+        return None;
+    }
+    Some((
+        second.frag,
+        second.metrics,
+        second.text_capture,
+        second.transforms,
+        second.sticky,
+    ))
 }
 
 /// Everything one [`layout_tree_policy`] run produces.
@@ -4125,24 +4735,51 @@ struct PolicyLayout {
     sticky: HashMap<NodeId, StickyConstraint>,
 }
 
+fn planar_static_tree(root: &LayoutBox) -> bool {
+    use crate::layout_snapshot::fixed_containing::planar_static_style;
+    if !planar_static_style(&root.style) {
+        return false;
+    }
+    match &root.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().all(planar_static_tree),
+        BoxKind::Lines(items) => items.iter().all(|item| match item {
+            InlineItem::Atomic(child) => planar_static_tree(child),
+            InlineItem::SourceBreak { style, .. }
+            | InlineItem::Boundary { style, .. }
+            | InlineItem::Text { style, .. } => planar_static_style(style),
+            InlineItem::LineBreak | InlineItem::Marker { .. } => true,
+        }),
+        BoxKind::Marker(_) => false,
+    }
+}
+
 fn layout_tree_policy(
     root: &LayoutBox,
     cb_width: f32,
     (viewport_height, icb_h): (f32, f32),
-    policy: (bool, TextLayoutPolicy, bool),
+    policy: (bool, TextLayoutPolicy, bool, bool),
     fonts: &FontRegistry,
     images: &ImageCtx,
-    diags: &mut Diagnostics,
+    (diags, fixed_heights): (&mut Diagnostics, Option<&HashMap<NodeId, f32>>),
 ) -> PolicyLayout {
     let (
         live_geometry,
         TextLayoutPolicy {
+            no_generated_content,
+            planar_live_enabled,
+            will_change_owner_enabled,
+            auto_min_nodes,
             start: text_start,
             original_units,
         },
         record_rows,
+        viewport_flow,
     ) = policy;
     let mut ctx = Ctx {
+        auto_min_nodes,
         fonts,
         images,
         diags,
@@ -4152,14 +4789,35 @@ fn layout_tree_policy(
         abs_cb_w: cb_width,
         abs_cb_h: viewport_height,
         abs_cb_h_known: live_geometry,
-        cb_h: viewport_height,
-        cb_h_known: live_geometry,
+        cb_h: if viewport_flow {
+            icb_h
+        } else {
+            viewport_height
+        },
+        cb_h_known: live_geometry || (viewport_flow && icb_h > 0.0),
         quirks_parent: None,
         root_w: cb_width,
-        root_h: viewport_height,
+        root_h: if viewport_flow {
+            icb_h
+        } else {
+            viewport_height
+        },
         icb_h,
         abs_cb_icb: true,
+        fixed_cb: None,
+        fixed_heights,
         live_geometry,
+        planar_static_safe: !live_geometry && planar_static_tree(root),
+        planar_live_enabled,
+        will_change_owner_enabled,
+        no_generated_content,
+        fixed_descendants: {
+            let mut result = HashMap::new();
+            if live_geometry {
+                collect_fixed_descendants(root, &mut result);
+            }
+            result
+        },
         used_metrics: live_geometry.then(HashMap::new),
         html_font_metrics: text_start.is_some_and(|value| value.1),
         html_font_scale: text_start.and_then(|value| value.2),
@@ -4343,3 +5001,96 @@ mod tests {
 #[cfg(all(test, feature = "perf"))]
 #[path = "block_text_resolver_tests.rs"]
 mod text_resolver_tests;
+
+#[cfg(test)]
+mod fixed_descendant_coverage_tests {
+    use super::has_fixed_descendant;
+    use crate::layout::boxgen::{build_box_tree, BoxKind};
+    use crate::tag::{MarkerKind, Tag};
+    use crate::{ComputedStyle, StyledElement, StyledNode};
+
+    fn node(display: &str, position: &str, children: Vec<StyledNode>) -> StyledNode {
+        StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: Vec::new(),
+            style: ComputedStyle::from_pairs([("display", display), ("position", position)]),
+            children,
+            source: None,
+        })
+    }
+
+    #[test]
+    fn fixed_descendants_are_found_in_each_container_flow() {
+        for display in ["block", "flex", "grid", "table"] {
+            for (position, expected) in [(" FiXeD ", true), ("absolute", false)] {
+                let root = build_box_tree(&[node(
+                    display,
+                    "static",
+                    vec![node(
+                        "block",
+                        "relative",
+                        vec![node("block", position, Vec::new())],
+                    )],
+                )]);
+                assert_eq!(
+                    has_fixed_descendant(&root),
+                    expected,
+                    "{display}/{position}"
+                );
+            }
+        }
+        let root = build_box_tree(&[node("block", "fixed", Vec::new())]);
+        let BoxKind::Block(children) = &root.kind else {
+            panic!("document block")
+        };
+        assert!(!has_fixed_descendant(&children[0]));
+    }
+
+    #[test]
+    fn atomic_inline_containers_keep_nested_fixed_descendants() {
+        let root = build_box_tree(&[
+            StyledNode::Text("before".into()),
+            node(
+                "inline-block",
+                "static",
+                vec![node("block", "fixed", Vec::new())],
+            ),
+            StyledNode::Text("after".into()),
+        ]);
+        assert!(has_fixed_descendant(&root));
+        assert!(!has_fixed_descendant(&build_box_tree(&[StyledNode::Text(
+            "plain".into()
+        )])));
+    }
+
+    #[test]
+    fn planar_replay_rejects_a_perspective_ancestor() {
+        let plain = build_box_tree(&[node("block", "static", Vec::new())]);
+        assert!(super::planar_static_tree(&plain));
+        let StyledNode::Element(mut element) = node("block", "static", Vec::new()) else {
+            panic!("element fixture");
+        };
+        element.style.set("perspective", "1px".into());
+        let perspective = build_box_tree(&[StyledNode::Element(element)]);
+        assert!(!super::planar_static_tree(&perspective));
+    }
+
+    #[test]
+    fn opaque_markers_do_not_expose_unlaid_out_children() {
+        let marker = StyledNode::Element(StyledElement {
+            tag: Tag::Marker(MarkerKind {
+                id: 7,
+                inline: false,
+            }),
+            attrs: Vec::new(),
+            style: ComputedStyle::default(),
+            children: vec![node("block", "fixed", Vec::new())],
+            source: None,
+        });
+        assert!(!has_fixed_descendant(&build_box_tree(&[marker])));
+    }
+}
+
+#[cfg(test)]
+#[path = "block_gap_tests.rs"]
+mod gap_tests;

@@ -1362,16 +1362,30 @@ fn dispatch<'s>(
 }
 
 pub(super) fn install(scope: &mut v8::PinScope) {
+    let _ = install_impl(scope, false);
+}
+
+/// Check that the initializer returned and retained all live hooks.
+/// Only use on a fresh, unpublished context; discard it after failure.
+#[allow(dead_code)]
+pub(super) fn install_checked(scope: &mut v8::PinScope) -> bool {
+    install_impl(scope, true)
+}
+
+fn install_impl(scope: &mut v8::PinScope, checked: bool) -> bool {
+    if checked {
+        scope.get_current_context().remove_slot::<Hooks>();
+    }
     let Some((record, static_record)) = range_contents::accessors(scope) else {
-        return;
+        return false;
     };
     let Some(native) = v8::Function::new(scope, ext!(FunctionCallback, dispatch)) else {
-        return;
+        return false;
     };
     let Some(initializer) = super::engine_expression(scope, include_str!("selection.js"))
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
     else {
-        return;
+        return false;
     };
     let receiver = v8::undefined(scope);
     let Some(hooks) = initializer
@@ -1382,8 +1396,16 @@ pub(super) fn install(scope: &mut v8::PinScope) {
         )
         .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok())
     else {
-        return;
+        return false;
     };
+    install_hooks(scope, hooks, checked)
+}
+
+fn install_hooks<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    hooks: v8::Local<'s, v8::Array>,
+    checked: bool,
+) -> bool {
     let focus = hooks
         .get_index(scope, 0)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
@@ -1402,8 +1424,13 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let sync = hooks
         .get_index(scope, 1)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
-    if let Some(sync) = sync {
-        range_contents::set_selection_sync(scope, sync);
+    let sync_ok = if checked {
+        sync.is_some()
+    } else {
+        sync.is_some_and(|sync| range_contents::set_selection_sync(scope, sync))
+    };
+    if !sync_ok && checked {
+        return false;
     }
     let stored: Vec<v8::Local<v8::Value>> = [focus, textarea, input_type, removed, keyboard]
         .into_iter()
@@ -1418,6 +1445,15 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     if let (Some(focus), Some(textarea), Some(input_type), Some(removed), Some(keyboard)) =
         (focus, textarea, input_type, removed, keyboard)
     {
+        let stored = v8::Array::new_with_elements(scope, &stored);
+        if checked {
+            if context_rehydrate::try_store(scope, HOOKS_NAME, stored.into()).is_none() {
+                return false;
+            }
+            if !sync.is_some_and(|sync| range_contents::set_selection_sync(scope, sync)) {
+                return false;
+            }
+        }
         scope
             .get_current_context()
             .set_slot(std::rc::Rc::new(Hooks {
@@ -1427,14 +1463,115 @@ pub(super) fn install(scope: &mut v8::PinScope) {
                 removed,
                 keyboard,
             }));
-        let stored = v8::Array::new_with_elements(scope, &stored);
-        context_rehydrate::store(scope, HOOKS_NAME, stored.into());
+        if !checked {
+            context_rehydrate::store(scope, HOOKS_NAME, stored.into());
+        }
+        return sync_ok;
     }
+    false
 }
 
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+
+    // Chrome 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+    #[test]
+    fn opaque_ranges_disconnect_on_effective_input_type_change() {
+        let actual = run_probe(
+            r#"(() => {
+              const out = [];
+              for (const [from, to, method] of [
+                ['text', 'search', 'property'], ['text', 'text', 'property'],
+                ['text', 'TEXT', 'attribute'], ['text', 'bogus', 'attribute'],
+                ['bogus', 'bad', 'attribute'], ['search', '', 'remove'],
+                ['text', 'color', 'property'], ['text', 'tel', 'property'],
+              ]) {
+                const input = document.createElement('input');
+                input.type = from; input.value = 'Hello'; document.body.append(input);
+                const first = input.createValueRange(1, 4), second = input.createValueRange(2, 3);
+                if (method === 'remove') input.removeAttribute('type');
+                else if (method === 'attribute') input.setAttribute('type', to);
+                else input.type = to;
+                out.push([input.type, first.startOffset, first.endOffset, second.startOffset, second.endOffset]);
+                input.remove();
+              }
+              return out;
+            })()"#,
+            "<!doctype html><body></body>",
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                ["search", 0, 0, 0, 0],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 1, 4, 2, 3],
+                ["text", 0, 0, 0, 0],
+                ["color", 0, 0, 0, 0],
+                ["tel", 0, 0, 0, 0]
+            ])
+        );
+    }
+
+    #[test]
+    fn detached_opaque_range_type_changes_ignore_guest_getter() {
+        let actual = run_probe(
+            r#"(() => {
+              let calls = 0;
+              const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'type').set;
+              const input = document.createElement('input'); input.value = 'Hello';
+              const old = input.createValueRange(1, 4);
+              Object.defineProperty(input, 'type', { get() { calls++; throw Error('getter'); }, configurable: true });
+              setter.call(input, 'search'); const first = [old.startOffset, old.endOffset];
+              setter.call(input, 'text'); const fresh = input.createValueRange(2, 3);
+              setter.call(input, 'tel');
+              return [first, [old.startOffset, old.endOffset], [fresh.startOffset, fresh.endOffset], calls];
+            })()"#,
+            "<!doctype html><body></body>",
+        );
+        assert_eq!(actual, serde_json::json!([[0, 0], [0, 0], [0, 0], 0]));
+    }
+
+    #[test]
+    fn checked_install_rejects_missing_hook() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
+        let source = v8::String::new(scope, "[()=>{},()=>{},()=>{},()=>{},()=>{},null]").unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let hooks = v8::Local::<v8::Array>::try_from(value).unwrap();
+        assert!(!install_hooks(scope, hooks, true));
+        super::super::reset();
+    }
+
+    #[test]
+    fn checked_install_rejects_a_frozen_private_store() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>test</body>");
+        let store = context_rehydrate::store_object(scope, context).unwrap();
+        assert_eq!(
+            store.set_integrity_level(scope, v8::IntegrityLevel::Frozen),
+            Some(true)
+        );
+        {
+            v8::tc_scope!(let caught, scope);
+            assert!(!install_checked(caught));
+        }
+        assert!(context.get_slot::<Hooks>().is_none());
+        super::super::reset();
+    }
 
     /// Run an async probe against the binding with one FIFO timer queue shared by the
     /// private selection/popover scheduler and the probe's own setTimeout; returns its JSON.
@@ -1444,8 +1581,8 @@ pub(super) mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, html);
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, html);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );
@@ -1682,11 +1819,11 @@ pub(super) mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         assert!(set_computed_font_defaults(context, "Times", 16.0));
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );
@@ -1786,8 +1923,8 @@ pub(super) mod tests {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         assert!(set_computed_font_defaults(context, "Times", 16.0));
-        install_with_html(scope, html);
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, html);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
         );
@@ -2064,5 +2201,68 @@ pub(super) mod tests {
             "<!doctype html><html><head></head><body></body></html>",
         );
         println!("RESULT {result}");
+    }
+
+    #[test]
+    fn public_selection_text_handles_empty_inline_gaps_and_table_comments() {
+        // Independent local Chrome 158 control; rendered text, not markup textContent.
+        let actual = run_probe(
+            r#"(() => {
+ const out=[];
+ for(const html of ['<p>hello</p>', '<p>hello</p><span></span>', '<p>hello</p><div></div>', '<div><p>hello</p></div>', '<table><tbody><tr><!--gap--><td>a</td><!--gap--><td>b</td></tr></tbody></table>', '<div style="display:none">hidden</div>']) {
+  document.body.innerHTML=html;
+  const s=getSelection();s.removeAllRanges();const r=document.createRange();r.selectNodeContents(document.body);s.addRange(r);
+  out.push(s.toString());
+ }
+ document.body.innerHTML='<div id="empty"></div>';const e=document.getElementById('empty'),s=getSelection();s.collapse(e,0);s.modify('move','forward','character');out.push([s.anchorNode===e,s.anchorOffset,s.toString()]);
+ return out;
+})()"#,
+            "<!doctype html><body>",
+        );
+        assert_eq!(
+            actual,
+            serde_json::json!([
+                "hello",
+                "hello",
+                "hello",
+                "hello",
+                "a\tb",
+                "",
+                [true, 0, ""]
+            ])
+        );
+    }
+
+    #[test]
+    fn public_keyboard_selection_rejects_retained_control_after_host_reset() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><input id=control value=abc>",
+        );
+        let source = v8::String::new(
+            scope,
+            "control.focus();control.setSelectionRange(1,1);control",
+        )
+        .unwrap();
+        let control = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let control = v8::Local::<v8::Object>::try_from(control).unwrap();
+        crate::browser_env::reset();
+        assert_eq!(
+            crate::browser_env::keyboard_control_selection(
+                scope,
+                control,
+                CaretKey::ArrowRight,
+                false
+            ),
+            KeyboardSelectionOutcome::Rejected
+        );
     }
 }

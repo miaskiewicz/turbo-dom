@@ -1,0 +1,170 @@
+{
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "a7bfba9078e3fdd5ec6c327257f47df3a43efaaf",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 6,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/adoption.window.js",
+      "results": [
+        {
+          "name": "appendChild() and DocumentFragment with host",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "adoptNode() and DocumentFragment with host",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "appendChild() and DocumentFragment",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "adoptNode() and DocumentFragment",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "appendChild() and ShadowRoot",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "adoptNode() and ShadowRoot",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/adoption.window.js": "f011662ea8cb1ce846cac7d37db78a8403349c331d57924b3de37f57d97b4180",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "variant": "/dom/nodes/adoption.window.html",
+      "type": "testharness",
+      "outcome": "complete",
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/npm-adoption/turbo-dom/harness/dom-wpt/nodes-generated-worker.mjs",
+        "pid": 25380,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T14:08:11.904Z",
+        "finishedAt": "2026-12-15T14:08:12.039Z",
+        "wallElapsedMs": 135,
+        "elapsedMs": 134,
+        "firstOutputMs": 130,
+        "stdoutBytes": 830,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 25380
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 67,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 124027,
+              "systemCPUTime": 24263,
+              "maxRSS": 77600,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5614,
+              "majorPageFault": 92,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 1,
+              "involuntaryContextSwitches": 355
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            2.52294921875,
+            4.26025390625,
+            6.91162109375
+          ],
+          "freeMemoryBytes": 63356321792
+        },
+        "hostEnd": {
+          "loadAverage": [
+            2.52294921875,
+            4.26025390625,
+            6.91162109375
+          ],
+          "freeMemoryBytes": 63353159680
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        },
+        "status": 0,
+        "signal": null,
+        "errorCode": null
+      }
+    }
+  ]
+}

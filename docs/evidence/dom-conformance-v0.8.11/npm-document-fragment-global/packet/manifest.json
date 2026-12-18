@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "sourceAnchor": "c7f2606f4",
+  "base": "2445fd86a",
+  "files": {
+    "source-freeze.json": {
+      "bytes": 3181,
+      "sha256": "504b3a124f6863102cb1c26f1576e6a6deadfb01818c2d29bcd051386e274131"
+    },
+    "before.json.gz": {
+      "bytes": 2857,
+      "sha256": "5c4655980562594e346cff8e052e49ce0ad4ee03222bd33de919c741cee5216c"
+    },
+    "after.json.gz": {
+      "bytes": 2815,
+      "sha256": "a8cb454112d3853507a361fea2d1a103d7bc1257e9db10ddcb86929ef2345ac1"
+    },
+    "runner.mjs": {
+      "bytes": 1598,
+      "sha256": "04aab8d5a1d70ca9274ef9f6501615832c7bae89ab5f6389f3f61d7a57acd8be"
+    },
+    "inventory-before.json": {
+      "bytes": 23427,
+      "sha256": "57cfd52d185829ce9ab98077cceab0aae6289d979930a224270ad3d5b5e55451"
+    },
+    "independent-replay.json.gz": {
+      "bytes": 7585,
+      "sha256": "e2fdc8a34118b7a1fbdd5a197b0885ddd6488529abc731284fde0fc68efa804d"
+    },
+    "independent-unit.log": {
+      "bytes": 1011,
+      "sha256": "bcb346206ece70cf6ad138ec3216fb86b2f706cfa35df0a8418b9bbfced77706"
+    },
+    "normal-gate.log.gz": {
+      "bytes": 68857,
+      "sha256": "8bb832a5a58350feb2dc0e8471609b6daeb636f4cc00a4f2ba3961fa4f3e368e"
+    },
+    "coverage-audit.json": {
+      "bytes": 106983,
+      "sha256": "d6e1ab252740ddbef5cb733e65b4c2230bb4cd80b1d6a2aeab5111fff6fe6bd3"
+    },
+    "coverage-collector.cjs": {
+      "bytes": 2896,
+      "sha256": "6b7479e208e263656e3c078ded6c2010d5f84570f4037b9f672e6cdc065d3d59"
+    },
+    "runtime-coverage.json.gz": {
+      "bytes": 211921,
+      "sha256": "8cc5c809d83cccf36a0aa1603fee42c0240c37cc150aaf2ec1d2517e8f7852d6"
+    },
+    "historical-initial-before.json.gz": {
+      "bytes": 1668,
+      "sha256": "7916950f26bdf87fec44b508ecc3452eca3ae47a2051be39a22d4cf515225b0e"
+    },
+    "historical-initial-after.json.gz": {
+      "bytes": 1646,
+      "sha256": "ad0ecbbdd4bc4e8f168a1c541780d1e5c738ef30a2730241a0c34066a852d077"
+    }
+  },
+  "scope": "One missing DocumentFragment constructor in scoped adapter inventory; not new platform support or full API/battery certification",
+  "observed": {
+    "modes": [
+      "chrome-158",
+      "spec"
+    ],
+    "originalSources": 4,
+    "rowsPerMode": 150,
+    "fixedAssertionsPerMode": 6,
+    "regressions": 0
+  },
+  "limits": [
+    "All local execution here is macOS arm64 Node26 with genuine existing hashed payloads; no native rebuild",
+    "Default WASM and explicitfalse still retain their previous inventory and feature activation",
+    "489 raw coverage profiles remain local; hashes and merged runtime coverage included",
+    "Initialc3d before/after attempts hit an old authored Node guard on three routes and cannot count as positive execution; retained separately; initial Reflect proposal was rejected"
+  ]
+}

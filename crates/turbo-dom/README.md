@@ -10,6 +10,12 @@ from before 0.6.0; see [BENCHMARKS-history](../../docs/BENCHMARKS-history.md)).
 
 ## Release and upgrade notes
 
+The 0.8.11 family includes later canvas/touch integration and npm parity work.
+Those bindings do not expand this crate's standalone contract. The
+[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+known deferred issues and source-bound validation receipts.
+
+
 The current API includes version-owned selector/tag-name caches, shadow-inclusive
 host checkpoints, bounded detached-storage collection and the optional shared
 computed-style grammar. These were added across earlier releases; they are not
@@ -18,15 +24,28 @@ owned mutable data must clone the map explicitly. In 0.8.10,
 `core::Soa.attr_count` uses `Vec<u32>`; packed native/WASM readers must match the
 parser version. This crate performs no browser layout or script execution.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+Version 0.8.11 remains unreleased. The DOM measurement archives at `1b6451543`
+and `08859b401` retain their exact tested sources; neither certifies later code,
+layout/raster output or the final distribution. Version 0.8.11 adds per-Tree DOM policy, namespace-aware attribute and selector
+fixes, current-standard PI pseudo-attribute rules and targeted mutation/clone
+corrections. `Tree::set_dom_conformance(DomConformance::Spec)` selects the
+registered standard behavior; the default retains the recorded Chrome policy.
+See [policy APIs and scope](../../docs/DOM-CONFORMANCE-MODES.md#native-tree).
+Web IDL conversions, JavaScript realms and browser globals belong to the bindings.
+The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+completes 401 variants through runtime bindings on the local macOS native build.
+It is not exhaustive proof of this Rust API. Provisional hosts, the broader
+mutation sweep, foreign platforms and consumer validation remain open.
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
 
 ## Where it sits
 
-The base of the turbo-dom crate family (0.8.10)
+The base of the turbo-dom crate family (0.8.11)
 ([docs/CONSOLIDATION.md](../../docs/CONSOLIDATION.md)):
 
 ```
@@ -122,7 +141,7 @@ Modules (`turbo_dom::rtdom::*`):
 
 ## Status
 
-- Line coverage is gated in CI at **100%** (tarpaulin LLVM over `src/`, blocking),
+- Required line coverage is **100%** in CI (tarpaulin LLVM over `src/`, blocking),
   with behaviour-asserting tests: Chrome 156 controls for what a page can observe
   (`tests/rtdom_core_chrome.rs`, `tests/cascade_selectors_chrome.rs`, …) and the html5lib
   tree-construction fixtures through both parsers (upstream html5ever and the UTF-16
@@ -159,6 +178,9 @@ Embedder entry points beyond the browser-facing API:
   ([docs/native-storage-collection.md](../../docs/native-storage-collection.md)).
 
 ## Gates
+
+Earlier core/parser 100% reports are source-and-tool-specific historical results.
+Final corrected-tool measurement is pending; see the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
 
 - Line coverage **100%**, blocking (CI `coverage` job: `cargo tarpaulin --engine llvm -p
   turbo-dom --include-files 'crates/turbo-dom/src/*' --fail-under 100`). Dead defensive lines

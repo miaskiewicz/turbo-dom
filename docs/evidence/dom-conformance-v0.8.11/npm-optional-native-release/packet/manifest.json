@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "sourceAnchor": "ce585a280a8d709cc654508e1a4d3b7619a7bdda",
+  "base": "e40d9e8f9",
+  "files": {
+    "source-freeze.json": {
+      "bytes": 11388,
+      "sha256": "d141b2149108e6118684cf9a1d86a92afd33d32185b758cac46a026c4362a118"
+    },
+    "package-proof.json": {
+      "bytes": 66938,
+      "sha256": "0ad0cf3ef2dc393cce285397f17ae194cd3d911c155f9e971b64e6ec754f58a0"
+    },
+    "package-runner.mjs": {
+      "bytes": 9116,
+      "sha256": "5b3295fe65374f27107ac90053dd52ad7d45af1e095c43340090fc2eadcb0ebd"
+    },
+    "actual-tar-closure.json": {
+      "bytes": 27433,
+      "sha256": "0cd2116d1b16dfc09512ea8a01808b33aaf7ac2f61155059dee0ce2f4ed095be"
+    },
+    "missing-families.json": {
+      "bytes": 1827,
+      "sha256": "42265d3406f91a7b63a3e7d597bf0399bdced9898e3f906e875704c65f037e16"
+    },
+    "missing-families-runner.mjs": {
+      "bytes": 3248,
+      "sha256": "95e0a88decfa4be3723ea8ec227d1edddb9c2e7b85f99aa55c18c4b9ae7ff119"
+    },
+    "production-14.json.gz": {
+      "bytes": 8080,
+      "sha256": "a17705f072b084867dd6afd79544be4effde556595f2d1d9176470d0b27c0180"
+    },
+    "production-14-runner.mjs": {
+      "bytes": 1507,
+      "sha256": "9f3c54f7e7fd4e726d039f7e07e2c979cf5bce3e0c77274d64aaf46d932188f1"
+    },
+    "collection-check.json": {
+      "bytes": 2876,
+      "sha256": "d19f5ab927d15872e707a212ce3ada058e98ff1a8e9f8fc66e841ecaeb0cf4e5"
+    },
+    "promise-check.json": {
+      "bytes": 986,
+      "sha256": "5583292835bd67035325ff94ee6117b3bd0313a0a0b97ea139736cd48bbc12ad"
+    },
+    "collection-build.log": {
+      "bytes": 257,
+      "sha256": "aba736fee02ad2e895ad0884d41ab90f9b3df086874d8c355dfeea518e227d66"
+    },
+    "collection-receipt.json": {
+      "bytes": 2583,
+      "sha256": "b632b27ce66559fd41ef0486b0bad07db6563eb2739917e59dcf709eefd16510"
+    },
+    "promise-build.log": {
+      "bytes": 2622,
+      "sha256": "0abceaaddad0ea913ea623a4370b2f2f2f164047e5e8444de63028885aa6e314"
+    },
+    "promise-native-tests.log": {
+      "bytes": 3421,
+      "sha256": "b1f77949ffa6473ec8fc098a90beb2478cedeacdb4528d742da3345b6b4bc097"
+    },
+    "normal-gate.log.gz": {
+      "bytes": 69871,
+      "sha256": "6d09f8d4e7b7f83c1f5d085a9c9d48c21c8f1070b988fa50dba52aae9abaadb5"
+    },
+    "coverage-audit.json": {
+      "bytes": 109443,
+      "sha256": "febb7a641092ad74a79d06a188c8b56cf93a2b5d727817853db4cf060e1b1ac7"
+    },
+    "coverage-collector.cjs": {
+      "bytes": 2927,
+      "sha256": "5a94398377437c7339b0f5bfcf29abb8f362aef0f2667b2073291e9eebb87335"
+    },
+    "runtime-coverage.json.gz": {
+      "bytes": 211884,
+      "sha256": "3f6244410303e4aa27e33efa1f8b82713f4ed3a8b6afaa00c3149f205016078e"
+    },
+    "promise-independent-review.json": {
+      "bytes": 2253,
+      "sha256": "ca75826a4904ddd67e9d661fe9613a367b9207d854a3e50d75118401a663e9b9"
+    },
+    "builder-independent-review.json": {
+      "bytes": 2135,
+      "sha256": "d0e142346d73a77be77fb9754313aa6efbd6b03aa7679adc371750551eb995bb"
+    },
+    "historical-incomplete-package.json": {
+      "bytes": 34778,
+      "sha256": "666dd471c7bcb701f362a501ab7445ef72d219c2f73712509a329a0d82f3f009"
+    },
+    "historical-missing-type-assumption.log": {
+      "bytes": 1418,
+      "sha256": "e598ec62682e8f42e8a039a4db2d463a819eb16b2d8dbf0ac0d42e81533c1b83"
+    },
+    "historical-collection-min27-receipt.json": {
+      "bytes": 2515,
+      "sha256": "5f3248d37bb5590e6253f140525bed9a7a53e279af92f63604f1113ea8d96ef1"
+    }
+  },
+  "scope": "Local Node18.20.8/22.23.3/26.11.0 Mac arm64 package and qualified native-host proof; not release publication or foreign execution",
+  "historical": {
+    "historical-incomplete-package.json": "Earlier manual staging omitted six npm-auto-included crate metadata files; runtime rows valid, not the complete final pack inventory. Final package derives its178filelist from actual npm pack plan.",
+    "historical-missing-type-assumption.log": "Probe incorrectly expected collection explicit failure to use NotSupportedError. Existing Error contract was retained; corrected probe validates exact Error/message.",
+    "historical-collection-min27-receipt.json": "Before minimum fix, direct compiler inherited current SDK minimum27.2; final binary encodes matching Node header minimum13.5."
+  },
+  "limits": [
+    "Promise complete four-target assembly is intentionally rejected by local-only proof; foreign builds/execution/libc checks unexecuted",
+    "Collection qualified inventory contains only Darwinarm64 API2; minimum13.5 encoding is not execution proof on older macOS",
+    "Receipt validation is a packaging gate; loader capability checks do not certify arbitrary custom Node builds",
+    "500 raw coverage profiles stay local; hashes and merged runtime coverage included; not full401 certification"
+  ]
+}

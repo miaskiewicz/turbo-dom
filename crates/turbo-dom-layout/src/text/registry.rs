@@ -396,6 +396,23 @@ impl FontRegistry {
         self.faces.iter().chain(self.bundled.iter())
     }
 
+    pub(crate) fn has_web_font_bytes(&self, bytes: &[u8]) -> bool {
+        self.all().any(|face| {
+            face.is_web_font()
+                && face.svg_text_metrics_certified()
+                && face.index() == 0
+                && face.data() == bytes
+        })
+    }
+
+    pub(crate) fn has_single_family_face(&self, family: &str) -> bool {
+        self.all()
+            .filter(|face| family_matches(face, family))
+            .take(2)
+            .count()
+            == 1
+    }
+
     /// The closest face of family `name`. A family declared by `@font-face` faces is served
     /// by them alone: Chrome never matches an installed face of the same name against it, even
     /// for a weight or style only the installed family has (miaskiewicz/turbo-dom#304,
@@ -494,6 +511,21 @@ impl FontRegistry {
         })
     }
 
+    /// Find a character within the requested families, without global fallback.
+    #[must_use]
+    pub fn resolve_glyph_in_families(
+        &self,
+        families: &[&str],
+        weight: u16,
+        italic: bool,
+        ch: char,
+    ) -> Option<&FontFace> {
+        families
+            .iter()
+            .flat_map(|family| expand_family(family))
+            .find_map(|family| self.glyph_in_family(family, weight, italic, ch))
+    }
+
     /// Resolve the face that should render `ch`, walking the (expanded) family
     /// list then any available face. Returns `None` if no face covers it.
     #[must_use]
@@ -504,12 +536,8 @@ impl FontRegistry {
         italic: bool,
         ch: char,
     ) -> Option<&FontFace> {
-        for fam in families.iter().flat_map(|fam| expand_family(fam)) {
-            if let Some(face) = self.glyph_in_family(fam, weight, italic, ch) {
-                return Some(face);
-            }
-        }
-        self.all().find(|f| f.has_glyph(ch))
+        self.resolve_glyph_in_families(families, weight, italic, ch)
+            .or_else(|| self.all().find(|f| f.has_glyph(ch)))
     }
 }
 

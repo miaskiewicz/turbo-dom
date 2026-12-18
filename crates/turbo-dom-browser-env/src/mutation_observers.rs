@@ -8,6 +8,8 @@ struct Registry {
     observers: RefCell<Vec<v8::Weak<v8::Object>>>,
     child_lists: RefCell<Vec<Rc<RefCell<child_lists::Accumulator>>>>,
     notification: RefCell<Option<v8::Weak<v8::Function>>>,
+    order_key: RefCell<Option<v8::Global<v8::Private>>>,
+    next_order: std::cell::Cell<u64>,
 }
 
 #[path = "mutation_child_lists.rs"]
@@ -16,25 +18,47 @@ pub(super) use child_lists::{begin as begin_child_list, ChildListScope};
 
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    // Unknown or possibly pending Tree events; false only after a complete claim.
+    static MAY_HAVE_EVENTS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    #[cfg(test)]
+    static FAIL_ORDER_SET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    #[cfg(test)]
+    static TERMINATE_ORDER_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static SUPPRESSED: RefCell<HashMap<u64, usize>> = RefCell::new(HashMap::new());
 }
 
-#[derive(Default)]
 pub(super) struct IsolationState {
     enabled: bool,
+    may_have_events: bool,
     suppressed: HashMap<u64, usize>,
 }
+impl Default for IsolationState {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            may_have_events: true,
+            suppressed: HashMap::new(),
+        }
+    }
+}
+/// Call before every direct mutable Tree operation that can queue records.
+/// Mark first so an unwind cannot hide a partially queued batch.
+pub(super) fn may_queue_events() {
+    let _ = MAY_HAVE_EVENTS.try_with(|value| value.set(true));
+}
 pub(super) fn isolation_available() -> bool {
-    SUPPRESSED.try_with(|_| ()).is_ok()
+    SUPPRESSED.try_with(|_| ()).is_ok() && MAY_HAVE_EVENTS.try_with(|_| ()).is_ok()
 }
 pub(super) fn take_isolation_state() -> IsolationState {
     IsolationState {
         enabled: ENABLED.with(|value| value.replace(false)),
+        may_have_events: MAY_HAVE_EVENTS.with(|value| value.replace(true)),
         suppressed: SUPPRESSED.with(|rows| std::mem::take(&mut *rows.borrow_mut())),
     }
 }
 pub(super) fn put_isolation_state(state: IsolationState) {
     ENABLED.with(|value| value.set(state.enabled));
+    MAY_HAVE_EVENTS.with(|value| value.set(state.may_have_events));
     SUPPRESSED.with(|rows| *rows.borrow_mut() = state.suppressed);
 }
 pub(super) fn recording() -> bool {
@@ -323,10 +347,13 @@ fn child_list_mode<'s>(
     shadow_slots::mutation(scope, &native_event);
     html_media::mutation(&native_event);
     let consumer = consumer(scope);
-    let projected = if !observers.is_empty()
-        || custom_elements::reactions_active(scope)
-        || consumer.is_some()
-    {
+    let reactions = custom_elements::reactions_active(scope);
+    let skip = consumer.is_none()
+        && !reactions
+        && no_child_list_accumulator(scope)
+        && only_smil_observers(scope, &observers)
+        && smil_event_is_inert(&native_event);
+    let projected = if !skip && (!observers.is_empty() || reactions || consumer.is_some()) {
         #[cfg(test)]
         PAYLOADS_BUILT.with(|built| built.set(built.get() + 1));
         let event = payload(scope, &native_event);
@@ -376,6 +403,67 @@ fn registry(scope: &mut v8::PinScope) -> Rc<Registry> {
             scope.set_slot(registry.clone());
             registry
         })
+}
+
+#[cfg(test)]
+pub(super) fn live_observer_count(scope: &mut v8::PinScope) -> usize {
+    scope
+        .get_slot::<Rc<Registry>>()
+        .cloned()
+        .map_or(0, |registry| {
+            registry
+                .observers
+                .borrow()
+                .iter()
+                .filter(|weak| weak.to_local(scope).is_some())
+                .count()
+        })
+}
+
+/// Restore private observer registrations after a snapshotted document's tree is replaced.
+/// The document wrapper and its V8-private anchors survive; isolate slots and the new
+/// tree's recording flag do not. This does not call JavaScript or deliver records.
+pub(super) fn restore_after_tree_attach(scope: &mut v8::PinScope, document: v8::Local<v8::Object>) {
+    let private = key(scope, "registrations");
+    let Some(rows) = document
+        .get_private(scope, private)
+        .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok())
+    else {
+        return;
+    };
+    if rows.length() == 0 {
+        return;
+    }
+    let registry = registry(scope);
+    let mut added = false;
+    for index in 0..rows.length() {
+        let Some(observer) = rows
+            .get_index(scope, index)
+            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        else {
+            continue;
+        };
+        if function(scope, observer, "queue").is_none() {
+            continue;
+        }
+        let exists = registry
+            .observers
+            .borrow()
+            .iter()
+            .filter_map(|weak| weak.to_local(scope))
+            .any(|existing| existing.strict_equals(observer.into()));
+        if !exists {
+            registry
+                .observers
+                .borrow_mut()
+                .push(v8::Weak::new(scope, observer));
+        }
+        added = true;
+    }
+    if added {
+        ENABLED.with(|enabled| enabled.set(true));
+        with_tree_mut(Tree::start_recording);
+    }
 }
 
 /// Trusted embedder registration. The owning Document retains its callback;
@@ -450,6 +538,55 @@ fn consume(
     consumer.call(scope, receiver.into(), &[event.into()]);
 }
 
+#[cfg(test)]
+pub(super) fn fail_next_order_set() {
+    FAIL_ORDER_SET.with(|flag| flag.set(true));
+}
+#[cfg(test)]
+pub(super) fn terminate_next_order_read() {
+    TERMINATE_ORDER_READ.with(|flag| flag.set(true));
+}
+
+#[cfg(test)]
+pub(super) fn simulate_order_key_loss(scope: &mut v8::PinScope) {
+    registry(scope).order_key.borrow_mut().take();
+}
+
+// The key belongs only to this live isolate registry. Restored observers have no
+// value under a fresh key, so ambiguous snapshot batches retain their old order.
+// Registration receives the ordinary `this` from the engine constructor, and the
+// pending array holds only those engine-registered objects. V8 private access does
+// not consult their prototypes or guest accessors.
+fn assign_order(scope: &mut v8::PinScope, observer: v8::Local<v8::Object>) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let registry = registry(scope);
+    let order = registry.next_order.get();
+    let Some(next) = order.checked_add(1) else {
+        return;
+    };
+    registry.next_order.set(next);
+    let existing = registry
+        .order_key
+        .borrow()
+        .as_ref()
+        .map(|key| v8::Local::new(scope, key));
+    let private = if let Some(key) = existing {
+        key
+    } else {
+        let key = v8::Private::new(scope, None);
+        *registry.order_key.borrow_mut() = Some(v8::Global::new(scope, key));
+        key
+    };
+    let value = v8::BigInt::new_from_u64(scope, order);
+    #[cfg(test)]
+    if FAIL_ORDER_SET.with(|flag| flag.replace(false)) {
+        return;
+    }
+    let _ = observer.set_private(scope, private, value.into());
+}
+
 fn deliver(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
     registry(scope).notification.borrow_mut().take();
     let Some(pending) = template_data::of_call(scope, &args)
@@ -463,13 +600,59 @@ fn deliver(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v
         .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok());
     let count = pending.length();
     let slot_count = slots.map_or(0, |slots| slots.length());
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let registry = registry(scope);
+    let key = registry
+        .order_key
+        .borrow()
+        .as_ref()
+        .map(|key| v8::Local::new(scope, key));
+    let mut ordered = Vec::with_capacity(count as usize);
+    let mut proven = key.is_some();
     for index in 0..count {
+        if scope.is_execution_terminating() {
+            return;
+        }
         let Some(observer) = pending
             .get_index(scope, index)
             .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
         else {
+            if scope.is_execution_terminating() {
+                return;
+            }
             continue;
         };
+        #[cfg(test)]
+        if TERMINATE_ORDER_READ.with(|flag| flag.replace(false)) {
+            scope.terminate_execution();
+        }
+        if scope.is_execution_terminating() {
+            return;
+        }
+        let order = key
+            .and_then(|key| observer.get_private(scope, key))
+            .and_then(|value| v8::Local::<v8::BigInt>::try_from(value).ok())
+            .and_then(|value| {
+                let (order, lossless) = value.u64_value();
+                lossless.then_some(order)
+            });
+        if scope.is_execution_terminating() {
+            return;
+        }
+        if order.is_none() {
+            proven = false;
+        }
+        ordered.push((order.unwrap_or(0), observer));
+    }
+    if proven {
+        ordered.sort_by_key(|(order, _)| *order);
+    }
+    for (_, observer) in ordered {
+        if scope.is_execution_terminating() {
+            return;
+        }
         let Some(notify) = function(scope, observer, "notify") else {
             continue;
         };
@@ -610,6 +793,10 @@ fn native<'s>(
     let object = v8::Local::<v8::Object>::try_from(args.get(1)).expect("an object");
     match operation.as_str() {
         "register" => {
+            assign_order(scope, object);
+            if scope.is_execution_terminating() {
+                return;
+            }
             for (name, index) in [
                 ("queue", 2),
                 ("notify", 3),
@@ -623,6 +810,11 @@ fn native<'s>(
                 .observers
                 .borrow_mut()
                 .push(v8::Weak::new(scope, object));
+        }
+        "smil" => {
+            let private = key(scope, "smil-observer");
+            let yes = v8::Boolean::new(scope, true);
+            object.set_private(scope, private, yes.into());
         }
         "record" => {
             collection_records::set(scope, object, args.get(2));
@@ -798,9 +990,14 @@ pub(super) fn flush(scope: &mut v8::PinScope) {
     if !recording() && !other_document_recording() || scope.is_execution_terminating() {
         return;
     }
+    if !MAY_HAVE_EVENTS.with(std::cell::Cell::get) {
+        return;
+    }
     #[cfg(all(test, feature = "host-internals"))]
     let claim_phase = super::sampler_diagnostics::claim_phase(scope);
     let claimed = claim_mutation_batches();
+    // Claim runs no guest code. Later reentrant mutations set this bit again.
+    MAY_HAVE_EVENTS.with(|value| value.set(false));
     #[cfg(all(test, feature = "host-internals"))]
     {
         drop(claim_phase);
@@ -828,15 +1025,85 @@ pub(super) fn flush(scope: &mut v8::PinScope) {
             shadow_slots::mutation(scope, &native_event.event);
             html_media::mutation(&native_event.event);
             let consumer = consumer(scope);
-            if !observers.is_empty()
-                || custom_elements::reactions_active(scope)
-                || consumer.is_some()
-            {
+            let reactions = custom_elements::reactions_active(scope);
+            let skip = consumer.is_none()
+                && !reactions
+                && no_child_list_accumulator(scope)
+                && only_smil_observers(scope, &observers)
+                && smil_event_is_inert(&native_event.event);
+            if !skip && (!observers.is_empty() || reactions || consumer.is_some()) {
                 deliver_event(scope, &native_event, &observers, consumer);
             }
             script_state::inactive_mutation(&native_event.event);
         }
     }
+}
+
+// Only the internal SMIL observer can take this fast path. Unknown/stale state,
+// removals, shadow trees and non-leaf insertions retain ordinary delivery.
+fn no_child_list_accumulator(scope: &v8::PinScope) -> bool {
+    scope
+        .get_slot::<Rc<Registry>>()
+        .is_none_or(|registry| registry.child_lists.borrow().is_empty())
+}
+
+fn only_smil_observers(scope: &mut v8::PinScope, observers: &[v8::Local<v8::Object>]) -> bool {
+    if observers.is_empty() {
+        return false;
+    }
+    let private = key(scope, "smil-observer");
+    observers.iter().all(|observer| {
+        observer
+            .get_private(scope, private)
+            .is_some_and(|value| value.is_true())
+    })
+}
+
+fn smil_event_is_inert(event: &MutationEvent) -> bool {
+    with_tree(|tree| match &event.record {
+        MutationRecord::Attributes { target, .. } => {
+            tree.is_live(*target)
+                && !(tree.namespace_id(*target) == 1 && tree.local_name(*target) == Some("animate"))
+        }
+        MutationRecord::CharacterData { .. } => true,
+        MutationRecord::ChildList {
+            target,
+            added,
+            removed,
+        } => {
+            if !removed.is_empty() || added.len() != 1 || !tree.is_live(*target) {
+                return false;
+            }
+            let child = added[0];
+            if !tree.is_live(child)
+                || tree.node_type_id(child) != 1
+                || tree.parent(child) != Some(*target)
+                || tree.namespace_id(child) == 1
+                || tree.first_child(child).is_some()
+                || tree.shadow_root(child).is_some()
+                || event.inclusive_ancestors.len() > 512
+            {
+                return false;
+            }
+            let mut cursor = Some(*target);
+            for &ancestor in &event.inclusive_ancestors {
+                if cursor != Some(ancestor)
+                    || !tree.is_live(ancestor)
+                    || tree.is_shadow_root(ancestor)
+                    || (tree.node_type_id(ancestor) == 1 && tree.namespace_id(ancestor) == 1)
+                {
+                    return false;
+                }
+                cursor = tree.parent(ancestor);
+            }
+            cursor.is_none()
+                && event
+                    .inclusive_ancestors
+                    .last()
+                    .is_some_and(|last| tree.node_type_id(*last) == 9)
+        }
+    })
+    .unwrap_or(false)
 }
 
 /// Build one event's record object and hand it to the JS consumers.

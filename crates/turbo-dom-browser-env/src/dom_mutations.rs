@@ -10,10 +10,18 @@ struct InsertionMethod<'a> {
 /// Validate the complete result before detaching any existing node. In particular,
 /// rtdom's ordinary-node insertion primitives do not themselves reject cycles.
 struct Plan {
+    remove_disconnected: bool,
     staged_removal: Option<StagedRemoval>,
     nodes: Vec<Handle>,
     remove: Vec<Handle>,
     reference: Option<Handle>,
+}
+impl Plan {
+    fn lifecycle_nodes(&self) -> impl Iterator<Item = &Handle> {
+        self.nodes
+            .iter()
+            .chain(self.remove.iter().filter(|_| !self.remove_disconnected))
+    }
 }
 
 fn plan(
@@ -59,11 +67,13 @@ fn plan(
             reference,
             remove,
             replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
         )?;
     } else if nodes.iter().any(|&node| tree.node_type_id(node) == 10) {
         return Err("HierarchyRequestError");
     }
     Ok(Plan {
+        remove_disconnected: false,
         staged_removal: None,
         nodes,
         remove: remove.to_vec(),
@@ -110,7 +120,9 @@ fn expand_incoming(
 
 /// DOM "ensure pre-insert validity" (and replace validity) for a Document parent, as Blink's
 /// `Document::CanAcceptChild`: the parent's **current** children count, so a single node that
-/// is already a child counts twice and replaceChildren keeps the children it will remove.
+/// is already a child counts twice. Chrome 158 replaceChildren keeps the children it
+/// will remove; the spec profile validates only the incoming replacement sequence.
+/// DOM-DEVIATION:document-replace-all-validity: Chrome 158 retains old children during validation; spec excludes them.
 /// Only the child being replaced (replaceWith / replaceChild: `remove` without `replace_all`)
 /// is left out. `incoming` lands before `reference` (or last); the resulting sequence must hold
 /// at most one doctype, before at most one element, and otherwise only comments and PIs.
@@ -120,6 +132,7 @@ fn document_validity(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    standard_replace_all: bool,
 ) -> Result<(), &'static str> {
     let mut children = Vec::new();
     let mut placed = false;
@@ -128,7 +141,12 @@ fn document_validity(
             children.extend(incoming.iter().map(|(_, kind)| *kind));
             placed = true;
         }
-        if replace_all || node.is_none_or(|node| !remove.contains(&node)) {
+        let retain = if replace_all {
+            !standard_replace_all
+        } else {
+            node.is_none_or(|node| !remove.contains(&node))
+        };
+        if retain {
             children.push(kind);
         }
     }
@@ -155,7 +173,42 @@ pub(super) fn insert(
     reference: Option<Handle>,
     remove: &[Handle],
 ) -> bool {
-    insert_mode(scope, parent, incoming, reference, remove, false, None)
+    insert_mode(
+        scope, parent, incoming, reference, remove, false, false, None,
+    )
+}
+
+// outerHTML has already run and revalidated its removal lifecycle.
+pub(super) fn replace_disconnected(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    incoming: &[Handle],
+    removed: Handle,
+) -> bool {
+    let result = with_tree(|tree| plan(tree, parent, incoming, Some(removed), &[removed], false))
+        .expect("installed document");
+    let mut prepared = match result {
+        Ok(plan) => plan,
+        Err(name) => {
+            throw_dom_error(
+                scope,
+                name,
+                "The requested mutation would create an invalid DOM tree",
+            );
+            return false;
+        }
+    };
+    prepared.remove_disconnected = true;
+    insert_prepared(scope, parent, prepared, false, false, None)
+}
+
+pub(super) fn replace_children_snapshot(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    incoming: &[Handle],
+) -> bool {
+    let removed = with_tree(|tree| tree.children(parent)).unwrap_or_default();
+    insert_mode(scope, parent, incoming, None, &removed, true, true, None)
 }
 
 fn owned_handle(
@@ -208,12 +261,15 @@ fn source_parent<'s>(
 }
 // A nested listener's TryCatch can retain termination after V8 clears the
 // isolate's active flag. Keep the caught state at this lifecycle boundary too.
-fn disconnect_for_mutation(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) -> bool {
+fn disconnect_for_mutation<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+) -> bool {
     disconnect_for_removal(scope, node, true)
 }
-pub(super) fn disconnect_for_removal(
-    scope: &mut v8::PinScope,
-    node: v8::Local<v8::Object>,
+pub(super) fn disconnect_for_removal<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
     include_root: bool,
 ) -> bool {
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
@@ -448,6 +504,7 @@ fn replan_after_focus<'s>(
     parent_object: v8::Local<'s, v8::Object>,
     original: Plan,
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
 ) -> Option<Plan> {
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
@@ -458,6 +515,7 @@ fn replan_after_focus<'s>(
         parent_object,
         original,
         replace_all,
+        snapshot_children,
         method,
         &mut staged,
     );
@@ -493,6 +551,7 @@ fn replan_after_focus_inner<'s>(
     parent_object: v8::Local<'s, v8::Object>,
     original: Plan,
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
     staged: &mut Option<StagedRemoval>,
 ) -> Option<Plan> {
@@ -523,7 +582,7 @@ fn replan_after_focus_inner<'s>(
         if !disconnect_for_removal(scope, parent_object, false) {
             return None;
         }
-    } else {
+    } else if !original.remove_disconnected {
         for &node in &removed {
             if !disconnect_for_mutation(scope, node) {
                 return None;
@@ -533,11 +592,17 @@ fn replan_after_focus_inner<'s>(
     if replace_all {
         // RemoveChildren clears the current destination, not old children moved
         // elsewhere by a blur handler. The semantic snapshot was announced above.
+        let mut original_children = removed.iter().copied();
         loop {
             if scope.is_execution_terminating() {
                 return None;
             }
-            let node = {
+            let node = if snapshot_children {
+                let Some(node) = original_children.next() else {
+                    break;
+                };
+                node
+            } else {
                 let _owner = DomScope::for_object(scope, parent_object);
                 let parent = handle_of(scope, parent_object)?;
                 let Some(child) = with_tree(|tree| tree.first_child(parent))? else {
@@ -578,6 +643,18 @@ fn replan_after_focus_inner<'s>(
     let owner = dom_id_of(scope, parent_object);
     checked_reference(scope, parent, reference_object, owner, method)?;
     if !replace_all {
+        if original.remove_disconnected
+            && removed
+                .iter()
+                .any(|&node| source_parent(scope, node) != Some(parent_object))
+        {
+            insertion_not_found(
+                scope,
+                method,
+                "The outerHTML target is no longer a child of its parent.",
+            );
+            return None;
+        }
         let removed = relocated_replacements(scope, parent_object, removed, method)?;
         if replacing {
             *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
@@ -623,6 +700,7 @@ fn insert_mode(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
 ) -> bool {
     // Mutations run inside an entered, installed DOM.
@@ -639,16 +717,45 @@ fn insert_mode(
             return false;
         }
     };
+    insert_prepared(
+        scope,
+        parent,
+        prepared_plan,
+        replace_all,
+        snapshot_children,
+        method,
+    )
+}
+
+fn insert_prepared(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    prepared_plan: Plan,
+    replace_all: bool,
+    snapshot_children: bool,
+    method: Option<InsertionMethod<'_>>,
+) -> bool {
     let needs_focus = prepared_plan
-        .nodes
-        .iter()
-        .chain(&prepared_plan.remove)
+        .lifecycle_nodes()
         .any(|&node| focus_removal_target(node, true).is_some());
+    #[cfg(feature = "host-internals")]
+    let needs_lifecycle = needs_focus
+        || (frame_removal::registered(scope)
+            && prepared_plan
+                .lifecycle_nodes()
+                .any(|&node| frame_removal::needs_replan(scope, node)));
+    #[cfg(not(feature = "host-internals"))]
+    let needs_lifecycle = needs_focus;
     let parent_object = wrap(scope, parent);
-    let plan = if needs_focus {
-        let Some(plan) =
-            replan_after_focus(scope, parent_object, prepared_plan, replace_all, method)
-        else {
+    let plan = if needs_lifecycle {
+        let Some(plan) = replan_after_focus(
+            scope,
+            parent_object,
+            prepared_plan,
+            replace_all,
+            snapshot_children,
+            method,
+        ) else {
             return false;
         };
         plan
@@ -657,8 +764,8 @@ fn insert_mode(
     };
     let _owner = DomScope::for_object(scope, parent_object);
     let parent = handle_of(scope, parent_object).expect("retained parent");
-    if !needs_focus {
-        for &node in plan.remove.iter().chain(plan.nodes.iter()) {
+    if !needs_lifecycle {
+        for &node in plan.lifecycle_nodes() {
             if with_tree(|tree| tree.parent(node).is_some()).unwrap_or(false) {
                 html_popover::disconnect(scope, node, true);
             }
@@ -711,6 +818,7 @@ fn insert_mode(
             }
         });
     });
+    let images = image_png::collect(scope, &plan.nodes);
     form_checked_state::inserted_many(&plan.nodes);
     form_checked_state::owner_changes();
     if let Some(mut staged) = plan.staged_removal {
@@ -744,6 +852,7 @@ fn insert_mode(
             plan.reference,
         );
     }
+    image_png::start(scope, &images);
     true
 }
 
@@ -1066,7 +1175,14 @@ fn incoming_plan<'s>(
             .iter()
             .map(|node| (None, node.kind()))
             .collect::<Vec<_>>();
-        document_validity(original, &incoming, reference, remove, replace_all)?;
+        document_validity(
+            original,
+            &incoming,
+            reference,
+            remove,
+            replace_all,
+            tree.uses_standard(DomDecision::DocumentReplaceAllValidity),
+        )?;
     } else if result.iter().any(|node| node.kind() == 10) {
         return Err("HierarchyRequestError");
     }
@@ -1077,7 +1193,7 @@ pub(super) fn incoming_node<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: &v8::FunctionCallbackArguments<'s>,
     index: i32,
-) -> Option<Incoming<'s>> {
+) -> Option<v8::Local<'s, v8::Object>> {
     let value = args.get(index);
     let object = if value.is_object() {
         value.to_object(scope)
@@ -1086,7 +1202,7 @@ pub(super) fn incoming_node<'s>(
     };
     if let Some(object) = object {
         if handle_of(scope, object).is_some() {
-            return Some(Incoming::Node(object));
+            return Some(object);
         }
     }
     let message = v8::String::new(scope, "The argument must be a native Node").unwrap();
@@ -1099,9 +1215,7 @@ pub(super) fn reference_argument<'s>(
     args: &v8::FunctionCallbackArguments<'s>,
     index: i32,
 ) -> Option<Handle> {
-    let Incoming::Node(object) = incoming_node(scope, args, index)? else {
-        return None;
-    };
+    let object = incoming_node(scope, args, index)?;
     if dom_id_of(scope, object) != DOM_ID.with(|id| id.get()) {
         throw_dom_error(
             scope,
@@ -1112,6 +1226,38 @@ pub(super) fn reference_argument<'s>(
     }
     handle_of(scope, object)
 }
+/// Preserve pre-insertion hierarchy checks before a foreign reference fails.
+pub(super) fn insertion_reference_argument<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: &v8::FunctionCallbackArguments<'s>,
+    index: i32,
+    parent: Handle,
+    incoming: v8::Local<'s, v8::Object>,
+) -> Option<Handle> {
+    let reference = incoming_node(scope, args, index)?;
+    if dom_id_of(scope, reference) != DOM_ID.with(|id| id.get()) {
+        let parent_invalid =
+            with_tree(|tree| !matches!(tree.node_type_id(parent), 1 | 9 | 11)).unwrap_or(true);
+        let cycle =
+            !parent_invalid && template_contents::host_ancestor(scope, args.this(), incoming);
+        if parent_invalid || cycle {
+            throw_dom_error(
+                scope,
+                "HierarchyRequestError",
+                "The requested mutation would create an invalid DOM tree",
+            );
+        } else {
+            throw_dom_error(
+                scope,
+                "NotFoundError",
+                "The reference node does not belong to this parent",
+            );
+        }
+        return None;
+    }
+    handle_of(scope, reference)
+}
+
 pub(super) fn insert_inputs<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     parent: Handle,
@@ -1310,6 +1456,10 @@ fn insert_inputs_mode<'s>(
                     with_tree(|tree| tree.root()).expect("installed destination"),
                 );
                 if let Err(error) = document_basics::adopt(scope, document, node.object) {
+                    #[cfg(feature = "host-internals")]
+                    if error == frame_removal::HOST_REMOVAL_ABORTED {
+                        return false;
+                    }
                     let name = if error == document_stream::ADOPTION_UNSUPPORTED {
                         "NotSupportedError"
                     } else {
@@ -1357,6 +1507,7 @@ fn insert_inputs_mode<'s>(
         reference,
         &remove,
         replace_all,
+        false,
         method,
     )
 }
@@ -1394,7 +1545,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
@@ -1420,7 +1571,7 @@ mod tests {
             v8::scope!(let scope, isolate);
             let parent = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, parent);
-            install_with_html(
+            crate::browser_env::install_with_html_checked(
                 scope,
                 "<!doctype html><html><head></head><body></body></html>",
             );
@@ -1428,7 +1579,7 @@ mod tests {
             child.set_security_token(parent.get_security_token(scope));
             {
                 let child_scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(
+                crate::browser_env::install_independent_html_checked(
                     child_scope,
                     "<!doctype html><html><head></head><body></body></html>",
                 );
@@ -1570,6 +1721,26 @@ mod tests {
     }
 
     #[test]
+    fn foreign_reference_checks_parent_and_cycle_before_membership() {
+        fixture(
+            r#"(()=>{
+          for(const method of ['insertBefore','replaceChild'])for(const kind of ['text','element'])for(const incomingKind of ['normal','cycle','document','invalid'])for(const referenceKind of ['foreign','invalid']){
+            const parent=kind==='text'?document.createTextNode('p'):document.createElement('div'), other=document.implementation.createHTMLDocument(''), holding=document.createElement('section'), normal=document.createElement('i');holding.append(normal);
+            const child=incomingKind==='normal'?normal:incomingKind==='cycle'?parent:incomingKind==='document'?document:{}, reference=referenceKind==='foreign'?other.createElement('b'):{};
+            const expected=incomingKind==='invalid'||referenceKind==='invalid'?'TypeError':kind==='text'||incomingKind==='cycle'?'HierarchyRequestError':'NotFoundError';
+            let actual='ok';try{parent[method](child,reference)}catch(e){actual=e.name}
+            if(actual!==expected||normal.parentNode!==holding||referenceKind==='foreign'&&reference.parentNode!==null)throw Error([method,kind,incomingKind,referenceKind,actual,expected]);
+          }
+          for(const method of ['insertBefore','replaceChild']){
+            const host=document.createElement('div'),shadow=host.attachShadow({mode:'open'}),inside=document.createElement('span'),other=document.implementation.createHTMLDocument(''),foreign=other.createElement('b');shadow.append(inside);
+            let error='';try{inside[method](host,foreign)}catch(e){error=e.name}if(error!=='HierarchyRequestError'||inside.parentNode!==shadow||host.parentNode!==null)throw Error('shadow cycle '+method+' '+error);
+          }
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
     fn document_hierarchy_and_fragment_failures_preserve_existing_nodes() {
         fixture(
             r#"(()=>{
@@ -1660,5 +1831,92 @@ mod tests {
           return true;
         })()"#,
         );
+    }
+    #[test]
+    fn detached_sibling_mutators_convert_values_without_detaching_input_nodes() {
+        fixture(
+            r#"(()=>{
+          const detached=document.createElement('i'),held=document.createElement('b'),parent=document.createElement('section');parent.append(held);
+          let conversions=0;const value={toString(){conversions++;return 'text'}};
+          detached.before(held,value);detached.after(held,value);detached.replaceWith(held,value);
+          if(conversions!==3||held.parentNode!==parent||parent.firstChild!==held||detached.parentNode!==null)throw Error('detached sibling mutation');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn focused_replace_child_commits_one_combined_mutation_after_blur() {
+        fixture(
+            r#"(()=>{
+          const parent=document.createElement('section'),old=document.createElement('input'),next=document.createElement('b');parent.append(old);document.body.append(parent);
+          const range=document.createRange();range.setStartBefore(old);range.setEndAfter(old);
+          const observer=new MutationObserver(()=>{});observer.observe(parent,{childList:true});let blurs=0;old.onblur=()=>blurs++;old.focus();
+          if(parent.replaceChild(next,old)!==old)throw Error('replace result');
+          const rows=observer.takeRecords();
+          if(blurs!==1||parent.firstChild!==next||old.parentNode!==null||next.parentNode!==parent)throw Error('focused replacement tree');
+          if(rows.length!==1||rows[0].target!==parent||rows[0].removedNodes.length!==1||rows[0].removedNodes[0]!==old||rows[0].addedNodes.length!==1||rows[0].addedNodes[0]!==next)throw Error('replacement record');
+          if(range.startContainer!==parent||range.endContainer!==parent||range.startOffset!==0||range.endOffset!==0)throw Error('replacement range');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn blur_relocation_of_replaced_child_does_not_remove_its_new_siblings() {
+        fixture(
+            r#"(()=>{
+          const parent=document.createElement('section'),parking=document.createElement('aside'),old=document.createElement('input'),keeper=document.createElement('em'),next=document.createElement('b');
+          parent.append(old);parking.append(keeper);document.body.append(parent,parking);let blurs=0;
+          old.onblur=()=>{blurs++;parking.append(old)};old.focus();parent.replaceChild(next,old);
+          if(blurs!==1||parent.firstChild!==next||parent.childNodes.length!==1||old.parentNode!==null||parking.firstChild!==keeper||parking.childNodes.length!==1)throw Error('relocated replacement');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn cross_document_prepend_revalidates_reference_removed_by_source_blur() {
+        fixture(
+            r#"(()=>{
+          const input=document.createElement('input');document.body.append(input);const other=document.implementation.createHTMLDocument(''),reference=other.createElement('i');other.body.append(reference);
+          let blurs=0;input.onblur=()=>{blurs++;reference.remove()};input.focus();let error;
+          try{other.body.prepend(input)}catch(caught){error=caught.name}
+          if(error!=='NotFoundError'||blurs!==1||input.parentNode!==null||input.ownerDocument!==document||reference.parentNode!==null||other.body.childNodes.length!==0)throw Error('stale prepend reference '+error);
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn watchdog_during_replacement_blur_keeps_unwritten_children_and_cleans_event() {
+        fn stop(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            scope.terminate_execution();
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><section id=parent><input id=old><em id=keep></em></section>",
+        );
+        let global = context.global(scope);
+        bind_method(scope, global, "stopHostExecution", stop);
+        crate::browser_env::run_js_checked(scope,"globalThis.parentNode=document.getElementById('parent');globalThis.oldNode=document.getElementById('old');globalThis.keepNode=document.getElementById('keep');globalThis.newNode=document.createElement('b');oldNode.onblur=()=>stopHostExecution();oldNode.focus();");
+        {
+            v8::tc_scope!(let catch,scope);
+            let code = v8::String::new(catch, "parentNode.replaceChild(newNode,oldNode)").unwrap();
+            assert!(v8::Script::compile(catch, code, None)
+                .unwrap()
+                .run(catch)
+                .is_none());
+            assert!(catch.has_terminated());
+            catch.cancel_terminate_execution();
+            catch.reset();
+        }
+        crate::browser_env::run_js_checked(scope,"if(parentNode.childNodes.length!==2||parentNode.firstChild!==oldNode||parentNode.lastChild!==keepNode||newNode.parentNode!==null||window.event!==undefined)throw Error('interrupted replacement cleanup');oldNode.onblur=null;parentNode.replaceChild(newNode,oldNode);if(parentNode.firstChild!==newNode)throw Error('replacement did not recover');");
+        reset();
     }
 }

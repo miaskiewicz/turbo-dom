@@ -47,6 +47,9 @@ env.reset('<!doctype html><html><head><style>#c{color:blue;width:25px}</style></
 const fresh=env.window.getComputedStyle(env.document.getElementById('c'));
 assert.equal(fresh.color,'rgb(0, 0, 255)');assert.equal(fresh.width,'25px');assert.equal(old.color,'rgb(12, 34, 56)');
 const after=Object.keys(require.cache).filter(path=>path.endsWith('.node'));
-assert.deepEqual(before,[nativePath]);assert.deepEqual(after,before);assert.match(before[0],/native-css/);
+const{isNativeHTMLCollection}=await import(new URL('../../src/runtime/collections.mjs',import.meta.url));
+const expectedModules=isNativeHTMLCollection(env.document.children)?[nativePath,new URL('../../native-collections/collection-host.node-v147.darwin-arm64.node',import.meta.url).pathname]:[nativePath];
+if(typeof env.window.Observable==='function')expectedModules.push(new URL(`../../native-promise/promise-host.node-v${process.versions.modules}.${suffix}.node`,import.meta.url).pathname);
+assert.deepEqual(before,expectedModules);assert.deepEqual(after,before);assert.match(before[0],/native-css/);
 if(mode==='native-state-v1'){assert.ok(calls.fused>=2);assert.equal(calls.serialize,0)}else{assert.equal(calls.fused,0);assert.ok(calls.resolve>=2);assert.ok(calls.serialize>=2)}
 console.log(JSON.stringify({mode,calls,modules:after,color:fresh.color,width:fresh.width,oldColor:old.color}));

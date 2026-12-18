@@ -164,6 +164,7 @@ mod tests {
             let reference = Uncached(ScopedNavigator {
                 live: cached,
                 scope,
+                shadow_root: None,
             });
             for &node in &checks {
                 assert_eq!(cached.child_position(node), reference.child_position(node));

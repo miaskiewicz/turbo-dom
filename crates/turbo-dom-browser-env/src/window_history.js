@@ -4,7 +4,7 @@
   delete g.__historyURL;delete g.__historyClone;delete g.__historySchedule;delete g.__historyCommit;
   const location=ns.defaultLocation;delete ns.defaultLocation;
   if(!location||g.location!==location||g.history!==undefined)return;
-  const make=ns.makeNativeFunction,define=Object.defineProperty,apply=Reflect.apply;
+  const make=ns.makeNativeFunction,define=Object.defineProperty,apply=Reflect.apply,descriptor=Object.getOwnPropertyDescriptor,own=Object.hasOwn;
   const TypeErrorValue=TypeError,StringValue=String,NumberValue=Number,Exception=ns.DOMException;
   const dispatch=g.dispatchEvent,PopState=g.PopStateEvent,HashChange=g.HashChangeEvent;
   const keys=['href','origin','protocol','host','hostname','port','pathname','search','hash'];
@@ -22,6 +22,7 @@
   }
   // Used only while a standalone native iframe realm is being initialized.
   ns.seedFrameLocation=function(url){update(url);entries=[{url:url.href,state:null}];index=0;activeState=null;};
+  ns.seedHostLocation=function(url){const globalLocation=descriptor(g,'location');if(!globalLocation||!own(globalLocation,'value')||globalLocation.value!==location)return false;for(let i=0;i<keys.length;i++){const field=descriptor(location,keys[i]);if(!field||!own(field,'value')||!field.writable)return false;}update(url);entries=[{url:url.href,state:null}];index=0;activeState=null;return true;};
   function change(receiver,state,unused,url,count,push){
     check(receiver);
     if(count<2)throw new TypeErrorValue('History requires 2 arguments');

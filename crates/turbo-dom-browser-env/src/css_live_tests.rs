@@ -8,7 +8,7 @@ fn with_presented_batch(html: &str, test: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     run_engine_script(
         scope,
         "__tsNs.installAnimationHost({now:()=>1000,frame(){},task(){}});",
@@ -410,7 +410,7 @@ fn run_in_mode(
     if let Some((family, size)) = fonts {
         assert!(set_computed_font_defaults(context, family, size));
     }
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     set_media_mode(scope, mode);
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "document").unwrap();
@@ -1296,13 +1296,13 @@ fn computed_font_context_follows_actual_owner_preferences_adoption_and_retiremen
     assert!(!set_computed_font_defaults(parent, "", 16.0));
     assert!(!set_computed_font_defaults(parent, "monospace", f64::NAN));
     assert!(!set_computed_font_defaults(parent, "monospace", 0.0));
-    install_with_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
         assert!(set_computed_font_defaults(child, "monospace", 18.0));
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!doctype html><body><span id=leaf style='font-size:10px'>child</span></body>",
         );
@@ -1934,7 +1934,7 @@ fn computed_style_reuse_follows_cssom_edits_in_another_realm() {
     v8::scope!(let scope, isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><head><style id=s>.target {width:47px;color:red}</style></head><body><div class=target id=target></div></body>",
     );
@@ -1942,7 +1942,7 @@ fn computed_style_reuse_follows_cssom_edits_in_another_realm() {
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!DOCTYPE html><html><head></head><body></body></html>",
         );
@@ -2443,7 +2443,7 @@ fn computed_font_shared_host_override_rejections_keep_the_original_native_contex
     ] {
         assert!(!set_computed_font_defaults(context, family, size));
     }
-    install_with_html(scope, "<!doctype html><body><div id=x style='font-family:initial;font-size:inherit'></div></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=x style='font-family:initial;font-size:inherit'></div></body>");
     let source = v8::String::new(scope, "JSON.stringify((()=>{const style=getComputedStyle(document.getElementById('x'));return[style.fontFamily,style.fontSize,typeof globalThis.__computedFontContext]})())").unwrap();
     let result = v8::Script::compile(scope, source, None)
         .and_then(|script| script.run(scope))
@@ -2454,4 +2454,115 @@ fn computed_font_shared_host_override_rejections_keep_the_original_native_contex
         result,
         serde_json::json!(["monospace", "18px", "undefined"])
     );
+}
+
+#[test]
+fn import_layer_and_supports_modifiers_are_not_media_queries() {
+    let value = run(
+        "<style id=s></style>",
+        r#"(() => {
+      const cases=['layer(foo)','layer(foo) supports(display: block) screen','layer supports(selector(:is(.a, .b))) print'];
+      return JSON.stringify(cases.map(suffix => {
+        const style=document.getElementById('s');
+        style.textContent=`@import url('child.css') ${suffix};`;
+        const sheet=style.sheet, rule=sheet.cssRules[0];
+        const before=[rule.media.mediaText,__cssTestHost.exportSheet(sheet).rules[0].media];
+        rule.media.mediaText='print';
+        return [before,__cssTestHost.exportSheet(sheet).rules[0].media];
+      }));
+    })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!([
+            [["", ""], "print"],
+            [["screen", "screen"], "print"],
+            [["print", "print"], "print"]
+        ])
+    );
+}
+
+#[test]
+fn computed_import_layers_and_supports_control_layer_order() {
+    let value = run(
+        "<!doctype html><style id=s></style><div id=t></div>",
+        r#"(() => {
+          const style=document.getElementById('s'), target=document.getElementById('t');
+          function check(suffix, attach) {
+            style.textContent=`@import url('child.css') ${suffix}; @layer a,b; @layer a {#t{color:red}} @layer b {#t{color:blue}}`;
+            const sheet=style.sheet;
+            if(attach){const child=new CSSStyleSheet();__cssTestHost.attachImport(sheet.cssRules[0],child,'http://localhost/child.css','#t{height:11px}',true);}
+            const computed=getComputedStyle(target);return [computed.color,computed.height];
+          }
+          return JSON.stringify([check('layer(b)',false),check('layer(b) print',false),check('layer(b) supports(display: nonsense)',true),check('layer(b) supports(display: block)',true)]);
+        })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!([
+            ["rgb(255, 0, 0)", ""],
+            ["rgb(0, 0, 255)", ""],
+            ["rgb(0, 0, 255)", ""],
+            ["rgb(255, 0, 0)", "11px"]
+        ])
+    );
+}
+
+#[test]
+fn computed_layer_registration_respects_global_and_container_conditions() {
+    let value = run(
+        "<style id=s></style><div id=t></div>",
+        r#"(() => {
+      const s=document.getElementById('s'),t=document.getElementById('t');
+      const rest='@layer a,b; @layer a{#t{color:red}} @layer b{#t{color:blue}}';
+      return JSON.stringify(['@media not all{@layer b{#t{color:green}}}', '@container (min-width:10000px){@layer b{#t{color:green}}}'].map(prefix=>{
+        s.textContent=prefix+rest;return getComputedStyle(t).color;
+      }));
+    })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!(["rgb(0, 0, 255)", "rgb(255, 0, 0)"])
+    );
+}
+
+#[test]
+fn import_modifier_capture_does_not_invoke_inherited_setters() {
+    let value = run(
+        "<style id=s></style>",
+        r#"(() => {
+      let calls=0;for(const name of ['importLayer','importSupports'])Object.defineProperty(Object.prototype,name,{configurable:true,set(){calls++}});
+      try { const s=document.getElementById('s');s.textContent="@import url('child.css') layer(foo) supports(display: block) screen;";return JSON.stringify([calls,s.sheet.cssRules[0].media.mediaText]); }
+      finally { delete Object.prototype.importLayer;delete Object.prototype.importSupports; }
+    })()"#,
+    );
+    assert_eq!(value, serde_json::json!([0, "screen"]));
+}
+
+#[test]
+fn escaped_layer_names_reopen_the_same_computed_layer() {
+    let value = run("<style>@layer \\62; @layer a,b; @layer a{#t{color:red}} @layer b{#t{color:blue}}</style><div id=t></div>",
+        "JSON.stringify(getComputedStyle(document.getElementById('t')).color)");
+    assert_eq!(value, serde_json::json!("rgb(255, 0, 0)"));
+}
+
+#[test]
+fn invalid_layer_name_never_applies_its_children() {
+    let value = run("<style>#x{width:3px}@layer foo .bar{#x{width:7px}}</style><div id=x></div>",
+        "JSON.stringify([getComputedStyle(document.getElementById('x')).width, document.querySelector('style').sheet.cssRules.length])");
+    assert_eq!(value, serde_json::json!(["3px", 1]));
+}
+
+#[test]
+fn css_keyframes_use_layer_order_before_source_order() {
+    let value = run("<style>@layer a,b; @layer b{@keyframes spin{to{opacity:0}}} @layer a{@keyframes spin{to{width:100px}}} #x{width:10px;animation:spin 100s linear}</style><div id=x></div>",
+        r#"(() => {const a=document.getElementById('x').getAnimations()[0];const f=a.effect.getKeyframes().at(-1);return JSON.stringify([f.opacity??null,f.width??null]);})()"#);
+    assert_eq!(value, serde_json::json!(["0", null]));
+}
+
+#[test]
+fn keyframes_inside_nonmatching_container_still_define_names() {
+    let value = run("<style>@keyframes spin{to{width:100px}} @container (min-width:10000px){@keyframes spin{to{opacity:0}}} #x{width:10px;animation:spin 100s linear}</style><div id=x></div>",
+        r#"(() => {const a=document.getElementById('x').getAnimations()[0];const f=a.effect.getKeyframes().at(-1);return JSON.stringify([f.opacity??null,f.width??null]);})()"#);
+    assert_eq!(value, serde_json::json!(["0", null]));
 }

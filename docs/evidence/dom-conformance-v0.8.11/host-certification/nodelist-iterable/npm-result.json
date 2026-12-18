@@ -1,0 +1,93 @@
+{
+  "hashes": {
+    "dom/nodes/NodeList-Iterable.html": "b624deb9da996e9e26de16050064b9254e87f46da9d7f634a451c5b466c225c3",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "outcome": null,
+      "reason": null,
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "rows": [
+        [
+          "NodeList has length method.",
+          0
+        ],
+        [
+          "NodeList has values method.",
+          0
+        ],
+        [
+          "NodeList has entries method.",
+          0
+        ],
+        [
+          "NodeList has forEach method.",
+          0
+        ],
+        [
+          "NodeList has Symbol.iterator.",
+          0
+        ],
+        [
+          "NodeList is iterable via for-of loop.",
+          0
+        ],
+        [
+          "NodeList responds to Object.keys correctly",
+          0
+        ],
+        [
+          "live NodeLists are for-of iterable and update appropriately",
+          0
+        ]
+      ]
+    },
+    "fault": {
+      "outcome": null,
+      "reason": null,
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "rows": [
+        [
+          "NodeList has length method.",
+          0
+        ],
+        [
+          "NodeList has values method.",
+          0
+        ],
+        [
+          "NodeList has entries method.",
+          0
+        ],
+        [
+          "NodeList has forEach method.",
+          0
+        ],
+        [
+          "NodeList has Symbol.iterator.",
+          0
+        ],
+        [
+          "NodeList is iterable via for-of loop.",
+          1
+        ],
+        [
+          "NodeList responds to Object.keys correctly",
+          0
+        ],
+        [
+          "live NodeLists are for-of iterable and update appropriately",
+          0
+        ]
+      ]
+    }
+  }
+}

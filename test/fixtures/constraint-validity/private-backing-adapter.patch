@@ -1,0 +1,28 @@
+--- a/src/runtime/dom.mjs
++++ b/src/runtime/dom.mjs
+@@ -2182,13 +2182,7 @@
+ const opaqueConnectedGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
+ const opaqueBufferAttribute = Buffer.prototype.attrGetPlain;
+ function textControlAttribute(control, name) {
+-  const attrs = control.__attrs;
+-  if (attrs !== undefined) {
+-    for (const attr of attrs) if (attr.name === name && attributeNamespace(attr) === null) return attr.value;
+-    return null;
+-  }
+-  const buffer = collectionElementDocument(control)?.__buf;
+-  return control.__attrIdx >= 0 && buffer ? cssOriginApply(opaqueBufferAttribute, buffer, [control.__attrIdx, name]) : null;
++  return readPrivateElementPlainAttribute(control,name);
+ }
+ function createControlValueRange(control, start, end, count, input) {
+   if (!(input ? isInputControl(control) : isTextareaControl(control))) throw new TypeError('Illegal invocation');
+@@ -5243,8 +5237,8 @@
+   value:textControlValue,
+   checked:element=>readChecked(element)??textControlAttribute(element,'checked')!==null,
+   selected:readSelected,
+-  parent:node=>node.parentNode,
+-  children:node=>cssOriginApply(labelChildren,node,[]),
++  parent:readPrivateTreeParent,
++  children:privateBaseChildren,
+   text:element=>collectTextContent(cssOriginApply(labelChildren,element,[])),
+   dispatch:(element,event)=>cssOriginApply(formDispatch,element,[event]),
+ });

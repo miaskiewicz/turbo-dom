@@ -1,0 +1,126 @@
+{
+  "Document-adoptNode": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Adopting an Element called 'x<' should work.",
+        0
+      ],
+      [
+        "Adopting an Element called ':good:times:' should work.",
+        0
+      ],
+      [
+        "Explicitly adopting a DocumentType should work.",
+        0
+      ],
+      [
+        "Adopting a Document should throw.",
+        0
+      ],
+      [
+        "Adopting an Element should adopt its Attr nodes.",
+        0
+      ],
+      [
+        "Inserting an Element into another document should adopt its Attr nodes.",
+        0
+      ],
+      [
+        "Adopting an Element should adopt its namespaced attributes.",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "Document-importNode": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "No 'deep' argument.",
+        0
+      ],
+      [
+        "Undefined 'deep' argument.",
+        0
+      ],
+      [
+        "True 'deep' argument.",
+        0
+      ],
+      [
+        "False 'deep' argument.",
+        0
+      ],
+      [
+        "Import an Attr node with namespace/prefix correctly.",
+        0
+      ],
+      [
+        "Import a DocumentType node.",
+        0
+      ],
+      [
+        "Import a DocumentType node that has a parent.",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Node-mutation-adoptNode": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "simple append of foreign div with text",
+        0
+      ],
+      [
+        "Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Element-tagName-adopt": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "tagName should not be uppercased when appended to XML document",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

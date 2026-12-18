@@ -1,0 +1,1349 @@
+{
+  "hashes": {
+    "dom/nodes/Node-textContent.html": "7c1c6ed8d44f08026fdbf8d851147fa09ff0bec5ff0f730979fade639bd75cbe",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "For an empty Element, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty DocumentFragment, textContent should be the empty string",
+            0
+          ],
+          [
+            "Element with children",
+            0
+          ],
+          [
+            "Element with descendants",
+            0
+          ],
+          [
+            "DocumentFragment with children",
+            0
+          ],
+          [
+            "DocumentFragment with descendants",
+            0
+          ],
+          [
+            "For an empty Text, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty ProcessingInstruction, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty Comment, textContent should be the empty string",
+            0
+          ],
+          [
+            "For a Text with data, textContent should be that data",
+            0
+          ],
+          [
+            "For a ProcessingInstruction with data, textContent should be that data",
+            0
+          ],
+          [
+            "For a Comment with data, textContent should be that data",
+            0
+          ],
+          [
+            "For Documents created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createDocument, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by script, textContent should be null",
+            1
+          ],
+          [
+            "Element without children set to null",
+            0
+          ],
+          [
+            "Element with empty text node as child set to null",
+            0
+          ],
+          [
+            "Element with children set to null",
+            0
+          ],
+          [
+            "Element with descendants set to null",
+            0
+          ],
+          [
+            "DocumentFragment without children set to null",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to null",
+            0
+          ],
+          [
+            "DocumentFragment with children set to null",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to null",
+            0
+          ],
+          [
+            "Element without children set to undefined",
+            0
+          ],
+          [
+            "Element with empty text node as child set to undefined",
+            0
+          ],
+          [
+            "Element with children set to undefined",
+            0
+          ],
+          [
+            "Element with descendants set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment without children set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with children set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to undefined",
+            0
+          ],
+          [
+            "Element without children set to \"\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"\"",
+            0
+          ],
+          [
+            "Element with children set to \"\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"\"",
+            0
+          ],
+          [
+            "Element without children set to 42",
+            0
+          ],
+          [
+            "Element with empty text node as child set to 42",
+            0
+          ],
+          [
+            "Element with children set to 42",
+            0
+          ],
+          [
+            "Element with descendants set to 42",
+            0
+          ],
+          [
+            "DocumentFragment without children set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with children set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to 42",
+            0
+          ],
+          [
+            "Element without children set to \"abc\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"abc\"",
+            0
+          ],
+          [
+            "Element with children set to \"abc\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"abc\"",
+            0
+          ],
+          [
+            "Element without children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element without children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"d\\0e\"",
+            0
+          ],
+          [
+            "For a Text, textContent should set the data",
+            0
+          ],
+          [
+            "For a ProcessingInstruction, textContent should set the data",
+            0
+          ],
+          [
+            "For a Comment, textContent should set the data",
+            0
+          ],
+          [
+            "For Documents created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by script, setting textContent should do nothing",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "For an empty Element, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty DocumentFragment, textContent should be the empty string",
+            0
+          ],
+          [
+            "Element with children",
+            0
+          ],
+          [
+            "Element with descendants",
+            0
+          ],
+          [
+            "DocumentFragment with children",
+            0
+          ],
+          [
+            "DocumentFragment with descendants",
+            0
+          ],
+          [
+            "For an empty Text, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty ProcessingInstruction, textContent should be the empty string",
+            0
+          ],
+          [
+            "For an empty Comment, textContent should be the empty string",
+            0
+          ],
+          [
+            "For a Text with data, textContent should be that data",
+            0
+          ],
+          [
+            "For a ProcessingInstruction with data, textContent should be that data",
+            0
+          ],
+          [
+            "For a Comment with data, textContent should be that data",
+            0
+          ],
+          [
+            "For Documents created by parser, textContent should be null",
+            0
+          ],
+          [
+            "For Documents created by createDocument, textContent should be null",
+            0
+          ],
+          [
+            "For Documents created by createHTMLDocument, textContent should be null",
+            0
+          ],
+          [
+            "For DocumentType created by parser, textContent should be null",
+            0
+          ],
+          [
+            "For DocumentType created by script, textContent should be null",
+            0
+          ],
+          [
+            "Element without children set to null",
+            0
+          ],
+          [
+            "Element with empty text node as child set to null",
+            0
+          ],
+          [
+            "Element with children set to null",
+            0
+          ],
+          [
+            "Element with descendants set to null",
+            0
+          ],
+          [
+            "DocumentFragment without children set to null",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to null",
+            0
+          ],
+          [
+            "DocumentFragment with children set to null",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to null",
+            0
+          ],
+          [
+            "Element without children set to undefined",
+            0
+          ],
+          [
+            "Element with empty text node as child set to undefined",
+            0
+          ],
+          [
+            "Element with children set to undefined",
+            0
+          ],
+          [
+            "Element with descendants set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment without children set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with children set to undefined",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to undefined",
+            0
+          ],
+          [
+            "Element without children set to \"\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"\"",
+            0
+          ],
+          [
+            "Element with children set to \"\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"\"",
+            0
+          ],
+          [
+            "Element without children set to 42",
+            0
+          ],
+          [
+            "Element with empty text node as child set to 42",
+            0
+          ],
+          [
+            "Element with children set to 42",
+            0
+          ],
+          [
+            "Element with descendants set to 42",
+            0
+          ],
+          [
+            "DocumentFragment without children set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with children set to 42",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to 42",
+            0
+          ],
+          [
+            "Element without children set to \"abc\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"abc\"",
+            0
+          ],
+          [
+            "Element with children set to \"abc\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"abc\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"abc\"",
+            0
+          ],
+          [
+            "Element without children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+            0
+          ],
+          [
+            "Element without children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with empty text node as child set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "Element with descendants set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment without children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with children set to \"d\\0e\"",
+            0
+          ],
+          [
+            "DocumentFragment with descendants set to \"d\\0e\"",
+            0
+          ],
+          [
+            "For a Text, textContent should set the data",
+            0
+          ],
+          [
+            "For a ProcessingInstruction, textContent should set the data",
+            0
+          ],
+          [
+            "For a Comment, textContent should set the data",
+            0
+          ],
+          [
+            "For Documents created by parser, setting textContent should do nothing",
+            0
+          ],
+          [
+            "For Documents created by createDocument, setting textContent should do nothing",
+            0
+          ],
+          [
+            "For Documents created by createHTMLDocument, setting textContent should do nothing",
+            0
+          ],
+          [
+            "For DocumentType created by parser, setting textContent should do nothing",
+            0
+          ],
+          [
+            "For DocumentType created by script, setting textContent should do nothing",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "For an empty Element, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty DocumentFragment, textContent should be the empty string",
+            1
+          ],
+          [
+            "Element with children",
+            1
+          ],
+          [
+            "Element with descendants",
+            1
+          ],
+          [
+            "DocumentFragment with children",
+            1
+          ],
+          [
+            "DocumentFragment with descendants",
+            1
+          ],
+          [
+            "For an empty Text, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty ProcessingInstruction, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty Comment, textContent should be the empty string",
+            1
+          ],
+          [
+            "For a Text with data, textContent should be that data",
+            1
+          ],
+          [
+            "For a ProcessingInstruction with data, textContent should be that data",
+            1
+          ],
+          [
+            "For a Comment with data, textContent should be that data",
+            1
+          ],
+          [
+            "For Documents created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createDocument, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by script, textContent should be null",
+            1
+          ],
+          [
+            "Element without children set to null",
+            1
+          ],
+          [
+            "Element with empty text node as child set to null",
+            1
+          ],
+          [
+            "Element with children set to null",
+            1
+          ],
+          [
+            "Element with descendants set to null",
+            1
+          ],
+          [
+            "DocumentFragment without children set to null",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to null",
+            1
+          ],
+          [
+            "DocumentFragment with children set to null",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to null",
+            1
+          ],
+          [
+            "Element without children set to undefined",
+            1
+          ],
+          [
+            "Element with empty text node as child set to undefined",
+            1
+          ],
+          [
+            "Element with children set to undefined",
+            1
+          ],
+          [
+            "Element with descendants set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment without children set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with children set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to undefined",
+            1
+          ],
+          [
+            "Element without children set to \"\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"\"",
+            1
+          ],
+          [
+            "Element with children set to \"\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"\"",
+            1
+          ],
+          [
+            "Element without children set to 42",
+            1
+          ],
+          [
+            "Element with empty text node as child set to 42",
+            1
+          ],
+          [
+            "Element with children set to 42",
+            1
+          ],
+          [
+            "Element with descendants set to 42",
+            1
+          ],
+          [
+            "DocumentFragment without children set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with children set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to 42",
+            1
+          ],
+          [
+            "Element without children set to \"abc\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"abc\"",
+            1
+          ],
+          [
+            "Element with children set to \"abc\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"abc\"",
+            1
+          ],
+          [
+            "Element without children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element without children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"d\\0e\"",
+            1
+          ],
+          [
+            "For a Text, textContent should set the data",
+            1
+          ],
+          [
+            "For a ProcessingInstruction, textContent should set the data",
+            1
+          ],
+          [
+            "For a Comment, textContent should set the data",
+            1
+          ],
+          [
+            "For Documents created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by script, setting textContent should do nothing",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "For an empty Element, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty DocumentFragment, textContent should be the empty string",
+            1
+          ],
+          [
+            "Element with children",
+            1
+          ],
+          [
+            "Element with descendants",
+            1
+          ],
+          [
+            "DocumentFragment with children",
+            1
+          ],
+          [
+            "DocumentFragment with descendants",
+            1
+          ],
+          [
+            "For an empty Text, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty ProcessingInstruction, textContent should be the empty string",
+            1
+          ],
+          [
+            "For an empty Comment, textContent should be the empty string",
+            1
+          ],
+          [
+            "For a Text with data, textContent should be that data",
+            1
+          ],
+          [
+            "For a ProcessingInstruction with data, textContent should be that data",
+            1
+          ],
+          [
+            "For a Comment with data, textContent should be that data",
+            1
+          ],
+          [
+            "For Documents created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createDocument, textContent should be null",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by parser, textContent should be null",
+            1
+          ],
+          [
+            "For DocumentType created by script, textContent should be null",
+            1
+          ],
+          [
+            "Element without children set to null",
+            1
+          ],
+          [
+            "Element with empty text node as child set to null",
+            1
+          ],
+          [
+            "Element with children set to null",
+            1
+          ],
+          [
+            "Element with descendants set to null",
+            1
+          ],
+          [
+            "DocumentFragment without children set to null",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to null",
+            1
+          ],
+          [
+            "DocumentFragment with children set to null",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to null",
+            1
+          ],
+          [
+            "Element without children set to undefined",
+            1
+          ],
+          [
+            "Element with empty text node as child set to undefined",
+            1
+          ],
+          [
+            "Element with children set to undefined",
+            1
+          ],
+          [
+            "Element with descendants set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment without children set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with children set to undefined",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to undefined",
+            1
+          ],
+          [
+            "Element without children set to \"\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"\"",
+            1
+          ],
+          [
+            "Element with children set to \"\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"\"",
+            1
+          ],
+          [
+            "Element without children set to 42",
+            1
+          ],
+          [
+            "Element with empty text node as child set to 42",
+            1
+          ],
+          [
+            "Element with children set to 42",
+            1
+          ],
+          [
+            "Element with descendants set to 42",
+            1
+          ],
+          [
+            "DocumentFragment without children set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with children set to 42",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to 42",
+            1
+          ],
+          [
+            "Element without children set to \"abc\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"abc\"",
+            1
+          ],
+          [
+            "Element with children set to \"abc\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"abc\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"abc\"",
+            1
+          ],
+          [
+            "Element without children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+            1
+          ],
+          [
+            "Element without children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with empty text node as child set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "Element with descendants set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment without children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with empty text node as child set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with children set to \"d\\0e\"",
+            1
+          ],
+          [
+            "DocumentFragment with descendants set to \"d\\0e\"",
+            1
+          ],
+          [
+            "For a Text, textContent should set the data",
+            1
+          ],
+          [
+            "For a ProcessingInstruction, textContent should set the data",
+            1
+          ],
+          [
+            "For a Comment, textContent should set the data",
+            1
+          ],
+          [
+            "For Documents created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For Documents created by createHTMLDocument, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by parser, setting textContent should do nothing",
+            1
+          ],
+          [
+            "For DocumentType created by script, setting textContent should do nothing",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-14",
+  "errors": [],
+  "probeSha256": "8ad7b69160f6ce762c47540e723e51e2c3abdcb83f805a643d948b8e3a972d58",
+  "result": [
+    [
+      "rect",
+      "matrix(1 1 1 2 0 0)",
+      15,
+      25,
+      50,
+      80
+    ],
+    [
+      "rect",
+      "matrix(1 -2 -1 1 10 -20)",
+      -25,
+      -60,
+      50,
+      70
+    ],
+    [
+      "rect",
+      "matrix(0 1 1 1 0 0)",
+      10,
+      15,
+      30,
+      50
+    ],
+    [
+      "rect",
+      "matrix(-1 -1 2 -1 4 7)",
+      -1,
+      -58,
+      80,
+      50
+    ],
+    [
+      "rect",
+      "matrix(1 2 -2 -4 1 1)",
+      -74,
+      -149,
+      80,
+      160
+    ],
+    [
+      "circle",
+      "matrix(1 1 1 2 0 0)",
+      20,
+      35,
+      20,
+      30
+    ],
+    [
+      "circle",
+      "matrix(1 -2 -1 1 10 -20)",
+      -10,
+      -35,
+      20,
+      30
+    ],
+    [
+      "circle",
+      "matrix(0 1 1 1 0 0)",
+      15,
+      20,
+      10,
+      20
+    ],
+    [
+      "circle",
+      "matrix(-1 -1 2 -1 4 7)",
+      19,
+      -33,
+      30,
+      20
+    ],
+    [
+      "circle",
+      "matrix(1 2 -2 -4 1 1)",
+      -44,
+      -89,
+      30,
+      60
+    ],
+    [
+      "ellipse",
+      "matrix(1 1 1 2 0 0)",
+      15,
+      25,
+      30,
+      50
+    ],
+    [
+      "ellipse",
+      "matrix(1 -2 -1 1 10 -20)",
+      -15,
+      -40,
+      30,
+      40
+    ],
+    [
+      "ellipse",
+      "matrix(0 1 1 1 0 0)",
+      10,
+      15,
+      20,
+      30
+    ],
+    [
+      "ellipse",
+      "matrix(-1 -1 2 -1 4 7)",
+      9,
+      -38,
+      50,
+      30
+    ],
+    [
+      "ellipse",
+      "matrix(1 2 -2 -4 1 1)",
+      -54,
+      -109,
+      50,
+      100
+    ],
+    [
+      "line",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      20,
+      30
+    ],
+    [
+      "line",
+      "matrix(1 -2 -1 1 10 -20)",
+      0,
+      -40,
+      20,
+      30
+    ],
+    [
+      "line",
+      "matrix(0 1 1 1 0 0)",
+      0,
+      0,
+      10,
+      20
+    ],
+    [
+      "line",
+      "matrix(-1 -1 2 -1 4 7)",
+      -6,
+      -13,
+      30,
+      20
+    ],
+    [
+      "line",
+      "matrix(1 2 -2 -4 1 1)",
+      -19,
+      -39,
+      30,
+      60
+    ],
+    [
+      "path",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      20,
+      30
+    ],
+    [
+      "path",
+      "matrix(1 -2 -1 1 10 -20)",
+      0,
+      -40,
+      20,
+      30
+    ],
+    [
+      "path",
+      "matrix(0 1 1 1 0 0)",
+      0,
+      0,
+      10,
+      20
+    ],
+    [
+      "path",
+      "matrix(-1 -1 2 -1 4 7)",
+      -6,
+      -13,
+      30,
+      20
+    ],
+    [
+      "path",
+      "matrix(1 2 -2 -4 1 1)",
+      -19,
+      -39,
+      30,
+      60
+    ],
+    [
+      "polyline",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      30,
+      40
+    ],
+    [
+      "polyline",
+      "matrix(1 -2 -1 1 10 -20)",
+      0,
+      -60,
+      30,
+      50
+    ],
+    [
+      "polyline",
+      "matrix(0 1 1 1 0 0)",
+      0,
+      0,
+      10,
+      30
+    ],
+    [
+      "polyline",
+      "matrix(-1 -1 2 -1 4 7)",
+      -16,
+      -23,
+      40,
+      30
+    ],
+    [
+      "polyline",
+      "matrix(1 2 -2 -4 1 1)",
+      -19,
+      -39,
+      40,
+      80
+    ],
+    [
+      "polygon",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      30,
+      40
+    ],
+    [
+      "polygon",
+      "matrix(1 -2 -1 1 10 -20)",
+      0,
+      -60,
+      30,
+      50
+    ],
+    [
+      "polygon",
+      "matrix(0 1 1 1 0 0)",
+      0,
+      0,
+      10,
+      30
+    ],
+    [
+      "polygon",
+      "matrix(-1 -1 2 -1 4 7)",
+      -16,
+      -23,
+      40,
+      30
+    ],
+    [
+      "polygon",
+      "matrix(1 2 -2 -4 1 1)",
+      -19,
+      -39,
+      40,
+      80
+    ],
+    [
+      "path",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      30,
+      40
+    ],
+    [
+      "path",
+      "matrix(1 -2 -1 1 10 -20)",
+      0,
+      -60,
+      30,
+      50
+    ],
+    [
+      "path",
+      "matrix(0 1 1 1 0 0)",
+      0,
+      0,
+      10,
+      30
+    ],
+    [
+      "path",
+      "matrix(-1 -1 2 -1 4 7)",
+      -16,
+      -23,
+      40,
+      30
+    ],
+    [
+      "path",
+      "matrix(1 2 -2 -4 1 1)",
+      -19,
+      -39,
+      40,
+      80
+    ]
+  ]
+}

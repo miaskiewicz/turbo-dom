@@ -121,11 +121,18 @@ class MutationEvidenceTests(unittest.TestCase):
         (directory / "outcomes.json").write_text(json.dumps({"outcomes": rows, "total_mutants": len(rows)}))
 
     def test_reviewed_inventory_count_rejects_missing_new_or_duplicate_mutants(self):
-        valid = [{"name":str(index)} for index in range(11)]
+        valid = [{"name":str(index)} for index in range(23)]
         ms.validate_inventory_count("worker_scope", valid)
         for items in (valid[:-1], valid + [{"name":"new"}], valid[:-1] + [valid[0]]):
             with self.subTest(items=items), self.assertRaisesRegex(ValueError, "inventory mismatch"):
                 ms.validate_inventory_count("worker_scope", items)
+
+    def test_reviewed_png_inventory_still_rejects_old_extra_and_duplicate_rows(self):
+        valid = [{"name": f"png-{index}"} for index in range(1103)]
+        ms.validate_inventory_count("paint_png", valid)
+        for items in (valid[:1096], valid + [{"name": "unreviewed"}], valid[:-1] + [valid[0]]):
+            with self.subTest(count=len(items)), self.assertRaisesRegex(ValueError, "inventory mismatch"):
+                ms.validate_inventory_count("paint_png", items)
 
     def test_missing_mutant_cannot_pass(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -190,7 +197,10 @@ class MutationEvidenceTests(unittest.TestCase):
         workflow = (ms.ROOT / ".github/workflows/mutation-sweep.yml").read_text()
         step = workflow.split("      - name: Baseline then deterministic mutation shard", 1)[1].split("      - name:", 1)[0]
         self.assertIn("CARGO_INCREMENTAL: 1", step)
-        self.assertIn("timeout-minutes: 32", step)
+        self.assertIn("timeout-minutes: 45", step)
+        sweep = workflow.split("  sweep:", 1)[1].split("  aggregate:", 1)[0]
+        self.assertIn("    timeout-minutes: 60", sweep)
+        self.assertIn("max-parallel: 8", sweep)
 
     def test_targeted_full_recheck_covers_only_the_requested_file(self):
         jobs = ms.matrix("full", "event_handlers")["include"]
@@ -215,7 +225,7 @@ class MutationEvidenceTests(unittest.TestCase):
         self.assertIn("--in-place", ms.mutation_flags())
         self.assertNotIn("--jobs", ms.mutation_flags())
 
-    def run_fake_job(self, primary_count, inventory_count=11, primary_source_changed=False, fallback_times_out=False, baseline_seconds=1, caught_in_primary=False):
+    def run_fake_job(self, primary_count, inventory_count=23, primary_source_changed=False, fallback_times_out=False, baseline_seconds=1, caught_in_primary=False):
         calls = []
 
         def capture(argv):
@@ -236,7 +246,7 @@ class MutationEvidenceTests(unittest.TestCase):
             if log.name in {"lib.log", "all-targets.log"}:
                 directory = log.parent / ("lib" if log.name == "lib.log" else "all-targets")
                 summary = "MissedMutant" if log.name == "lib.log" and not caught_in_primary else "CaughtMutant"
-                names = [f"one-{index}" for index in range(11)]
+                names = [f"one-{index}" for index in range(23)]
                 self.write_outcomes(directory, names, dict.fromkeys(names, summary))
             return {"argv": argv, "exit_code": 0, "seconds": baseline_seconds if log.name == "baseline-test.log" else 1}
 

@@ -128,6 +128,14 @@ impl ImageCtx<'_> {
     }
 }
 
+fn report_variable_failure(styled: &[StyledNode], diags: &mut Diagnostics) {
+    if crate::style::has_variable_failure(styled) {
+        diags.push(crate::error::LintCode::UnsupportedCss,
+            "CSS variable computation exceeded its limits or could not be resolved; affected values are invalid",
+            crate::error::Span::default());
+    }
+}
+
 /// Lay out a styled tree into the galley (Stage 3): box generation followed by
 /// block/inline/flex/table layout into one continuous top-down fragment tree of
 /// content width `cb_width` px. Missing-glyph and similar issues are collected
@@ -141,6 +149,7 @@ pub fn layout(
     fonts: &FontRegistry,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let tree = boxgen::build_box_tree(styled);
     block::layout_tree(&tree, cb_width, fonts, diags)
 }
@@ -157,6 +166,7 @@ pub fn layout_with_images(
     images: &ImageCtx,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let tree = boxgen::build_box_tree(styled);
     block::layout_tree_with_images(&tree, cb_width, fonts, images, diags)
 }
@@ -189,6 +199,7 @@ pub fn layout_in_viewport(
     options: &LayoutOptions,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let (tree, _, _) = boxgen::build_box_tree_with(styled, build_options(options, false));
@@ -211,11 +222,36 @@ pub(crate) fn layout_geometry(
     options: &LayoutOptions,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let build = geometry_build_options(options);
     let (tree, _, _) = boxgen::build_box_tree_with(styled, build);
     let mut galley = block::layout_tree_in_viewport(&tree, viewport, fonts, images, diags);
+    shift_node_ids(&mut galley, options.first_node_id);
+    galley
+}
+
+/// Screenshot layout with a definite root viewport and optional retained clips.
+#[allow(clippy::trivially_copy_pass_by_ref)] // Mirrors the other layout option readers.
+pub(crate) fn layout_capture(
+    styled: &[StyledNode],
+    viewport: (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    options: &LayoutOptions,
+    keep_zero_area_clips: bool,
+    diags: &mut Diagnostics,
+) -> Fragment {
+    report_variable_failure(styled, diags);
+    let _cmyk = value::cmyk_scope(options.accept_cmyk);
+    let _caps = imgsize::uncapped_scope(options.uncapped_images);
+    let build = boxgen::BuildOptions {
+        keep_zero_area_clips,
+        ..build_options(options, false)
+    };
+    let (tree, _, _) = boxgen::build_box_tree_with(styled, build);
+    let mut galley = block::layout_tree_capture(&tree, viewport, fonts, images, diags);
     shift_node_ids(&mut galley, options.first_node_id);
     galley
 }
@@ -265,10 +301,12 @@ pub fn layout_recorded_in_viewport(
         images,
         *options,
         false,
+        false,
         diags,
     )
 }
 
+#[allow(clippy::too_many_arguments)] // Keeps the recorded layout inputs explicit.
 pub(crate) fn layout_recorded_with_clips(
     styled: &[StyledNode],
     (cb_width, viewport_height): (f32, f32),
@@ -276,8 +314,10 @@ pub(crate) fn layout_recorded_with_clips(
     images: &ImageCtx,
     options: LayoutOptions,
     keep_zero_area_clips: bool,
+    viewport_flow: bool,
     diags: &mut Diagnostics,
 ) -> LaidOut {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let build = boxgen::BuildOptions {
@@ -285,8 +325,14 @@ pub(crate) fn layout_recorded_with_clips(
         ..build_options(&options, true)
     };
     let (tree, recorded, count) = boxgen::build_box_tree_with(styled, build);
-    let (mut galley, rows) =
-        block::layout_tree_recorded(&tree, (cb_width, viewport_height), fonts, images, diags);
+    let (mut galley, rows) = block::layout_tree_recorded(
+        viewport_flow,
+        &tree,
+        (cb_width, viewport_height),
+        fonts,
+        images,
+        diags,
+    );
     let first = options.first_node_id;
     shift_node_ids(&mut galley, first);
     let shift = |id: NodeId| NodeId(id.0 + first);

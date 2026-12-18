@@ -1,0 +1,267 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "29184cb8de1c24654e537db325014fba6c4296f9804f6e6b8f7f4223a38aa1fe",
+  "cases": [
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rects": [
+        [
+          50,
+          50,
+          100,
+          80
+        ],
+        [
+          55,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;padding:4px;border:2px solid;transform:scale(1.5);transform-origin:0 0",
+      "fixed": "position:fixed;left:50%;top:50%;width:20%;height:50%",
+      "rects": [
+        [
+          40,
+          30,
+          168,
+          138
+        ],
+        [
+          124,
+          99,
+          32.390625,
+          66
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "prefix": true,
+      "flow": true,
+      "rects": [
+        [
+          75,
+          50,
+          100,
+          80
+        ],
+        [
+          80,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "text": true,
+      "rects": [
+        [
+          88.5625,
+          50,
+          100,
+          80
+        ],
+        [
+          93.5625,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "text": true,
+      "flow": true,
+      "absolute": true,
+      "after": true,
+      "rects": [
+        [
+          96.5625,
+          56,
+          100,
+          80
+        ],
+        [
+          101.5625,
+          63,
+          20,
+          10
+        ],
+        [
+          101.5625,
+          63,
+          20,
+          10
+        ],
+        [
+          178.5625,
+          0,
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;position:relative;right:8px;bottom:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:scale(1.5);transform-origin:0 0",
+      "fixed": "position:fixed;left:50%;top:50%;width:20%;height:50%",
+      "text": true,
+      "rects": [
+        [
+          70.5625,
+          24,
+          150,
+          120
+        ],
+        [
+          145.5625,
+          84,
+          30,
+          60
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "text": true,
+      "rects": [
+        [
+          88.5625,
+          50,
+          100,
+          80
+        ],
+        [
+          93.5625,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:baseline;transform:scale(1.5);transform-origin:0 0",
+      "fixed": "position:fixed;left:50%;top:50%;width:20%;height:50%",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          78.5625,
+          30,
+          150,
+          120
+        ],
+        [
+          153.5625,
+          90,
+          30,
+          60
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;overflow:hidden;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:90px;top:7px;width:20px;height:10px",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          88.5625,
+          50,
+          100,
+          80
+        ],
+        [
+          178.5625,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "text": true,
+      "flow": true,
+      "absolute": true,
+      "after": true,
+      "rects": [
+        [
+          96.5625,
+          56,
+          100,
+          80
+        ],
+        [
+          101.5625,
+          63,
+          20,
+          10
+        ],
+        [
+          101.5625,
+          63,
+          20,
+          10
+        ],
+        [
+          178.5625,
+          0,
+          10,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;position:relative;right:8px;bottom:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;transform:scale(1.5);transform-origin:0 0",
+      "fixed": "position:fixed;left:50%;top:50%;width:20%;height:50%",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          70.5625,
+          24,
+          150,
+          120
+        ],
+        [
+          145.5625,
+          84,
+          30,
+          60
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;overflow:hidden;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:90px;top:7px;width:20px;height:10px",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          96.5625,
+          56,
+          100,
+          80
+        ],
+        [
+          186.5625,
+          63,
+          20,
+          10
+        ]
+      ]
+    }
+  ]
+}

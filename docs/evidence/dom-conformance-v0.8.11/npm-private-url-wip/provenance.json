@@ -1,0 +1,9 @@
+{
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "controlSourceSha256": {
+    "base-shadow-no-base-chrome.cjs": "99407c9677b29dfff874d2f75c2cf4261e62ea099854f07fe887fc2fee6baea6",
+    "ce-owner-hostile-chrome.cjs": "69bb2dfb2e4d78785b5e4fcf4705c827c5815af6c3c22b732973d6892ba138dd"
+  },
+  "limitations": "Browser bundle and system libraries are not fully hashed; parser artifact is a smoke-test input and is not source-matched."
+}

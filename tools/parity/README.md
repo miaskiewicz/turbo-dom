@@ -76,3 +76,22 @@ retired product-build evidence.
 Environment for every run: rustc 1.98.0, `TZ=UTC LANG=C`, `RUSTY_V8_ARCHIVE` set to the
 matching prebuilt V8 (simdutf for turbo-surf). Outputs depend on the host's fonts for
 macOS-only fallbacks, so compare runs on the same host as the checkpoint.
+
+## Historical checkpoint notes
+
+Interim candidate, diagnostic, handoff and old release narratives are retired
+from live Markdown navigation. Their exact original text, source identity,
+byte lengths and SHA-256 values remain in the
+[closed historical packet](../../docs/evidence/retired-markdown-checkpoints-v1.json.gz),
+with its [inventory and rationale](../../docs/evidence/retired-markdown-checkpoints-v1.json).
+These are historical source snapshots, not current instructions or acceptance.
+Raw JSON controls, fixtures, published registry receipts and essential final
+API, performance, raster, network and SDK acceptance notes remain in place.
+Current DOM results are the source-bound final release battery; old pending
+flags and candidate results must not be presented as current failures or gains.
+
+Verify the archive without executing its saved text:
+
+```sh
+python3 docs/evidence/verify-retired-markdown.py --source .
+```

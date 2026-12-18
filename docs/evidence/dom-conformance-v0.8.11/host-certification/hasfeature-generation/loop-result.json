@@ -1,0 +1,1157 @@
+{
+  "hashes": {
+    "dom/nodes/DOMImplementation-hasFeature.html": "bbe847d9b16b9b7fed80477d532ea9fbb02d61b9b7156bae067953e1c2dfb3d4",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "hasFeature()",
+            0
+          ],
+          [
+            "hasFeature(\"Core\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\")",
+            0
+          ],
+          [
+            "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"xml\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"CoRe\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XmL\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\" Core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\" XML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core \", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML \", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Co re\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XM L\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"aCore\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"aXML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Corea\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XMLa\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Coare\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XMaL\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 1)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 2)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 3)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 100)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 1)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 2)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 3)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 100)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"xml\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"CoRe\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XmL\", null)",
+            0
+          ],
+          [
+            "hasFeature(\" Core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\" XML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Core \", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XML \", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Co re\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XM L\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"aCore\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"aXML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Corea\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XMLa\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Coare\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XMaL\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", undefined)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", undefined)",
+            0
+          ],
+          [
+            "hasFeature(\"This is filler text.\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(null, \"\")",
+            0
+          ],
+          [
+            "hasFeature(undefined, \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\", \"7.5\")",
+            0
+          ],
+          [
+            "DOMImplementation.hasFeature(feature, version)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "hasFeature()",
+            0
+          ],
+          [
+            "hasFeature(\"Core\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\")",
+            0
+          ],
+          [
+            "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"xml\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"CoRe\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XmL\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\" Core\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\" XML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core \", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML \", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Co re\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XM L\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"aCore\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"aXML\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Corea\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XMLa\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Coare\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"XMaL\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \" 100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \" 100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0 \")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100. 0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"a100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a2.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a3.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"a100.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.0a\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"1.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"2.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"3.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", \"100.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"1.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"2.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"3.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", \"100.a0\")",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 1)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 2)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 3)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", 100)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 1)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 2)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 3)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", 100)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"xml\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"CoRe\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XmL\", null)",
+            0
+          ],
+          [
+            "hasFeature(\" Core\", null)",
+            0
+          ],
+          [
+            "hasFeature(\" XML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Core \", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XML \", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Co re\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XM L\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"aCore\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"aXML\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Corea\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XMLa\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Coare\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"XMaL\", null)",
+            0
+          ],
+          [
+            "hasFeature(\"Core\", undefined)",
+            0
+          ],
+          [
+            "hasFeature(\"XML\", undefined)",
+            0
+          ],
+          [
+            "hasFeature(\"This is filler text.\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(null, \"\")",
+            0
+          ],
+          [
+            "hasFeature(undefined, \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.svg\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"1.0\")",
+            0
+          ],
+          [
+            "hasFeature(\"org.w3c.dom.svg\", \"1.1\")",
+            0
+          ],
+          [
+            "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\", \"7.5\")",
+            0
+          ],
+          [
+            "DOMImplementation.hasFeature(feature, version)",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "DOMImplementation.hasFeature(feature, version)",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "DOMImplementation.hasFeature(feature, version)",
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

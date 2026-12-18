@@ -1,0 +1,108 @@
+{
+  "Document": {
+    "fixture": "9cc85092bc4aec79682cf1d6f0a9e69e514ceae0560629b0d9ef1987056f628d",
+    "error": ".js:4433\n            return status.replace(/\\s/g, '').toLowerCase();\n                          ^\n\nTypeError: Cannot read properties of undefined (reading 'replace')\n    at status_class (resources/testharness.js:4433:27)\n    at get_asserts_output (resources/testharness.js:4554:43)\n    at Output.show_results (resources/testharness.js:4594:55)\n    at resources/testharness.js:189:37\n    at resources/testharness.js:4067:22\n    at forEach (resources/testharness.js:4894:26)\n    at Tests.notify_complete (resources/testharness.js:4064:9)\n    at all_complete (resources/testharness.js:3929:22)\n    at Tests.complete (resources/testharness.js:3941:13)\n    at Timeout._onTimeout (resources/testharness.js:97:21)\n\nNode.js v26.11.0\n\n    at file:///private/tmp/tagname-host-audit.mjs:17:527\n\nNode.js v26.11.0\n"
+  },
+  "DocumentNS": {
+    "fixture": "cbce646a054dd62e435ad5d12b074d3447e9bef144ff0d3f799a8a1363c23aa7",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 14,
+        "normal_failures": [
+          "Document.getElementsByTagNameNS",
+          "getElementsByTagNameNS('*', 'body')",
+          "Empty string namespace",
+          "body element in test namespace, no prefix",
+          "body element in test namespace, prefix",
+          "BODY element in test namespace, no prefix",
+          "abc element in html namespace",
+          "ABC element in html namespace",
+          "AÇ, case sensitivity",
+          "BODY element in test namespace, prefix",
+          "getElementsByTagNameNS('http://www.w3.org/1999/xhtml', '*')",
+          "getElementsByTagNameNS('*', '*')",
+          "Empty lists",
+          "getElementsByTagNameNS() should be a live collection"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 14,
+        "normal_failures": [],
+        "new_failures": [
+          "Document.getElementsByTagNameNS",
+          "getElementsByTagNameNS('*', 'body')",
+          "Empty string namespace",
+          "body element in test namespace, no prefix",
+          "body element in test namespace, prefix",
+          "BODY element in test namespace, no prefix",
+          "abc element in html namespace",
+          "ABC element in html namespace",
+          "AÇ, case sensitivity",
+          "BODY element in test namespace, prefix",
+          "getElementsByTagNameNS('http://www.w3.org/1999/xhtml', '*')",
+          "getElementsByTagNameNS('*', '*')",
+          "Empty lists",
+          "getElementsByTagNameNS() should be a live collection"
+        ]
+      }
+    }
+  },
+  "Element": {
+    "fixture": "f125249e2175b9092e475e6d493431b91c5ade30c29b49244cd7cf215a91a13a",
+    "error": ".js:4433\n            return status.replace(/\\s/g, '').toLowerCase();\n                          ^\n\nTypeError: Cannot read properties of undefined (reading 'replace')\n    at status_class (resources/testharness.js:4433:27)\n    at get_asserts_output (resources/testharness.js:4554:43)\n    at Output.show_results (resources/testharness.js:4594:55)\n    at resources/testharness.js:189:37\n    at resources/testharness.js:4067:22\n    at forEach (resources/testharness.js:4894:26)\n    at Tests.notify_complete (resources/testharness.js:4064:9)\n    at all_complete (resources/testharness.js:3929:22)\n    at Tests.complete (resources/testharness.js:3941:13)\n    at Timeout._onTimeout (resources/testharness.js:97:21)\n\nNode.js v26.11.0\n\n    at file:///private/tmp/tagname-host-audit.mjs:17:527\n\nNode.js v26.11.0\n"
+  },
+  "ElementNS": {
+    "fixture": "5254b990e066bad131cec83b1586720d3c1985fd13c69b6329d4813064d49697",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 16,
+        "normal_failures": [
+          "Element.getElementsByTagNameNS",
+          "getElementsByTagNameNS('*', 'body')",
+          "Empty string namespace",
+          "body element in test namespace, no prefix",
+          "body element in test namespace, prefix",
+          "BODY element in test namespace, no prefix",
+          "abc element in html namespace",
+          "ABC element in html namespace",
+          "AÇ, case sensitivity",
+          "BODY element in test namespace, prefix",
+          "getElementsByTagNameNS('http://www.w3.org/1999/xhtml', '*')",
+          "getElementsByTagNameNS('*', '*')",
+          "Empty lists",
+          "getElementsByTagNameNS() should be a live collection",
+          "Matching the context object (wildcard namespace)",
+          "Matching the context object (specific namespace)"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 16,
+        "normal_failures": [],
+        "new_failures": [
+          "Element.getElementsByTagNameNS",
+          "getElementsByTagNameNS('*', 'body')",
+          "Empty string namespace",
+          "body element in test namespace, no prefix",
+          "body element in test namespace, prefix",
+          "BODY element in test namespace, no prefix",
+          "abc element in html namespace",
+          "ABC element in html namespace",
+          "AÇ, case sensitivity",
+          "BODY element in test namespace, prefix",
+          "getElementsByTagNameNS('http://www.w3.org/1999/xhtml', '*')",
+          "getElementsByTagNameNS('*', '*')",
+          "Empty lists",
+          "getElementsByTagNameNS() should be a live collection",
+          "Matching the context object (wildcard namespace)",
+          "Matching the context object (specific namespace)"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "Sandbox environment failure; no Chrome subtests",
+  "totals": {
+    "variants": 401,
+    "testharnessVariants": 401,
+    "otherVariants": 0,
+    "complete": 0,
+    "unsupported": 0,
+    "harnessError": 401,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 0,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "allListenEperm": true,
+  "reportedSubtests": 0,
+  "tracedChildStarts": 0,
+  "hashes": {
+    "chrome-journal.jsonl": "5939e2e921d59707c7aa078b9bbb36dd4498a594fa2efa0100a42ee6a9c254b4",
+    "chrome-exit-status.txt": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+    "NOTE.txt": "621b351bcd21102979955d3a4e2e58b9a4fe5236ee363d14677baf2c3cc1f6e6",
+    "chrome-report.json": "c6b581fc403e6d70133cdbe3c1d90d06157ec2c4fd887f0440fbfac55efb9f8f",
+    "chrome-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "note": "Original blocked report and journal preserved without mutation; final Chrome report is a separate escalated execution."
+}

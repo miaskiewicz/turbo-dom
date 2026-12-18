@@ -1,0 +1,48 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "9562ec739813188f68e883e4bfcee5bdc8f9ddf785300f90cc768f34228427b3",
+  "result": {
+    "invalid": {
+      "error": "TypeError"
+    },
+    "reads": [
+      "type"
+    ],
+    "fabricated": {
+      "error": "TypeError"
+    },
+    "existing": {
+      "error": "TypeError"
+    },
+    "plain": {
+      "error": "TypeError"
+    },
+    "target": {
+      "value": [
+        true,
+        "[object Object]"
+      ]
+    },
+    "messageBare": {
+      "error": "TypeError"
+    },
+    "messageFabricated": {
+      "error": "TypeError"
+    },
+    "messageSubclass": {
+      "value": [
+        true,
+        "x",
+        3
+      ]
+    },
+    "subclass": {
+      "value": [
+        true,
+        "x",
+        true
+      ]
+    }
+  }
+}

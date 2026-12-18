@@ -9,6 +9,7 @@ pub(super) struct UnitAttrMatch {
     op: u16,
     value: Vec<u16>,
     insensitive: bool,
+    pub(super) sensitive: bool,
 }
 impl UnitAttrMatch {
     pub(super) fn scalar(source: &AttrMatch) -> Self {
@@ -25,6 +26,7 @@ impl UnitAttrMatch {
             op,
             value: value.encode_utf16().collect(),
             insensitive: false,
+            sensitive: false,
         }
     }
 
@@ -32,8 +34,11 @@ impl UnitAttrMatch {
         self.matches_case(got, false)
     }
     pub(super) fn matches_case(&self, got: &[u16], implicit: bool) -> bool {
+        let insensitive = self.insensitive || (implicit && !self.sensitive);
+        self.matches_operator(got, insensitive)
+    }
+    fn matches_operator(&self, got: &[u16], insensitive: bool) -> bool {
         let value = &self.value;
-        let insensitive = self.insensitive || implicit;
         let equal = |a: &[u16], b: &[u16]| equal_units(a, b, insensitive);
         match self.op {
             0 => true,
@@ -215,6 +220,7 @@ fn invalid_attr(name: String) -> Attr {
             op: u16::MAX,
             value: Vec::new(),
             insensitive: false,
+            sensitive: false,
         }),
     )
 }
@@ -230,6 +236,7 @@ pub(super) fn attr(inner: &[u16]) -> Attr {
                 op: 0,
                 value: Vec::new(),
                 insensitive: false,
+                sensitive: false,
             }),
         );
     };
@@ -242,11 +249,11 @@ pub(super) fn attr(inner: &[u16]) -> Attr {
     let source = trim(&inner[eq + 1..]);
     let (value, quoted, modifier) = attribute_value(source);
     // an unquoted value is an identifier (Chrome: `[a=1]`, `[a=]`, `[href=a.html]` throw);
-    // the only modifier is `i` (Chrome 156 rejects the CSS `s` modifier: turbo-dom#24)
+    // Explicit `s` suppresses implicit HTML value folding; DOM admission is mode-aware.
     let valid = (quoted || is_ident(value))
         && modifier
             .as_deref()
-            .is_some_and(|m| m.is_empty() || m == [105] || m == [73]);
+            .is_some_and(|m| m.is_empty() || m == [105] || m == [73] || m == [115] || m == [83]);
     let Some((any, name)) = attribute_name(trim(name)) else {
         return invalid_attr(identifier(trim(name)));
     };
@@ -261,6 +268,7 @@ pub(super) fn attr(inner: &[u16]) -> Attr {
             },
             value: decoded(value, quoted),
             insensitive: modifier.as_deref().is_some_and(|m| m == [105] || m == [73]),
+            sensitive: modifier.as_deref().is_some_and(|m| m == [115] || m == [83]),
         }),
     )
 }
@@ -331,7 +339,7 @@ pub(super) fn valid_attribute(inner: &str) -> bool {
     let parsed = attr(&inner.encode_utf16().collect::<Vec<_>>());
     !matches!(
         parsed.m,
-        AttrMatch::Units(UnitAttrMatch { op: u16::MAX, .. })
+        AttrMatch::Units(m) if m.op == u16::MAX || m.sensitive
     )
 }
 pub(super) fn specialized_attribute(inner: &str) -> Option<Attr> {
@@ -339,6 +347,7 @@ pub(super) fn specialized_attribute(inner: &str) -> Option<Attr> {
     match &parsed.m {
         AttrMatch::Units(m)
             if m.insensitive
+                || m.sensitive
                 || m.op == u16::MAX
                 || parsed.name.eq_ignore_ascii_case("type")
                 || inner.contains('\\')
@@ -504,6 +513,10 @@ fn pseudo(name: &str, arg: Option<&[u16]>) -> Pseudo {
             .collect()
     };
     match name {
+        "host" => super::host_argument(list(arg)).map_or_else(
+            || Pseudo::unknown(name, Some(&String::from_utf16_lossy(arg))),
+            Pseudo::HostArgument,
+        ),
         "is" => Pseudo::Is(forgiving()),
         "where" => Pseudo::Where(forgiving()),
         "not" if invalid(false) => Pseudo::unknown(name, Some(&String::from_utf16_lossy(arg))),
@@ -567,6 +580,7 @@ fn invalid_item(item: &[u16], relative: bool) -> bool {
 fn parse_type_selector(source: &[u16], index: &mut usize, compound: &mut Compound) {
     let start = *index;
     let tag = ident(source, index);
+    compound.has_type = *index > start;
     if let Some((namespace, name)) = namespaced_type(&source[start..*index]) {
         compound.namespace = namespace;
         compound.tag = name;
@@ -703,7 +717,8 @@ impl Tree {
     ) -> std::rc::Rc<[Handle]> {
         let selectors = dom_list(source);
         // `:scope` is the element the query is called on (the document element otherwise)
-        let scope = (self.node_type(root) == NodeType::Element).then_some(root);
+        let scope = (self.node_type(root) == NodeType::Element || self.shadow_host(root).is_some())
+            .then_some(root);
         let mut result = Vec::new();
         let mut stack = Vec::new();
         self.for_each_light_child(root, |child| stack.push(child));
@@ -728,7 +743,11 @@ impl Tree {
     }
     /// `element.matches()` for original units: `:scope` is `node`.
     pub fn matches_units(&self, node: Handle, source: &[u16]) -> bool {
-        self.matches_units_scoped(node, source, node)
+        let selectors = dom_list(source);
+        let shadow_root = self.selector_shadow_root(node, &selectors);
+        selectors
+            .iter()
+            .any(|selector| self.matches_complex_in_shadow(node, selector, node, shadow_root))
     }
     /// [`Tree::matches_units`] with `scope` as the `:scope` element.
     pub fn matches_units_scoped(&self, node: Handle, source: &[u16], scope: Handle) -> bool {
@@ -740,12 +759,12 @@ impl Tree {
     #[must_use]
     pub fn closest_units(&self, node: Handle, source: &[u16]) -> Option<Handle> {
         let selectors = dom_list(source);
+        let shadow_root = self.selector_shadow_root(node, &selectors);
         let mut current = Some(node);
         while let Some(element) = current.filter(|&n| self.node_type(n) == NodeType::Element) {
-            if selectors
-                .iter()
-                .any(|selector| self.matches_complex_in(element, selector, node))
-            {
+            if selectors.iter().any(|selector| {
+                self.matches_complex_in_shadow(element, selector, node, shadow_root)
+            }) {
                 return Some(element);
             }
             current = self.parent(element);
@@ -753,6 +772,9 @@ impl Tree {
         None
     }
     pub fn get_element_by_id_units(&self, id: &[u16]) -> Option<Handle> {
+        if id.is_empty() {
+            return None;
+        }
         let mut stack = vec![self.root()];
         while let Some(node) = stack.pop() {
             if self.node_type(node) == NodeType::Element
@@ -842,4 +864,24 @@ fn state_has_valid_start(source: &[u16], start: usize) -> bool {
                     || state_name_start(next)
                     || next == 92 && state_escape_end(source, start + 1).is_some()
             })
+}
+
+#[cfg(test)]
+mod invariant_tests {
+    use super::UnitAttrMatch;
+
+    #[test]
+    fn unsupported_attribute_operator_never_matches() {
+        for insensitive in [false, true] {
+            let record = UnitAttrMatch {
+                op: u16::MAX,
+                value: vec![65],
+                insensitive,
+                sensitive: false,
+            };
+            for candidate in [vec![], vec![65], vec![97]] {
+                assert!(!record.matches_case(&candidate, true));
+            }
+        }
+    }
 }

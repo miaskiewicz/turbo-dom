@@ -1,0 +1,36 @@
+{
+  "sourceAnchor": "c0dd77e961dba72b8d045bb48c0b71d689fa3d27",
+  "tarSha256": "6589209594d212bdce32a2d482c80fe9607380d3abb56fa9b26a98874d2f56fc",
+  "tarPath": "/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/observable-default-package-v3-rjswU0/pack-full/miaskiewicz-turbo-dom-0.8.11.tgz",
+  "members": {
+    "package/native-collections/collection-host.node-v147.darwin-arm64.node.json": {
+      "bytes": 2246,
+      "sha256": "bec6a4fb29b3d0b9e696f515bbe07a45942adf1a6233ba1d76e8153ff70db1e3"
+    },
+    "package/native-promise/inventory.json": {
+      "bytes": 298,
+      "sha256": "981c30fb960ce7b588154ddfc88957225a30caa49dddc62d1fae4babdcb9a661"
+    },
+    "package/native-promise/promise-host.node-v147.darwin-arm64.json": {
+      "bytes": 800,
+      "sha256": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4"
+    },
+    "package/native-collections/collection-host.node-v147.darwin-arm64.node": {
+      "bytes": 62568,
+      "sha256": "99a327a325b5ea50f0e9f3e7ad170f117113203bb51bd44535432d764b2194fc"
+    },
+    "package/native-promise/promise-host.node-v147.darwin-arm64.node": {
+      "bytes": 53984,
+      "sha256": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e"
+    },
+    "package/native-css/turbo-dom-css.darwin-arm64.node": {
+      "bytes": 22149888,
+      "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+    },
+    "package/turbo-dom-parser.darwin-arm64.node": {
+      "bytes": 6699256,
+      "sha256": "c3ffffe61278157b396a3bf5d73370c20a0818378e8011993320cac444dd0aaf"
+    }
+  },
+  "scope": "Read directly from actual offline-installed tar; not foreign native execution or complete release inventory."
+}

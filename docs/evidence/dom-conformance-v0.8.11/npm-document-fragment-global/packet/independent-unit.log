@@ -1,0 +1,16 @@
+✔ global inventory keeps non-enumerable fragment constructor chrome-158 {"parser":"native"} (10.750167ms)
+✔ global inventory keeps non-enumerable fragment constructor chrome-158 {"parser":"native","observable":false} (2.107208ms)
+✔ global inventory keeps non-enumerable fragment constructor chrome-158 {"parser":"wasm"} (3.481167ms)
+✔ global inventory keeps non-enumerable fragment constructor chrome-158 {"parser":"wasm","observable":true} (2.55475ms)
+✔ global inventory keeps non-enumerable fragment constructor spec {"parser":"native"} (2.149083ms)
+✔ global inventory keeps non-enumerable fragment constructor spec {"parser":"native","observable":false} (1.890708ms)
+✔ global inventory keeps non-enumerable fragment constructor spec {"parser":"wasm"} (1.853334ms)
+✔ global inventory keeps non-enumerable fragment constructor spec {"parser":"wasm","observable":true} (2.2395ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122.007375

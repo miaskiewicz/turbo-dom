@@ -100,6 +100,7 @@
     if(sources.length)native('schedule',observer);
   }
   function enqueue(observer,value,event,interested,old,groups) {
+    if(value.smilImmediate){if(interested)apply(value.smilImmediate,undefined,[event]);return;}
     if(event.type==='childList'&&event.removed.length)addTransients(observer,value,event,groups);
     if(!interested)return;
     const record=create(recordPrototype);
@@ -129,8 +130,16 @@
     native('register',observer,event=>queue(observer,value,event),()=>{
       const rows=value.queue;value.queue=[];removeTransients(observer,value);
       if(rows.length)apply(value.callback,observer,[rows,observer]);
-    },event=>captureChildList(observer,value,event),event=>addTransients(observer,value,event,[value.registrations,value.transients]));
+    },event=>captureChildList(observer,value,event),event=>{if(!value.smilImmediate)addTransients(observer,value,event,[value.registrations,value.transients]);});
   },'MutationObserver',1,true,true);
+  ns.setSmilMutationObserver=(observer,callback)=>{state(observer).smilImmediate=callback;native('smil',observer);};
+  ns.observeSmilShadow=(observer,target)=>{
+    const value=state(observer),rows=value.registrations;
+    if(rows.length>=1024){const keep=[];for(let i=0;i<rows.length;i++)if(read(rows[i].target))append(keep,rows[i]);value.registrations=keep;}
+    if(value.registrations.length>=1024)return false;
+    const option={__proto__:null,attributeFilter:undefined,attributeOldValue:false,attributes:true,characterData:false,characterDataOldValue:false,childList:true,subtree:true};
+    append(value.registrations,{__proto__:null,target:new WeakRefValue(target),options:option});native('anchor',observer,target,true);native('recordTree',target);return true;
+  };
   const prototype=MutationObserver.prototype;
   function method(name,length,fn){define(prototype,name,{__proto__:null,value:make(fn,name,length),writable:true,enumerable:true,configurable:true});}
   method('observe',1,function(target,init){

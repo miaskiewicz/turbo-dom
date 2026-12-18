@@ -7,7 +7,10 @@ fn iframe_sandbox_tokens_and_put_forwards_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><head></head><body></body>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><head></head><body></body>",
+    );
     let probe = include_str!("frame_tokens_probe.js")
         .trim()
         .trim_end_matches(';');

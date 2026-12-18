@@ -1,0 +1,73 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/historical.html",
+    "variant": "/dom/historical.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 80,
+    "pass": 76,
+    "changes": [
+      {
+        "name": "Historical DOM features must be removed: xmlEncoding",
+        "before": 0,
+        "after": 1
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlStandalone",
+        "before": 0,
+        "after": 1
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlVersion",
+        "before": 0,
+        "after": 1
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/historical.html",
+    "variant": "/dom/historical.html",
+    "worker": "worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 80,
+    "pass": 80,
+    "changes": [],
+    "chromeDifferences": [
+      {
+        "name": "Historical DOM features must be removed: DOMError",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlEncoding",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlStandalone",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      },
+      {
+        "name": "Historical DOM features must be removed: xmlVersion",
+        "candidate": 0,
+        "chrome": 1,
+        "message": null
+      }
+    ]
+  }
+]

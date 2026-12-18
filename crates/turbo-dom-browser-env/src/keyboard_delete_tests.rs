@@ -17,8 +17,8 @@ fn with_control_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v
     let scope = &mut v8::ContextScope::new(scope, context);
     // Pin the UA font to the Chrome 156 control capture, like the editing/selection harnesses.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(scope, html);
-    run_js(
+    crate::browser_env::install_with_html_checked(scope, html);
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
@@ -32,7 +32,7 @@ fn with_control_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v
             .and_then(|value| value.to_object(scope))
             .unwrap()
     };
-    run_js(scope, "window.ev=[];for(const ty of['beforeinput','input','selectionchange','select'])document.addEventListener(ty,e=>ev.push(ty),true);");
+    crate::browser_env::run_js_checked(scope, "window.ev=[];for(const ty of['beforeinput','input','selectionchange','select'])document.addEventListener(ty,e=>ev.push(ty),true);");
     body(scope, document);
     reset();
 }

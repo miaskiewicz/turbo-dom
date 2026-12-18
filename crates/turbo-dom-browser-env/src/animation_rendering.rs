@@ -243,7 +243,10 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><div id=target></div>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><div id=target></div>",
+        );
         let path = v8::Function::new(scope, path_callback).unwrap();
         let validate = v8::Function::new(scope, validate_callback).unwrap();
         let key = v8::String::new(scope, "__path").unwrap();

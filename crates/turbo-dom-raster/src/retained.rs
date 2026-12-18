@@ -51,6 +51,21 @@ impl PreparedScene {
         canvas: CanvasDescriptor,
     ) -> Result<Self, RenderError> {
         canvas.pixel_size()?;
+        if scene.snapshot.has_unavailable_vector_clips() {
+            return Err(RenderError::Paint(
+                "vector clip representation unavailable".into(),
+            ));
+        }
+        if scene.snapshot.paint_metadata().is_some_and(|metadata| {
+            metadata
+                .polygon_styles()
+                .values()
+                .any(|style| style.point_count() == 0)
+        }) {
+            return Err(RenderError::Paint(
+                "polygon clip reference unavailable".into(),
+            ));
+        }
         let mut layers = scene.resources.shadow_layers.clone();
         if let Some(metadata) = scene.snapshot.paint_metadata() {
             layers.extend(
@@ -528,6 +543,11 @@ fn paint_tiles(
     let context = crate::shadow_layers::PaintContext {
         images: &scene.scene.resources.images,
         layers: &scene.layers,
+        polygons: scene
+            .scene
+            .snapshot
+            .paint_metadata()
+            .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles),
     };
     let input = crate::scene_work::WorkPaint {
         input: &context,

@@ -8,6 +8,12 @@ WebGL call batches. It does no I/O: the caller supplies image bytes.
 
 ## Release and upgrade notes
 
+The 0.8.11 family includes later canvas/touch integration and npm parity work.
+Those bindings do not expand this crate's standalone contract. The
+[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+known deferred issues and source-bound validation receipts.
+
+
 The current API includes immutable prepared scenes, retained repaint, bounded
 page-region painting and exact pixel comparisons added in earlier releases.
 Preparation still performs full layout. Version 0.8.10 aligns dependencies; it
@@ -15,8 +21,26 @@ does not introduce a new renderer. The tiny-skia derivative stays at 0.11.4 and
 the optional unwind-safe rav1d derivative at 1.1.0. Their Rust type identities
 and release versions are independent of this crate.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+Version 0.8.11 improves viewport/media handling and bounded CanvasPattern replay.
+Prepared scenes add selected alpha coverage and sampled native opaque-overwrite
+receipts for separately admitted plain, clipped affine, vector-mask, translucent
+solid and opacity-group profiles. These replay actual native dispatches at requested
+pixels; box overlap alone is insufficient. Unsupported effects fail explicitly.
+A separate inner-group API proves bounded overwrites inside a shared native
+opacity buffer. Its explicitly unattenuated diagnostic replay is distinct from
+original page alpha; different faded subgroups remain inconclusive. See the
+[component-scene contract](COMPONENT-SCENES.md).
+Receipts concern native output at admitted samples, not browser-wide visibility,
+complete occlusion or general paint-order parity. Wider pattern sampling and source
+providers remain in [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and
+[#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+Retained local controls are not a fresh all-platform rendering or distribution
+pass for 0.8.11. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+does not validate raster pixels, codecs or consumer rendering. Exact-source
+rendering/platform and consumer checks remain pending.
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
@@ -184,7 +208,21 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
   `putImageData` accepts recorded sRGB RGBA8 payloads and replaces device pixels,
   including transparent pixels, with dirty-source and destination clipping. It ignores
   transforms, global alpha and compositing, as Chrome does. Logs containing ImageData
-  use software replay even with `gpu-metal`, avoiding per-pixel GPU geometry. Colours go
+  use software replay even with `gpu-metal`, avoiding per-pixel GPU geometry.
+  Recorded `CanvasPattern` pixels also use software replay. Pattern transforms and each
+  canvas transform operation must be identity with integer translation within
+  ±1,048,576 pixels, including operations later reset. Lossy, scaled, rotated, fractional
+  and larger transforms return an error, except positive integer pattern scales through 16 and right-angle pattern
+  rotations with smoothing disabled. Pattern draws with fractional global alpha
+  also return an error because blending can differ from Chrome. Pattern logs also
+  resolve straight-alpha half ties for full readbacks below 4096 pixels and
+  for power-of-two byte alphas in larger readbacks. Other ambiguous large ties
+  remain rejected, including unrelated pixels. The
+  small conversion is pinned across every byte channel and alpha; Chrome uses
+  a different conversion path at the 4096-pixel boundary.
+  Pattern sources are capped at 4 MiB,
+  logs at 16 MiB of pattern data, and tile and mask work at 64 million pixels each.
+  Other pattern sampling remains unsupported. Colours go
   through turbo-dom's `rtdom::color::parse_color`. `measure_text` measures a text run (width, height) with the bundled or system faces;
   `measure_canvas_text(text, font)` is canvas `measureText`'s width for a CSS `font`
   shorthand. Canvas text uses the bundled faces; `canvas_ops_png_with_fonts(width,
@@ -197,6 +235,11 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
 Images decode once. PNG and SVG go through turbo-dom-layout's shared image layer
 (`image::decode_png_rgba`, `svg::rasterize` at 1x). JPEG, GIF, WebP, BMP and ICO/CUR use the
 `image` crate. AVIF (`avif`) and JPEG XL (`jxl`) have their own decoders.
+
+Hosts can use `turbo_dom_raster::decode_image` for the same decoding path. A
+successful result can contain only intrinsic size and no pixels, so check the
+pixel dimensions and `rgba` before using it as a pixel source. The `placeholder`
+flag marks formats without a decoder in the current build.
 
 Images follow Blink's load decision:
 - A body cut short before its size point is broken.
@@ -229,8 +272,11 @@ vertical geometry below about 20px is not modelled, so 12–16px text differs mo
 
 ## Gates
 
-- Line coverage **100%** in each CI configuration (default, `--features avif`,
+- Required line coverage: **99.9%** in each CI configuration (default, `--features avif`,
   `--features jxl`); each is a blocking gate in turbo-dom's `coverage` job.
+  Earlier rates cannot establish a final pass after the confirmed mapper false pass.
+  Corrected final runs remain pending; the earlier AVIF coverage run timed out
+  without a coverage result. See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
   Branches that could not run were restructured or removed as provably dead: a `FontFace`'s
 bytes always re-parse (`glyph::outline_face`), the bundled faces always resolve
 (`measure_text`, canvas text), a clip layer or shadow scratch within its bounds always
@@ -300,6 +346,14 @@ area excludes temporary compositing layers and is not a peak-memory estimate.
 Selected region capture currently paints a page-sized canvas before copying the
 region. An empty clipped region performs no paint or copy. Existing APIs remain
 uninstrumented and retain the same resource, provenance and unsupported guards.
+
+`PreparedPaintScene::component_pixel_difference_summary` compares the whole
+bounded native canvas with the same scene painted without the selected subtree's
+own paint. It counts changed premultiplied RGBA pixels and returns their tight
+half-open device-pixel bounds. The two renders use the same frozen scene and
+resources. At most 4,096 fragments and 262,144 pixels are admitted. A change
+proves only a native output difference; no change does not prove invisibility or
+occlusion, and neither outcome establishes browser pixel parity or ownership.
 
 ### Direct prepared page-region painting
 

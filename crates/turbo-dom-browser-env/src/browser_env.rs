@@ -11,6 +11,9 @@
 //! removeChild, get/setAttribute, id/className/tagName/textContent, querySelector(All)/getElementById.
 //! Events, cssom/style, classList, forms etc. grew in P3.3 and later. Always on (`enabled()`).
 
+#[path = "text_codecs.rs"]
+mod text_codecs;
+
 #[macro_use]
 #[path = "context_rehydrate.rs"]
 mod context_rehydrate;
@@ -42,8 +45,14 @@ mod element_internals;
 mod element_members;
 #[path = "external_refs.rs"]
 pub(crate) mod external_refs;
+// Numeric implementations retain their existing target qualification. Ordinary
+// child-module paths let compiler input evidence identify the selected body.
 #[path = "svg_geometry.rs"]
 mod svg_geometry;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod svg_geometry_mac_arm64;
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+mod svg_geometry_unsupported;
 #[path = "template_data.rs"]
 mod template_data;
 pub use dom_isolation::{activate_isolate, reset_isolate, NativeDomScope};
@@ -82,6 +91,8 @@ pub use script_state::{
     PreparedScript, ScriptState,
 };
 
+#[path = "message_channel.rs"]
+mod message_channel;
 #[path = "mutation_observers.rs"]
 mod mutation_observers;
 pub use event_brands::{
@@ -93,9 +104,12 @@ pub use event_listeners::capture_window_event_interfaces;
 pub use mutation_observers::{install_mutation_consumer, remove_mutation_consumer};
 
 /// Capture the trusted host timer after the runtime has installed its scheduler.
+/// This also starts initial parsed inline PNG requests.
 /// Guest code cannot install or replace this private lifecycle capability.
 pub fn capture_popover_scheduler(scope: &mut v8::PinScope) {
     html_popover::capture_scheduler(scope);
+    image_png::activate(scope);
+    message_channel::resume(scope);
 }
 /// Capture the host's rendering seam for view transitions: `host("frame", step)` runs
 /// `step(timestamp)` after the next frame's animation frame callbacks, `host("suppress",
@@ -117,13 +131,25 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
         .unwrap_or_default();
     for context in contexts {
         if let Some(context) = context.to_local(scope) {
+            {
+                let context_scope = &mut v8::ContextScope::new(scope, context);
+                message_channel::retire(context_scope);
+            }
             context.remove_slot::<EventRecordAccessor>();
+            context.remove_slot::<InputCapabilityBrand>();
             context.remove_slot::<HostEventDispatcher>();
             context.remove_slot::<FocusEventFactory>();
             context.remove_slot::<InlineHandlerSetter>();
             context.remove_slot::<EngineTaskScope>();
             #[cfg(feature = "host-internals")]
             hyperlink_activation::set_hyperlink_activation_handler(context, None);
+            #[cfg(feature = "host-internals")]
+            document_stream::set_frame_document_loader(context, None);
+            #[cfg(feature = "host-internals")]
+            frame_removal::set_frame_removal_handler(context, None);
+            #[cfg(feature = "host-internals")]
+            frame_removal::set_frame_removal_interest(context, None);
+            event_listeners::set_window_unload_allowed(context, None);
             event_listeners::clear_context(context);
             range_contents::clear_context(context);
         }
@@ -154,6 +180,13 @@ pub fn set_interface_record<'s>(
     collection_records::set(scope, object, record)
 }
 
+#[path = "form_data_host.rs"]
+mod form_data_host;
+pub use form_data_host::install_form_data_host;
+#[path = "blob_file_host.rs"]
+mod blob_file_host;
+pub use blob_file_host::install_blob_file_form_data_host;
+
 #[path = "document_basics.rs"]
 mod document_basics;
 #[path = "document_legacy.rs"]
@@ -166,8 +199,15 @@ pub use document_legacy::{
 };
 #[path = "document_stream.rs"]
 mod document_stream;
+#[path = "fragment_target.rs"]
+mod fragment_target;
+pub use document_stream::{
+    advance_host_parser, begin_host_parser, host_parser_is_current, HostParserToken,
+};
 #[path = "dom_implementation.rs"]
 mod dom_implementation;
+#[path = "pi_attributes.rs"]
+mod pi_attributes;
 pub use dom_implementation::set_initializer as set_inert_document_initializer;
 #[path = "document_xpath.rs"]
 mod document_xpath;
@@ -198,6 +238,11 @@ pub use editing::{
 };
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
+#[path = "frame_identity.rs"]
+mod frame_identity;
+#[cfg(feature = "host-internals")]
+#[path = "frame_removal.rs"]
+pub(super) mod frame_removal;
 #[path = "html_dialog.rs"]
 mod html_dialog;
 #[path = "html_invokers.rs"]
@@ -209,6 +254,8 @@ mod html_popover;
 #[cfg(feature = "host-internals")]
 #[path = "hyperlink_activation.rs"]
 pub(super) mod hyperlink_activation;
+#[path = "image_png.rs"]
+mod image_png;
 #[path = "mutation_result.rs"]
 pub(super) mod mutation_result;
 use mutation_result::NamedMutationResult;
@@ -217,6 +264,12 @@ mod pointer_events;
 #[path = "typed_om.rs"]
 mod typed_om;
 pub use pointer_events::{host_pointer, PointerLockPolicy};
+#[path = "touch_device.rs"]
+mod touch_device;
+pub use touch_device::{
+    host_touch, host_touch_with_policy, TouchError, TouchPhase, TouchPoint, TouchPolicy,
+    TouchResult,
+};
 #[cfg(test)]
 #[path = "canvas_draw_element_tests.rs"]
 mod canvas_draw_element_tests;
@@ -251,6 +304,9 @@ mod input_members;
 mod interest_invokers;
 #[path = "key_order.rs"]
 mod key_order;
+#[cfg(test)]
+#[path = "queue_microtask_tests.rs"]
+mod queue_microtask_tests;
 pub use chrome158_surface::install_chrome158_surface;
 #[path = "reference_target.rs"]
 mod reference_target;
@@ -414,6 +470,7 @@ const KNOWN: &[&str] = &[
     "children",
     "parentElement",
     "firstElementChild",
+    "nextElementSibling",
     "namespaceURI",
     "value",
     "append",
@@ -555,10 +612,14 @@ mod document_base;
 
 struct DomState {
     tree: Tree,
+    window_names: document_basics::WindowNames,
     /// handle → JS node object, for identity (`el === el`).
     cache: rustc_hash::FxHashMap<Handle, v8::Weak<v8::Object>>,
     checked_radios: HashMap<Handle, Option<Handle>>,
     dialog: html_dialog::State,
+    top_layer_order: Vec<(Handle, u8)>,
+    top_layer_order_reliable: bool,
+    top_layer_work_remaining: usize,
     /// shared element object template (internal_field_count = 2).
     el_template: v8::Global<v8::ObjectTemplate>,
     shadow_modes: HashMap<Handle, String>,
@@ -568,6 +629,8 @@ struct DomState {
     parser_scripts: Vec<Handle>,
     resource_active: bool,
     basics_state: Option<v8::Weak<v8::Object>>,
+    frame_identity: frame_identity::State,
+    frame_parent: Option<frame_identity::Parent>,
     control_clone: Option<v8::Weak<v8::Function>>,
     css_policy: css_policy::PolicyState,
     event_handlers: event_handlers::State,
@@ -589,6 +652,60 @@ struct DomState {
     /// [`reset`]. Wrappers carry it next to their DOM id (see [`owner_tag`]), so a wrapper
     /// that outlives its tree never resolves against a later tree under the same id.
     serial: u64,
+}
+
+impl DomState {
+    // Reconcile after each native top-layer lifecycle mutation. When multiple
+    // new entries or overlapping reasons appear together, ordering is unknown.
+    fn reconcile_top_layer(&mut self) {
+        let count = self
+            .dialog
+            .host_modal_nodes()
+            .len()
+            .saturating_add(self.popover.host_open_nodes().len())
+            .saturating_add(self.tree.fullscreen_stack().len());
+        if count == 0 {
+            self.top_layer_order.clear();
+            self.top_layer_order_reliable = true;
+            self.top_layer_work_remaining = 65_536;
+            return;
+        }
+        if !self.top_layer_order_reliable {
+            return;
+        }
+        if count > 1024 || count > self.top_layer_work_remaining {
+            self.top_layer_order.clear();
+            self.top_layer_order_reliable = false;
+            return;
+        }
+        self.top_layer_work_remaining -= count;
+        let current: Vec<(Handle, u8)> = self
+            .dialog
+            .host_modal_nodes()
+            .iter()
+            .copied()
+            .map(|h| (h, 0))
+            .chain(self.popover.host_open_nodes().map(|h| (h, 1)))
+            .chain(self.tree.fullscreen_stack().iter().copied().map(|h| (h, 2)))
+            .collect();
+        let current_set: std::collections::HashSet<_> = current.iter().copied().collect();
+        self.top_layer_order
+            .retain(|entry| current_set.contains(entry));
+        let old: std::collections::HashSet<_> = self.top_layer_order.iter().copied().collect();
+        let added: Vec<_> = current
+            .iter()
+            .copied()
+            .filter(|entry| !old.contains(entry))
+            .collect();
+        if added.len() > 1 {
+            self.top_layer_order_reliable = false;
+        }
+        self.top_layer_order.extend(added);
+        let nodes: std::collections::HashSet<_> = current.iter().map(|(h, _)| *h).collect();
+        if nodes.len() != current.len() {
+            self.top_layer_order_reliable = false;
+        }
+    }
 }
 
 thread_local! {
@@ -781,6 +898,7 @@ fn_slots!([
     FormDataEventDispatcher,
     FocusEventFactory,
     EventRecordAccessor,
+    InputCapabilityBrand,
     HostEventDispatcher,
     InlineHandlerSetter,
     EngineTaskScope,
@@ -872,6 +990,82 @@ pub fn install_independent_utf16_source_positions(scope: &mut v8::PinScope, unit
         Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
     );
 }
+thread_local! { static XML_WINDOW_INSTALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+struct XmlWindowInstallGuard(bool);
+impl Drop for XmlWindowInstallGuard {
+    fn drop(&mut self) {
+        XML_WINDOW_INSTALL.with(|flag| flag.set(self.0));
+    }
+}
+/// Failure to install a window backed by XML.
+#[derive(Debug)]
+pub enum XmlWindowError {
+    UnsupportedMime,
+    UnsupportedEncoding,
+    Setup(SetupTerminated),
+}
+impl std::fmt::Display for XmlWindowError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnsupportedMime => f.write_str("unsupported XML MIME type"),
+            Self::UnsupportedEncoding => f.write_str("unsupported XML encoding"),
+            Self::Setup(error) => error.fmt(f),
+        }
+    }
+}
+impl std::error::Error for XmlWindowError {}
+impl From<SetupTerminated> for XmlWindowError {
+    fn from(value: SetupTerminated) -> Self {
+        Self::Setup(value)
+    }
+}
+/// Install a parsed XML document as the current window document. The source must
+/// already be decoded using its XML encoding and `encoding` must name that codec.
+pub fn install_independent_xml(
+    scope: &mut v8::PinScope,
+    source: &str,
+    content_type: &str,
+    encoding: &str,
+) -> Result<bool, XmlWindowError> {
+    if !matches!(
+        content_type,
+        "application/xml" | "application/xhtml+xml" | "image/svg+xml"
+    ) {
+        return Err(XmlWindowError::UnsupportedMime);
+    }
+    let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes())
+        .ok_or(XmlWindowError::UnsupportedEncoding)?
+        .name();
+    let mut parsed = xml_documents::parse(source);
+    parsed
+        .tree
+        .set_null_fragment_scripts(content_type != "application/xhtml+xml");
+    let old = XML_WINDOW_INSTALL.with(|flag| flag.replace(true));
+    let _guard = XmlWindowInstallGuard(old);
+    install_independent_tree_mode(scope, parsed.tree, false);
+    setup_result(scope)?;
+    let id = scope
+        .get_current_context()
+        .get_slot::<DomContextId>()
+        .ok_or(SetupTerminated)?
+        .0;
+    let _dom = DomScope::enter(id);
+    let root = with_tree(Tree::root).ok_or(SetupTerminated)?;
+    let document = wrap(scope, root);
+    xml_documents::seed_window(
+        scope,
+        document,
+        content_type,
+        encoding,
+        parsed.declaration.as_deref(),
+    )
+    .ok_or(SetupTerminated)?;
+    template_contents::realize_xml(scope, document).ok_or(SetupTerminated)?;
+    XML_WINDOW_INSTALL.with(|flag| flag.set(old));
+    run_init_scripts(scope);
+    setup_result(scope)?;
+    Ok(parsed.well_formed)
+}
 fn install_independent_tree(scope: &mut v8::PinScope, tree: Tree) {
     install_independent_tree_mode(scope, tree, true);
 }
@@ -902,6 +1096,7 @@ fn install_independent_tree_mode(scope: &mut v8::PinScope, tree: Tree, init_scri
         install_with_tree(scope, tree);
     } else {
         install_document_body(scope, tree);
+        sync_dom_conformance_globals(scope);
     }
 }
 
@@ -992,6 +1187,11 @@ fn parse_html_tree_with<'s>(
     sanitizer: Option<(&sanitizer::Config, bool)>,
 ) -> v8::Local<'s, v8::Object> {
     tree.set_processing_instructions(true);
+    let mode = scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::default(), |mode| *mode);
+    tree.set_dom_conformance(mode);
     let id = NEXT_DOM_ID.with(|next| {
         let id = next.get();
         next.set(id + 1);
@@ -1024,6 +1224,7 @@ fn parse_html_tree_with<'s>(
     DOM.with(|dom| {
         *dom.borrow_mut() = Some(Box::new(DomState {
             serial: next_tree_serial(),
+            window_names: Default::default(),
             scripts: script_state::initial(&tree),
             parser_scripts: Vec::new(),
             resource_active: false,
@@ -1032,9 +1233,14 @@ fn parse_html_tree_with<'s>(
             cache: rustc_hash::FxHashMap::default(),
             checked_radios: Default::default(),
             dialog: Default::default(),
+            top_layer_order: Vec::new(),
+            top_layer_order_reliable: true,
+            top_layer_work_remaining: 65_536,
             el_template: template,
             shadow_modes: HashMap::new(),
             basics_state: None,
+            frame_identity: Default::default(),
+            frame_parent: None,
             control_clone,
             css_policy: Default::default(),
             event_handlers: Default::default(),
@@ -1802,6 +2008,28 @@ fn with_tree<R>(f: impl FnOnce(&Tree) -> R) -> Option<R> {
     DOM.with(|d| d.borrow().as_ref().map(|s| f(&s.tree)))
 }
 fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
+    with_tree_mut_tracking(f, true)
+}
+
+/// CharacterData values cannot move wrappers between ownership components.
+/// Keep pending ownership work and the full mutation/observer lifecycle.
+fn set_character_data_units(node: Handle, units: &[u16]) -> Option<()> {
+    let may_reparent =
+        with_tree(|tree| !matches!(tree.node_type_id(node), 3 | 4 | 7 | 8)).unwrap_or(true);
+    with_tree_mut_tracking(
+        |tree| tree.set_text_content_utf16(node, units),
+        may_reparent,
+    )
+}
+
+/// Only for detached leaf/empty-fragment allocation. `wrap` observes and places
+/// the new wrapper before projection; no existing wrapper changes component.
+fn with_tree_new_node(f: impl FnOnce(&mut Tree) -> Handle) -> Option<Handle> {
+    with_tree_mut_tracking(f, false)
+}
+
+fn with_tree_mut_tracking<R>(f: impl FnOnce(&mut Tree) -> R, may_reparent: bool) -> Option<R> {
+    mutation_observers::may_queue_events();
     let recording = mutation_observers::recording();
     DOM.with(|d| {
         d.borrow_mut().as_mut().map(|s| {
@@ -1812,7 +2040,7 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             } else {
                 s.tree.stop_recording();
             }
-            s.ownership_dirty = true;
+            s.ownership_dirty |= may_reparent;
             let result = f(&mut s.tree);
             s.document_base
                 .refresh(&s.tree, s.event_handlers.base_url(), false);
@@ -2266,7 +2494,14 @@ fn el_append_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    if dom_mutations::insert_inputs_node_named(scope, parent, &[child], None, &[], "appendChild") {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[dom_mutations::Incoming::Node(child)],
+        None,
+        &[],
+        "appendChild",
+    ) {
         rv.set(args.get(0));
     }
 }
@@ -2323,14 +2558,15 @@ fn el_replace_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    let Some(old) = dom_mutations::reference_argument(scope, &args, 1) else {
+    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, child)
+    else {
         return;
     };
     let reference = with_tree(|tree| tree.next_sibling(old)).flatten();
     if dom_mutations::insert_inputs_node_named(
         scope,
         parent,
-        &[child],
+        &[dom_mutations::Incoming::Node(child)],
         reference,
         &[old],
         "replaceChild",
@@ -2377,7 +2613,7 @@ fn replace_character_data(
     let inserted = data.to_vec();
     range_live::replacing_data(scope, node, offset, count, inserted.len());
     units.splice(offset..offset + count, inserted);
-    with_tree_mut(|tree| tree.set_text_content_utf16(node, &units));
+    set_character_data_units(node, &units);
 }
 fn el_split_text(
     scope: &mut v8::PinScope,
@@ -2385,7 +2621,7 @@ fn el_split_text(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[3, 4]) else {
+    let Some(_) = receiver_handle(scope, &args, &[3, 4]) else {
         return;
     };
     if !require_arguments(scope, &args, 1) {
@@ -2394,21 +2630,17 @@ fn el_split_text(
     let Some(off) = arg_usize(scope, &args, 0) else {
         return;
     };
+    // Offset conversion can adopt the receiver into another document.
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[3, 4]) else {
+        return;
+    };
     if !checked_character_offset(scope, h, off) {
         return;
     }
-    let units = character_units(h);
-    let Some(new_h) = with_tree_mut(|tree| {
-        tree.set_text_content_utf16(h, &units[..off]);
-        let next = tree.create_text_node_utf16(&units[off..]);
-        if let Some(parent) = tree.parent(h) {
-            let reference = tree.next_sibling(h);
-            tree.insert_before(parent, next, reference);
-        }
-        next
-    }) else {
-        return;
-    };
+    // Receiver recapture above proves this document live after offset coercion.
+    let new_h = with_tree_mut(|tree| tree.split_text_utf16(h, off))
+        .expect("validated Text owns an installed document");
     range_live::splitting(scope, h, new_h, off);
     let node = wrap(scope, new_h);
     rv.set(node.into());
@@ -2972,12 +3204,9 @@ fn el_insert_adjacent_element<'s>(
     let Some(element) = dom_mutations::incoming_node(scope, &args, 1) else {
         return;
     };
-    let dom_mutations::Incoming::Node(object) = &element else {
-        return;
-    };
     let kind = {
-        let _source = DomScope::for_object(scope, *object);
-        handle_of(scope, *object).and_then(|node| with_tree(|tree| tree.node_type_id(node)))
+        let _source = DomScope::for_object(scope, element);
+        handle_of(scope, element).and_then(|node| with_tree(|tree| tree.node_type_id(node)))
     };
     if kind != Some(1) {
         let text = v8::String::new(scope, "The argument must be an Element").unwrap();
@@ -3006,7 +3235,13 @@ fn el_insert_adjacent_element<'s>(
         rv.set(v8::null(scope).into());
         return;
     };
-    if dom_mutations::insert_inputs(scope, parent, &[element], reference, &[]) {
+    if dom_mutations::insert_inputs(
+        scope,
+        parent,
+        &[dom_mutations::Incoming::Node(element)],
+        reference,
+        &[],
+    ) {
         rv.set(args.get(1));
     }
 }
@@ -3099,7 +3334,7 @@ fn el_insert_adjacent_html<'s>(
         }
         range_live::inserting(scope, parent, index, added);
     }
-    custom_elements::parser_inserted(scope, args.this(), &parsed, mark);
+    custom_elements::parser_inserted(scope, args.this(), &parsed, mark, None);
 }
 fn el_toggle_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -3107,9 +3342,9 @@ fn el_toggle_attribute<'s>(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    if receiver_handle(scope, &args, &[1]).is_none() {
         return;
-    };
+    }
     if !require_arguments(scope, &args, 1) {
         return;
     }
@@ -3119,7 +3354,19 @@ fn el_toggle_attribute<'s>(
     if !valid_attribute_name(scope, &units) {
         return;
     }
-    if with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false) {
+    // Name coercion can adopt the receiver into another document.
+    drop(_dom);
+    let _dom = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+        return;
+    };
+    let html_element = with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false);
+    let fold_name = html_element
+        && with_tree(Tree::root).is_some_and(|root| {
+            let document = wrap(scope, root);
+            !dom_implementation::is_xml_document(scope, document)
+        });
+    if fold_name {
         lower_ascii_units(&mut units);
     }
     let name = String::from_utf16_lossy(&units);
@@ -3444,7 +3691,9 @@ fn el_insert_before<'s>(
     let reference = if args.get(1).is_null_or_undefined() {
         None
     } else {
-        let Some(reference) = dom_mutations::reference_argument(scope, &args, 1) else {
+        let Some(reference) =
+            dom_mutations::insertion_reference_argument(scope, &args, 1, parent, child)
+        else {
             return;
         };
         Some(reference)
@@ -3452,7 +3701,7 @@ fn el_insert_before<'s>(
     if dom_mutations::insert_inputs_node_named(
         scope,
         parent,
-        &[child],
+        &[dom_mutations::Incoming::Node(child)],
         reference,
         &[],
         "insertBefore",
@@ -3537,20 +3786,13 @@ fn maybe_strip_value_tracker(scope: &mut v8::PinScope, this: v8::Local<v8::Objec
     }
 }
 
-/// Attribute lookup with the HTML case-insensitivity rule: try the exact name, then its lowercase
-/// form (React writes `tabindex`/`maxlength` lowercased; tests read `tabIndex`/`maxLength`). Exact-
-/// first preserves SVG camelCase attributes (`viewBox`).
-fn attr_get(t: &Tree, h: Handle, name: &str) -> Option<String> {
-    if let Some(v) = t.get_attribute(h, name) {
-        return Some(v.to_string());
-    }
-    let lower = name.to_ascii_lowercase();
-    if t.namespace_id(h) == 0 && lower != name {
-        if let Some(v) = t.get_attribute(h, &lower) {
-            return Some(v.to_string());
-        }
-    }
-    None
+// DOM qualified-name folding requires both HTML namespace and HTML document.
+fn folds_html_attribute_names(scope: &mut v8::PinScope, h: Handle) -> bool {
+    with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false)
+        && with_tree(Tree::root).is_some_and(|root| {
+            let document = wrap(scope, root);
+            !dom_implementation::is_xml_document(scope, document)
+        })
 }
 
 fn el_get_attribute<'s>(
@@ -3558,18 +3800,30 @@ fn el_get_attribute<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        h = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, h);
     let val = with_tree(|t| {
-        if t.namespace_id(h) == 0 {
+        if fold_name {
             lower_ascii_units(&mut name);
         }
         t.get_attribute_units(h, &name)
@@ -3592,25 +3846,32 @@ fn el_get_attribute_node<'s, 'i>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(owner) = receiver_handle(scope, &args, &[1]) else {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut owner) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
-    if with_tree(|tree| tree.namespace_id(owner) == 0).unwrap_or(false) {
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        owner = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, owner);
+    if fold_name {
         lower_ascii_units(&mut name);
     }
-    let data = with_tree(|tree| {
-        tree.attributes_units(owner)
-            .into_iter()
-            .find(|attribute| attribute.qualified_name == name)
-    })
-    .flatten();
+    let data = with_tree(|tree| tree.attribute_by_qualified_units(owner, &name)).flatten();
     let node = data.and_then(|data| {
         with_tree_mut(|tree| {
             tree.attribute_node_units(owner, data.namespace.as_deref(), &data.local_name)
@@ -3742,16 +4003,15 @@ fn el_remove_attribute_node<'s, 'i>(
         attr_type_error(scope, "An Attr node is required");
         return;
     };
-    let is_attr = {
+    let node = {
         let _source = DomScope::for_object(scope, attribute);
         handle_of(scope, attribute)
-            .and_then(|node| with_tree(|tree| tree.node_type_id(node)))
-            .is_some_and(|kind| kind == 2)
+            .filter(|&node| with_tree(|tree| tree.node_type_id(node)) == Some(2))
     };
-    if !is_attr {
+    let Some(node) = node else {
         attr_type_error(scope, "An Attr node is required");
         return;
-    }
+    };
     if dom_id_of(scope, attribute) != dom_id_of(scope, args.this()) {
         throw_dom_error(
             scope,
@@ -3760,10 +4020,6 @@ fn el_remove_attribute_node<'s, 'i>(
         );
         return;
     }
-    let Some(node) = handle_of(scope, attribute) else {
-        attr_type_error(scope, "An Attr node is required");
-        return;
-    };
     if with_tree(|tree| tree.attribute_owner(node) != Some(owner)).unwrap_or(true) {
         throw_dom_error(
             scope,
@@ -3849,8 +4105,10 @@ fn doc_create_attribute<'s, 'i>(
     if !valid_attribute_name(scope, &name) {
         return;
     }
-    lower_ascii_units(&mut name);
-    if let Some(node) = with_tree_mut(|tree| tree.create_attribute_units(None, &name, &[])) {
+    if !dom_implementation::is_xml_document(scope, args.this()) {
+        lower_ascii_units(&mut name);
+    }
+    if let Some(node) = with_tree_new_node(|tree| tree.create_attribute_units(None, &name, &[])) {
         let object = wrap(scope, node);
         rv.set(object.into());
     }
@@ -3885,7 +4143,7 @@ fn doc_create_attribute_ns<'s, 'i>(
         }
     };
     if let Some(node) =
-        with_tree_mut(|tree| tree.create_attribute_units(namespace.as_deref(), &name, &[]))
+        with_tree_new_node(|tree| tree.create_attribute_units(namespace.as_deref(), &name, &[]))
     {
         let object = wrap(scope, node);
         rv.set(object.into());
@@ -3953,18 +4211,30 @@ fn el_has_attribute<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        h = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, h);
     let has = with_tree(|t| {
-        if t.namespace_id(h) == 0 {
+        if fold_name {
             lower_ascii_units(&mut name);
         }
         t.get_attribute_units(h, &name).is_some()
@@ -4005,11 +4275,13 @@ fn fast_has_attribute(
             let Some(h) = receiver_handle_object(scope, receiver, &[1]) else {
                 return false;
             };
-            // The copied bytes are Latin-1 code units, not UTF-8.
+            // The copied bytes are Latin-1 code units, not UTF-8. No document
+            // lookup is needed when ASCII folding cannot change the name.
+            let fold_name =
+                bytes.iter().any(u8::is_ascii_uppercase) && folds_html_attribute_names(scope, h);
             with_tree(|tree| {
                 if bytes.is_ascii() {
-                    let html = tree.namespace_id(h) == 0;
-                    if html && bytes.iter().any(u8::is_ascii_uppercase) {
+                    if fold_name {
                         let mut lower = [0u8; 64];
                         if bytes.len() <= lower.len() {
                             for (output, input) in lower.iter_mut().zip(bytes) {
@@ -4028,7 +4300,7 @@ fn fast_has_attribute(
                     .iter()
                     .map(|&byte| u16::from(byte))
                     .collect::<Vec<_>>();
-                if tree.namespace_id(h) == 0 {
+                if fold_name {
                     lower_ascii_units(&mut units);
                 }
                 tree.get_attribute_units(h, &units).is_some()
@@ -4113,12 +4385,16 @@ const SELECTOR_MEMO_MAX_UNITS: usize = 512;
 
 /// Start the selector memo over: each install's page gets its own (the memo is per thread).
 fn clear_selector_memo() {
-    let _ = SELECTOR_MEMO.try_with(|memo| memo.borrow_mut().clear());
+    let _ = SELECTOR_MEMO.try_with(|memo| {
+        let mut memo = memo.borrow_mut();
+        memo[0].clear();
+        memo[1].clear();
+    });
 }
 
 thread_local! {
-    static SELECTOR_MEMO: RefCell<HashMap<Vec<u16>, std::rc::Rc<SelectorFacts>>> =
-        RefCell::new(HashMap::new());
+    static SELECTOR_MEMO: RefCell<[HashMap<Vec<u16>, std::rc::Rc<SelectorFacts>>; 2]> =
+        RefCell::new([HashMap::new(), HashMap::new()]);
 }
 
 /// Work counters for the deterministic selector perf gate (`perf_gates_tests`).
@@ -4141,11 +4417,20 @@ thread_local! {
 /// Test hook: whether the selector memo holds `units`.
 #[cfg(test)]
 pub(super) fn selector_memo_contains(units: &[u16]) -> bool {
-    SELECTOR_MEMO.with(|memo| memo.borrow().contains_key(units))
+    SELECTOR_MEMO.with(|memo| {
+        memo.borrow()
+            .iter()
+            .any(|entries| entries.contains_key(units))
+    })
 }
 
 fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
-    if let Some(facts) = SELECTOR_MEMO.with(|memo| memo.borrow().get(units).cloned()) {
+    // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome rejects explicit sensitive flags.
+    let allow_sensitive =
+        with_tree(|tree| tree.uses_standard(DomDecision::DomSelectorSensitiveFlag))
+            .unwrap_or(false);
+    let policy = usize::from(allow_sensitive);
+    if let Some(facts) = SELECTOR_MEMO.with(|memo| memo.borrow()[policy].get(units).cloned()) {
         return facts;
     }
     #[cfg(test)]
@@ -4153,7 +4438,9 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     let scalar = String::from_utf16_lossy(units);
     // The matcher is lenient; admission uses the same grammar as stylesheets.
     let facts = std::rc::Rc::new(SelectorFacts {
-        valid: !scalar.is_empty() && css_selector_syntax::selector_list(&scalar).is_some(),
+        valid: !scalar.is_empty()
+            && css_selector_syntax::selector_list_with_sensitive(&scalar, allow_sensitive)
+                .is_some(),
         pseudo: units.contains(&u16::from(b':')),
         unit_path: String::from_utf16(units).is_err() || units.contains(&92),
         scalar,
@@ -4163,10 +4450,11 @@ fn selector_facts(units: &[u16]) -> std::rc::Rc<SelectorFacts> {
     }
     SELECTOR_MEMO.with(|memo| {
         let mut memo = memo.borrow_mut();
-        if memo.len() >= SELECTOR_MEMO_LIMIT {
-            memo.clear();
+        if memo[0].len() + memo[1].len() >= SELECTOR_MEMO_LIMIT {
+            memo[0].clear();
+            memo[1].clear();
         }
-        memo.insert(units.to_vec(), facts.clone());
+        memo[policy].insert(units.to_vec(), facts.clone());
     });
     facts
 }
@@ -4182,7 +4470,7 @@ thread_local! {
 }
 
 /// Which state-dependent selector transforms can change (or reject) `selector`: bit 0
-/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition. A property of the text,
+/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target. A property of the text,
 /// kept per selector (the map is dropped past 4096 entries).
 fn transform_mask(selector: &str) -> u8 {
     if let Some(mask) = TRANSFORM_MASKS.with(|masks| masks.borrow().get(selector).copied()) {
@@ -4192,7 +4480,8 @@ fn transform_mask(selector: &str) -> u8 {
         | u8::from(html_dialog::applies(selector)) << 1
         | u8::from(interest_invokers::applies(selector)) << 2
         | u8::from(form_pseudo::applies(selector)) << 3
-        | u8::from(view_transitions::applies(selector)) << 4;
+        | u8::from(view_transitions::applies(selector)) << 4
+        | u8::from(fragment_target::applies(selector)) << 5;
     TRANSFORM_MASKS.with(|masks| {
         let mut masks = masks.borrow_mut();
         if masks.len() >= 4096 {
@@ -4291,7 +4580,7 @@ fn rewrite_pseudo_selector_stages(
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
     let mut rewritten = false;
-    for bit in 0..5u8 {
+    for bit in 0..6u8 {
         if !rewritten && mask & (1 << bit) == 0 {
             continue;
         }
@@ -4302,7 +4591,8 @@ fn rewrite_pseudo_selector_stages(
             2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
-            _ => view_transitions::selector(scope, node, &transformed)?,
+            4 => view_transitions::selector(scope, node, &transformed)?,
+            _ => fragment_target::selector(node, &transformed)?,
         };
         receipt.check()?;
         if next != transformed {
@@ -4406,18 +4696,15 @@ fn throw_selector_conversion_error(
     }
 }
 
-fn selector_primitive<'s>(
+fn selector_object_primitive<'s>(
     scope: &mut v8::PinScope<'s, '_>,
-    value: v8::Local<'s, v8::Value>,
+    object: v8::Local<'s, v8::Object>,
     operation: &str,
     interface: &str,
 ) -> Option<v8::Local<'s, v8::Value>> {
     #[cfg(test)]
     SELECTOR_WORK.with(|work| work.coercion_helpers.set(work.coercion_helpers.get() + 1));
-    if !value.is_object() {
-        return Some(value);
-    }
-    let object = v8::Local::<v8::Object>::try_from(value).ok()?;
+    let value: v8::Local<v8::Value> = object.into();
     let key = v8::Symbol::get_to_primitive(scope);
     let exotic = object.get(scope, key.into())?;
     if !exotic.is_null_or_undefined() {
@@ -4572,7 +4859,9 @@ fn selector_argument<'s>(
             "querySelector" | "matches" | "closest" | "webkitMatchesSelector"
         ) {
         let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
-        selector_primitive(scope, args.get(0), operation, interface)?
+        let object =
+            v8::Local::<v8::Object>::try_from(args.get(0)).expect("object selector argument");
+        selector_object_primitive(scope, object, operation, interface)?
     } else {
         args.get(0)
     };
@@ -4719,24 +5008,33 @@ fn set_inner_html<'s>(
     if template_contents::set_html(scope, node, &html) {
         return;
     }
-    if !dom_mutations::disconnect_for_removal(scope, node, false) {
+    let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(h, &html)).unwrap_or_default();
+    let parsed = children
+        .iter()
+        .map(|&child| wrap(scope, child))
+        .collect::<Vec<_>>();
+    for &object in &parsed {
+        custom_elements::parsed_with_context(scope, object, node);
+        template_contents::realize(scope, object);
+    }
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
+    }
+    let mark = custom_elements::event_mark(scope);
+    let prepared = custom_elements::prepare_parser_inserted(scope, node, &parsed);
+    if !dom_mutations::replace_children_snapshot(scope, h, &children) {
         return;
     }
     let _current_owner = DomScope::for_object(scope, args.holder());
     let h = handle_of(scope, args.holder()).expect("retained markup target");
-    range_live::replacing_children(scope, h);
-    let mark = custom_elements::event_mark(scope);
-    with_tree_mut(|t| t.set_inner_html_utf16(h, &html));
     form_checked_state::parsed(h);
     template_contents::realize(scope, node);
-    let mut parsed = Vec::new();
-    for child in with_tree(|tree| tree.children(h)).unwrap_or_default() {
-        let object = wrap(scope, child);
+    for &object in &parsed {
         template_contents::mark_parsed(scope, object, true);
-        parsed.push(object);
     }
     css_policy::invalidate_sheet(h);
-    custom_elements::parser_inserted(scope, node, &parsed, mark);
+    custom_elements::parser_inserted(scope, node, &parsed, mark, prepared);
 }
 fn get_outer_html(
     scope: &mut v8::PinScope,
@@ -4793,43 +5091,51 @@ fn set_outer_html<'s>(
     if xml_documents::set_markup(scope, node, parent, &html, true) {
         return;
     }
-    html_popover::disconnect(scope, node, true);
-    let position = with_tree(|tree| {
-        let children = tree.children(parent);
-        children
-            .iter()
-            .position(|&child| child == node)
-            .map(|index| (index, children.len()))
-    })
-    .flatten();
-    range_live::removing(scope, node);
-    let mark = custom_elements::event_mark(scope);
-    with_tree_mut(|tree| {
-        tree.insert_adjacent_html_utf16(node, "beforebegin", &html);
-        tree.remove_child(parent, node);
-    });
-    let object = wrap(scope, parent);
-    template_contents::realize(scope, object);
-    let mut parsed = Vec::new();
-    if let Some((index, previous_count)) = position {
-        let count = with_tree(|tree| tree.children(parent).len()).unwrap_or(previous_count - 1);
-        let added = count.saturating_add(1).saturating_sub(previous_count);
-        for child in with_tree(|tree| {
-            tree.children(parent)
-                .into_iter()
-                .skip(index)
-                .take(added)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default()
-        {
-            let child = wrap(scope, child);
-            template_contents::mark_parsed(scope, child, true);
-            parsed.push(child);
-        }
-        range_live::inserting(scope, parent, index, added);
+    let parent_object = wrap(scope, parent);
+    if !dom_mutations::disconnect_for_removal(scope, args.holder(), true) {
+        return;
     }
-    custom_elements::parser_inserted(scope, object, &parsed, mark);
+    let _parent_owner = DomScope::for_object(scope, parent_object);
+    let Some(parent) = handle_of(scope, parent_object) else {
+        return;
+    };
+    let owner = dom_id_of(scope, parent_object);
+    let node = handle_of(scope, args.holder())
+        .filter(|_| dom_id_of(scope, args.holder()) == owner)
+        .filter(|&node| with_tree(|tree| tree.parent(node) == Some(parent)).unwrap_or(false));
+    let Some(node) = node else {
+        throw_dom_error(
+            scope,
+            "NotFoundError",
+            "The outerHTML target is no longer a child of its parent.",
+        );
+        return;
+    };
+    let children =
+        with_tree_mut(|tree| tree.parse_inner_html_utf16(parent, &html)).unwrap_or_default();
+    let parsed = children
+        .iter()
+        .map(|&child| wrap(scope, child))
+        .collect::<Vec<_>>();
+    for &object in &parsed {
+        custom_elements::parsed_with_context(scope, object, parent_object);
+        template_contents::realize(scope, object);
+    }
+    // Fragment scripts are inert before post-connection consumers see the nodes.
+    for &child in &children {
+        script_state::parsed(child, true);
+    }
+    let mark = custom_elements::event_mark(scope);
+    let prepared = custom_elements::prepare_parser_inserted(scope, parent_object, &parsed);
+    if !dom_mutations::replace_disconnected(scope, parent, &children, node) {
+        return;
+    }
+    let _parent_owner = DomScope::for_object(scope, parent_object);
+    template_contents::realize(scope, parent_object);
+    for &object in &parsed {
+        template_contents::mark_parsed(scope, object, true);
+    }
+    custom_elements::parser_inserted(scope, parent_object, &parsed, mark, prepared);
 }
 
 /// `children` = element-only child nodes (HTMLCollection-ish array).
@@ -4879,6 +5185,28 @@ fn get_first_element_child(
     let c = with_tree(|t| NodeRef::new(t, h).first_element_child().map(|x| x.handle())).flatten();
     let v = wrap_opt(scope, c);
     rv.set(v);
+}
+
+// Keep sibling walks native when a snapshot rebuilds the raw template.
+fn get_next_element_sibling(
+    scope: &mut v8::PinScope,
+    _name: v8::Local<v8::Name>,
+    args: v8::PropertyCallbackArguments,
+    mut rv: v8::ReturnValue<v8::Value>,
+) {
+    let (_dom, h) = enter_holder(scope, &args);
+    let sibling = with_tree(|tree| {
+        let mut node = NodeRef::new(tree, h).next_sibling();
+        while let Some(current) = node {
+            if tree.node_type_id(current.handle()) == 1 {
+                return Some(current.handle());
+            }
+            node = current.next_sibling();
+        }
+        None
+    })
+    .flatten();
+    rv.set(wrap_opt(scope, sibling));
 }
 
 fn get_namespace_uri(
@@ -4968,6 +5296,7 @@ fn focus_event_with_origin(
         )
         .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
     {
+        touch_device::focus_origin(scope, event);
         dispatch_host_event(scope, event, node);
     }
 }
@@ -5064,7 +5393,10 @@ fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>)
     }
 }
 
-fn focus_child_blur(scope: &mut v8::PinScope, frame: v8::Local<v8::Object>) -> bool {
+fn focus_child_blur<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    frame: v8::Local<'s, v8::Object>,
+) -> bool {
     let Some(document) = document_stream::focus_child_document(scope, frame) else {
         return false;
     };
@@ -5167,7 +5499,11 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
 
 /// Existing disconnection policies run before focus removal: interest/popover
 /// state must already reflect the removing steps while blur handlers still see a connected node.
-fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, include_root: bool) {
+fn disconnect_node<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    include_root: bool,
+) {
     let _owner = DomScope::for_object(scope, node);
     if let Some(handle) = handle_of(scope, node) {
         html_popover::disconnect(scope, handle, include_root);
@@ -5176,6 +5512,8 @@ fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, includ
     if let Some(handle) = handle_of(scope, node) {
         focus_removing(scope, handle, include_root);
     }
+    #[cfg(feature = "host-internals")]
+    frame_removal::before_removal(scope, node, include_root);
 }
 
 fn el_focus<'s>(
@@ -5418,9 +5756,9 @@ fn parent_insert<'s>(
         if prepend { "prepend" } else { "append" },
     );
 }
-fn el_remove_self(
-    scope: &mut v8::PinScope,
-    args: v8::FunctionCallbackArguments,
+fn el_remove_self<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
     _rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
@@ -5484,8 +5822,9 @@ fn doc_create_element_ns<'s, 'i>(
             return;
         }
     };
-    let made =
-        with_tree_mut(|tree| tree.create_element_namespace_units(namespace.as_deref(), &qualified));
+    let made = with_tree_new_node(|tree| {
+        tree.create_element_namespace_units(namespace.as_deref(), &qualified)
+    });
     if let Some(h) = made {
         let node = wrap(scope, h);
         rv.set(node.into());
@@ -5500,7 +5839,7 @@ fn doc_create_fragment(
     if receiver_handle(scope, &args, &[9]).is_none() {
         return;
     }
-    if let Some(h) = with_tree_mut(|t| t.create_document_fragment()) {
+    if let Some(h) = with_tree_new_node(|t| t.create_document_fragment()) {
         let node = wrap(scope, h);
         rv.set(node.into());
     }
@@ -5517,7 +5856,7 @@ fn doc_create_comment(
     let Some(data) = dom_units(scope, args.get(0)) else {
         return;
     };
-    if let Some(h) = with_tree_mut(|t| t.create_comment_utf16(&data)) {
+    if let Some(h) = with_tree_new_node(|t| t.create_comment_utf16(&data)) {
         let node = wrap(scope, h);
         rv.set(node.into());
     }
@@ -5629,6 +5968,81 @@ fn el_get_root_node(
     }
 }
 
+/// Clone a document into its own native tree, preserving its realm and metadata.
+fn clone_document<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    source: v8::Local<'s, v8::Object>,
+    deep: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let context = source.get_creation_context(scope)?;
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let (content_type, url) = dom_implementation::clone_metadata(scope, source)?;
+    let prototype = dom_implementation::clone_prototype(scope, source);
+    let (standards, children, base_override) = {
+        let _owner = DomScope::for_object(scope, source);
+        let root = handle_of(scope, source)?;
+        let (standards, children) = with_tree(|tree| {
+            (
+                tree.compat_mode() == "CSS1Compat",
+                if deep {
+                    tree.children(root)
+                } else {
+                    Vec::new()
+                },
+            )
+        })?;
+        (
+            standards,
+            children
+                .into_iter()
+                .map(|node| wrap(scope, node))
+                .collect::<Vec<_>>(),
+            // DOM-DEVIATION:xml-document-clone-base: Chrome drops the shallow XML base override.
+            (content_type != "text/html"
+                && with_tree(|tree| {
+                    tree.dom_conformance()
+                        .uses_standard(DomDecision::XmlDocumentCloneBase)
+                })
+                .unwrap_or(false))
+            .then(document_base::url),
+        )
+    };
+    let clone = parse_html_document(scope, if standards { "<!doctype html>" } else { "" }, false);
+    {
+        let _owner = DomScope::for_object(scope, clone);
+        with_tree_mut(|tree| {
+            let root = tree.root();
+            for child in tree.children(root) {
+                tree.remove_child(root, child);
+            }
+        })?;
+    }
+    dom_implementation::initialize(scope, clone, &content_type)?;
+    let url_value = v8::String::new(scope, &url)?;
+    dom_implementation::seed_url(scope, clone, url_value.into())?;
+    dom_implementation::seed_declarative(scope, clone)?;
+    {
+        let _owner = DomScope::for_object(scope, clone);
+        event_handlers::set_document_url(&url);
+        if let Some(base_override) = base_override {
+            document_base::set_clone_override(base_override);
+        }
+    }
+    if let Some(proto) = prototype {
+        if clone.set_prototype(scope, proto) != Some(true) {
+            return None;
+        }
+        dom_implementation::seed_clone_prototype(scope, clone, proto)?;
+    }
+    for child in children {
+        let copy = import_document_node_with_construction(scope, clone, child, true, false).ok()?;
+        let _owner = DomScope::for_object(scope, clone);
+        let child = handle_of(scope, copy)?;
+        with_tree_mut(|tree| tree.append_child(tree.root(), child))?;
+    }
+    Some(clone)
+}
+
 fn el_clone_node<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -5643,6 +6057,12 @@ fn el_clone_node<'s>(
         return;
     }
     let deep = args.get(0).boolean_value(scope);
+    if with_tree(|tree| tree.node_type_id(h)) == Some(9) {
+        if let Some(doc) = clone_document(scope, args.this(), deep) {
+            rv.set(doc.into());
+        }
+        return;
+    }
     if let Some(new_h) = with_tree_mut(|t| clone_subtree(t, h, deep)) {
         document_basics::clone_nonces(h, new_h, deep);
         let source = wrap(scope, h);
@@ -5652,14 +6072,7 @@ fn el_clone_node<'s>(
         // turbo-dom#131: copied open attributes run the details attribute changed steps.
         user_activation_gates::created_details(scope, &[new_h]);
         let node = wrap(scope, new_h);
-        // Carry over the source's JS prototype so a cloned control element keeps its interface
-        // accessors (type/value/checked/selected). createElement applies these protos, but cloneNode
-        // bypasses it; without this a cloned <input type=date> loses date-value validation, which
-        // userEvent's isValidDateOrTimeValue (clone, assign, check it stuck) relies on.
-        let src_proto = args.this().get_prototype(scope);
-        if let Some(p) = src_proto {
-            node.set_prototype(scope, p);
-        }
+        // wrap projects the clone's native interface, independent of source mutations.
         copy_control_state(scope, args.this(), node, deep);
         custom_elements::cloned(scope, source, node, deep);
         shadow_html::clone_roots(scope, source, node, deep);
@@ -5730,22 +6143,12 @@ fn el_closest<'s>(
     let sel = selector.text();
     let units = selector.units.as_slice();
     let unit_path = selector.unit_path;
-    let found = with_tree(|t| {
-        let mut cur = Some(h);
-        while let Some(c) = cur {
-            // `:scope` is the element closest() is called on (turbo-dom#96)
-            if t.node_type_id(c) == 1
-                && if unit_path {
-                    t.matches_units_scoped(c, units, h)
-                } else {
-                    t.matches_scoped(c, sel, h)
-                }
-            {
-                return Some(c);
-            }
-            cur = NodeRef::new(t, c).parent().map(|p| p.handle());
+    let found = with_tree(|tree| {
+        if unit_path {
+            tree.closest_units(h, units)
+        } else {
+            tree.closest(h, sel)
         }
-        None
     })
     .flatten();
     let v = wrap_opt(scope, found);
@@ -6187,6 +6590,13 @@ fn set_text_content<'s>(
     _rv: v8::ReturnValue<()>,
 ) {
     let (_dom, h) = enter_holder(scope, &args);
+    // textContent is a nullable DOMString: undefined converts to null before
+    // Trusted Types processing, just like an explicit null.
+    let value = if value.is_undefined() {
+        v8::null(scope).into()
+    } else {
+        value
+    };
     let Some(units) = trusted_types::script_units(scope, args.holder(), value, "textContent", true)
     else {
         return;
@@ -6206,7 +6616,7 @@ fn set_text_content<'s>(
     } else {
         range_live::replacing_children(scope, h);
     }
-    with_tree_mut(|t| t.set_text_content_utf16(h, &units));
+    set_character_data_units(h, &units);
     element_relations::attribute_node_changed(scope, h);
     css_policy::invalidate_sheet(h);
 }
@@ -6278,7 +6688,8 @@ fn get_content_editable(
     mut rv: v8::ReturnValue<v8::Value>,
 ) {
     let (_dom, h) = enter_holder(scope, &args);
-    let attr = with_tree(|t| attr_get(t, h, "contenteditable")).flatten();
+    let attr =
+        with_tree(|tree| tree.get_attribute(h, "contenteditable").map(str::to_owned)).flatten();
     let out = match attr.as_deref() {
         Some("") | Some("true") => "true",
         Some("false") => "false",
@@ -6482,7 +6893,20 @@ fn listener_options<'s>(
     }
     let top = with_tree(|tree| {
         handle_of(scope, args.this()).is_some_and(|node| {
-            tree.node_type_id(node) == 9 || tree.local_name(node) == Some("body")
+            if tree.node_type_id(node) == 9 {
+                return true;
+            }
+            let document_element = tree
+                .children(tree.root())
+                .into_iter()
+                .find(|&child| tree.node_type_id(child) == 1);
+            let body = document_element.and_then(|element| {
+                tree.children(element).into_iter().find(|&child| {
+                    tree.namespace_id(child) == 0
+                        && matches!(tree.local_name(child), Some("body" | "frameset"))
+                })
+            });
+            document_element == Some(node) || body == Some(node)
         })
     })
     .unwrap_or(false);
@@ -6538,6 +6962,22 @@ fn add_event_listener_impl<'s, 'i>(
         .is_some_and(|signal| event_listeners::aborted(scope, signal))
     {
         return;
+    }
+    if ty == "unload" {
+        let context = DOM_CONTEXTS
+            .with(|contexts| {
+                contexts
+                    .borrow()
+                    .get(&DOM_ID.with(std::cell::Cell::get))
+                    .and_then(|context| context.to_local(scope))
+            })
+            .or_else(|| args.this().get_creation_context(scope));
+        let Some(context) = context else {
+            return;
+        };
+        if !event_listeners::unload_allowed(scope, context) {
+            return;
+        }
     }
     event_handlers::refresh(scope, node, &format!("on{ty}"));
     let duplicate = LISTENERS.with(|listeners| {
@@ -6617,6 +7057,7 @@ fn el_remove_event_listener(
 }
 
 struct EventRecordAccessor(v8::Weak<v8::Function>);
+struct InputCapabilityBrand(v8::Weak<v8::Function>);
 struct HostEventDispatcher(v8::Weak<v8::Function>);
 /// Sets an `on*` IDL attribute through the setter installed at bootstrap, never a
 /// page-replaced one (turbo-dom#172).
@@ -6643,6 +7084,108 @@ fn lookup_event_record(
     };
     if let Some(record) = event_record(scope, event) {
         rv.set(record.into());
+    }
+}
+
+/// Ask the value's creation realm to check its captured host capability brand.
+fn native_input_capability_brand(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let Some(context) = object.get_creation_context(scope) else {
+        return;
+    };
+    let Some(accessor) = context.get_slot::<InputCapabilityBrand>() else {
+        return;
+    };
+    let Some(function) = accessor.0.to_local(scope) else {
+        return;
+    };
+    let receiver = v8::undefined(scope).into();
+    if let Some(value) = function.call(scope, receiver, &[object.into()]) {
+        rv.set(value);
+    }
+}
+
+/// Genuine Window globals are tied to an installed DOM context, not guest prototypes.
+fn is_window_native(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let valid = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
+        .and_then(|object| {
+            object
+                .get_creation_context(scope)
+                .map(|context| (object, context))
+        })
+        .is_some_and(|(object, context)| {
+            context.get_slot::<DomContextId>().is_some() && object == context.global(scope)
+        });
+    rv.set(v8::Boolean::new(scope, valid).into());
+}
+
+fn queue_microtask_run(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Ok(callback) = v8::Local::<v8::Function>::try_from(args.data()) else {
+        return;
+    };
+    let Some(context) = callback.get_creation_context(scope) else {
+        return;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let receiver = v8::undefined(scope);
+    v8::tc_scope!(let scope, scope);
+    if callback.call(scope, receiver.into(), &[]).is_none() {
+        if scope.has_terminated() {
+            scope.rethrow();
+            return;
+        }
+        if let Some(error) = scope.exception() {
+            scope.reset();
+            custom_elements::report_value(scope, error);
+        }
+    }
+}
+
+fn queue_microtask(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let receiver = args.this();
+    let valid = receiver.get_creation_context(scope).is_some_and(|context| {
+        let owner = context.get_slot::<DomContextId>().map_or(0, |id| id.0);
+        let registered = DOM_CONTEXTS.with(|contexts| {
+            contexts
+                .borrow()
+                .get(&owner)
+                .and_then(|entry| entry.to_local(scope))
+                == Some(context)
+        });
+        registered && receiver == context.global(scope)
+    });
+    let callback = v8::Local::<v8::Function>::try_from(args.get(0));
+    if !valid || callback.is_err() {
+        let message = v8::String::new(scope, "Invalid queueMicrotask invocation").unwrap();
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+        return;
+    }
+    let callback = callback.unwrap();
+    if let Some(task) = v8::Function::builder(ext!(FunctionCallback, queue_microtask_run))
+        .data(callback.into())
+        .build(scope)
+    {
+        scope.enqueue_microtask(task);
     }
 }
 
@@ -6715,6 +7258,70 @@ pub fn dispatch_host_event_did_listeners_throw(
     set_prop(scope, record, "threw", no.into());
     dispatch_host_event(scope, event, target);
     get_bool_prop(scope, record, "threw")
+}
+
+/// Dispatch a fresh host event and distinguish failure from listener errors.
+/// Returns `None` if the private record or dispatcher is unavailable, the
+/// dispatch fails, or the host-dispatch mark is not set.
+pub fn dispatch_host_event_checked(
+    scope: &mut v8::PinScope,
+    event: v8::Local<v8::Object>,
+    target: v8::Local<v8::Object>,
+) -> Option<bool> {
+    dispatch_checked(scope, event, target, false)
+}
+
+fn dispatch_checked(
+    scope: &mut v8::PinScope,
+    event: v8::Local<v8::Object>,
+    target: v8::Local<v8::Object>,
+    touch_button: bool,
+) -> Option<bool> {
+    if scope.is_execution_terminating() {
+        return None;
+    }
+    let record = event_record(scope, event)?;
+    let trusted_key = v8::String::new(scope, "trusted")?;
+    if !record.get(scope, trusted_key.into())?.is_false() {
+        return None;
+    }
+    let threw_key = v8::String::new(scope, "threw")?;
+    let no = v8::Boolean::new(scope, false);
+    if record.set(scope, threw_key.into(), no.into()) != Some(true) {
+        return None;
+    }
+    if handle_of(scope, target).is_some() {
+        let host = v8::Boolean::new(scope, true);
+        let function = v8::FunctionTemplate::builder(ext!(FunctionCallback, el_dispatch_event))
+            .data(host.into())
+            .constructor_behavior(v8::ConstructorBehavior::Throw)
+            .build(scope)
+            .get_function(scope)?;
+        let clip = v8::Boolean::new(scope, touch_button);
+        function.call(scope, target.into(), &[event.into(), clip.into()])?;
+    } else {
+        let context = target.get_creation_context(scope)?;
+        if target != context.global(scope) {
+            return None;
+        }
+        let dispatcher = context.get_slot::<HostEventDispatcher>()?;
+        let function = dispatcher.0.to_local(scope)?;
+        let receiver = v8::undefined(scope);
+        function.call(scope, receiver.into(), &[event.into(), target.into()])?;
+    }
+    if scope.is_execution_terminating() || !record.get(scope, trusted_key.into())?.is_true() {
+        return None;
+    }
+    let threw = record.get(scope, threw_key.into())?;
+    threw.is_boolean().then(|| threw.is_true())
+}
+
+/// Report a host callback exception to the current Window's error handler.
+/// Embedders should call this only after clearing the caught V8 exception.
+pub fn report_host_exception(scope: &mut v8::PinScope, error: v8::Local<v8::Value>) {
+    if !scope.is_execution_terminating() {
+        custom_elements::report_value(scope, error);
+    }
 }
 
 /// turbo-dom#484 timer regression: bracket an engine-task entry so the
@@ -6858,7 +7465,9 @@ fn validate_dispatch_event<'s>(
         return None;
     };
     let ty = get_str_prop(scope, record, "type").unwrap_or_default();
-    if ty.is_empty() || get_bool_prop(scope, record, "dispatching") {
+    if get_prop(scope, record, "initialized").is_some_and(|value| value.is_false())
+        || get_bool_prop(scope, record, "dispatching")
+    {
         throw_dom_error(
             scope,
             "InvalidStateError",
@@ -6992,6 +7601,7 @@ struct RetainedEventEntry<'s> {
     adjusted: Option<v8::Local<'s, v8::Object>>,
     related: Option<v8::Local<'s, v8::Object>>,
     closed_scope: Option<usize>,
+    in_shadow_tree: bool,
 }
 struct ClosedEventScope {
     parent: Option<usize>,
@@ -7002,13 +7612,37 @@ struct RetainedEventPath<'s> {
     scopes: Vec<ClosedEventScope>,
     clear: bool,
 }
-fn closed_event_scope(
+// Memoize physical tree roots across one retained event path. This avoids walking
+// the same deep ancestor chain for each listener target.
+fn cached_event_tree_root(
+    tree: &Tree,
     node: Handle,
+    roots: &mut HashMap<Handle, Handle>,
+) -> Handle {
+    let mut current = node;
+    let mut visited = Vec::new();
+    let root = loop {
+        if let Some(root) = roots.get(&current) {
+            break *root;
+        }
+        visited.push(current);
+        match tree.parent(current) {
+            Some(parent) => current = parent,
+            None => break current,
+        }
+    };
+    for node in visited {
+        roots.insert(node, root);
+    }
+    root
+}
+fn closed_event_scope(
+    first: Handle,
     cache: &mut HashMap<Handle, Option<usize>>,
     scopes: &mut Vec<ClosedEventScope>,
+    roots: &mut HashMap<Handle, Handle>,
 ) -> Option<usize> {
     with_tree(|tree| {
-        let first = shadow_html::tree_root(tree, node);
         let mut root = first;
         let mut lineage = Vec::new();
         let mut parent = loop {
@@ -7029,7 +7663,7 @@ fn closed_event_scope(
             let host = tree
                 .shadow_host(root)
                 .expect("a genuine shadow root retains its host");
-            root = shadow_html::tree_root(tree, host);
+            root = cached_event_tree_root(tree, host, roots);
         };
         for (root, closed) in lineage.into_iter().rev() {
             if closed {
@@ -7072,6 +7706,7 @@ fn retain_event_path<'s>(
     // No DOM traversal or visibility matrix survives into callbacks.
     let mut scopes = Vec::new();
     let mut cache = HashMap::new();
+    let mut roots = HashMap::new();
     let nodes = entries
         .iter()
         .map(|entry| {
@@ -7092,18 +7727,23 @@ fn retain_event_path<'s>(
                     wrap(scope, handle)
                 }
             });
-            let closed_scope = if shadow {
-                entry
-                    .node
-                    .and_then(|node| closed_event_scope(node, &mut cache, &mut scopes))
+            let root = if shadow {
+                entry.node.and_then(|node| {
+                    with_tree(|tree| cached_event_tree_root(tree, node, &mut roots))
+                })
             } else {
                 None
             };
+            let closed_scope =
+                root.and_then(|root| closed_event_scope(root, &mut cache, &mut scopes, &mut roots));
             RetainedEventEntry {
                 node,
                 adjusted,
                 related,
                 closed_scope,
+                in_shadow_tree: root.is_some_and(|root| {
+                    with_tree(|tree| tree.is_shadow_root(root)).unwrap_or(false)
+                }),
             }
         })
         .collect::<Vec<_>>();
@@ -7227,22 +7867,81 @@ fn dispatch_default_submission(
 fn finish_click_activation(
     scope: &mut v8::PinScope,
     not_prevented: bool,
-    checked_target: Handle,
+    checked_node: Option<v8::Local<v8::Object>>,
     click_check: Option<CheckKind>,
     check_was: Option<bool>,
-    check_snapshot: Option<Vec<(Handle, bool)>>,
-    indeterminate_was: Option<bool>,
+    restore: (Option<v8::Local<v8::Object>>, Option<bool>),
 ) {
+    let (checked_peer, indeterminate_was) = restore;
     if click_check.is_none() || check_was.is_none() {
         return;
     }
     if not_prevented {
-        dispatch_synthetic(scope, checked_target, "input", true, false);
-        dispatch_synthetic(scope, checked_target, "change", true, false);
-    } else if let Some(snapshot) = check_snapshot {
-        form_checked_state::restore(snapshot);
+        let Some(node) = checked_node else { return };
+        let _owner = DomScope::for_object(scope, node);
+        let Some(current) = handle_of(scope, node) else {
+            return;
+        };
+        if !with_tree(|tree| tree.is_live(current) && is_connected(tree, current)).unwrap_or(false)
+        {
+            return;
+        }
+        let should_fire = match checkable_kind(current) {
+            Some(CheckKind::Checkbox) => true,
+            Some(CheckKind::Radio) => {
+                check_was == Some(false) && form_checked_state::checked(current)
+            }
+            None => false,
+        };
+        if !should_fire {
+            return;
+        }
+        dispatch_synthetic(scope, current, "input", true, false);
+        if scope.is_execution_terminating() {
+            return;
+        }
+        // An input listener may adopt the node before change is dispatched.
+        let _current_owner = DomScope::for_object(scope, node);
+        if let Some(current) = handle_of(scope, node) {
+            dispatch_synthetic(scope, current, "change", true, false);
+        }
+    } else {
+        // Canceled activation uses the input's current type, after listeners run.
+        if let Some(node) = checked_node {
+            let _owner = DomScope::for_object(scope, node);
+            let Some(current) = handle_of(scope, node) else {
+                return;
+            };
+            let Some(kind) = checkable_kind(current) else {
+                return;
+            };
+            if Some(kind) != click_check {
+                let value = kind == CheckKind::Checkbox && check_was.unwrap_or(false);
+                form_checked_state::set(current, value);
+                input_members::cancel_activation(current, false);
+                return;
+            }
+        }
+        // A radio's former checked peer is restored in its current document. If
+        // it moved to another group, the activated radio stays checked.
+        let restore_node = if click_check == Some(CheckKind::Radio) {
+            checked_peer.or(checked_node)
+        } else {
+            checked_node
+        };
+        let Some(node) = restore_node else { return };
+        let _owner = DomScope::for_object(scope, node);
+        let Some(current) = handle_of(scope, node) else {
+            return;
+        };
+        let value = if click_check == Some(CheckKind::Radio) && checked_peer.is_some() {
+            true
+        } else {
+            check_was.unwrap_or(false)
+        };
+        form_checked_state::set(current, value);
         if let Some(previous) = indeterminate_was {
-            input_members::cancel_activation(checked_target, previous);
+            input_members::cancel_activation(current, previous);
         }
     }
 }
@@ -7289,6 +7988,13 @@ fn el_dispatch_event<'s>(
         check_was,
         indeterminate_was,
     } = begin_click_activation(scope, event_obj, target, &ty);
+    // Keep the activation node and former radio peer across possible adoption.
+    let checked_node = click_check.map(|_| wrap(scope, checked_target));
+    let checked_peer = check_snapshot.as_ref().and_then(|rows| {
+        rows.iter()
+            .find(|(node, was)| *node != checked_target && *was)
+            .map(|(node, _)| wrap(scope, *node))
+    });
 
     // The event path (DOM "dispatch", turbo-dom#66): from the target up through its tree;
     // a slotted node passes through its assigned slot, a shadow root through its host unless
@@ -7298,11 +8004,15 @@ fn el_dispatch_event<'s>(
     let EventPathContext {
         related_value,
         related_node,
-        path_entries,
+        mut path_entries,
         window,
         skip,
         shadow,
     } = build_event_path(scope, record, target, &ty);
+    // Only the native touch dispatcher can request a disabled-control boundary.
+    if args.data().is_true() && args.get(1).is_true() {
+        touch_device::clip_disabled_ancestors(&mut path_entries);
+    }
     let retained = retain_event_path(scope, &path_entries, shadow);
     let set_path = |scope: &mut v8::PinScope<'_, '_>, current: Option<Handle>| {
         let current = path_entries
@@ -7425,6 +8135,7 @@ fn el_dispatch_event<'s>(
                     callback.into(),
                     cur_node.into(),
                     &[event],
+                    !retained.entries[index].in_shadow_tree,
                 );
                 let passive = v8::Boolean::new(scope, false);
                 set_prop(scope, record, "passive", passive.into());
@@ -7499,11 +8210,10 @@ fn el_dispatch_event<'s>(
     finish_click_activation(
         scope,
         not_prevented,
-        checked_target,
+        checked_node,
         click_check,
         check_was,
-        check_snapshot,
-        indeterminate_was,
+        (checked_peer, indeterminate_was),
     );
 
     rv.set(v8::Boolean::new(scope, not_prevented).into());
@@ -8253,7 +8963,11 @@ fn set_node_data(
     if !with_tree(|tree| matches!(tree.node_type_id(h), 2 | 3 | 4 | 7 | 8)).unwrap_or(false) {
         return;
     }
-    let data = if value.is_null() && name.to_rust_string_lossy(scope) == "nodeValue" {
+    // CharacterData.data uses LegacyNullToEmptyString, while nullable
+    // nodeValue maps both null and undefined to the empty string.
+    let data = if value.is_null()
+        || (value.is_undefined() && name.to_rust_string_lossy(scope) == "nodeValue")
+    {
         Vec::new()
     } else {
         let Some(value) = value.to_string(scope) else {
@@ -8264,7 +8978,7 @@ fn set_node_data(
     };
     html_popover::attribute_node_change(scope, h, Some(&String::from_utf16_lossy(&data)));
     range_live::replacing_data(scope, h, 0, character_units(h).len(), data.len());
-    with_tree_mut(|t| t.set_text_content_utf16(h, &data));
+    set_character_data_units(h, &data);
     element_relations::attribute_node_changed(scope, h);
 }
 
@@ -8410,7 +9124,7 @@ fn doc_create_element<'s>(
     };
     let xml = dom_implementation::is_xml_document(scope, args.this());
     let namespace = dom_implementation::default_element_namespace(scope, args.this());
-    let Some(h) = with_tree_mut(|tree| {
+    let Some(h) = with_tree_new_node(|tree| {
         if xml {
             let namespace = if namespace.is_some() {
                 turbo_dom_parser::rtdom::tree::Namespace::Html
@@ -8437,10 +9151,13 @@ fn doc_create_text_node(
     if receiver_handle(scope, &args, &[9]).is_none() {
         return;
     }
+    if !require_arguments(scope, &args, 1) {
+        return;
+    }
     let Some(data) = dom_units(scope, args.get(0)) else {
         return;
     };
-    let Some(h) = with_tree_mut(|t| t.create_text_node_utf16(&data)) else {
+    let Some(h) = with_tree_new_node(|t| t.create_text_node_utf16(&data)) else {
         return;
     };
     let node = wrap(scope, h);
@@ -8454,6 +9171,9 @@ fn doc_get_element_by_id<'s>(
 ) {
     let _dom = DomScope::for_object(scope, args.this());
     if receiver_handle(scope, &args, &[9]).is_none() {
+        return;
+    }
+    if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(id) = dom_units(scope, args.get(0)) else {
@@ -8979,6 +9699,7 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "children", get_children);
     tmpl_getter(scope, tmpl, "parentElement", get_parent_element);
     tmpl_getter(scope, tmpl, "firstElementChild", get_first_element_child);
+    tmpl_getter(scope, tmpl, "nextElementSibling", get_next_element_sibling);
     tmpl_getter(scope, tmpl, "namespaceURI", get_namespace_uri);
     tmpl_getter(scope, tmpl, "prefix", get_prefix);
     tmpl_getter(scope, tmpl, "isConnected", get_is_connected);
@@ -9086,6 +9807,22 @@ fn parse_css_string_mode(
     rv: &mut v8::ReturnValue,
 ) -> bool {
     match mode {
+        "layer-path" => {
+            if let Some(paths) = turbo_dom_layout::style::parse_layer_names(source) {
+                if let [components] = paths.as_slice() {
+                    let values: Option<Vec<_>> = components
+                        .iter()
+                        .map(|name| {
+                            v8::String::new(scope, name).map(Into::<v8::Local<v8::Value>>::into)
+                        })
+                        .collect();
+                    if let Some(values) = values {
+                        rv.set(v8::Array::new_with_elements(scope, &values).into());
+                    }
+                }
+            }
+            true
+        }
         "specificity" => {
             // turbo-dom#275: the selector list's complex selectors with their Selectors 4
             // specificity, flat as [text, a, b, c, ...]; undefined for an invalid list.
@@ -9099,6 +9836,54 @@ fn parse_css_string_mode(
                     }
                 }
                 rv.set(v8::Array::new_with_elements(scope, &items).into());
+            }
+            true
+        }
+        "counter-name" | "counter-prelude" => {
+            let parsed = if mode == "counter-name" {
+                cssom_parser::parse_counter_style_name(source)
+            } else {
+                cssom_parser::parse_counter_style_prelude(source)
+            };
+            if let Some((name, serialized)) = parsed {
+                if let (Some(name), Some(serialized)) = (
+                    v8::String::new(scope, &name),
+                    v8::String::new(scope, &serialized),
+                ) {
+                    rv.set(
+                        v8::Array::new_with_elements(scope, &[name.into(), serialized.into()])
+                            .into(),
+                    );
+                }
+            }
+            true
+        }
+        "counter-descriptor" => {
+            // Source is `name\0value`, with the name supplied by trusted JS.
+            if let Some((name, value)) = source.split_once('\0') {
+                if let Some(text) = cssom_parser::parse_counter_descriptor(name, value) {
+                    if let Some(text) = v8::String::new(scope, &text) {
+                        rv.set(text.into());
+                    }
+                }
+            }
+            true
+        }
+        "counter-symbols" | "counter-symbol-count" => {
+            if let Some((count, text)) = cssom_parser::parse_counter_symbols(source) {
+                if mode == "counter-symbol-count" {
+                    rv.set(v8::Number::new(scope, count as f64).into());
+                } else if let Some(text) = v8::String::new(scope, &text) {
+                    rv.set(text.into());
+                }
+            }
+            true
+        }
+        "counter-system" => {
+            if let Some((_, text)) = cssom_parser::parse_counter_system(source) {
+                if let Some(text) = v8::String::new(scope, &text) {
+                    rv.set(text.into());
+                }
             }
             true
         }
@@ -9246,7 +10031,14 @@ fn dom_accessor_dispatch(
         }
         views.1.pop()
     });
-    let mut kept = pooled.and_then(|weak| weak.to_local(scope).map(|raw| (raw, weak)));
+    let mut kept = pooled.and_then(|weak| {
+        let raw = weak.to_local(scope);
+        #[cfg(test)]
+        if raw.is_none() {
+            RAW_VIEWS_RECLAIMED.with(|reclaimed| reclaimed.set(reclaimed.get() + 1));
+        }
+        raw.map(|raw| (raw, weak))
+    });
     let raw = match &kept {
         Some((raw, _)) => *raw,
         None => {
@@ -9408,6 +10200,8 @@ thread_local! {
     static NODE_TYPE_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Raw views `dom_accessor_dispatch` instantiated (the perf gate in `perf_gates_tests`).
     pub(super) static RAW_VIEWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Pooled raw views collected by V8 before their next reuse.
+    pub(super) static RAW_VIEWS_RECLAIMED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 thread_local! {
@@ -9499,6 +10293,366 @@ fn native_dom_function_dispatch(
     }
 }
 
+/// A trusted host image source's current state for `createPattern`.
+/// The host must update this when its bitmap or frame is closed or resized.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(i32)]
+pub enum CanvasImageSourceState {
+    CssImage = 1,
+    ImageBitmap = 2,
+    DetachedImageBitmap = 3,
+    OffscreenCanvas = 4,
+    EmptyOffscreenCanvas = 5,
+    VideoFrame = 6,
+    ClosedVideoFrame = 7,
+    /// A host-loaded SVG image with usable content.
+    SvgImage = 8,
+    /// An SVG image for which loading is not complete.
+    LoadingSvgImage = 9,
+    /// An SVG image whose resource could not be decoded.
+    BrokenSvgImage = 10,
+    /// A genuine HTML video with a host-decoded current frame.
+    Video = 11,
+    /// A genuine HTML video with no current decoded frame.
+    EmptyVideo = 12,
+}
+
+/// Set private identity and state on a genuine embedder-owned image source.
+/// Never clear the brand on close: detached objects keep their type identity.
+pub fn set_canvas_image_source_state(
+    scope: &mut v8::PinScope,
+    source: v8::Local<v8::Object>,
+    state: CanvasImageSourceState,
+) {
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let value = v8::Integer::new(scope, state as i32);
+    source.set_private(scope, key, value.into());
+    // Any lifecycle update invalidates host pixels until the provider publishes
+    // a matching immutable snapshot. Existing patterns retain their old record.
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let pixels_key = v8::Private::for_api(scope, Some(name));
+    let empty = v8::null(scope);
+    source.set_private(scope, pixels_key, empty.into());
+}
+
+// Captured only in the document-private canvas host record. Page script never
+// receives this setter; it is for embedders that own and validate the source.
+fn native_canvas_host_set_source_state<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !args.get(1).is_string() {
+        return;
+    }
+    let state = match args.get(1).to_rust_string_lossy(scope).as_str() {
+        "image-bitmap" => CanvasImageSourceState::ImageBitmap,
+        "detached-image-bitmap" => CanvasImageSourceState::DetachedImageBitmap,
+        "offscreen-canvas" => CanvasImageSourceState::OffscreenCanvas,
+        "empty-offscreen-canvas" => CanvasImageSourceState::EmptyOffscreenCanvas,
+        "video-frame" => CanvasImageSourceState::VideoFrame,
+        "closed-video-frame" => CanvasImageSourceState::ClosedVideoFrame,
+        "svg-image" => CanvasImageSourceState::SvgImage,
+        "loading-svg-image" => CanvasImageSourceState::LoadingSvgImage,
+        "broken-svg-image" => CanvasImageSourceState::BrokenSvgImage,
+        "video" => CanvasImageSourceState::Video,
+        "empty-video" => CanvasImageSourceState::EmptyVideo,
+        _ => return,
+    };
+    if matches!(
+        state,
+        CanvasImageSourceState::SvgImage
+            | CanvasImageSourceState::LoadingSvgImage
+            | CanvasImageSourceState::BrokenSvgImage
+    ) {
+        let (_dom, handle) = enter_node(scope, source);
+        let valid = handle
+            .and_then(|id| {
+                with_tree(|tree| {
+                    tree.node_type_id(id) == 1
+                        && tree.namespace_id(id) == 1
+                        && tree.local_name(id) == Some("image")
+                })
+            })
+            .unwrap_or(false);
+        if !valid {
+            return;
+        }
+    }
+    if matches!(
+        state,
+        CanvasImageSourceState::Video | CanvasImageSourceState::EmptyVideo
+    ) {
+        let (_dom, handle) = enter_node(scope, source);
+        let valid = handle
+            .and_then(|id| {
+                with_tree(|tree| {
+                    tree.node_type_id(id) == 1
+                        && tree.namespace_id(id) == 0
+                        && tree.local_name(id) == Some("video")
+                })
+            })
+            .unwrap_or(false);
+        if !valid {
+            return;
+        }
+    }
+    set_canvas_image_source_state(scope, source, state);
+    rv.set_bool(true);
+}
+
+// Host-only immutable source snapshots. The JS bridge validates and copies the
+// bytes before setting this slot; callers cannot obtain this function from a page.
+fn native_canvas_host_pixel_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// VideoFrame metadata is isolated from mutable page properties and follows the
+// object across same-isolate realms, including after its pixel data is closed.
+fn native_canvas_frame_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.VideoFrame.metadata").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// VideoColorSpace metadata uses its own isolate-private key so that genuine
+// objects retain their brand across same-isolate realms.
+fn native_canvas_color_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.VideoColorSpace.metadata").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// Freeze only a verified tuple origin, before page script can relax a domain or
+// move nodes. Opaque and unknown contexts never share canvas pixels.
+fn native_canvas_capture_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if document
+        .get_private(scope, key)
+        .is_some_and(|value| !value.is_undefined())
+    {
+        return;
+    }
+    if args.length() < 2 {
+        return;
+    }
+    let verified = document.get_creation_context(scope).and_then(|context| {
+        let token = context.get_security_token(scope);
+        if !token.is_string() {
+            return None;
+        }
+        let origin = args
+            .get(1)
+            .is_string()
+            .then(|| args.get(1).to_rust_string_lossy(scope));
+        (origin.as_deref() == Some(token.to_rust_string_lossy(scope).as_str())
+            && origin.as_deref() != Some("null"))
+        .then_some(token)
+    });
+    if let Some(token) = verified {
+        document.set_private(scope, key, token);
+    } else {
+        // Freeze an explicit opaque sentinel. A later token change must not
+        // upgrade an opaque document into a tuple origin.
+        let opaque = v8::null(scope);
+        document.set_private(scope, key, opaque.into());
+    }
+}
+
+fn native_canvas_same_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let (Ok(first), Ok(second)) = (
+        v8::Local::<v8::Object>::try_from(args.get(0)),
+        v8::Local::<v8::Object>::try_from(args.get(1)),
+    ) else {
+        rv.set_bool(false);
+        return;
+    };
+    if first.strict_equals(second.into()) {
+        rv.set_bool(true);
+        return;
+    }
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let same = first
+        .get_private(scope, key)
+        .filter(|v| v.is_string())
+        .zip(second.get_private(scope, key).filter(|v| v.is_string()))
+        .is_some_and(|(a, b)| a.strict_equals(b));
+    rv.set_bool(same);
+}
+
+// Host image state is copied into a private, null-prototype record by html_image.js.
+fn native_canvas_image_readiness<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if let Ok(image) = v8::Local::<v8::Object>::try_from(args.get(0)) {
+        collection_records::image_service_call(scope, image, "ensure");
+    }
+    let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
+        .and_then(|image| collection_records::get(scope, image))
+        .and_then(|record| v8::Local::<v8::Object>::try_from(record).ok())
+        .and_then(|record| {
+            let key = v8::String::new(scope, "imageState")?;
+            record.get(scope, key.into())
+        })
+        .and_then(|state| v8::Local::<v8::Object>::try_from(state).ok())
+    else {
+        rv.set_int32(0);
+        return;
+    };
+    fn read<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        state: v8::Local<'s, v8::Object>,
+        name: &str,
+    ) -> Option<v8::Local<'s, v8::Value>> {
+        let key = v8::String::new(scope, name).unwrap();
+        state.get(scope, key.into())
+    }
+    let complete = read(scope, state, "complete").is_some_and(|v| v.is_true());
+    let width = read(scope, state, "naturalWidth")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let height = read(scope, state, "naturalHeight")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let source =
+        read(scope, state, "currentSrc").is_some_and(|v| !v.to_rust_string_lossy(scope).is_empty());
+    rv.set_int32(if complete && width > 0 && height > 0 {
+        1
+    } else if complete && source {
+        2
+    } else {
+        0
+    });
+}
+
+fn native_canvas_image_source_brand(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        rv.set_int32(0);
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let state = source
+        .get_private(scope, key)
+        .and_then(|value| value.int32_value(scope))
+        .unwrap_or(0);
+    rv.set_int32(state);
+}
+
+// A private slot brands 2D contexts across same-isolate realms.
+fn native_canvas_context_owner(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(context) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.Canvas2D.owner").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_object() {
+        context.set_private(scope, key, args.get(1));
+    } else if let Some(owner) = context.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(owner);
+    }
+}
+
+// Keep pattern state private while allowing same-isolate realm sharing.
+fn native_canvas_pattern_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(pattern) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasPattern.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_object() {
+        pattern.set_private(scope, key, args.get(1));
+    } else if let Some(record) = pattern.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// A V8 private slot carries the path across same-isolate realms without exposing
+// the operation list to script or relying on its prototype.
+fn native_path_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(path) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.Path2D.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_array() {
+        path.set_private(scope, key, args.get(1));
+    } else if let Some(record) = path.get_private(scope, key).filter(|v| v.is_array()) {
+        rv.set(record);
+    }
+}
+
 fn native_range_record(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -9578,8 +10732,47 @@ const ILLEGAL_CONSTRUCTORS: &str =
      HTMLFormControlsCollection RadioNodeList HTMLOptionsCollection ElementInternals \
      CustomStateSet FragmentDirective CSSPseudoElement Window";
 
+fn screen_orientation_active(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(false);
+    let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let _owner = DomScope::for_object(scope, document);
+    let Some(node) = handle_of(scope, document) else {
+        return;
+    };
+    let is_document = with_tree(|tree| node == tree.root()).unwrap_or(false);
+    let id = DOM_ID.with(std::cell::Cell::get);
+    rv.set_bool(is_document && frame_identity::document_live(id));
+}
+
 // The implementation closure stays in V8's private function data. This is a
 // native callable over the facade's live guest state, not a source-string mask.
+fn native_function_factory<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Function> {
+    let global = scope.get_current_context().global(scope);
+    let reflect_key = v8::String::new(scope, "Reflect").unwrap();
+    let construct_key = v8::String::new(scope, "construct").unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let reflect = global.get(scope, reflect_key.into()).unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let reflect = v8::Local::<v8::Object>::try_from(reflect).unwrap();
+    // invariant: install-time intrinsic lookup, before page script runs
+    let construct = reflect.get(scope, construct_key.into()).unwrap();
+    // invariant: install-time table entry, before page script runs
+    let construct = template_data::key(scope, construct).unwrap();
+    v8::FunctionTemplate::builder(ext!(FunctionCallback, make_native_dom_function))
+        .data(construct)
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .build(scope)
+        .get_function(scope)
+        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
+        .unwrap()
+}
+
 fn make_native_dom_function(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -9719,9 +10912,28 @@ fn named_query<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     name: v8::Local<'s, v8::Name>,
     args: v8::PropertyCallbackArguments<'s>,
-    mut rv: v8::ReturnValue<v8::Integer>,
+    rv: v8::ReturnValue<v8::Integer>,
 ) -> v8::Intercepted {
-    if let Some(descriptor) = named_dispatch(scope, &args, "descriptor", Some(name), None)
+    named_query_operation(scope, name, args, rv, "descriptor")
+}
+// A lookup descriptor is distinct from the descriptor exposed to JavaScript.
+// This lets Web IDL ordinary-set lookup ignore virtual named read-only entries.
+fn named_query_extended<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    name: v8::Local<'s, v8::Name>,
+    args: v8::PropertyCallbackArguments<'s>,
+    rv: v8::ReturnValue<v8::Integer>,
+) -> v8::Intercepted {
+    named_query_operation(scope, name, args, rv, "query")
+}
+fn named_query_operation<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    name: v8::Local<'s, v8::Name>,
+    args: v8::PropertyCallbackArguments<'s>,
+    mut rv: v8::ReturnValue<v8::Integer>,
+    operation: &str,
+) -> v8::Intercepted {
+    if let Some(descriptor) = named_dispatch(scope, &args, operation, Some(name), None)
         .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
     {
         let mut attributes = 0;
@@ -9974,11 +11186,16 @@ fn make_native_named_object(
         return;
     };
     let template = v8::ObjectTemplate::new(scope);
+    let named = v8::NamedPropertyHandlerConfiguration::new()
+        .getter(ext!(NamedPropertyGetterCallback, named_getter))
+        .setter(ext!(NamedPropertySetterCallback, named_setter));
+    let named = if args.get(4).is_true() {
+        named.query(ext!(NamedPropertyQueryCallback, named_query_extended))
+    } else {
+        named.query(ext!(NamedPropertyQueryCallback, named_query))
+    };
     template.set_named_property_handler(
-        v8::NamedPropertyHandlerConfiguration::new()
-            .getter(ext!(NamedPropertyGetterCallback, named_getter))
-            .setter(ext!(NamedPropertySetterCallback, named_setter))
-            .query(ext!(NamedPropertyQueryCallback, named_query))
+        named
             .descriptor(ext!(NamedPropertyDescriptorCallback, named_descriptor))
             .deleter(ext!(NamedPropertyDeleterCallback, named_deleter))
             .enumerator(ext!(NamedPropertyEnumeratorCallback, named_enumerator))
@@ -10834,6 +12051,163 @@ fn computed_style_touch(
     }
 }
 
+/// Policy for documented DOM/Chrome divergences, shared with the native Tree.
+pub use turbo_dom_parser::rtdom::{
+    ChromeProfile, ChromeProfileError, DomConformance, DomDecision,
+    LATEST_SUPPORTED_CHROME_VERSION, SUPPORTED_CHROME_VERSIONS,
+};
+
+/// Set this context's policy before guest code runs. It survives document resets.
+/// Works with prebootstrapped snapshot contexts. Other contexts keep their own policy.
+/// This is a trusted host setting; changing it also affects this context's existing DOM.
+pub fn set_dom_conformance(scope: &mut v8::PinScope, mode: DomConformance) {
+    let mode = mode.canonical();
+    dom_isolation::install(scope);
+    let context = scope.get_current_context();
+    context.set_slot(std::rc::Rc::new(mode));
+    let ids = DOM_CONTEXTS.with(|contexts| {
+        contexts
+            .borrow()
+            .iter()
+            .filter_map(|(id, owner)| (owner.to_local(scope) == Some(context)).then_some(*id))
+            .collect::<Vec<_>>()
+    });
+    for id in ids {
+        let _dom = DomScope::enter(id);
+        with_tree_mut(|tree| tree.set_dom_conformance(mode));
+    }
+    sync_dom_conformance_globals(scope);
+}
+
+/// The resolved policy of this context, including its recorded Chrome version.
+pub fn dom_conformance(scope: &mut v8::PinScope) -> DomConformance {
+    scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::default(), |mode| *mode)
+}
+
+/// Copy a creator policy only when the host has not configured the target.
+/// New contexts consume it during bootstrap; staged admission applies it to its Tree.
+pub(super) fn inherit_dom_conformance(
+    source: v8::Local<v8::Context>,
+    target: v8::Local<v8::Context>,
+) {
+    if target.get_slot::<DomConformance>().is_none() {
+        let mode = source
+            .get_slot::<DomConformance>()
+            .map_or(DomConformance::default(), |mode| *mode);
+        target.set_slot(std::rc::Rc::new(mode));
+    }
+}
+
+fn dom_error_constructor_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
+    let name = v8::String::new(scope, "turbo-dom.conformance.DOMError").unwrap();
+    v8::Private::for_api(scope, Some(name))
+}
+fn capture_dom_error_constructor(scope: &mut v8::PinScope) {
+    if setup_result(scope).is_err() {
+        return;
+    }
+    let global = scope.get_current_context().global(scope);
+    let name = v8::String::new(scope, "DOMError").unwrap();
+    if let Some(constructor) = global.get(scope, name.into()) {
+        let key = dom_error_constructor_key(scope);
+        global.set_private(scope, key, constructor);
+    }
+}
+fn sync_dom_conformance_globals(scope: &mut v8::PinScope) {
+    if setup_result(scope).is_err() {
+        return;
+    }
+    let context = scope.get_current_context();
+    let global = context.global(scope);
+    if let Some(namespace) = crate_surface::engine_namespace_of(scope, global) {
+        let key = v8::String::new(scope, "syncLegacyDocumentXmlProperties").unwrap();
+        if let Some(descriptor) = namespace.get_own_property_descriptor(scope, key.into()) {
+            if let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) {
+                let value = v8::String::new(scope, "value").unwrap();
+                if let Some(callback) = descriptor.get(scope, value.into()) {
+                    if let Ok(callback) = v8::Local::<v8::Function>::try_from(callback) {
+                        let selected = dom_conformance(scope)
+                            .uses_standard(DomDecision::LegacyDocumentXmlProperties);
+                        let selected = v8::Boolean::new(scope, selected);
+                        let undefined = v8::undefined(scope);
+                        let _ = callback.call(scope, undefined.into(), &[selected.into()]);
+                    }
+                }
+            }
+        }
+    }
+    let key = dom_error_constructor_key(scope);
+    let Some(constructor) = global
+        .get_private(scope, key)
+        .filter(|value| value.is_function())
+    else {
+        return;
+    };
+    let name = v8::String::new(scope, "DOMError").unwrap();
+    if context
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::default(), |mode| *mode)
+        .uses_standard(DomDecision::LegacyDomError)
+    {
+        global.delete(scope, name.into());
+    } else {
+        global.define_own_property(
+            scope,
+            name.into(),
+            constructor,
+            v8::PropertyAttribute::DONT_ENUM,
+        );
+    }
+}
+
+fn dom_spec_mode(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    dom_isolation::install(scope);
+    let decision = if args.get(1).is_undefined() {
+        None
+    } else {
+        let key = args.get(1);
+        let decision = key
+            .is_string()
+            .then(|| key.to_rust_string_lossy(scope))
+            .and_then(|key| DomDecision::from_key(&key));
+        let Some(decision) = decision else {
+            let message = v8::String::new(scope, "Unknown DOM profile decision").unwrap();
+            let error = v8::Exception::type_error(scope, message);
+            scope.throw_exception(error);
+            return;
+        };
+        Some(decision)
+    };
+    let result = |mode: DomConformance| {
+        decision.map_or(mode == DomConformance::Spec, |decision| {
+            mode.uses_standard(decision)
+        })
+    };
+    let object = v8::Local::<v8::Object>::try_from(args.get(0)).ok();
+    if let Some(object) = object {
+        let _owner = DomScope::for_object(scope, object);
+        if handle_of(scope, object).is_some() {
+            rv.set_bool(result(with_tree(Tree::dom_conformance).unwrap_or_default()));
+            return;
+        }
+    }
+    let context = object
+        .and_then(|object| object.get_creation_context(scope))
+        .unwrap_or_else(|| scope.get_current_context());
+    rv.set_bool(result(
+        context
+            .get_slot::<DomConformance>()
+            .map_or(DomConformance::default(), |mode| *mode),
+    ));
+}
+
 /// Install `window`/`document` + the DOM onto `globalThis` for the current context.
 pub fn install(scope: &mut v8::PinScope) {
     install_with_html(
@@ -10904,12 +12278,15 @@ fn is_worker_context(context: v8::Local<v8::Context>) -> bool {
 /// embedder hooks), the `EventTarget` triplet (`addEventListener` /
 /// `removeEventListener` / `dispatchEvent`), the `onmessage` / `onmessageerror`
 /// / `onerror` event-handler slots, and the DedicatedWorkerGlobalScope ->
-/// WorkerGlobalScope -> EventTarget interface brands with their member names.
+/// WorkerGlobalScope -> EventTarget interface brands with their member names,
+/// plus canonical URL/query and text encoding globals from [`install_platform_globals`].
 ///
 /// The context is marked as a worker via [`mark_worker_context`] on the way in,
 /// so a later `install*` into the same context will not stamp the DOM template
 /// over this scope. A context that already holds a window is refused with
-/// [`WindowAlreadyInstalled`] (see [`mark_worker_context`]'s gate).
+/// [`WorkerGlobalScopeInstallError::WindowAlreadyInstalled`] (see [`mark_worker_context`]'s gate).
+/// Platform conflicts and bootstrap failures are returned as
+/// [`WorkerGlobalScopeInstallError::PlatformGlobals`] before the worker bootstrap runs.
 ///
 /// For embedders (turbo-surf #203) that run the binding in a Worker-shaped
 /// global scope. The hook *surface* installed here is wired by the embedder
@@ -10921,12 +12298,147 @@ fn is_worker_context(context: v8::Local<v8::Context>) -> bool {
 pub fn install_worker_global_scope(
     scope: &mut v8::PinScope<'_, '_, ()>,
     context: v8::Local<v8::Context>,
-) -> Result<(), WindowAlreadyInstalled> {
+) -> Result<(), WorkerGlobalScopeInstallError> {
+    let already_worker = is_worker_context(context);
     mark_worker_context(scope, context)?;
     let scope = &mut v8::ContextScope::new(scope, context);
-    worker_scope::install(scope);
+    if let Err(error) = install_platform_globals(scope) {
+        if !already_worker {
+            context.remove_slot::<WorkerContextMarker>();
+        }
+        return Err(WorkerGlobalScopeInstallError::PlatformGlobals(error));
+    }
+    if let Err(error) = worker_scope::install(scope) {
+        if !already_worker {
+            context.remove_slot::<WorkerContextMarker>();
+        }
+        return Err(error);
+    }
     Ok(())
-    // (The ContextScope is dropped on return, restoring the outer scope.)
+}
+
+/// Worker installation failed or its context was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkerGlobalScopeInstallError {
+    WindowAlreadyInstalled,
+    PlatformGlobals(PlatformGlobalsInstallError),
+    BootstrapFailed,
+    ExecutionTerminated,
+}
+impl From<WindowAlreadyInstalled> for WorkerGlobalScopeInstallError {
+    fn from(_: WindowAlreadyInstalled) -> Self {
+        Self::WindowAlreadyInstalled
+    }
+}
+impl std::fmt::Display for WorkerGlobalScopeInstallError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::WindowAlreadyInstalled => WindowAlreadyInstalled.fmt(f),
+            Self::PlatformGlobals(error) => error.fmt(f),
+            Self::BootstrapFailed => f.write_str("dedicated worker bootstrap failed"),
+            Self::ExecutionTerminated => f.write_str("dedicated worker bootstrap was terminated"),
+        }
+    }
+}
+impl std::error::Error for WorkerGlobalScopeInstallError {}
+
+/// Failure to install the bare realm's canonical platform globals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlatformGlobalsInstallError {
+    ConflictingGlobal(&'static str),
+    BootstrapFailed,
+    ExecutionTerminated,
+}
+impl std::fmt::Display for PlatformGlobalsInstallError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ConflictingGlobal(name) => write!(
+                f,
+                "non-configurable host global {name} prevents canonical platform installation"
+            ),
+            Self::BootstrapFailed => f.write_str(
+                "canonical platform global installation failed; no success marker was set",
+            ),
+            Self::ExecutionTerminated => {
+                f.write_str("canonical platform global installation was terminated")
+            }
+        }
+    }
+}
+impl std::error::Error for PlatformGlobalsInstallError {}
+
+/// Install canonical `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder`
+/// in the current realm without installing Window, Document or other DOM interfaces.
+///
+/// Call before guest code, on a bare context. Configurable URL/query/encoder globals
+/// are replaced; non-configurable host globals are refused without changing them.
+/// Existing host TextDecoder providers are preserved without invoking their accessors.
+/// Installation stages new constructors before committing the public globals, and a
+/// caught JavaScript failure remains retryable. Discard a realm terminated during setup;
+/// V8 termination cannot guarantee JavaScript rollback. Successful repeats keep identities.
+/// [`install_worker_global_scope`] calls this automatically for dedicated workers.
+pub fn install_platform_globals(
+    scope: &mut v8::PinScope,
+) -> Result<(), PlatformGlobalsInstallError> {
+    use PlatformGlobalsInstallError::{BootstrapFailed, ConflictingGlobal, ExecutionTerminated};
+    if scope.is_execution_terminating() {
+        return Err(ExecutionTerminated);
+    }
+    let namespace = crate_surface::engine_namespace(scope).ok_or(BootstrapFailed)?;
+    let installed = v8::String::new(scope, "standalonePlatformGlobalsInstalled").unwrap();
+    if namespace
+        .get(scope, installed.into())
+        .is_some_and(|value| value.is_true())
+    {
+        return Ok(());
+    }
+    let global = scope.get_current_context().global(scope);
+    for name in ["URL", "URLSearchParams", "TextEncoder"] {
+        let key = v8::String::new(scope, name).unwrap();
+        if let Some(descriptor) = global
+            .get_own_property_descriptor(scope, key.into())
+            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        {
+            let configurable = v8::String::new(scope, "configurable").unwrap();
+            if !descriptor
+                .get(scope, configurable.into())
+                .is_some_and(|value| value.is_true())
+            {
+                return Err(ConflictingGlobal(name));
+            }
+        }
+    }
+    let factory = native_function_factory(scope);
+    let name = v8::String::new(scope, "makeNativeFunction").unwrap();
+    namespace.set(scope, name.into(), factory.into());
+    collection_records::register_platform(scope, namespace);
+    bind_method(scope, namespace, "urlNative", native_url_dispatch);
+    bind_method(scope, namespace, "textCodecNative", text_codecs::native);
+    let mode = v8::String::new(scope, "platformGlobalsWindow").unwrap();
+    let no = v8::Boolean::new(scope, false);
+    namespace.set(scope, mode.into(), no.into());
+    let outcome = {
+        v8::tc_scope!(let scope, scope);
+        let result =
+            crate_surface::run_engine_script_cached(scope, include_str!("platform_globals.js"));
+        if scope.has_terminated() {
+            Err(ExecutionTerminated)
+        } else if result.is_none() || scope.has_caught() {
+            Err(BootstrapFailed)
+        } else {
+            Ok(())
+        }
+    };
+    namespace.delete(scope, mode.into());
+    outcome?;
+    if namespace
+        .get(scope, installed.into())
+        .is_some_and(|value| value.is_true())
+    {
+        Ok(())
+    } else {
+        Err(BootstrapFailed)
+    }
 }
 
 /// Embedder hook invoked when worker-side JS calls `postMessage(message, transfer?)`.
@@ -11099,6 +12611,7 @@ fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
     // `run_init_scripts` on its own, which made it easy to forget on a new
     // path.
     install_document_body(scope, tree);
+    sync_dom_conformance_globals(scope);
     // turbo-dom#394: embedder init scripts run after the engine is in place
     // but before the embedder executes the parser's inline `<script>`s.
     run_init_scripts(scope);
@@ -11107,7 +12620,12 @@ fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
 /// The install work proper: snapshot fast path when enabled, otherwise the
 /// split/full path. Kept separate from [`run_init_scripts`] so every caller
 /// of [`install_with_tree`] runs init scripts in exactly one place.
-fn install_document_body(scope: &mut v8::PinScope, tree: Tree) {
+fn install_document_body(scope: &mut v8::PinScope, mut tree: Tree) {
+    let mode = scope
+        .get_current_context()
+        .get_slot::<DomConformance>()
+        .map_or(DomConformance::default(), |mode| *mode);
+    tree.set_dom_conformance(mode);
     if snapshot_path() {
         #[cfg(test)]
         let before = ENGINE_SCRIPTS_RUN.with(std::cell::Cell::get);
@@ -11131,6 +12649,11 @@ fn install_document_body(scope: &mut v8::PinScope, tree: Tree) {
 fn install_split_or_full(scope: &mut v8::PinScope, tree: Tree) {
     if attach_path() {
         bootstrap_engine(scope);
+        // A caught bootstrap termination may already have cleared V8's flag.
+        // Never attach a caller's document to that partial shell.
+        if setup_result(scope).is_err() {
+            return;
+        }
         attach_document(scope, tree);
         return;
     }
@@ -11397,7 +12920,11 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
     tree.set_processing_instructions(true);
     let root = tree.root();
     let parser_scripts = script_state::parse_order(&tree);
-    let declared = shadow_html::declarative(&mut tree, root, None);
+    let declared = if XML_WINDOW_INSTALL.with(std::cell::Cell::get) {
+        Vec::new()
+    } else {
+        shadow_html::declarative(&mut tree, root, None)
+    };
     STYLE.with(|s| s.borrow_mut().retain(|handle, _| *handle == root));
     LISTENERS.with(|s| s.borrow_mut().retain(|(handle, _), _| *handle == root));
     ACTIVE.with(|s| *s.borrow_mut() = None);
@@ -11420,6 +12947,9 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.nonces = initial_nonces(&tree);
         state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
+        mutation_observers::may_queue_events();
+        state.frame_identity = Default::default();
+        state.window_names = Default::default();
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
         // against this tree's nodes under a reused id.
         state.serial = next_tree_serial();
@@ -11442,6 +12972,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         template_contents::realize(scope, *root);
     }
     event_handlers::install(scope, None, "about:blank");
+    mutation_observers::restore_after_tree_attach(scope, document);
 }
 
 /// A window document's fresh native state over `tree`.
@@ -11453,6 +12984,7 @@ fn window_dom_state(
     let document_base = document_base::State::initial(&tree);
     DomState {
         serial: next_tree_serial(),
+        window_names: Default::default(),
         scripts: script_state::initial(&tree),
         parser_scripts,
         resource_active: true,
@@ -11461,10 +12993,15 @@ fn window_dom_state(
         cache: rustc_hash::FxHashMap::default(),
         checked_radios: Default::default(),
         dialog: Default::default(),
+        top_layer_order: Vec::new(),
+        top_layer_order_reliable: true,
+        top_layer_work_remaining: 65_536,
         el_template,
         // Declarative roots get their modes once the binding can wrap them.
         shadow_modes: HashMap::new(),
         basics_state: None,
+        frame_identity: Default::default(),
+        frame_parent: None,
         control_clone: None,
         css_policy: Default::default(),
         event_handlers: Default::default(),
@@ -11573,7 +13110,11 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // for innerHTML never does); their scripts are ordinary parser scripts.
     let root = tree.root();
     let parser_scripts = script_state::parse_order(&tree);
-    let declared = shadow_html::declarative(&mut tree, root, None);
+    let declared = if XML_WINDOW_INSTALL.with(std::cell::Cell::get) {
+        Vec::new()
+    } else {
+        shadow_html::declarative(&mut tree, root, None)
+    };
     // A replacement document is seeded before its new bootstrap probes native
     // methods. Projecting with the previous bootstrap here would delete those
     // raw own methods before their replacement prototypes have been constructed.
@@ -11591,6 +13132,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     };
     let state = window_dom_state(tree, parser_scripts, el_template);
     DOM.with(|d| *d.borrow_mut() = Some(Box::new(state)));
+    mutation_observers::may_queue_events();
 
     let context = scope.get_current_context();
     let global = v8::Weak::new(scope, context);
@@ -11611,6 +13153,16 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // members); document extras that are pure JS go here too.
     register_css_parser(scope);
     let global = scope.get_current_context().global(scope);
+    let microtask = v8::FunctionTemplate::builder(ext!(FunctionCallback, queue_microtask))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(1)
+        .build(scope);
+    microtask.remove_prototype();
+    if let Some(function) = microtask.get_function(scope) {
+        let name = v8::String::new(scope, "queueMicrotask").unwrap();
+        function.set_name(name);
+        global.set(scope, name.into(), function.into());
+    }
     bind_method(scope, global, "__domAccessor", make_dom_accessor);
     bind_method(
         scope,
@@ -11618,27 +13170,79 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__nativeNamedObject",
         make_native_named_object,
     );
-    let reflect_key = v8::String::new(scope, "Reflect").unwrap();
-    let construct_key = v8::String::new(scope, "construct").unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let reflect = global.get(scope, reflect_key.into()).unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let reflect = v8::Local::<v8::Object>::try_from(reflect).unwrap();
-    // invariant: install-time intrinsic lookup, before page script runs
-    let construct = reflect.get(scope, construct_key.into()).unwrap();
-    // invariant: install-time table entry, before page script runs
-    let construct = template_data::key(scope, construct).unwrap();
-    let factory = v8::FunctionTemplate::builder(ext!(FunctionCallback, make_native_dom_function))
-        .data(construct)
-        .constructor_behavior(v8::ConstructorBehavior::Throw)
-        .build(scope)
-        .get_function(scope)
-        // invariant: engine template instantiation (stack_edge_tests covers stack exhaustion)
-        .unwrap();
+    let factory = native_function_factory(scope);
     let factory_key = v8::String::new(scope, "__nativeDOMFunction").unwrap();
     global.set(scope, factory_key.into(), factory.into());
     bind_method(scope, global, "__nativeEventRecord", lookup_event_record);
+    bind_method(scope, global, "__isWindowNative", is_window_native);
+    bind_method(
+        scope,
+        global,
+        "__nativeInputCapabilityBrand",
+        native_input_capability_brand,
+    );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
+    bind_method(scope, global, "__nativePathRecord", native_path_record);
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasPatternRecord",
+        native_canvas_pattern_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasContextOwner",
+        native_canvas_context_owner,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageSourceBrand",
+        native_canvas_image_source_brand,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageReadiness",
+        native_canvas_image_readiness,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostSetSourceState",
+        native_canvas_host_set_source_state,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostPixelRecord",
+        native_canvas_host_pixel_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasFrameRecord",
+        native_canvas_frame_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasColorRecord",
+        native_canvas_color_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasCaptureOrigin",
+        native_canvas_capture_document_origin,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasSameOrigin",
+        native_canvas_same_document_origin,
+    );
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);
@@ -11659,7 +13263,46 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // The URL / URLSearchParams WHATWG backend (rust-url) for platform_globals.js. The module
     // captures it off the global and deletes it, so page script never sees `__urlNative`.
     bind_method(scope, global, "__urlNative", native_url_dispatch);
+    bind_method(scope, global, "__textCodecNative", text_codecs::native);
+    run_js(scope, include_str!("text_decoder_host_capture.js"));
+    // run_js records a termination even if its inner TryCatch consumed V8's
+    // flag. Do not start bootstrap or capture a recovery callback afterward.
+    if setup_result(scope).is_err() {
+        return;
+    }
+    bind_method(
+        scope,
+        global,
+        "__frameGenerationNative",
+        frame_identity::generation,
+    );
+    bind_method(scope, global, "__frameRecordNative", frame_identity::record);
+    bind_method(
+        scope,
+        global,
+        "__frameElementNative",
+        frame_identity::frame_element,
+    );
+    bind_method(
+        scope,
+        global,
+        "__frameExistingNative",
+        frame_identity::existing,
+    );
     run_js(scope, BOOTSTRAP);
+    // Pure policy reads must not flush observers or custom-element reactions.
+    let mode_reader = v8::FunctionTemplate::builder(ext!(FunctionCallback, dom_spec_mode))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(1)
+        .build(scope)
+        .get_function(scope)
+        .unwrap();
+    let mode_key = v8::String::new(scope, "__domSpecMode").unwrap();
+    global.set(scope, mode_key.into(), mode_reader.into());
+    run_js(
+        scope,
+        "__tsNs.domSpecMode = globalThis.__domSpecMode; delete globalThis.__domSpecMode;",
+    );
     trusted_types::install(scope);
     script_state::install_text(scope);
     capture_node_projector(scope);
@@ -11678,11 +13321,23 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         document_basics::dispatch,
     );
     bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
+    bind_method(
+        scope,
+        global,
+        "__piAttributesNative",
+        pi_attributes::dispatch,
+    );
+    run_js(scope, include_str!("pi_attributes.js"));
     run_js(scope, include_str!("element_tokens.js"));
     run_js(scope, include_str!("element_relations.js"));
+    // Capture isolate-shared private records before document_basics retires them.
+    run_js(scope, include_str!("svg_lengths.js"));
+    run_js(scope, include_str!("svg_smil.js"));
+    run_js(scope, include_str!("svg_matrix.js"));
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
     // collection-record helpers, which document_basics.js retires).
     run_js(scope, include_str!("html_image.js"));
+    run_js(scope, include_str!("image_bitmap.js"));
     // HTMLTrackElement members and its TextTrack (turbo-dom#74).
     run_js(scope, include_str!("html_track.js"));
     run_js(scope, include_str!("document_basics.js"));
@@ -11700,6 +13355,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     mutation_observers::install(scope);
     shadow_slots::install(scope);
     shadow_html::install(scope);
+    run_js(
+        scope,
+        "__tsNs.initSmilObserver(); delete __tsNs.initSmilObserver;",
+    );
     sanitizer::install(scope);
     dom_parser::install(scope);
     script_state::install(scope);
@@ -11709,6 +13368,32 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     html_popover::install(scope);
     document_xpath::install(scope);
     event_listeners::install(scope);
+    bind_method(scope, global, "__observableCall", observable_calls::call);
+    bind_method(
+        scope,
+        global,
+        "__observableReport",
+        observable_calls::report_incumbent,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observableErrorFactory",
+        observable_calls::error_factory,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observableIsPromise",
+        observable_calls::is_promise,
+    );
+    bind_method(
+        scope,
+        global,
+        "__observablePromiseThen",
+        observable_calls::promise_then,
+    );
+    run_js(scope, include_str!("observable.js"));
     element_members::install(scope);
     html_dialog::install(scope);
     pointer_events::install(scope);
@@ -11734,10 +13419,23 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     typed_om::install(scope);
     hyperlink_utils::install(scope);
     form_pseudo::install(scope);
+    // Fullscreen options capture the canonical Screen brand at install time.
+    bind_method(
+        scope,
+        global,
+        "__screenOrientationActive",
+        screen_orientation_active,
+    );
+    run_js(scope, include_str!("screen.js"));
     user_activation_gates::install(scope);
     view_transitions::install(scope);
     selection::install(scope);
     editing::install(scope);
+    capture_bootstrap_callback::<InputCapabilityBrand>(
+        scope,
+        global,
+        "__captureInputCapabilityBrand",
+    );
     capture_bootstrap_callback::<FormDataEventDispatcher>(scope, global, "__captureFormDataEvent");
     capture_bootstrap_callback::<FocusEventFactory>(scope, global, "__captureFocusEvent");
     capture_bootstrap_callback::<FormEntryListReader>(scope, global, "__captureFormEntries");
@@ -11764,6 +13462,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     capture_bootstrap_callback::<EngineTaskScope>(scope, global, "__engineTaskScope");
     event_handlers::install(scope, None, "about:blank");
     window_history::install(scope);
+    message_channel::install(scope);
     custom_elements::install(scope);
     element_internals::install(scope);
     // After custom_elements re-creates the HTML constructors, so static members stay on them.
@@ -11786,10 +13485,14 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // Platform globals: URL, URLSearchParams, TextEncoder, TextDecoder (present in Chrome 156+).
     // Self-contained module; URL/URLSearchParams marshal to the rust-url backend bound above.
     run_js(scope, include_str!("platform_globals.js"));
+    capture_dom_error_constructor(scope);
     html_media::install(scope);
+    run_js(scope, include_str!("offscreen_canvas.js"));
+    run_js(scope, include_str!("video_frame.js"));
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
     run_js(scope, include_str!("window_interface.js"));
+    image_png::install(scope);
     run_js(scope, include_str!("captured_intrinsics.js"));
     let key = v8::String::new(scope, "__setInlineHandler").unwrap();
     if let Some(setter) = global
@@ -11887,6 +13590,12 @@ thread_local! {
 }
 
 #[cfg(test)]
+thread_local! {
+    static CHECKED_BOOTSTRAP_ERRORS: std::cell::RefCell<Option<usize>> = const { std::cell::RefCell::new(None) };
+    static INJECT_BOOTSTRAP_ERROR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
 #[path = "branch_coverage.rs"]
 mod branch_coverage;
 
@@ -11895,6 +13604,12 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     let instrumented = branch_coverage::instrumented(src);
     #[cfg(test)]
     let src = instrumented.as_deref().unwrap_or(src);
+    #[cfg(test)]
+    let src = if INJECT_BOOTSTRAP_ERROR.with(|flag| flag.replace(false)) {
+        "throw new Error('injected bootstrap error')"
+    } else {
+        src
+    };
     #[cfg(test)]
     TERMINATE_AT_RUN_JS.with(|at| match at.get() {
         Some(0) => {
@@ -11906,15 +13621,25 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     });
     let tc = std::pin::pin!(v8::TryCatch::new(scope));
     let tc = &mut tc.init();
-    crate_surface::run_engine_script_cached(tc, src);
+    let result = crate_surface::run_engine_script_cached(tc, src);
     if tc.has_terminated() {
         SETUP_TERMINATED.with(|t| t.set(true));
+    }
+    #[cfg(test)]
+    if result.is_none() || tc.has_caught() || tc.has_terminated() {
+        CHECKED_BOOTSTRAP_ERRORS.with(|errors| {
+            if let Some(count) = errors.borrow_mut().as_mut() {
+                *count += 1;
+            }
+        });
     }
     #[cfg(test)]
     {
         let exception = tc.exception();
         branch_coverage::check_private_install(tc, exception);
     }
+    #[cfg(not(test))]
+    let _ = result;
     if tc.has_caught() && log_enabled() {
         let msg = tc
             .exception()
@@ -11922,6 +13647,125 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
             .unwrap_or_default();
         eprintln!("[rust-dom] bootstrap threw: {msg}");
     }
+}
+
+// Only opted-in tests change behavior; production setup stays best-effort.
+#[cfg(test)]
+fn with_checked_bootstrap<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<usize>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CHECKED_BOOTSTRAP_ERRORS.with(|v| *v.borrow_mut() = self.0);
+        }
+    }
+    let previous = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow_mut().replace(0));
+    let _restore = Restore(previous);
+    let result = f();
+    let count = CHECKED_BOOTSTRAP_ERRORS.with(|v| v.borrow().unwrap_or(0));
+    assert_eq!(count, 0, "bootstrap scripts threw {count} exception(s)");
+    result
+}
+
+#[cfg(test)]
+fn install_independent_xml_checked(
+    scope: &mut v8::PinScope,
+    source: &str,
+    content_type: &str,
+    encoding: &str,
+) -> Result<bool, XmlWindowError> {
+    with_checked_bootstrap(|| install_independent_xml(scope, source, content_type, encoding))
+}
+
+#[cfg(test)]
+fn install_checked(scope: &mut v8::PinScope) {
+    with_checked_bootstrap(|| install(scope));
+}
+
+#[cfg(test)]
+fn install_with_html_checked(scope: &mut v8::PinScope, html: &str) {
+    with_checked_bootstrap(|| install_with_html(scope, html));
+}
+
+#[cfg(test)]
+fn install_independent_html_checked(scope: &mut v8::PinScope, html: &str) {
+    with_checked_bootstrap(|| install_independent_html(scope, html));
+}
+
+#[cfg(test)]
+#[test]
+fn checked_bootstrap_rejects_an_injected_install_error() {
+    tests::init_v8();
+    let isolate = &mut tests::plain_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    INJECT_BOOTSTRAP_ERROR.with(|flag| flag.set(true));
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+    }));
+    assert!(failed.is_err(), "injected bootstrap error was not detected");
+    assert!(CHECKED_BOOTSTRAP_ERRORS.with(|errors| errors.borrow().is_none()));
+    reset();
+}
+
+#[cfg(test)]
+#[test]
+fn checked_bootstrap_rejects_unexpected_termination() {
+    tests::init_v8();
+    let isolate = &mut tests::plain_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    TERMINATE_AT_RUN_JS.with(|at| at.set(Some(0)));
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        install_with_html_checked(scope, "<!doctype html><body></body>");
+    }));
+    scope.cancel_terminate_execution();
+    assert!(
+        failed.is_err(),
+        "unexpected bootstrap termination was not detected"
+    );
+    assert!(CHECKED_BOOTSTRAP_ERRORS.with(|errors| errors.borrow().is_none()));
+    reset();
+}
+
+// Test scripts must not turn a JavaScript exception into a passing Rust test.
+// Async callers must separately check completion and rejection.
+#[cfg(test)]
+fn run_js_checked(scope: &mut v8::PinScope, src: &str) {
+    let instrumented = branch_coverage::instrumented(src);
+    let src = instrumented.as_deref().unwrap_or(src);
+    let tc = std::pin::pin!(v8::TryCatch::new(scope));
+    let tc = &mut tc.init();
+    let result = crate_surface::run_engine_script_cached(tc, src);
+    let exception = tc.exception();
+    branch_coverage::check_private_install(tc, exception);
+    if result.is_none() || tc.has_caught() || tc.has_terminated() {
+        let msg = tc
+            .exception()
+            .map(|e| e.to_rust_string_lossy(tc))
+            .unwrap_or_else(|| "script failed without an exception".to_string());
+        panic!("test JavaScript failed: {msg}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn checked_test_script_rejects_javascript_errors() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html(scope, "<!doctype html><body></body>");
+    for source in ["throw new Error('test sentinel')", "let = ;"] {
+        let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_js_checked(scope, source);
+        }));
+        assert!(failed.is_err(), "script unexpectedly passed: {source}");
+    }
+    run_js_checked(scope, "globalThis.checkedHelperRecovered = true");
+    reset();
 }
 
 /// JS enrichment shims layered over the native rtdom binding — browser globals/constructors
@@ -11970,6 +13814,7 @@ pub fn flush_ownership(scope: &mut v8::PinScope) {
 
 /// Reset the per-thread DOM (call between test files when reusing an isolate).
 pub fn reset() {
+    mutation_observers::may_queue_events();
     // An embedding's cached runtime may be destroyed after a binding TLS cell.
     // That cell has already released its handles; clear every cell still alive.
     dom_ownership::forget_deferred();
@@ -12448,6 +14293,70 @@ mod tests {
         assert_eq!(
             result,
             r#"[[true,true,"urn:element","p","Mixed","p:Mixed",true,true,2,true,true,true,true,"live","second","plain",null,"live",null,true,true,true,true,true,"replaced",true,"urn:lookup","q","http://www.w3.org/XML/1998/namespace","urn:element","urn:lookup","urn:element","p","Mixed","second"],["NamespaceError","NamespaceError","InUseAttributeError","TypeError","HierarchyRequestError"]]"#
+        );
+        reset();
+    }
+
+    #[test]
+    fn processing_instruction_pseudoattributes_cache_and_mutation() {
+        init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html_checked(scope, "<!doctype html><body>");
+        run_js_checked(
+            scope,
+            r#"(() => {
+          const check = (v,m) => { if (!v) throw Error(m); };
+          const pi = document.createProcessingInstruction('x', `one="1" two='2'`);
+          check(pi.hasAttributes() && pi.getAttribute('one') === '1', 'parse');
+          check(pi.getAttributeNames().join(',') === 'one,two', 'names');
+          const records = new MutationObserver(() => {}); records.observe(pi, {characterData:true, characterDataOldValue:true});
+          const range = document.createRange(); range.setStart(pi, 2); range.setEnd(pi, 3);
+          pi.setAttribute('one', 'A&B');
+          check(pi.getAttribute('one') === 'A&B' && pi.data.includes('&amp;'), 'set');
+          check(records.takeRecords().length === 1 && range.startOffset === 2, 'mutation and range');
+          pi.removeAttribute('two'); check(!pi.hasAttribute('two'), 'remove');
+          check(pi.toggleAttribute('three') === undefined && pi.hasAttribute('three'), 'toggle');
+          check(pi.toggleAttribute('three', false) === undefined && !pi.hasAttribute('three'), 'forced toggle');
+          pi.setAttribute('bad', '\0'); check(pi.getAttribute('bad') === '\0', 'invalid cached');
+          const clone = pi.cloneNode(); check(!clone.hasAttributes(), 'clone reparses');
+          document.implementation.createHTMLDocument('').adoptNode(pi); check(pi.getAttribute('bad') === '\0', 'adoption preserves cache');
+          pi.data = pi.data; check(!pi.hasAttributes(), 'data invalidates');
+          const ordered = []; try { pi.setAttribute({toString(){ordered.push('name');return 'bad name'}}, {toString(){ordered.push('value');return 'v'}}); throw Error('missing error'); } catch(e) { check(e.name === 'InvalidCharacterError', 'invalid name'); }
+          check(ordered.join(',') === 'name,value', 'conversion order');
+          const nonXml = document.createProcessingInstruction('x', '');
+          nonXml.setAttribute('$foo', 'v'); check(nonXml.getAttribute('$foo') === 'v', 'local name accepted');
+          nonXml.data = nonXml.data; check(!nonXml.hasAttributes(), 'non XML name reparsed');
+          const foreign = document.implementation.createHTMLDocument('');
+          const moved = document.createProcessingInstruction('x', '');
+          moved.setAttribute({toString(){foreign.adoptNode(moved);return 'a'}}, {toString(){document.adoptNode(moved);return 'v'}});
+          check(moved.ownerDocument === document && moved.getAttribute('a') === 'v', 'coercion adoption');
+          moved.setAttribute('bad', '\0'); moved.replaceData(0, 0, '');
+          check(!moved.hasAttributes(), 'replaceData invalidates cache');
+          const apply = Reflect.apply, string = globalThis.String;
+          try { Reflect.apply = () => { throw Error('poisoned apply'); }; globalThis.String = () => { throw Error('poisoned String'); };
+            moved.data = ''; moved.setAttribute('safe', 'yes'); check(moved.getAttribute('safe') === 'yes', 'intrinsics');
+          } finally { Reflect.apply = apply; globalThis.String = string; }
+          const saved = Object.getOwnPropertyDescriptor(Array.prototype, '0'); let names;
+          try { Object.defineProperty(Array.prototype, '0', {get(){throw Error('poisoned getter')},set(){throw Error('poisoned setter')},configurable:true}); names = moved.getAttributeNames(); }
+          finally { if (saved) Object.defineProperty(Array.prototype, '0', saved); else delete Array.prototype[0]; }
+          check(names.length === 1 && names[0] === 'safe', 'array prototype');
+          const htmlValue = document.createProcessingInstruction('x', ''); htmlValue.setAttribute('a', '\u00a0');
+          check(htmlValue.data === 'a="&nbsp;"' && !htmlValue.cloneNode().hasAttributes(), 'HTML whitespace');
+          const xml = new DOMParser().parseFromString('<root/>', 'application/xml');
+          const xmlValue = xml.createProcessingInstruction('x', ''); xmlValue.setAttribute('a', '\t\n\r');
+          check(xmlValue.data === 'a="&#9;&#10;&#13;"' && xmlValue.cloneNode().getAttribute('a') === '\t\n\r', 'XML whitespace');
+          check(document.createProcessingInstruction('x', 'a="a\tb\nc"').getAttribute('a') === 'a b c', 'parsed whitespace');
+          const short = document.createProcessingInstruction('x', 'a="123456" b="789"');
+          const live = document.createRange(); live.setStart(short, 12); live.setEnd(short, 17);
+          const watch = new MutationObserver(() => {}); watch.observe(short, {characterData:true, characterDataOldValue:true});
+          short.setAttribute('a', ''); const changes = watch.takeRecords();
+          check(short.data.length === 12 && live.startOffset === 12 && live.endOffset === 17, 'range past data');
+          check(changes.length === 1 && changes[0].oldValue === 'a="123456" b="789"', 'old mutation data');
+          let illegal = false; try { ProcessingInstruction.prototype.getAttribute.call({}, 'a'); } catch (e) { illegal = e instanceof TypeError; } check(illegal, 'brand');
+        })()"#,
         );
         reset();
     }
@@ -13078,7 +14987,9 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, context);
         install_with_html(scope, "<body><main><button>press</button></main></body>");
         let source = v8::String::new(scope, r#"(() => {
+          const before=new Event('clock-before').timeStamp;
           const event=new Event('test',{bubbles:true,cancelable:true,composed:true});
+          const after=new Event('clock-after').timeStamp;
           const descriptor=Object.getOwnPropertyDescriptor(event,'isTrusted');
           let invalid=false;try{descriptor.get.call({})}catch(e){invalid=e instanceof TypeError}
           event.type='changed';event.bubbles=false;event.__trusted=true;
@@ -13093,7 +15004,7 @@ mod tests {
           const result=button.dispatchEvent(event);
           return JSON.stringify({keys:Object.keys(event),descriptor:[descriptor.enumerable,descriptor.configurable,!descriptor.set,descriptor.get.name,descriptor.get.length,!Object.hasOwn(descriptor.get,'prototype')],invalid,descriptors,
             readonly:event.type==='test'&&event.bubbles&&event.isTrusted===false,
-            stamp:event.timeStamp>=0&&event.timeStamp<1000,tag:Object.prototype.toString.call(event),phases,
+            stamp:Number.isFinite(event.timeStamp)&&event.timeStamp>=0&&event.timeStamp>=before&&event.timeStamp<=after,tag:Object.prototype.toString.call(event),phases,
             after:[result,event.defaultPrevented,event.currentTarget,event.eventPhase,event.composedPath().length,event.target===button],
             private:!('__nativeEventRecord'in globalThis)&&!('__captureEventRecord'in globalThis)&&!('ttEventRecords'in globalThis.__testNs)});
         })()"#).unwrap();
@@ -13361,6 +15272,61 @@ mod tests {
             result,
             r#"[true,"live","live","get id",0,"set id",1,true,true,1,true,true,true,"child",true]"#
         );
+        reset();
+    }
+
+    #[test]
+    fn collection_standard_inherited_named_write_uses_native_fallback() {
+        init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install(scope);
+        for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+            set_dom_conformance(scope, mode);
+            let code = v8::String::new(scope, r#"(() => {
+              const root=document.createElement('main');root.innerHTML='<p id="named"></p>';
+              const collection=root.children,child=Object.create(collection);
+              const write=Reflect.set(child,'named','own');
+              const direct=Reflect.set(collection,'named','ignored');
+              let strict=null;try{(function(){'use strict';collection.named='ignored'})()}catch(error){strict=error.name}
+              return JSON.stringify([write,Object.hasOwn(child,'named'),child.named==='own',collection.named===root.firstChild,direct,strict]);
+            })()"#).unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
+            println!("collection native fallback {mode:?}: {actual}");
+            let expected = if mode == DomConformance::Spec {
+                "[true,true,true,true,false,\"TypeError\"]"
+            } else {
+                "[false,false,false,true,true,\"TypeError\"]"
+            };
+            assert_eq!(actual, expected);
+            let code = v8::String::new(scope, r#"(() => {
+              const root=document.createElement('main');root.innerHTML='<p id="named"></p>';
+              const collection=root.children,node=root.firstChild;
+              const desc=Object.getOwnPropertyDescriptor(collection,'named');
+              const index=Object.getOwnPropertyDescriptor(collection,'0');
+              const define=Reflect.defineProperty(collection,'named',{value:'other'});
+              const indexSet=Reflect.set(collection,'0','other');
+              const indexDefine=Reflect.defineProperty(collection,'0',{value:'other'});
+              let indexStrict=false,defineStrict=false;
+              try{(function(){'use strict';collection[0]='other'})()}catch(e){indexStrict=e instanceof TypeError}
+              try{Object.defineProperty(collection,'named',{value:'other'})}catch(e){defineStrict=e instanceof TypeError}
+              const receiver=Object.create(collection);let calls=0;
+              const proxy=new Proxy(receiver,{defineProperty(target,key,descriptor){calls++;root.removeChild(node);return Reflect.defineProperty(target,key,descriptor)}});
+              const proxySet=Reflect.set(collection,'named','own',proxy);
+              return JSON.stringify([desc.value===node,!desc.writable,!desc.enumerable,desc.configurable,!index.writable,index.enumerable,index.configurable,define,indexSet,indexDefine,indexStrict,defineStrict,proxySet,calls,Object.hasOwn(receiver,'named'),root.children.length]);
+            })()"#).unwrap();
+            let script = v8::Script::compile(scope, code, None).unwrap();
+            let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
+            let expected = if mode == DomConformance::Spec {
+                "[true,true,true,true,true,true,true,true,true,true,true,true,true,1,true,0]"
+            } else {
+                "[true,true,true,true,true,true,true,true,true,true,true,true,false,0,false,1]"
+            };
+            assert_eq!(actual, expected);
+        }
         reset();
     }
 
@@ -13899,10 +15865,13 @@ mod tests {
         const arrayIterator=Array.prototype[Symbol.iterator],arraySlice=Array.prototype.slice;
         Array.prototype[Symbol.iterator]=function(){throw new Error('Guest Array iterator override');};Array.prototype.slice=function(){throw new Error('Guest Array slice override');};
         const snapshot=hostCSSForTest.readRules(parsed.sheet),info=hostCSSForTest.readRule(snapshot[0]);
-        Array.prototype[Symbol.iterator]=arrayIterator;Array.prototype.slice=arraySlice;const hostReads=Array.isArray(snapshot)&&info.type===3&&info.href==='actual.css';
+        Array.prototype[Symbol.iterator]=arrayIterator;Array.prototype.slice=arraySlice;const exported=hostCSSForTest.exportSheet(parsed.sheet);const oldId=info.id;const hostReads=Array.isArray(snapshot)&&info.type===3&&info.href==='actual.css'&&oldId===exported.rules[0].id&&oldId===hostCSSForTest.readRule(snapshot[0]).id;
+        parsed.sheet.deleteRule(0);parsed.sheet.insertRule('@import \"actual.css\";',0);const replacementId=hostCSSForTest.readRule(hostCSSForTest.readRules(parsed.sheet)[0]).id;const stableIds=oldId!==replacementId;
         snapshot.length=0;const snapshotIsolated=hostCSSForTest.readRules(parsed.sheet).length===1;
+        const mediaStyle=document.createElement('style');mediaStyle.textContent='@media screen{p{color:red}}';document.head.appendChild(mediaStyle);
+        mediaStyle.sheet.cssRules[0].media.mediaText='print';const currentMedia=hostCSSForTest.exportSheet(mediaStyle.sheet).rules[0].prelude==='@media print';
         let branded=false;try{Object.getOwnPropertyDescriptor(CSSStyleSheet.prototype,'cssRules').get.call({});}catch(error){branded=error instanceof TypeError;}
-        return JSON.stringify({crossRealm,security:errors.length===4&&errors.every(name=>name==='SecurityError'),internal,hostReads,snapshotIsolated,branded});})()"#).unwrap();
+        return JSON.stringify({crossRealm,security:errors.length===4&&errors.every(name=>name==='SecurityError'),internal,hostReads,snapshotIsolated,currentMedia,stableIds,branded});})()"#).unwrap();
         let result = v8::Script::compile(scope, source, None)
             .unwrap()
             .run(scope)
@@ -13915,6 +15884,8 @@ mod tests {
             "internal",
             "hostReads",
             "snapshotIsolated",
+            "currentMedia",
+            "stableIds",
             "branded",
         ] {
             assert_eq!(result[field], true, "{field}: {result}");
@@ -14164,6 +16135,7 @@ mod tests {
 
             const iframe = document.createElement('iframe');
             iframe.setAttribute('src', 'https://recaptcha.test/frame');
+            document.body.appendChild(iframe);
             const cw = iframe.contentWindow;
             const cd = iframe.contentDocument;
 
@@ -14256,6 +16228,32 @@ mod tests {
         for key in ["own", "moved", "cloned"] {
             assert_eq!(value[key], true, "{key}: {result}");
         }
+        reset();
+    }
+
+    #[test]
+    fn selector_css_whitespace_and_null_match_chrome158() {
+        init_v8();
+        let isolate = &mut new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><span></span></body>");
+        let code = v8::String::new(scope, r#"(() => {
+            const el = document.querySelector('span');
+            for (const [id, selector] of [['\u2003','#\u2003'], ['\u00a0','#\u00a0'], ['\ufffd','#\u0000'], ['ab\ufffdc','#ab\u0000c']]) {
+                el.id = id;
+                if (document.querySelector(selector) !== el || document.querySelectorAll(selector)[0] !== el || !el.matches(selector)) return false;
+            }
+            el.id = 'a\u00a0';
+            return document.querySelector('#\\61\u00a0') === el;
+        })()"#).unwrap();
+        let ok = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .boolean_value(scope);
+        assert!(ok);
         reset();
     }
 
@@ -14479,6 +16477,17 @@ mod interface_parity_tests;
 #[path = "shadow_events_tests.rs"]
 mod shadow_events_tests;
 #[cfg(test)]
+#[path = "svg_matrix_tests.rs"]
+mod svg_matrix_tests;
+
+#[cfg(test)]
+#[path = "checkable_activation_tests.rs"]
+mod checkable_activation_tests;
+#[cfg(test)]
+#[path = "svg_length_tests.rs"]
+mod svg_length_tests;
+
+#[cfg(test)]
 #[path = "svg_interfaces_tests.rs"]
 mod svg_interfaces_tests;
 #[cfg(test)]
@@ -14507,6 +16516,9 @@ mod sampler_validation_tests;
 #[cfg(test)]
 #[path = "dom_projection_tests.rs"]
 mod dom_projection_tests;
+#[cfg(test)]
+#[path = "iframe_identity_tests.rs"]
+mod iframe_identity_tests;
 
 #[cfg(test)]
 #[path = "dom_exception_realm_tests.rs"]
@@ -14698,11 +16710,49 @@ mod css_atrules_tests;
 #[path = "dom_traversal_tests.rs"]
 mod dom_traversal_tests;
 #[cfg(test)]
+#[path = "legacy_event_tests.rs"]
+mod legacy_event_tests;
+#[cfg(test)]
 #[path = "misc_surface_tests.rs"]
 mod misc_surface_tests;
 #[cfg(test)]
 #[path = "observers_tests.rs"]
 mod observers_tests;
 #[cfg(test)]
+#[path = "screen_tests.rs"]
+mod screen_tests;
+
+#[cfg(test)]
 #[path = "platform_globals_tests.rs"]
 mod platform_globals_tests;
+
+#[cfg(test)]
+#[path = "observable_tests.rs"]
+mod observable_tests;
+
+#[path = "observable_calls.rs"]
+mod observable_calls;
+
+#[cfg(test)]
+#[path = "conformance_tests.rs"]
+mod conformance_tests;
+
+#[cfg(test)]
+#[path = "frame_conformance_tests.rs"]
+mod frame_conformance_tests;
+
+#[cfg(all(test, feature = "host-internals"))]
+#[path = "frame_lifecycle_coverage_tests.rs"]
+mod frame_lifecycle_coverage_tests;
+
+#[cfg(test)]
+#[path = "browser_public_paths_tests.rs"]
+mod browser_public_paths_tests;
+
+#[cfg(test)]
+#[path = "incoming_node_contract_tests.rs"]
+mod incoming_node_contract_tests;
+
+#[cfg(test)]
+#[path = "touch_device_tests.rs"]
+mod touch_device_tests;

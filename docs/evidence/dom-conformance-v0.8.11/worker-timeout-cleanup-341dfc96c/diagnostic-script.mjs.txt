@@ -1,0 +1,41 @@
+import {readFileSync,writeFileSync,mkdtempSync,existsSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {runWorker} from '/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/worker-process.mjs';
+const base='/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt';
+const root='/private/tmp/turbo-dom-wpt-checkout';
+const chrome='/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const playwright='/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core';
+const rows=[];
+for(const [engine,file,report,script,extra] of [
+ ['npm','dom/nodes/Document-createProcessingInstruction-xhtml.xhtml','/private/tmp/dom-npm-9a5b1cb47.json','npm-xml-worker.mjs',file=>['/'+file]],
+ ['browserEnv','dom/nodes/Element-removeAttribute.html','/private/tmp/dom-browserenv-9a5b1cb47.json','nodes-document-worker.mjs',()=>['/private/tmp/dom-final-9a5-artifacts/wpt_document_probe']],
+ ['chrome','dom/nodes/name-validation.html','/private/tmp/dom-chrome-9a5b1cb47.report.json','chrome-worker.mjs',()=>[chrome,playwright]],
+]) {
+ const old=JSON.parse(readFileSync(report,'utf8')).reports.find(row=>row.file===file);
+ const run=await runWorker(join(base,script),[root,file,...extra(file),JSON.stringify(old.resources)],{timeout:15000});
+ let result;try{result=JSON.parse(run.stdout)}catch{}
+ rows.push({engine,file,status:run.status,signal:run.signal,error:run.error?{code:run.error.code,message:run.error.message}:null,execution:run.execution,result:result??null,stderr:run.stderr});
+}
+writeFileSync('/private/tmp/timeout-exact-three-diagnostics.json',JSON.stringify({kind:'Separate exact-worker diagnostics; do not replace archived battery timeouts',rows},null,2));
+console.log(JSON.stringify(rows.map(row=>({engine:row.engine,status:row.status,error:row.error,elapsedMs:row.execution.elapsedMs,complete:row.result?.complete,rows:row.result?.results?.length,trace:row.execution.trace.map(row=>row.stage)})),null,2));
+const dir=mkdtempSync('/private/tmp/wpt-real-chrome-cleanup-');
+try {
+ const marker=join(dir,'browser-pid.json'),script=join(dir,'worker.mjs');
+ writeFileSync(script,`import {createRequire} from 'node:module';import {writeFileSync} from 'node:fs';const require=createRequire(${JSON.stringify(join(playwright,'package.json'))});const {chromium}=require('playwright-core');const server=await chromium.launchServer({executablePath:${JSON.stringify(chrome)},headless:true});writeFileSync(${JSON.stringify(marker)},JSON.stringify({pid:server.process().pid}));setInterval(()=>{},1000);`);
+ const pending=runWorker(script,[],{timeout:4000});
+ for(let i=0;i<300&&!existsSync(marker);i++)await delay(10);
+ const browser=existsSync(marker)?JSON.parse(readFileSync(marker,'utf8')):null;
+ const group=()=>execFileSync('ps',['-axo','pid=,ppid=,pgid='],{encoding:'utf8'}).trim().split('\n').map(line=>line.trim().split(/\s+/).map(Number)).filter(row=>browser && row[2]===browser.pid).map(([pid,ppid,pgid])=>({pid,ppid,pgid}));
+ let before=[],after=[],snapshotError=null;
+ try {before=group()}catch(error){snapshotError=String(error)}
+ const run=await pending;
+ try {
+  after=group();
+  for(let i=0;i<50&&after.length;i++){await delay(20);after=group()}
+ }catch(error){snapshotError=String(error)}
+ const evidence={kind:'Synthetic real pinned Playwright browser timeout; no historical cause inference',browser,before,after,snapshotError,status:run.status,signal:run.signal,errorCode:run.error?.code,execution:run.execution,stdout:run.stdout,stderr:run.stderr};
+ writeFileSync('/private/tmp/timeout-real-playwright-cleanup.json',JSON.stringify(evidence,null,2));
+ console.log(JSON.stringify({browser,processesBefore:before.length,processesAfter:after.length,errorCode:run.error?.code,elapsedMs:run.execution.elapsedMs,status:run.status,signal:run.signal},null,2));
+} finally {rmSync(dir,{recursive:true,force:true})}

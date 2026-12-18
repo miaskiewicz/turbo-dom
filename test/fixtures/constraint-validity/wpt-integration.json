@@ -1,0 +1,201 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baseCommit": "15855b023",
+  "dependencyPatch": {
+    "commit": "5fce33704",
+    "path": "src/runtime/window.mjs",
+    "region": "TurboFormData constructor only"
+  },
+  "note": "Current validity review source on private OpaqueRange/move release base; test-only integration adds unchanged FormData constructor from the document lane. Exact tested source hashes follow. No WPT source edits. This is not a certification of a later release merge.",
+  "runtimeSha256": {
+    "dom.mjs": "5ff1323633d077313130d51d7197a006ba8567c99dd6f368cda7527cbbae3608",
+    "window.mjs": "b93bd9ebb0625b3187bf3879f8f95715a57b475dc688b674ecadbd34a44f5b72",
+    "form-validity.mjs": "1e1971c99a44ba66ce28b224c53babe9300b64d128ced2e5b89c6d0a6b6176a5",
+    "form-control-value.mjs": "493e44d08fe671c7daba4b5f9b041a754b72bbbcdac2c32963bae10ba55d11b9",
+    "selectors.mjs": "556b0568ead58435da7d75d0f492bdc10f40e76670c44bd5cecb9ad08117e0dd"
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/getElementById-namespaced-id.html",
+      "results": [
+        {
+          "name": "append a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "change a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "replace a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "engine": "npm"
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+      "results": [
+        {
+          "name": "A radio moved into a shadow root leaves the document's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved out of a shadow root joins the document's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Required radio group validity is updated when the checked radio moves to another tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A required radio moved into a group with a checked radio matches :valid",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A required radio moved into a group without a checked radio matches :invalid",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved within the same tree stays in its radio button group",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "engine": "npm"
+    },
+    {
+      "file": "dom/nodes/getElementById-namespaced-id.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/getElementById-namespaced-id.html": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "append a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "change a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "replace a namespaced ID preserves ID lookup and form association",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "engine": "chrome"
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/moveBefore/moveBefore-radio-groups.html": "07c753a317b672ca572042599d2278f66235b64480ac0f3e7ec2f6728f7db15f",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "A radio moved into a shadow root leaves the document's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved into a shadow root joins the shadow root's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved out of a shadow root joins the document's radio button group",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Required radio group validity is updated when the checked radio moves to another tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A required radio moved into a group with a checked radio matches :valid",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A required radio moved into a group without a checked radio matches :invalid",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Radios with a form owner stay in the form's group when moved into a shadow root",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "A radio moved within the same tree stays in its radio button group",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "engine": "chrome"
+    }
+  ]
+}

@@ -103,3 +103,35 @@ A separate allocation audit measured 18.46% fewer allocation calls. These measur
 prefix reuse, not assembly versus the default request path or parity with JS.
 Shared desktop/VM activity remains a limitation. See the
 [complete receipt](benchmarks/css-style-prefix-reuse-2026-11-29.json).
+
+## Source ownership and capture
+
+The optional CSS backend resolves independently from the minimal HTML parser
+binding. Forced native or WASM selection never substitutes the other backend;
+loader and initialization errors propagate. Native loading does not require
+WebAssembly.
+
+Connected-document checkpoints observe audited DOM, form, focus and CSSOM
+writes. Detached construction preserves the connected token. Tracking is armed
+per document. Pre-arm, publicly constructed, foreign and adopted plain sheet
+stores remain uncertified: each computed-style read includes their exact
+source/use/media fingerprint, rather than relying on a document stamp. Only
+internal sheets created for an already-armed document receive observation
+wrappers. Arming one document does not arm another.
+
+Mechanical capture reads physical STYLE text and injected rules once. Selector
+facts use exhaustive sparse domains and conservative subject indexes, including
+duplicate IDs. Root/limit selection, specificity, layers, values and cascade stay
+with the Rust model. Computed-style declarations own primitive UTF-16 snapshots,
+preserve custom-property case and remain usable after reset or disposal; a
+property getter does not call back into a native result model.
+
+## Preference and user-agent profile
+
+The private shared-adapter profile may provide `userAgentSource(backend)` as an
+owned decoded UA bundle. Without it, the existing no-argument bridge and decoder
+are used. Custom providers are not assumed immutable. The caller includes
+preference identity in the environment key; backend/preference changes, mutable
+custom UA, reset and provider errors retain the ordinary cache and error checks.
+Historical control results are kept in the
+[benchmark history](benchmarks/README-HISTORY.md#css-adapter-and-packaging-checkpoints--v087).

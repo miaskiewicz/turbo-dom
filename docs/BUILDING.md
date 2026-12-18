@@ -1,7 +1,20 @@
 # Building and contributing
 
-Use Node 24+ for development and Rust 1.98.0, matching CI and `mise.toml`.
-The npm package declares Node 18+; a runner's own Node requirement also applies.
+`mise.toml` selects Node 24 for local development and Rust 1.98.0.
+CI uses Rust 1.98.0 but selects Node per job: the base JavaScript tests and
+parser/CSS N-API builds use Node 22; the JavaScript complexity job uses Node 24.
+Use Node 22 when reproducing the base JavaScript CI gate.
+
+The npm package declares Node 18+ in `package.json`; a test runner's own Node
+requirement also applies. This engine range does not imply every optional native
+host is available on every Node version. Optional Promise and HTMLCollection
+jobs use exactly Node 26.11.0 / ABI147, with matching headers and admitted build
+flags. The Promise inventory lists Linux x64 GNU, Linux arm64 GNU, macOS arm64
+and Windows x64; the collection inventory admits only macOS arm64. These are
+separate from the parser/CSS N-API matrix, and an inventory entry or configured
+CI job is not proof of a completed platform run. See the [Promise host](../native-promise/README.md)
+and [collection host](../native-collections/README.md) for capability and fallback limits.
+
 Rust MSRV is 1.89 for DOM/layout/raster and 1.91 for browser-env/V8.
 
 ## npm artifacts and tests
@@ -17,6 +30,11 @@ npm run test:vitest
 npm run test:jest
 npm run conformance
 ```
+
+`test:cov` requires 100% lines, 100% functions, and 97.3% branches. Its wrapper
+checks Node's emitted coverage counts exactly: some Node versions truncate
+fractional CLI thresholds. Missing reports or reports with no included source
+files fail the gate.
 
 Parser native/WASM and CSS native/WASM payloads are distinct. Rebuilding the
 parser alone does not prepare the CSS backend. Generated WASM package versions,
@@ -88,11 +106,16 @@ limits or exclude a failing behavior to make a gate pass.
 
 ## CI and release status
 
+Current 0.8.11 work is local only: do not open a PR or start remote CI without
+separate owner authorization. The command below documents the later authorized
+phase, not a step to execute during local preparation. Final source-matched
+battery, platform and distribution checks remain pending.
+
 Branch pushes without a PR do not start ordinary PR CI. Manual validation is
 available on a ref containing `workflow_dispatch`, without opening a PR:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.10 \
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.11 \
   -f darwin=true -f raster_only=false -f v8_arm64_only=false
 ```
 

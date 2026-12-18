@@ -1,0 +1,647 @@
+{
+  "sourceCommit": "771886a440df1fecbd4b5fe29739b232098924cd",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "workerPins": {
+    "harness/dom-wpt/nodes-npm-authored-worker.mjs": "79c3af9658f64555a4716db9976d50f6a3c5be44f11c898a68c8963ddd9a1613",
+    "harness/dom-wpt/worker.mjs": "35f3fe7be9ea0612e5ec73fd37b175ef66a4dbf8dd60bc8c170f79ef8a132a5a",
+    "harness/dom-wpt/nodes-document-worker.mjs": "ecba46e984dfa97ea09ba919888f5262e527c99be2396ee72f2332065f669aba",
+    "harness/dom-wpt/chrome-worker.mjs": "894c122a1236708e57479149f607d230eb1e182212db52b1e3765c78b0ffa74f"
+  },
+  "nativeProbeSha256": "8df56696f394e5d37ff6f7db501d6daed28b87e3f6e9260c8ed77f764f437f60",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runs": {
+    "npm-baseline": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    "npm-fault": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 1,
+          "message": "assert_not_equals: should not be null got disallowed value null"
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    "browserEnv-baseline": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    "browserEnv-fault": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 1,
+          "message": "assert_not_equals: should not be null got disallowed value null"
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    "chrome-baseline": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    "chrome-fault": {
+      "file": "dom/nodes/Document-getElementById.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/Document-getElementById.html": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Calling document.getElementById with an empty string argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with a null argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Calling document.getElementById with an undefined argument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "on static page",
+          "status": 1,
+          "message": "assert_not_equals: should not be null got disallowed value null"
+        },
+        {
+          "name": "Document.getElementById with a script-inserted element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via setAttribute/removeAttribute",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Ensure that the id attribute only affects elements present in a document",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "in tree order, within the context object's tree",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via innerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "add id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "remove id attribute via outerHTML",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "update `id` attribute via element.id",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "where insertion order and tree order don't match",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Inserting an id by inserting its parent node",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.getElementById must not return nodes not present in document",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  }
+}

@@ -1,0 +1,2508 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Document-doctype.html",
+      "sourceSha256": "5e522f6414df7b172eafb419013d48fb5bc7a247cdcbe587b5c01eb81fdb1672",
+      "npm": {
+        "file": "dom/nodes/Document-doctype.html",
+        "results": [
+          {
+            "name": "Window document with doctype",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "new Document()",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-doctype.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Window document with doctype",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "new Document()",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/DocumentType-literal.html",
+      "sourceSha256": "fb6fb111ac1617bf7dbae7ebbd146aa6afe7016ecce150275e036b8cfc83c5eb",
+      "npm": {
+        "file": "dom/nodes/DocumentType-literal.html",
+        "results": [
+          {
+            "name": "DocumentType literals",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/DocumentType-literal.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "DocumentType literals",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/DOMImplementation-hasFeature.html",
+      "sourceSha256": "bbe847d9b16b9b7fed80477d532ea9fbb02d61b9b7156bae067953e1c2dfb3d4",
+      "npm": {
+        "file": "dom/nodes/DOMImplementation-hasFeature.html",
+        "results": [
+          {
+            "name": "hasFeature()",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"xml\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"CoRe\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XmL\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" Core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" XML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core \", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML \", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Co re\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XM L\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aCore\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aXML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Corea\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMLa\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Coare\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMaL\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 100)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 100)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"xml\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"CoRe\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XmL\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" Core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" XML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core \", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML \", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Co re\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XM L\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aCore\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aXML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Corea\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMLa\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Coare\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMaL\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", undefined)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", undefined)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"This is filler text.\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(null, \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(undefined, \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\", \"7.5\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DOMImplementation.hasFeature(feature, version)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/DOMImplementation-hasFeature.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "hasFeature()",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"xml\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"CoRe\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XmL\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" Core\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" XML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core \", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML \", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Co re\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XM L\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aCore\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aXML\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Corea\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMLa\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Coare\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMaL\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \" 100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \" 100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0 \")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100. 0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"a100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a2.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a3.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"a100.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.0a\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"1.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"2.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"3.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", \"100.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"1.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"2.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"3.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", \"100.a0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", 100)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 1)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 2)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 3)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", 100)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"xml\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"CoRe\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XmL\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" Core\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\" XML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core \", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML \", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Co re\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XM L\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aCore\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"aXML\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Corea\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMLa\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Coare\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XMaL\", null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"Core\", undefined)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"XML\", undefined)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"This is filler text.\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(null, \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(undefined, \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.svg\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"1.0\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"org.w3c.dom.svg\", \"1.1\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "hasFeature(\"http://www.w3.org/TR/SVG11/feature#Script\", \"7.5\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DOMImplementation.hasFeature(feature, version)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-lookupNamespaceURI.html",
+      "sourceSha256": "67538efe150b50b6098fa47969047f6c01e33f3145ec87c86c3e38737afbc759",
+      "npm": {
+        "file": "dom/nodes/Node-lookupNamespaceURI.html",
+        "results": [
+          {
+            "name": "DocumentFragment should have null namespace, prefix null",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"foo\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"xml\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"xmlns\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"foo\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"xmlns\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix null",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"foo\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"xml\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"xmlns\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"foo\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"xmlns\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Element should have null namespace, prefix null",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should have null namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should not have namespace matching prefix with namespaceURI value",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should have XML namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should have XMLNS namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element has namespace URI matching prefix",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Empty namespace is not default, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Empty namespace is not default, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "fooNamespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "xmlns namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Element should have baz namespace, prefix null",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should have baz namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element should have namespace with xmlns prefix",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Element has bar namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Empty namespace is not default on fooElem, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Empty namespace is not default on fooElem, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "bar namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "baz namespace is default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Comment should inherit baz namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Comment should inherit  baz namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Comment should inherit namespace URI matching prefix",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Comment should inherit bar namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "For comment, empty namespace is not default, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For comment, empty namespace is not default, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For comment, fooNamespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For comment, xmlns namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For comment, inherited bar namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For comment, inherited baz namespace is default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Child element should inherit baz namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Child element should have null namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Child element should have XMLNS namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Child element has namespace URI matching prefix",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Empty namespace is not default for child, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Empty namespace is not default for child, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "fooNamespace is not default for child",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "xmlns namespace is not default for child",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "bar namespace is not default for child",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "baz namespace is default for child",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "childNamespace is default for child",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Document should have xhtml namespace, prefix null",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Document should have xhtml namespace, prefix \"\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Document has no namespace URI matching prefix",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Document has bar namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "For document, empty namespace is not default, prefix null",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, empty namespace is not default, prefix \"\"",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, fooNamespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, xmlns namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, bar namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, baz namespace is not default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "For document, xhtml namespace is default",
+            "status": 1,
+            "message": "node.isDefaultNamespace is not a function"
+          },
+          {
+            "name": "Document without documentElement has no namespace URI matching \"xml\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Document without documentElement has no namespace URI matching \"xmlns\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Disconnected Attr has no namespace URI matching \"xml\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Disconnected Attr has no namespace URI matching \"xmlns\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Connected Attr has namespace URI matching \"xml\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Connected Attr no namespace URI matching \"xmlns\"",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          },
+          {
+            "name": "Comment does not have bar namespace",
+            "status": 1,
+            "message": "node.lookupNamespaceURI is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-lookupNamespaceURI.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "DocumentFragment should have null namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"foo\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"xml\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment should have null namespace, prefix \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"foo\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment is in default namespace, prefix \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"foo\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"xml\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType should have null namespace, prefix \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"foo\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentType is in default namespace, prefix \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have null namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have null namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should not have namespace matching prefix with namespaceURI value",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have XML namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have XMLNS namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element has namespace URI matching prefix",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "fooNamespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "xmlns namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have baz namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have baz namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element should have namespace with xmlns prefix",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element has bar namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default on fooElem, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default on fooElem, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "bar namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "baz namespace is default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment should inherit baz namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment should inherit  baz namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment should inherit namespace URI matching prefix",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment should inherit bar namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, empty namespace is not default, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, empty namespace is not default, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, fooNamespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, xmlns namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, inherited bar namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For comment, inherited baz namespace is default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Child element should inherit baz namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Child element should have null namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Child element should have XMLNS namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Child element has namespace URI matching prefix",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default for child, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Empty namespace is not default for child, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "fooNamespace is not default for child",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "xmlns namespace is not default for child",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "bar namespace is not default for child",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "baz namespace is default for child",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "childNamespace is default for child",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document should have xhtml namespace, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document should have xhtml namespace, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document has no namespace URI matching prefix",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document has bar namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, empty namespace is not default, prefix null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, empty namespace is not default, prefix \"\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, fooNamespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, xmlns namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, bar namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, baz namespace is not default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For document, xhtml namespace is default",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document without documentElement has no namespace URI matching \"xml\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document without documentElement has no namespace URI matching \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Disconnected Attr has no namespace URI matching \"xml\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Disconnected Attr has no namespace URI matching \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Connected Attr has namespace URI matching \"xml\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Connected Attr no namespace URI matching \"xmlns\"",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment does not have bar namespace",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "sourceSha256": "2b46dd04f80fe603df39560f3d5c56593111829ec6367e73a31992b02cb24824",
+      "npm": {
+        "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+        "results": [
+          {
+            "name": "Text node's nextElementSibling skips non-element siblings",
+            "status": 1,
+            "message": "assert_equals: expected (object) Element node <div id=\"2\">2</div> but got (undefined) undefined"
+          },
+          {
+            "name": "Text node's previousElementSibling skips non-element siblings",
+            "status": 1,
+            "message": "assert_equals: expected (object) Element node <div id=\"3\">3</div> but got (undefined) undefined"
+          },
+          {
+            "name": "Comment node's nextElementSibling skips non-element siblings",
+            "status": 1,
+            "message": "assert_equals: expected (object) Element node <div id=\"1\">1</div> but got (undefined) undefined"
+          },
+          {
+            "name": "Comment node's previousElementSibling skips non-element siblings",
+            "status": 1,
+            "message": "assert_equals: expected (object) Element node <div id=\"3\">3</div> but got (undefined) undefined"
+          },
+          {
+            "name": "Element's nextElementSibling chains correctly and ends with null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element's previousElementSibling chains correctly and ends with null",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Text node's nextElementSibling skips non-element siblings",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Text node's previousElementSibling skips non-element siblings",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment node's nextElementSibling skips non-element siblings",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Comment node's previousElementSibling skips non-element siblings",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element's nextElementSibling chains correctly and ends with null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element's previousElementSibling chains correctly and ends with null",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/ParentNode-children.html",
+      "sourceSha256": "c93adbd19495e6d75ae68afa9663cd8ca06584c8e6bf26d3c828ca1deda73e7d",
+      "npm": {
+        "file": "dom/nodes/ParentNode-children.html",
+        "results": [
+          {
+            "name": "ParentNode.children should be a live collection",
+            "status": 1,
+            "message": "HTMLCollection is not defined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/ParentNode-children.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "ParentNode.children should be a live collection",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/ParentNode-properties.html",
+      "sourceSha256": "e93152e2f12afc7611de5d52bacc7a1a4ca976b29153d891277eae69ac0806ba",
+      "npm": {
+        "file": "dom/nodes/ParentNode-properties.html",
+        "results": [
+          {
+            "name": "Document.children",
+            "status": 1,
+            "message": "Cannot read properties of undefined (reading 'length')"
+          },
+          {
+            "name": "Element.children",
+            "status": 1,
+            "message": "HTMLCollection is not defined"
+          },
+          {
+            "name": "DocumentFragment.children",
+            "status": 1,
+            "message": "HTMLCollection is not defined"
+          },
+          {
+            "name": "Document.firstElementChild",
+            "status": 1,
+            "message": "Cannot read properties of undefined (reading 'nodeName')"
+          },
+          {
+            "name": "Element.firstElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.firstElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.lastElementChild",
+            "status": 1,
+            "message": "Cannot read properties of undefined (reading 'nodeName')"
+          },
+          {
+            "name": "Element.lastElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.lastElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.childElementCount",
+            "status": 1,
+            "message": "assert_equals: expected (number) 1 but got (undefined) undefined"
+          },
+          {
+            "name": "Element.childElementCount",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.childElementCount",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/ParentNode-properties.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Document.children",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element.children",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.children",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.firstElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element.firstElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.firstElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.lastElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element.lastElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.lastElementChild",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.childElementCount",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Element.childElementCount",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "DocumentFragment.childElementCount",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

@@ -72,7 +72,8 @@
     throw new TypeErrorValue("Failed to convert value to 'NodeFilter'.");
   };
   // Run the "filter a node" steps: whatToShow bit mask first, then the active-flag-guarded
-  // callback. Returns FILTER_ACCEPT / FILTER_REJECT / FILTER_SKIP.
+  // callback. Preserve its unsigned-short result: each walker algorithm handles
+  // values other than the three constants according to its own steps.
   const filterNode = (state, node) => {
     if (state.active) throw new Exception("Failed to execute the filter: the request is recursive.", 'InvalidStateError');
     const bit = 1 << (apply(nodeTypeOf, node, []) - 1);
@@ -85,7 +86,7 @@
     } finally {
       state.active = false;
     }
-    return result === FILTER_ACCEPT || result === FILTER_REJECT ? result : FILTER_SKIP;
+    return result;
   };
 
   const accessor = (proto, name, get, set) => define(proto, name, {
@@ -145,11 +146,22 @@
         if (!before) before = true;
         else { const p = preceding(node, state.root); if (!p) return null; node = p; }
       }
-      if (filterNode(state, node) === FILTER_ACCEPT) break;
+      // A recursive filter must not replace the outer traversal's pending state.
+      if (state.active) return filterNode(state, node);
+      const filtered = node;
+      const pending = { __proto__: null, reference: node, pointerBeforeReference: before };
+      state.pending = pending;
+      let result;
+      try { result = filterNode(state, filtered); }
+      finally { state.pending = null; }
+      node = pending.reference;
+      before = pending.pointerBeforeReference;
+      if (result === FILTER_ACCEPT) {
+        state.reference = node;
+        state.pointerBeforeReference = before;
+        return filtered;
+      }
     }
-    state.reference = node;
-    state.pointerBeforeReference = before;
-    return node;
   };
   methodOf(iteratorProto, 'nextNode', 0, function () { return traverse(stateOf(this, 'NodeIterator'), true); });
   methodOf(iteratorProto, 'previousNode', 0, function () { return traverse(stateOf(this, 'NodeIterator'), false); });
@@ -301,6 +313,7 @@
   factory('createNodeIterator', 'NodeIterator', iteratorProto, function (state, root) {
     state.reference = root;
     state.pointerBeforeReference = true;
+    state.pending = null;
     // Register for the native pre-removing "adjust" step. Rust holds `state` weakly and
     // rewrites state.reference / state.pointerBeforeReference on each tree removal.
     native('register', state);

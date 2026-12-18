@@ -31,7 +31,7 @@ fn with_scene(html: &str, test: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     run_engine_script(scope, "globalThis.__samplerClockCalls=0;__tsNs.installAnimationHost({now:()=>{__samplerClockCalls++;return 1000},frame(){},task(){}});globalThis.__samplerProviderCalls=0;__tsNs.layoutUsedSize=()=>{__samplerProviderCalls++;throw Error('sampler requested used geometry')};").unwrap();
     let owner = host::enter_context_document(context).unwrap();
     test(scope);

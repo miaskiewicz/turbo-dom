@@ -1,0 +1,179 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/deviations.json\n M scripts/agent/chrome-oracle-probes.json\n M src/runtime/dom.mjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/0-after.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/0-before.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/1-after.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/1-before.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/README.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-parent-traversal-resume/bench.mjs\n?? scripts/parent-traversal-chrome-control.mjs\n?? test/fixtures/parent-traversal-chrome158.json\n?? test/fixtures/parent-traversal-probe.js\n?? test/parent-traversal-chrome.test.mjs\n",
+    "trackedDiffSha256": "ce4112c2d699b26628e50d1cf3345cd84db89319b4e4e08f1dcc65c0b73ca8c1",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 6,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/NonDocumentTypeChildNode-sibling-element.html": "2b46dd04f80fe603df39560f3d5c56593111829ec6367e73a31992b02cb24824",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Text node's nextElementSibling skips non-element siblings",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Text node's previousElementSibling skips non-element siblings",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Comment node's nextElementSibling skips non-element siblings",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Comment node's previousElementSibling skips non-element siblings",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element's nextElementSibling chains correctly and ends with null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element's previousElementSibling chains correctly and ends with null",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+      "type": "testharness",
+      "outcome": "complete",
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/npm-parent-traversal-resume/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+        "pid": 43488,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T12:56:39.072Z",
+        "finishedAt": "2026-12-15T12:56:39.812Z",
+        "wallElapsedMs": 740,
+        "elapsedMs": 739,
+        "firstOutputMs": 670,
+        "stdoutBytes": 1085,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 43488
+          },
+          {
+            "stage": "child-start",
+            "elapsedMs": 110,
+            "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            "detached": true
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 670,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 217216,
+              "systemCPUTime": 59806,
+              "maxRSS": 129344,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 8748,
+              "majorPageFault": 96,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 77,
+              "ipcReceived": 52,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 0,
+              "involuntaryContextSwitches": 2413
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            2.36181640625,
+            4.3115234375,
+            5.75390625
+          ],
+          "freeMemoryBytes": 66668478464
+        },
+        "hostEnd": {
+          "loadAverage": [
+            2.36181640625,
+            4.3115234375,
+            5.75390625
+          ],
+          "freeMemoryBytes": 64619380736
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 1,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        },
+        "status": 0,
+        "signal": null,
+        "errorCode": null
+      }
+    }
+  ]
+}

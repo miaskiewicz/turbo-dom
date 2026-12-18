@@ -1,0 +1,124 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-14",
+  "errors": [],
+  "probeSha256": "d7d4a432ce3fc6e740f710a348aefe1da9c163392157368777374ce1dc26e22c",
+  "result": {
+    "empty": [
+      10,
+      20,
+      10,
+      10
+    ],
+    "move": [
+      10,
+      20,
+      90,
+      80
+    ],
+    "directMove": [
+      100,
+      100,
+      0,
+      0
+    ],
+    "multipleMoves": [
+      10,
+      20,
+      190,
+      180
+    ],
+    "segment": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "closedMove": [
+      1,
+      2,
+      99,
+      198
+    ],
+    "directClosed": [
+      1,
+      2,
+      99,
+      198
+    ],
+    "closedAfterLine": [
+      1,
+      2,
+      99,
+      198
+    ],
+    "point": [
+      10,
+      20,
+      90,
+      80
+    ],
+    "directPolyline": [
+      100,
+      100,
+      0,
+      0
+    ],
+    "polygonLine": [
+      10,
+      20,
+      100,
+      80
+    ],
+    "directPolygon": [
+      100,
+      100,
+      10,
+      0
+    ],
+    "css": [
+      10,
+      20,
+      40,
+      20
+    ],
+    "cubic": [
+      0,
+      0,
+      20,
+      30
+    ],
+    "quadratic": [
+      -20,
+      0,
+      40,
+      30
+    ],
+    "arc": [
+      0,
+      -10,
+      20,
+      40
+    ]
+  }
+}

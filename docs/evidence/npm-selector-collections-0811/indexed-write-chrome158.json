@@ -1,0 +1,111 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "c282c781b644b5fac826ccd527e90d490bdeb9d658baef4c42c34acb6fdac97c",
+  "result": [
+    {
+      "kind": "document-tag",
+      "indices": [
+        {
+          "key": "0",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": true
+        },
+        {
+          "key": "999",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": false
+        },
+        {
+          "key": "4294967295",
+          "strict": "ok",
+          "reflect": true,
+          "unchanged": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "element-tag",
+      "indices": [
+        {
+          "key": "0",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": true
+        },
+        {
+          "key": "999",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": false
+        },
+        {
+          "key": "4294967295",
+          "strict": "ok",
+          "reflect": true,
+          "unchanged": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "live-node",
+      "indices": [
+        {
+          "key": "0",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": true
+        },
+        {
+          "key": "999",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": false
+        },
+        {
+          "key": "4294967295",
+          "strict": "ok",
+          "reflect": true,
+          "unchanged": false,
+          "own": true
+        }
+      ]
+    },
+    {
+      "kind": "static-node",
+      "indices": [
+        {
+          "key": "0",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": true
+        },
+        {
+          "key": "999",
+          "strict": "TypeError",
+          "reflect": true,
+          "unchanged": true,
+          "own": false
+        },
+        {
+          "key": "4294967295",
+          "strict": "ok",
+          "reflect": true,
+          "unchanged": false,
+          "own": true
+        }
+      ]
+    }
+  ]
+}

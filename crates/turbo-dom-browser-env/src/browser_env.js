@@ -164,6 +164,8 @@
   var prepareInlineHandler=g.__prepareInlineHandler,noteInlineHandler=g.__noteInlineHandler;delete g.__prepareInlineHandler;delete g.__noteInlineHandler;
   var inlineHandlerAdd=g.__inlineHandlerAdd;delete g.__inlineHandlerAdd;
   var collectionGet=g.__getCollectionRecord,collectionSet=g.__setCollectionRecord;
+  __tsNs.observableGetRecord=collectionGet;__tsNs.observableSetRecord=collectionSet;
+  __tsNs.platformSetRecord=collectionSet;__tsNs.platformGetRecord=collectionGet;
   var appliedInlineRead=g.__readAppliedInlineStyle,appliedInlineWrite=g.__writeAppliedInlineStyle,inlineSheetAllowed=g.__isInlineSheetAllowed;
   delete g.__readAppliedInlineStyle;delete g.__writeAppliedInlineStyle;delete g.__isInlineSheetAllowed;
   function cssMap(family){return {get:function(object){var shared=collectionGet(object);return shared&&shared.css&&shared.css[family];},set:function(object,value){var shared=collectionGet(object);if(!shared){shared={kind:'CSS'};collectionSet(object,shared);}if(!shared.css)shared.css=$create(null);shared.css[family]=value;},delete:function(object){var shared=collectionGet(object);if(shared&&shared.css)delete shared.css[family];}};}
@@ -1583,6 +1585,7 @@
     out.scope=computedOwnerScope(el);if(out.scope<0||out.scope>=8)return null;
     out.generation=computedStyleGeneration(out.parent,out.scope);if(typeof out.generation!=='number')return null;
     out.owner=cssApply(computedStyleNativeOwner,el,[]);out.namespace=cssApply(computedStyleNativeNamespace,el,[]);
+    if(out.namespace==='http://www.w3.org/2000/svg'&&cssApply(createdLocalName,el,[])==='text')return null;
     out.names=cssApply(computedStyleNativeGetAttribute,el,['class']);out.id=cssApply(computedStyleNativeGetAttribute,el,['id']);
     out.context=computedFontContext(el);
     return out;
@@ -2188,6 +2191,10 @@
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
+      if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/2000/svg'&&cssApply(createdLocalName,cs.el,[])==='text'&&(cs.inFrame||cssApply(computedStyleNativeConnected,cs.el,[]))&&typeof __ns.svgXmlSpace==='function'){
+        var space=__ns.svgXmlSpace(cs.el);
+        ua=$O.assign({},ua||{},{'white-space-collapse':space==='preserve'?'preserve':'collapse','text-wrap-mode':'nowrap'});
+      }
       if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
       if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
@@ -2322,6 +2329,21 @@
     return true;
   };
   function computedEffectTokensAllowed(cs){return cs.effectCustomSource&&!cs.effectCustomSource.tainted&&typeof __ns.effectHasPropertyRules==='function'&&!__ns.effectHasPropertyRules(cs.el);}
+  // SVG geometry uses the same bounded token-aware custom-property resolver as
+  // animation effects. Undefined means the cascade cannot be proved; false is
+  // CSS's guaranteed-invalid value after substitution.
+  __ns.svgTransformAuthored=function(snapshot){
+    var record=$c.get(declarationRecords,snapshot); return !!(record&&record.svgTransformAuthored);
+  };
+  __ns.svgResolveVariables=function(snapshot,value){
+    if(typeof __ns.substituteEffectTokens!=='function')return undefined;
+    var probe=__ns.substituteEffectTokens(value,null);if(probe!==null)return probe;
+    var record=$c.get(declarationRecords,snapshot),source=record&&record.effectCustomSource;
+    if(!source||source.tainted||typeof __ns.effectHasPropertyRules!=='function'||typeof __ns.computeEffectCustomTokens!=='function'||!record.defaultsOf)return undefined;
+    try{if(__ns.effectHasPropertyRules(record.defaultsOf))return undefined;}catch(e){return undefined;}
+    var tokens=computedEffectTokens(source);if(tokens===null)return undefined;
+    return __ns.substituteEffectTokens(value,tokens);
+  };
   function computedAdmittedEffectTransform(value){if(value===false)return 'none';return value!==null&&typeof __ns.admitEffectTransform==='function'?__ns.admitEffectTransform(value)||'none':value;}
   __ns.effectTransformSupported=function(snapshot){var record=$c.get(declarationRecords,snapshot);return !!record&&record.effectTransformUncertain!==true;};
   // The element's own display as the UA / initial resolution below will compute it ("" for
@@ -2361,7 +2383,9 @@
       if(!cs.pseudo&&cs.el&&__ns.syncCssEffectInputs)computedSyncEffectInputs(cs);
       return;
     }
-    computedApplyAnimationPairs(cs,computedComposedAnimationValues(cs));
+    if(!cs.pseudo&&cs.el&&__ns.smilGeometryPairs){var smil=__ns.smilGeometryPairs(cs.el);if(smil){computedVolatile=true;computedApplyAnimationPairs(cs,smil);cs.smilValues={__proto__:null};for(var si=0;si<smil.length;si++)if(!cs.priorities[smil[si][0]])cs.smilValues[smil[si][0]]=smil[si][1];}}
+    var composed=computedComposedAnimationValues(cs);if(composed&&cs.smilValues)for(var ai=0;ai<composed.length;ai++)delete cs.smilValues[composed[ai][0]];
+    computedApplyAnimationPairs(cs,composed);
   }
   function highlightInheritsKey(value){ return !value || $c.test(/^(inherit|unset)$/i, $c.trim(String(value))); }
   // A highlight in highlight-inheritance mode inherits color / background-color from the
@@ -2598,6 +2622,7 @@
     cs.info = computedPseudoInfoFor(el,pseudo,parentStyle);
     cs.layer = computedLayerOf(el,pseudo,inFrame);
     computedCascadeDecls(cs);
+    cs.svgTransformAuthored=decl.transform!=null;
     if (sink) { sink.values = computedSinkValues(decl); return null; }
     computedInheritance(cs);
     computedEffectTransform(cs);
@@ -2621,6 +2646,8 @@
     // A connected element's unset properties compute lazily (computedDefault, turbo-dom#305).
     var snapshot=__ns.makeComputedStyleDeclaration(decl,el,fontState,pseudo,defaultsParentOf(el,pseudo,cs.connected,cs.inheritParent));
     $c.get(declarationRecords,snapshot).effectCustomSource=cs.effectCustomSource;
+    $c.get(declarationRecords,snapshot).smilValues=cs.smilValues;
+    $c.get(declarationRecords,snapshot).svgTransformAuthored=cs.svgTransformAuthored;
     $c.get(declarationRecords,snapshot).effectLifecycle=computedLifecycleInputs(snapshots);
     $c.get(declarationRecords,snapshot).effectTransformUncertain=cs.effectTransformUncertain;
     $c.get(declarationRecords,snapshot).effectColorUncertain=cs.effectColorUncertain;
@@ -2683,7 +2710,7 @@
   // loading (load / error events, natural size) is the host's (record.imageHost).
   function installLocationFallback(){
     if (typeof g.location === 'undefined' || g.location == null) {
-      g.location = { href: 'http://localhost/', origin: 'http://localhost', protocol: 'http:', host: 'localhost', hostname: 'localhost', port: '', pathname: '/', search: '', hash: '', assign: function(){}, replace: function(){}, reload: function(){}, toString: function(){ return this.href; } };
+      g.location = { href: 'about:blank', origin: 'null', protocol: 'about:', host: '', hostname: '', port: '', pathname: 'blank', search: '', hash: '', assign: function(){}, replace: function(){}, reload: function(){}, toString: function(){ return this.href; } };
       __ns.defaultLocation = g.location;
     }
   }
@@ -2696,7 +2723,7 @@
   var setEventRecord = WeakMap.prototype.set.bind(eventRecords);
   var eventClockOrigin = Date.now();
   var eventDefineProperty = Object.defineProperty;
-  var eventObjectFreeze = Object.freeze;
+  var eventObjectFreeze = Object.freeze, eventIterator = Symbol.iterator;
   // turbo-dom#423: the returned copy is frozen so a listener's stashed composedPath()
   // cannot be mutated (defense-in-depth; record.path itself is frozen per invocation in
   // event_listeners.js). Chrome 156 still hands out a fresh array per call; the extra
@@ -2708,6 +2735,8 @@
     for (var index=0; index<path.length; index++) eventDefineProperty(result,index,{__proto__:null,value:path[index],writable:true,configurable:true,enumerable:true});
     return eventObjectFreeze(result);
   }
+  var isWindowNative=g.__isWindowNative;delete g.__isWindowNative;
+  var nativeInputCapabilityBrand=g.__nativeInputCapabilityBrand;delete g.__nativeInputCapabilityBrand;
   var nativeEventRecord = g.__nativeEventRecord;
   delete g.__nativeEventRecord;
   function eventRecord(event) {
@@ -2721,20 +2750,30 @@
       if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol to a string');
       return String(value);
     }
-    function Event(type, init = {}) {
-      if (!new.target && !(this instanceof Event)) throw new TypeError('Event requires new');
-      if (!arguments.length) throw new TypeError('Event requires a type');
+    var eventTrustedGetter = $gopd({get isTrusted(){return eventRecord(this).trusted;}},'isTrusted').get;
+    if(__ns.makeNativeFunction)eventTrustedGetter=__ns.makeNativeFunction(eventTrustedGetter,'get isTrusted',0);
+    function initializeEvent(receiver, type, init, sharedTrustedGetter) {
+      var convertedType=eventString(type);
       if (init != null && typeof init !== 'object' && typeof init !== 'function') throw new TypeError('EventInit must be a dictionary');
       init = init || {};
-      var state = {__proto__:null,type:eventString(type), bubbles:!!init.bubbles, cancelable:!!init.cancelable,
+      var state = {__proto__:null,type:convertedType, bubbles:!!init.bubbles, cancelable:!!init.cancelable,
         composed:!!init.composed, defaultPrevented:false, target:null, currentTarget:null,
         stop:false, stopImmediate:false, eventPhase:0, timeStamp:computedEffectInspection?__ns.cssEffectInspectionTimestamp():g.performance&&typeof g.performance.now==='function'?g.performance.now():Date.now()-eventClockOrigin,
         trusted:false, dispatching:false, passive:false, path:[]};
-      setEventRecord(this,state);
-      var get = ({get isTrusted(){return eventRecord(this).trusted;}});
-      var trustedGetter=$gopd(get,'isTrusted').get;
-      if(__ns.makeNativeFunction)trustedGetter=__ns.makeNativeFunction(trustedGetter,'get isTrusted',0);
-      $def(this,'isTrusted',{__proto__:null,get:trustedGetter,enumerable:true});
+      state.initialized=true;
+      setEventRecord(receiver,state);
+      var trustedGetter=sharedTrustedGetter;
+      if (!trustedGetter) {
+        var get = ({get isTrusted(){return eventRecord(this).trusted;}});
+        trustedGetter=$gopd(get,'isTrusted').get;
+        if(__ns.makeNativeFunction)trustedGetter=__ns.makeNativeFunction(trustedGetter,'get isTrusted',0);
+      }
+      $def(receiver,'isTrusted',{__proto__:null,get:trustedGetter,enumerable:true});
+    }
+    function Event(type, init = {}) {
+      if (!new.target) throw new TypeError('Event requires new');
+      if (!arguments.length) throw new TypeError('Event requires a type');
+      initializeEvent(this,type,init,new.target === Event ? eventTrustedGetter : null);
     }
     function eventMember(name, descriptor) {
       descriptor.enumerable=true;descriptor.configurable=true;
@@ -2757,24 +2796,28 @@
       composedPath(){return copyEventPath(eventRecord(this).path);},
       initEvent(type,bubbles=false,cancelable=false){
         var state=eventRecord(this);if(!arguments.length)throw new TypeError('A type is required');if(state.dispatching)return;
-        state.type=eventString(type);state.bubbles=!!bubbles;state.cancelable=!!cancelable;
+        state.type=eventString(type);state.initialized=true;state.bubbles=!!bubbles;state.cancelable=!!cancelable;
         state.defaultPrevented=false;state.stop=false;state.stopImmediate=false;state.trusted=false;state.target=null;
       }
     };
     Object.keys(methods).forEach(function(name){eventMember(name,{value:methods[name]});});
     Object.defineProperty(Event.prototype,Symbol.toStringTag,{value:'Event',configurable:true});
+    Object.defineProperty(Event,'prototype',{writable:false});
     ['NONE','CAPTURING_PHASE','AT_TARGET','BUBBLING_PHASE'].forEach(function(name,value){
       // Configurable until key_order.js has arranged and frozen the interface (all constants below).
       [Event,Event.prototype].forEach(function(object){Object.defineProperty(object,name,{value:value,enumerable:true,configurable:true});});
     });
-    g.Event = Event;
-    function mkSub(extra){ return function(type, init = {}){ if (arguments.length === 0) throw new TypeError('Event requires a type'); init = init || {}; $call(Event, this, type, init); if (extra) extra(this, init); for (var k in init){ if (!(k in this)) this[k] = init[k]; } }; }
+    var eventGlobalDescriptor=$gopd(g,'Event');
+    if(eventGlobalDescriptor) g.Event=Event;
+    else $def(g,'Event',{__proto__:null,value:Event,writable:true,configurable:true,enumerable:false});
+    function mkSub(extra){ return function(type, init = {}){ if (!new.target) throw new TypeError('Event requires new'); if (arguments.length === 0) throw new TypeError('Event requires a type'); if (init == null) init = {}; initializeEvent(this, type, init); if (extra) extra(this, init); }; }
     function sub(name, extra){ var C = mkSub(extra); Object.defineProperty(C, 'name', {value: name, configurable: true}); C.prototype = Object.create(Event.prototype); C.prototype.constructor = C; Object.defineProperty(C.prototype,Symbol.toStringTag,{value:name,configurable:true});g[name] = C; }
-    sub('MessageEvent',function(self,init){self.data=init.data===undefined?null:init.data;self.origin=init.origin===undefined?'':eventString(init.origin);self.lastEventId=init.lastEventId===undefined?'':eventString(init.lastEventId);self.source=init.source||null;self.ports=init.ports||[];});
+    sub('MessageEvent',function(self,init){var data=init.data,lastEventId=init.lastEventId;lastEventId=lastEventId===undefined?'':eventString(lastEventId);var origin=init.origin;origin=origin===undefined?'':eventString(origin);var input=init.ports,ports=[];if(input!==undefined){if(input===null||(typeof input!=='object'&&typeof input!=='function'))throw new TypeError('ports must be a sequence');var iteratorMethod=input[eventIterator];if(typeof iteratorMethod!=='function')throw new TypeError('ports must be iterable');var iterator=$call(iteratorMethod,input);if(iterator===null||(typeof iterator!=='object'&&typeof iterator!=='function'))throw new TypeError('invalid iterator');var next=iterator.next;if(typeof next!=='function')throw new TypeError('invalid iterator');while(true){var step=$call(next,iterator);if(step===null||(typeof step!=='object'&&typeof step!=='function'))throw new TypeError('invalid iterator result');var port=step.value;if(step.done)break;if(!__ns.messageEventPortBrand||!__ns.messageEventPortBrand(port))throw new TypeError('ports must contain MessagePorts');$def(ports,ports.length,{__proto__:null,value:port,writable:true,configurable:true,enumerable:true});}}eventObjectFreeze(ports);var source=init.source;if(source===undefined)source=null;if(source!==null&&source!==g&&!isWindowNative(source)&&(!__ns.messageEventPortBrand||!__ns.messageEventPortBrand(source)))throw new TypeError('source must be a MessageEventSource');self.data=data===undefined?null:data;self.origin=origin;self.lastEventId=lastEventId;eventRecord(self).messageEventState={__proto__:null,source:source,ports:ports};});
+    ['source','ports'].forEach(function(name){var getter=function(){var state=eventRecord(this).messageEventState;if(!state)throw new TypeError('Illegal invocation');return state[name];};if(__ns.makeNativeFunction)getter=__ns.makeNativeFunction(getter,'get '+name,0);$def(g.MessageEvent.prototype,name,{__proto__:null,get:getter,configurable:true,enumerable:true});});
     // UI input interfaces keep Web-IDL state private; arbitrary dictionary keys
     // never become instance properties and inherited getters retain their brand.
-    var uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();
-    var numberValue=function(value,fallback=0){if(value===undefined)return fallback;if(typeof value==='bigint')throw new TypeError('Cannot convert a BigInt to a number');return Number(value);};
+    var preparedUIInitializers=new WeakMap(), uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();
+    var numberValue=function(value,fallback=0){if(value===undefined)return fallback;return +value;};
     var intValue=function(value){return numberValue(value)>>0;};
     var shortValue=function(value){return (intValue(value)<<16)>>16;};
     var stringValue=function(value,fallback=''){return value===undefined?fallback:eventString(value);};
@@ -2789,17 +2832,30 @@
     function relatedGetter(prototype,states){member(prototype,'relatedTarget',{get:Object.getOwnPropertyDescriptor({get relatedTarget(){var state=stateOf(states,this),record=eventRecord(this);return record.relatedAdjusted?record.adjustedRelatedTarget:state.relatedTarget;}},'relatedTarget').get});}
     function readonly(prototype,states,names){names.forEach(function(name){member(prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return stateOf(states,this)[name];}},name).get});});}
     function tagEvent(Constructor,name){Object.defineProperty(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});}
-    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');$call($wmSet,uiStates,event,{view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null});}
+    function uiState(event){var state=eventRecord(event).uiState;if(!state)state=$call($wmGet,uiStates,event);if(!state)throw new TypeError('Illegal invocation');return state;}
+    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:init.sourceCapabilities==null?null:init.sourceCapabilities,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
     class UIEvent extends Event {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);initializeUI(this,init||{});}
+      constructor(type,init={}){
+        if(!arguments.length)throw new TypeError('A type is required');
+        var convertedType=eventString(type);
+        if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('UIEventInit must be a dictionary');
+        init=init||{};
+        var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
+        var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
+        if(sourceCapabilities!=null&&!$call($wmGet,preparedUIInitializers,init)&&!validInputCapabilities(sourceCapabilities))throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        var view=init.view;if(view===undefined)view=null;
+        if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
+        var normalized={__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,sourceCapabilities:sourceCapabilities,view:view};
+        super(convertedType,normalized);initializeUI(this,normalized);
+      }
     }
-    readonly(UIEvent.prototype,uiStates,['view','detail','sourceCapabilities','pseudoTarget']);
-    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){stateOf(uiStates,this);var keys=$call($wmGet,keyStates,this);if(keys)return keys.charCode||keys.keyCode;var mouse=$call($wmGet,mouseStates,this);if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
-    var initUIEvent=function initUIEvent(type,bubbles=false,cancelable=false,view=null,detail=0){stateOf(uiStates,this);if(!arguments.length)throw new TypeError('A type is required');if(eventRecord(this).dispatching)return;$call(methods.initEvent,this,type,bubbles,cancelable);initializeUI(this,{view:view,detail:detail});};member(UIEvent.prototype,'initUIEvent',{value:initUIEvent});
+    ['view','detail','sourceCapabilities','pseudoTarget'].forEach(function(name){member(UIEvent.prototype,name,{get:function(){return uiState(this)[name];}});});
+    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){uiState(this);var record=eventRecord(this),keys=record.keyboardState;if(keys)return keys.charCode||keys.keyCode;var mouse=record.mouseState;if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
+    var initUIEvent=function initUIEvent(type,bubbles=false,cancelable=false,view=null,detail=0){uiState(this);if(!arguments.length)throw new TypeError('A type is required');if(eventRecord(this).dispatching)return;$call(methods.initEvent,this,type,bubbles,cancelable);initializeUI(this,{view:view,detail:detail});};member(UIEvent.prototype,'initUIEvent',{value:initUIEvent});
     tagEvent(UIEvent,'UIEvent');g.UIEvent=UIEvent;
     function mouseState(init){var state=modifiers(init);var axes=['screenX','screenY','clientX','clientY','movementX','movementY'];for(var index=0;index<axes.length;index++)state[axes[index]]=numberValue(init[axes[index]]);state.button=shortValue(init.button);state.buttons=intValue(init.buttons)&65535;state.relatedTarget=init.relatedTarget||null;if(state.relatedTarget!==null&&!(state.relatedTarget instanceof g.EventTarget))throw new TypeError('relatedTarget must be an EventTarget');return state;}
     class MouseEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);$call($wmSet,mouseStates,this,mouseState(init||{}));relatedRecord(this,$call($wmGet,mouseStates,this).relatedTarget);}
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);var state=mouseState(init||{});$call($wmSet,mouseStates,this,state);eventRecord(this).mouseState=state;relatedRecord(this,state.relatedTarget);}
     }
     // MouseEvent coordinates are WebIDL `long`s that Chrome converts from the stored double, and
     // the conversion differs by member (measured against Chrome 158, mouse_coordinates_chrome158.json):
@@ -2879,12 +2935,13 @@
     ['fromElement','toElement'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(mouseStates,this),event=eventRecord(this);return (name==='fromElement')===(event.type==='mouseover'||event.type==='mouseenter')?state.relatedTarget:event.target;}},name).get});});
     function modifier(states,receiver,key){var state=stateOf(states,receiver);return !!state[modifierNames[eventString(key)]];}
     member(MouseEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(mouseStates,this,key);}});
-    var initMouseEventImpl=function(self,args){stateOf(mouseStates,self);if(eventRecord(self).dispatching)return;$call(initUIEvent,self,args.type,args.bubbles,args.cancelable,args.view,args.detail);$call($wmSet,mouseStates,self,mouseState(args));relatedRecord(self,$call($wmGet,mouseStates,self).relatedTarget);};
+    var initMouseEventImpl=function(self,args){stateOf(mouseStates,self);if(eventRecord(self).dispatching)return;$call(initUIEvent,self,args.type,args.bubbles,args.cancelable,args.view,args.detail);var mouse=mouseState(args);$call($wmSet,mouseStates,self,mouse);eventRecord(self).mouseState=mouse;relatedRecord(self,mouse.relatedTarget);};
     var initMouseEventDefaults={bubbles:false,cancelable:false,view:null,detail:0,screenX:0,screenY:0,clientX:0,clientY:0,ctrlKey:false,altKey:false,shiftKey:false,metaKey:false,button:0,relatedTarget:null};
     member(MouseEvent.prototype,'initMouseEvent',{value:function initMouseEvent(type){stateOf(mouseStates,this);if(!arguments.length)throw new TypeError('A type is required');var args=$O.assign({__proto__:null,type:type},initMouseEventDefaults);var names=['bubbles','cancelable','view','detail','screenX','screenY','clientX','clientY','ctrlKey','altKey','shiftKey','metaKey','button','relatedTarget'];for(var i=0;i<names.length;i++)if(i+1<arguments.length)args[names[i]]=arguments[i+1];initMouseEventImpl(this,args);}});
     tagEvent(MouseEvent,'MouseEvent');g.MouseEvent=MouseEvent;
+    __ns.activationMouseButton=function(event){var state=eventRecord(event).mouseState;if(!state)throw new TypeError('Illegal invocation');return state.button;};
     class KeyboardEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state=modifiers(init);state.key=stringValue(init.key);state.code=stringValue(init.code);state.location=intValue(init.location)>>>0;state.repeat=!!init.repeat;state.isComposing=!!init.isComposing;state.charCode=intValue(init.charCode)>>>0;state.keyCode=intValue(init.keyCode)>>>0;$call($wmSet,keyStates,this,state);}
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state=modifiers(init);state.key=stringValue(init.key);state.code=stringValue(init.code);state.location=intValue(init.location)>>>0;state.repeat=!!init.repeat;state.isComposing=!!init.isComposing;state.charCode=intValue(init.charCode)>>>0;state.keyCode=intValue(init.keyCode)>>>0;$call($wmSet,keyStates,this,state);eventRecord(this).keyboardState=state;}
     }
     readonly(KeyboardEvent.prototype,keyStates,['key','code','location','ctrlKey','shiftKey','altKey','metaKey','repeat','isComposing','charCode','keyCode']);
     member(KeyboardEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(keyStates,this,key);}});
@@ -2908,7 +2965,7 @@
       var event=$create(FocusEvent.prototype);
       setEventRecord(event,{__proto__:null,type:type,bubbles:bubbles,cancelable:false,composed:true,defaultPrevented:false,target:null,currentTarget:null,stop:false,stopImmediate:false,eventPhase:0,timeStamp:focusClock(),trusted:false,dispatching:false,passive:false,path:[],relatedTarget:related,relatedAdjusted:false,adjustedRelatedTarget:null,nativeFocusRemoval:removal});
       $def(event,'isTrusted',{__proto__:null,get:focusTrustedGetter,enumerable:true});
-      $call($wmSet,uiStates,event,{__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null});
+      var uiStateValue={__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,uiStateValue);eventRecord(event).uiState=uiStateValue;
       $call($wmSet,focusStates,event,{__proto__:null,relatedTarget:related});return event;
     };
     class PointerEvent extends MouseEvent {
@@ -3078,16 +3135,82 @@
     }
     function touchEventGetter(name){member(TouchEvent.prototype,name,{get:function(){return touchRecord(this,'TouchEvent')[name];}});}
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
+    function legacyEventState(receiver,kind){var state=collectionGet(receiver);if(!state||state.kind!==kind)throw new TypeError('Illegal invocation');return state;}
+    class ClipboardEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');var convertedType=eventString(type);super(convertedType,init);init=init||{};var value=init.clipboardData;
+        if(value===undefined||value===null)value=null;else {var record=collectionGet(value);if(!record||record.kind!=='DataTransfer')throw new TypeError('clipboardData must be a DataTransfer');}
+        collectionSet(this,{kind:'ClipboardEvent',clipboardData:value});
+      }
+    }
+    member(ClipboardEvent.prototype,'clipboardData',{get:function(){return legacyEventState(this,'ClipboardEvent').clipboardData;}});tagEvent(ClipboardEvent,'ClipboardEvent');
+    var inputCapabilityHostGetter=null;
+    if(typeof g.InputDeviceCapabilities!=='function'){
+      class InputDeviceCapabilities {
+        constructor(init={}){if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('InputDeviceCapabilitiesInit must be a dictionary');init=init||{};collectionSet(this,{kind:'InputDeviceCapabilities',firesTouchEvents:!!init.firesTouchEvents});}
+      }
+      member(InputDeviceCapabilities.prototype,'firesTouchEvents',{get:function(){return legacyEventState(this,'InputDeviceCapabilities').firesTouchEvents;}});
+      tagEvent(InputDeviceCapabilities,'InputDeviceCapabilities');
+      var capabilityConstructor=__ns.makeNativeFunction(InputDeviceCapabilities,'InputDeviceCapabilities',0,true,true);
+      capabilityConstructor.prototype=InputDeviceCapabilities.prototype;
+      Object.defineProperty(capabilityConstructor.prototype,'constructor',{value:capabilityConstructor,writable:true,configurable:true});
+      Object.defineProperty(capabilityConstructor,'prototype',{writable:false});
+      Object.defineProperty(g,'InputDeviceCapabilities',{value:capabilityConstructor,writable:true,configurable:true});
+    }else{
+      // A host may expose a subclass. Honor the nearest descriptor while bounding
+      // hostile prototype chains; a shadowing non-getter must not be bypassed.
+      try{
+        var capabilityPrototype=g.InputDeviceCapabilities.prototype;
+        for(var capabilityDepth=0;capabilityPrototype!=null&&capabilityDepth<256;capabilityDepth++){
+          var capabilityDescriptor=$gopd(capabilityPrototype,'firesTouchEvents');
+          if(capabilityDescriptor){if(typeof capabilityDescriptor.get==='function')inputCapabilityHostGetter=capabilityDescriptor.get;break;}
+          capabilityPrototype=$O.getPrototypeOf(capabilityPrototype);
+        }
+      }catch(error){inputCapabilityHostGetter=null;}
+    }
+    function localInputCapabilityBrand(value){
+      var record=collectionGet(value);if(record&&record.kind==='InputDeviceCapabilities')return true;
+      if(inputCapabilityHostGetter){try{$call(inputCapabilityHostGetter,value);return true;}catch(error){return false;}}
+      return false;
+    }
+    function validInputCapabilities(value){var record=collectionGet(value);return !!(record&&record.kind==='InputDeviceCapabilities')||!!nativeInputCapabilityBrand(value);}
+    g.__captureInputCapabilityBrand=localInputCapabilityBrand;
+    class CompositionEvent extends UIEvent {
+      constructor(type,init={}){
+        if(!arguments.length)throw new TypeError('A type is required');
+        var convertedType=eventString(type);
+        if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('CompositionEventInit must be a dictionary');
+        init=init||{};
+        // Web IDL reads inherited dictionary members in declaration order, once.
+        var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
+        var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
+        if(sourceCapabilities!=null&&!validInputCapabilities(sourceCapabilities))throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        var view=init.view;if(view===undefined)view=null;
+        if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
+        var data=stringValue(init.data);
+        var normalized={__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,sourceCapabilities:sourceCapabilities,view:view};
+        $call($wmSet,preparedUIInitializers,normalized,true);
+        super(convertedType,normalized);
+        collectionSet(this,{kind:'CompositionEvent',data:data});
+      }
+    }
+    member(CompositionEvent.prototype,'data',{get:function(){return legacyEventState(this,'CompositionEvent').data;}});
+    member(CompositionEvent.prototype,'initCompositionEvent',{value:function initCompositionEvent(type,bubbles=false,cancelable=false,view=null,data=''){
+      var state=legacyEventState(this,'CompositionEvent');if(!arguments.length)throw new TypeError('A type is required');
+      var eventType=eventString(type);if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
+      var eventData=eventString(data);if(eventRecord(this).dispatching)return;
+      $call(initUIEvent,this,eventType,bubbles,cancelable,view,0);state.data=eventData;
+    }});
+    tagEvent(CompositionEvent,'CompositionEvent');
     // Use the native class bridge for actual implementations, preserving private
     // records and subclass new.target rather than replacing Function.toString.
-    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
-    [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
-    [UIEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
+    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent,CompositionEvent,ClipboardEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
+    [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,CompositionEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
+    [UIEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent,ClipboardEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
     [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
-    sub('CompositionEvent'); sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
     // The installer captures and deletes this function before guest execution.
     g.__captureEventRecord=function(event){return getEventRecord(event);};
+    __ns.uninitializeEvent=function(event){eventRecord(event).initialized=false;};
     __ns.ttEvent=true;
   }
 const __domExceptionState = new WeakMap();
@@ -3162,7 +3285,7 @@ __ns.DOMException=function DOMException(){return __exceptionConstruct(__ns.realm
 Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value){return value instanceof __ns.realmDOMException();}});
   function beginEventDispatch(event,target,path,host=false){
     var state=eventRecord(event);
-    if(state.dispatching||!state.type)throw new __ns.DOMException('The event is already being dispatched or uninitialized.','InvalidStateError');
+    if(state.dispatching||state.initialized===false)throw new __ns.DOMException('The event is already being dispatched or uninitialized.','InvalidStateError');
     state.dispatching=true;state.trusted=host;
     state.target=target;state.currentTarget=target;state.eventPhase=2;state.path=path;
     return state;
@@ -3181,7 +3304,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // the shared members (SVGGraphicsElement / SVGGeometryElement / SVGText* / SVGGradient),
     // and the honest typed-geometry stubs. Projection (below) gives each its prototype chain.
     'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
-    'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+    'SVGAElement','SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
     'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
     'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
     'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
@@ -3560,6 +3683,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     HR:'HTMLHRElement', OPTGROUP:'HTMLOptGroupElement', MAP:'HTMLMapElement', AREA:'HTMLAreaElement',
     OBJECT:'HTMLObjectElement', EMBED:'HTMLEmbedElement', OUTPUT:'HTMLOutputElement',
     MENU:'HTMLMenuElement', DATA:'HTMLDataElement', TIME:'HTMLTimeElement', PARAM:'HTMLParamElement',
+    DIR:'HTMLDirectoryElement', FONT:'HTMLFontElement',
     // The <frame> / <frameset> elements (legacy frames). Chrome 158: a <frame> is an
     // HTMLFrameElement (NOT an HTMLIFrameElement) and a <frameset> an HTMLFrameSetElement; their
     // reflections live in html_reflections.js. Single-tag interfaces, so a tag-keyed instanceof.
@@ -3673,6 +3797,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var c=text[i], next=i+1<text.length?text[i+1]:undefined;
       if (state.comment) { if(c==='*'&&next==='/'){state.comment=false;i++;} continue; }
       if (state.quote) { cssPartsQuoteStep(state,c); continue; }
+      if (c==='\\' && next!==undefined) { i++; continue; }
       var enter=cssPartsEnterState(state,c,next);
       if(enter>=0){i+=enter;continue;}
       depth+=cssPartsDepth(c);
@@ -3694,7 +3819,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if (out.commas && c === ',') { var step = cssPreludeComma(text, i); out.val = $c.replace(out.val, /\s*$/, '') + step.insert; return step.skipTo; }
     out.val += c; return i;
   }
-  function cssPrelude(text,commas){
+  function cssPrelude(text,commas,keepWhitespace){
     var state = { quote:'', escaped:false, comment:false };
     var out = { val:'', commas:commas };
     for (var i = 0; i < text.length; i++) {
@@ -3703,10 +3828,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (state.quote) { out.val += c; cssPartsQuoteStep(state, c); continue; }
       i = cssPreludeStepNeutral(state, text, i, c, next, out);
     }
-    return $c.trim(out.val);
+    return keepWhitespace?out.val:$c.trim(out.val);
   }
   var declarationRecords=cssMap('declaration'),inlineDeclarations=cssMap('inlineDeclaration'),cssPropertyCache=new Map();
-  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;}}return record;}
+  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;record.smilValues=fresh.smilValues;record.svgTransformAuthored=fresh.svgTransformAuthored;}}return record;}
   function cssString(value){if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');return String(value);}
   function cssPropertyName(name){if(name==='cssFloat')return 'float';return $c.replace($c.replace(String(name),/[A-Z]/g,function(c){return '-'+$c.toLowerCase(c);}),/^webkit-/,'-webkit-');}
   function knownProperty(name){if($c.has(cssPropertyCache,name))return $c.get(cssPropertyCache,name);var known=typeof cssNativeParse==='function'&&cssNativeParse(name,true);if(!known&&__ns.typedOmProperty)known=__ns.typedOmProperty(name);if(known||__ns.typedOmProperty)$c.set(cssPropertyCache,name,!!known);return !!known;}
@@ -3803,7 +3928,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   __ns.declarationAuthoredValue=function(style,name){var record=declarationRecord(style);if(record.fontFace||!cssShorthand)return propertyValue(record,name);name=propertyAlias(cssString(name));var value=$c.get(record.values,name);if(value)return value.pending||!value.raw?value.text:colorText(name,value.raw);return shorthandName(name)?shorthandValue(record,name):'';};
   // getPropertyValue: a shorthand serializes from its longhands (a computed declaration's own
   // shorthand entry wins); a pending longhand reads ''.
-  function propertyValue(record,name,inspectionSnapshots){var used=record.computed?computedUsedSize(record,name):null;if(used!==null)return used;if(!record.fontFace&&cssShorthand){name=propertyAlias(name);var value=$c.get(record.values,name);if(value)return value.text;var text=shorthandName(name)?shorthandValue(record,name):'';return !text&&record.defaultsOf?computedDefault(record,name,inspectionSnapshots):text;}var value=$c.get(record.values,name);return value?value.text:record.defaultsOf?computedDefault(record,name,inspectionSnapshots):'';}
+  function propertyValue(record,name,inspectionSnapshots){var used=record.computed?computedUsedSize(record,name):null;if(used!==null)return used;if(!record.fontFace&&cssShorthand){name=propertyAlias(name);var value=$c.get(record.values,name);if(value){if(record.smilValues&&record.smilValues[name]===value.text)return cssSerializeNumber(cssFontNumber($c.slice(value.text,0,-2)))+'px';return value.text;}var text=shorthandName(name)?shorthandValue(record,name):'';return !text&&record.defaultsOf?computedDefault(record,name,inspectionSnapshots):text;}var value=$c.get(record.values,name);return value?value.text:record.defaultsOf?computedDefault(record,name,inspectionSnapshots):'';}
   var declarationConstructor=__ns.makeNativeFunction(function(){throw new TypeError('Illegal constructor');},'CSSStyleDeclaration',0,true);
   declarationConstructor.prototype={};$O.defineProperty(declarationConstructor.prototype,'constructor',{value:declarationConstructor,writable:true,configurable:true});$O.defineProperty(declarationConstructor.prototype,Symbol.toStringTag,{value:'CSSStyleDeclaration',configurable:true});$O.defineProperty(declarationConstructor,'prototype',{writable:false});$O.defineProperty(g,'CSSStyleDeclaration',{value:declarationConstructor,writable:true,configurable:true,enumerable:false});
   var declarationPrototype=declarationConstructor.prototype;
@@ -3820,7 +3945,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   var inlineDeclarationReceiver=__ns.domAccessor('nodeType',false,'Element');
   __ns.makeInlineStyleDeclaration=function(element){$c.call(inlineDeclarationReceiver,element);var style=$c.get(inlineDeclarations,element);if(!style){style=cssDeclaration($c.call(appliedInlineRead,element),element);$c.set(inlineDeclarations,element,style);}return style;};
   var computedStyleReader=g.getComputedStyle;
-  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.refresh=function(){return computedStyleReader(element);};return style;};
+  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.effectCustomSource=source.effectCustomSource;record.smilValues=source.smilValues;record.svgTransformAuthored=source.svgTransformAuthored;record.refresh=function(){return computedStyleReader(element);};return style;};
   __ns.makeComputedStyleDeclaration=function(values,element,fontState,pseudo,defaultsParent){var style=cssDeclaration(''),record=$c.get(declarationRecords,style);$c.forEach($O.keys(values),function(name){var custom=$c.slice(name,0,2)==='--',cssName=custom?name:cssPropertyName(name),value=values[name];if(typeof value==='string'&&custom)value=$c.trim(value);if(typeof value==='string'&&value&&(custom||knownProperty(cssName)))storeDeclaration(record,cssName,value,'');});record.readOnly=true;record.computed=true;record.fontState=fontState;if(defaultsParent!==undefined){record.defaultsOf=element;record.defaultsParent=defaultsParent;}if(element)record.refresh=pseudo?function(){return computedStyleReader(element,'::'+pseudo);}:function(){return computedStyleReader(element);};return style;};
   var cssRuleStates=cssMap('rule');
   var cssRuleRecord=function(rule,type){var record=$c.get(cssRuleStates,rule);if(!record||type&&record.type!==type)throw new TypeError('Illegal invocation');return record;};
@@ -3828,6 +3953,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleInterface('CSSRule');cssRuleInterface('CSSStyleRule',g.CSSRule.prototype);cssRuleInterface('CSSImportRule',g.CSSRule.prototype);cssRuleInterface('CSSNestedDeclarations',g.CSSRule.prototype);
   // Every CSSOM setter and mutating method drops reused computed styles (turbo-test#125).
   function cssInvalidating(fn){return function(){try{return cssApply(fn,this,arguments);}finally{invalidateComputedStyles();}};}
+  var cssForwardSet=Reflect.set;
+  function cssForwardStyle(receiver,value){cssForwardSet(receiver.style,'cssText',value);}
   function cssRuleMember(owner,name,get,set){var descriptor={enumerable:true,configurable:true,get:__ns.makeNativeFunction(get,'get '+name,0)};if(set)descriptor.set=__ns.makeNativeFunction(cssInvalidating(set),'set '+name,1);$O.defineProperty(g[owner].prototype,name,descriptor);}
   $c.forEach(['type','parentRule','parentStyleSheet'],function(name){cssRuleMember('CSSRule',name,function(){return cssRuleRecord(this)[name];});});
   // A style rule with nested cssRules (CSS Nesting, turbo-dom#358) serializes multi-line
@@ -3869,6 +3996,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssRuleText(record){
     if (record.atRule === 'keyframe'){var kt=declarationText(declarationRecord(record.style));return record.keyText+(kt?' { '+kt+' }':' { }');}
     if (record.atRule === 'keyframes') return keyframesText(record);
+    if (record.atRule === 'counter-style') return counterStyleText(record);
     if (record.kind === 'nested-declarations') return declarationText(declarationRecord(record.style));
     if (record.type === 1 && record.cssRules && cssItems(record.cssRules).length) return nestedStyleRuleText(record);
     if (record.type === 1 || record.type === 5) return cssRuleTextStyle(record);
@@ -3878,7 +4006,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   __ns.readCssRuleText=function(rule){return cssRuleText(cssRuleRecord(rule));};
   cssRuleMember('CSSRule','cssText',function(){return cssRuleText(cssRuleRecord(this));},function(value){cssRuleRecord(this);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');String(value);});
   cssRuleMember('CSSStyleRule','selectorText',function(){return cssRuleRecord(this,1).selectorText;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');var parsed=parseCssRules(String(value)+' {}',record.parentStyleSheet,record.parentRule);if(parsed.length===1&&cssRuleRecord(parsed[0]).type===1)record.selectorText=cssRuleRecord(parsed[0],1).selectorText;});
-  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1).style.cssText=value;});
+  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1);cssForwardStyle(this,value);});
   cssRuleMember('CSSImportRule','href',function(){return cssRuleRecord(this,3).href;});
   cssRuleMember('CSSImportRule','media',function(){return cssRuleRecord(this,3).media;},function(value){cssRuleRecord(this,3).media.mediaText=value;});
   cssRuleMember('CSSImportRule','styleSheet',function(){return cssRuleRecord(this,3).styleSheet;});
@@ -3970,7 +4098,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   });
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
   function nestedDeclarationsRecord(rule){var record=cssRuleRecord(rule);if(record.kind!=='nested-declarations')throw new TypeError('Illegal invocation');return record;}
-  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this).style.cssText=value;});
+  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this);cssForwardStyle(this,value);});
   // --- CSS at-rule interface members (gap/cssom-atrules) ---
   // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
   // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
@@ -4011,7 +4139,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
   cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
   cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){var raw=cssString(value),key=keyframeKeyText(raw);if(key===null)throw new __ns.DOMException("Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '"+raw+"' is invalid and cannot be parsed",'SyntaxError');atRuleRecord(this,'keyframe').keyText=key;});
-  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=cssString(value);});
+  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe');cssForwardStyle(this,value);});
   cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
   cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
   cssRuleMember('CSSNamespaceRule','prefix',function(){return atRuleRecord(this,'namespace').prefix;});
@@ -4020,13 +4148,47 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleMember('CSSPropertyRule','inherits',function(){return atRuleRecord(this,'property').inherits;});
   cssRuleMember('CSSPropertyRule','initialValue',function(){return atRuleRecord(this,'property').initialValue;});
   cssRuleMember('CSSMarginRule','name',function(){return atRuleRecord(this,'margin').marginName;});
-  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=cssString(value);});
+  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin');cssForwardStyle(this,value);});
   cssRuleMember('CSSPageRule','selectorText',function(){return atRuleRecord(this,'page').selectorText;},function(value){atRuleRecord(this,'page').selectorText=cssString(value);});
-  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=cssString(value);});
+  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page');cssForwardStyle(this,value);});
   // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
   var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
-  function counterStyleSet(record,name,value){var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);if(!value){if(index>=0){$c.splice(d.order,index,1);delete d.map[name];}return;}if(index<0)$c.push(d.order,name);d.map[name]=value;}
-  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){atRuleRecord(this,'counter-style').counterName=cssString(value);});
+  function counterStyleText(record){
+    var names=['system','symbols','additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],parts=[];$O.setPrototypeOf(parts,null);
+    for(var i=0;i<names.length;i++){var name=names[i];if($O.hasOwn(record.descriptors.map,name))$c.push(parts,name+': '+record.descriptors.map[name]+';');}
+    return '@counter-style '+record.counterNameText+' {'+(parts.length?' '+$c.join(parts,' ')+' ':' ')+'}';
+  }
+  function counterStyleSet(record,name,value){
+    var d=record.descriptors;var index=$c.indexOf(d.order,name);
+    var current=cssNativeParse(d.map.system||'symbolic','counter-system');
+    if(typeof current!=='string')return;
+    var system=$c.split(current,' ')[0];
+    if(name==='system'){
+      var parsed=cssNativeParse(value,'counter-system');
+      if(typeof parsed!=='string'||$c.split(parsed,' ')[0]!==system)return;
+      value=parsed;
+    }else if(name==='symbols'){
+      var symbols=cssNativeParse(value,'counter-symbols');
+      if(typeof symbols!=='string'||system==='extends')return;
+      var count=cssNativeParse(value,'counter-symbol-count');
+      if((system==='numeric'||system==='alphabetic')&&count<2)return;
+      value=symbols;
+    }else{
+      var descriptor=cssNativeParse(name+'\u0000'+value,'counter-descriptor');
+      if(typeof descriptor!=='string'||(name==='additive-symbols'&&system==='extends'))return;
+      value=descriptor;
+    }
+    if(name==='symbols'||name==='additive-symbols'){
+      var symbolText=name==='symbols'?value:d.map.symbols;
+      var symbolCount=typeof symbolText==='string'?cssNativeParse(symbolText,'counter-symbol-count'):undefined;
+      var additiveText=name==='additive-symbols'?value:d.map['additive-symbols'];
+      if(system==='additive'&&typeof cssNativeParse('additive-symbols\u0000'+(additiveText||''),'counter-descriptor')!=='string')return;
+      if((system==='numeric'||system==='alphabetic')&&!(symbolCount>=2))return;
+      if((system==='cyclic'||system==='fixed'||system==='symbolic')&&!(symbolCount>=1))return;
+    }
+    if(index<0)$c.push(d.order,name);d.map[name]=value;
+  }
+  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){var record=atRuleRecord(this,'counter-style'),parsed=cssNativeParse(cssString(value),'counter-name');if(parsed){record.counterName=parsed[0];record.counterNameText=parsed[1];}});
   $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};
   $c.forEach($O.keys(cssRuleConstants),function(name){$c.forEach([g.CSSRule,g.CSSRule.prototype],function(owner){$O.defineProperty(owner,name,{value:cssRuleConstants[name],enumerable:true,configurable:true});});});
@@ -4103,7 +4265,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','counterNameText','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue','importLayer','importSupports'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -4127,7 +4289,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(rule.type===5){rule.atRule='font-face';rule.style=cssDeclaration(body,null,rule,false,true);return;}
     if(rule.type===7)return fillKeyframesRule(rule,head,body,sheet);
     if(rule.type===6)return fillPageRule(rule,head,body,sheet);
-    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseAtRuleDescriptors(body);return;}
+    if(rule.type===11){rule.atRule='counter-style';var counterName=cssNativeParse(head,'counter-prelude');rule.counterName=counterName?counterName[0]:'';rule.counterNameText=counterName?counterName[1]:'';rule.descriptors=parseCounterStyleDescriptors(body);return;}
     if($c.test(/^@property\b/i,head))return fillPropertyRule(rule,head,body);
     if($c.test(/^@view-transition\b/i,head))return;
     rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
@@ -4166,6 +4328,18 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function parseAtRuleDescriptors(body){
     var map={__proto__:null},order=[];
     $c.forEach(cssParts($c.trim(body),';'),function(part){part=$c.trim(part);if(!part)return;var idx=$c.indexOf(part,':');if(idx<1)return;var name=$c.toLowerCase($c.trim($c.slice(part,0,idx))),value=$c.trim($c.slice(part,idx+1));if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=value;});
+    return {map:map,order:order};
+  }
+  function parseCounterStyleDescriptors(body){
+    var map={__proto__:null},order=[];$O.setPrototypeOf(order,null);
+    $c.forEach(cssParts(body,';'),function(part){
+      var index=$c.indexOf(part,':');if(index<1)return;
+      var name=$c.toLowerCase($c.replace($c.slice(part,0,index),/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g,'')),text=$c.slice(part,index+1),parsed;
+      if(name==='system')parsed=cssNativeParse(text,'counter-system');
+      else if(name==='symbols')parsed=cssNativeParse(text,'counter-symbols');
+      else if($c.includes(['additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],name))parsed=cssNativeParse(name+'\u0000'+text,'counter-descriptor');
+      if(typeof parsed==='string'){if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=parsed;}
+    });
     return {map:map,order:order};
   }
   // Strip one pair of surrounding quotes (CSSPropertyRule.syntax is the unquoted descriptor).
@@ -4263,17 +4437,45 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   }
   // A `head { body }` block: an at-rule or a style rule.
   function cssPushBlockRule(out,text,start,open,close,sheet,parent){
-    var head=cssPrelude($c.slice(text,start,open),false),body=$c.slice(text,open+1,close);
+    var rawHead=cssPrelude($c.slice(text,start,open),false,true),leftTrimmed=$c.replace(rawHead,/^[\t\n\f\r ]+/,''),head=$c.test(/^@counter-style(?:[\t\n\f\r ]|\/\*)/i,leftTrimmed)?leftTrimmed:$c.trim(rawHead),body=$c.slice(text,open+1,close);
     if(!head)return;
     var rule={parentStyleSheet:sheet,parentRule:parent||null};
     if(head[0]==='@')fillAtRule(rule,head,body,sheet,parent);
     else fillStyleRule(rule,head,body,sheet);
     $c.push(cssItems(out),finishCssRule(rule));
   }
+  // Skip one import modifier, respecting nested functions and escaped strings.
+  function cssImportModifierEnd(text,wordLength,requiresFunction){
+    var i=wordLength;while(i<text.length&&$c.test(/\s/,text[i]))i++;
+    if(text[i]!=='(')return requiresFunction?-1:i;
+    var depth=0,state={quote:'',escaped:false,comment:false};
+    for(;i<text.length;i++){
+      var c=text[i],next=i+1<text.length?text[i+1]:undefined;
+      if(state.comment){if(c==='*'&&next==='/'){state.comment=false;i++;}continue;}
+      if(state.quote){cssPartsQuoteStep(state,c);continue;}
+      if(c==='\\'){i++;continue;}
+      var enter=cssPartsEnterState(state,c,next);if(enter>=0){i+=enter;continue;}
+      if(c==='(')depth++;else if(c===')'&&--depth===0)return i+1;
+    }
+    return -1;
+  }
+  function cssImportParts(text){
+    var rest=$c.trim(text),end,open,layer=null,supports=null;
+    if($c.test(/^layer(?=\s|\(|$)/i,rest)){
+      end=cssImportModifierEnd(rest,5,false);if(end<0)return {media:rest,layer:null,supports:null};
+      open=$c.indexOf(rest,'(');layer=open>=0&&open<end?$c.trim($c.slice(rest,open+1,end-1)):'';
+      rest=$c.trim($c.slice(rest,end));
+    }
+    if($c.test(/^supports(?=\s|\()/i,rest)){
+      end=cssImportModifierEnd(rest,8,true);if(end<0)return {media:rest,layer:layer,supports:null};
+      open=$c.indexOf(rest,'(');supports=$c.trim($c.slice(rest,open+1,end-1));rest=$c.trim($c.slice(rest,end));
+    }
+    return {media:rest,layer:layer,supports:supports};
+  }
   // A top-level `;` statement: @import or an @layer statement.
   function cssPushStatementRule(out,statement,sheet,parent){
     var imported=$c.exec(/^@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*(.*)$/i,statement);
-    if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(imported[2]||'');rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
+    if(imported){var parts=cssImportParts(imported[2]||''),rule={__proto__:null};rule.type=3;rule.href=imported[1];rule.importLayer=parts.layer;rule.importSupports=parts.supports;rule.media=makeMedia(parts.media);rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
     else if($c.test(/^@layer\s/i,statement)){var layer={};layer.type=0;layer.kind='layer-statement';layer.prelude=statement;layer.parentStyleSheet=sheet;layer.parentRule=parent||null;layer.cssText=statement+';';$c.push(cssItems(out),finishCssRule(layer));}
     else if($c.test(/^@namespace\b/i,statement)){var ns=cssNamespaceRule(statement,sheet,parent);if(ns)$c.push(cssItems(out),ns);}
   }
@@ -4358,7 +4560,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   // @starting-style (steady state) children never do. `layers` is the cascade-layer tree
   // shared by every sheet of one computation; `el` checks @supports selector() conditions.
   function cssLayerChild(node,name){var child=name===null?null:node.named[name];if(!child){child={__proto__:null,named:$O.create(null),children:[],rank:0};if(name!==null)node.named[name]=child;$c.push(node.children,child);}return child;}
-  function cssLayerPath(node,name){var parts=cssParts(name,'.');for(var index=0;index<parts.length;index++)node=cssLayerChild(node,$c.trim(parts[index]));return node;}
+  function cssLayerPath(node,name){var parts=cssNativeParse(name,'layer-path');if(!parts)return null;for(var index=0;index<parts.length;index++)node=cssLayerChild(node,parts[index]);return node;}
   function cssLayerTree(){return {__proto__:null,named:$O.create(null),children:[],rank:0,root:true};}
   // An entry's layer rank; an unlayered entry kept from an earlier build (computedSheetEntries)
   // holds that build's root, so every root ranks as the current one.
@@ -4584,7 +4786,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     try{for(var text in reads)if(mediaMatches(text)!==reads[text])return false;}catch(e){return false;}
     return true;
   }
-  function appliedImport(record,el,context,out){if(mediaMode==='jsdom'){var source=mediaRecord(record.media).source;if(record.styleSheet&&(!$c.trim(source)||jsdomScreen(source)))appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen);return;}if(record.styleSheet&&record.media.mediaText)computedVolatile=true;if(record.styleSheet&&(!record.media.mediaText||mediaMatches(record.media.mediaText)))appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen);}
+  function appliedImport(record,el,context,out){
+    if(context.media===2)return;
+    if(record.importSupports&&!cssSupportsMatches(record.importSupports,el)&&!cssSupportsMatches('('+record.importSupports+')',el))return;
+    var text=mediaRecord(record.media).source;
+    if(mediaMode==='jsdom'){if($c.trim(text)&&!jsdomScreen(text))return;}
+    else{if(record.media.mediaText)computedVolatile=true;if(record.media.mediaText&&!mediaMatches(record.media.mediaText))return;}
+    var layer=context.layer;
+    if(record.importLayer!==null&&record.importLayer!==undefined){layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);if(!layer)return;}
+    if(record.styleSheet)appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen,layer);
+  }
   // The cascade's fixed-shape records (no null-prototype literal per rule or element).
   function AppliedContext(layers,seen,owner,layer,media,scopes){this.layers=layers;this.seen=seen;this.owner=owner;this.layer=layer;this.media=media;this.scopes=scopes;}
   AppliedContext.prototype=$O.create(null);
@@ -4596,25 +4807,39 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   EntryMatch.prototype=$O.create(null);
   // The context of a grouping rule's children, or null when they never apply.
   function groupContext(record,kind,el,context){
-    if(kind==='container'||kind==='starting-style'||kind==='supports'&&!cssSupportsMatches(preludeRest(record),el))return null;
+    if(kind==='container'||kind==='starting-style'||kind==='layer'&&context.media===2||kind==='supports'&&!cssSupportsMatches(preludeRest(record),el))return null;
     var inner=new AppliedContext(context.layers,context.seen,context.owner,context.layer,context.media,context.scopes);
-    if(kind==='layer'){var name=preludeRest(record);inner.layer=name?cssLayerPath(context.layer,name):cssLayerChild(context.layer,null);}
+    if(kind==='layer'){var name=preludeRest(record);inner.layer=name?cssLayerPath(context.layer,name):cssLayerChild(context.layer,null);if(!inner.layer)return null;}
     else if(kind==='media')inner.media=cssMediaState(record,context.media);
     else if(kind==='scope'){var parts=scopeParts(record),frame=new ScopeFrame(parts[0],parts[1],context.owner);inner.scopes=context.scopes?$c.concat(context.scopes,[frame]):[frame];}
     return inner;
+  }
+  // Non-global conditions establish layer order even when their rules do not apply.
+  function registerDeferredLayerRules(list,el,context){
+    if(context.media===2)return;
+    for(var rules=cssItems(list),i=0;i<rules.length;i++){
+      var record=cssRuleRecord(rules[i]),kind=record.kind;
+      if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var n=0;n<names.length;n++)cssLayerPath(context.layer,$c.trim(names[n]));continue;}
+      if(!record.cssRules)continue;
+      if(kind==='container'||kind==='starting-style'||kind==='scope')registerDeferredLayerRules(record.cssRules,el,context);
+      else if(kind==='layer'||kind==='media'||kind==='supports'){
+        var inner=groupContext(record,kind,el,context);if(inner)registerDeferredLayerRules(record.cssRules,el,inner);
+      }
+    }
   }
   function appliedGroupRules(list,el,context,out){
     for(var $ruleList=cssItems(list),$ruleAt=0,rule;$ruleAt<$ruleList.length&&((rule=$ruleList[$ruleAt]),true);$ruleAt++){
       var record=cssRuleRecord(rule),kind=record.kind;
       if(record.type===3){appliedImport(record,el,context,out);continue;}
-      if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var index=0;index<names.length;index++)cssLayerPath(context.layer,$c.trim(names[index]));continue;}
+      if(kind==='layer-statement'){if(context.media!==2){var names=cssParts(preludeRest(record),',');for(var index=0;index<names.length;index++)cssLayerPath(context.layer,$c.trim(names[index]));}continue;}
+      if(kind==='container'||kind==='starting-style'){if(record.cssRules)registerDeferredLayerRules(record.cssRules,el,context);continue;}
       if(kind==='nested-declarations'){$c.push(out,new AppliedEntry(record,context.layer,context.media,context.scopes));continue;}
       if(!kind){if(record.type===1){$c.push(out,new AppliedEntry(record,context.layer,context.media,context.scopes));if(record.cssRules)appliedGroupRules(record.cssRules,el,context,out);}continue;}
       var inner=groupContext(record,kind,el,context);
       if(inner)appliedGroupRules(record.cssRules,el,inner,out);
     }
   }
-  function appliedSheetEntries(sheet,el,layers,out,seen){seen=seen||new Set();out=out||[];if($c.has(seen,sheet))return out;$c.add(seen,sheet);var record=sheetRecord(sheet);appliedGroupRules(record.rules,el,new AppliedContext(layers,seen,record.ownerNode,layers,0,null),out);return out;}
+  function appliedSheetEntries(sheet,el,layers,out,seen,startLayer){seen=seen||new Set();out=out||[];if($c.has(seen,sheet))return out;$c.add(seen,sheet);var record=sheetRecord(sheet);appliedGroupRules(record.rules,el,new AppliedContext(layers,seen,record.ownerNode,startLayer||layers,0,null),out);return out;}
   // @scope (turbo-dom#273): is `el` in the scope of `frame` — an inclusive ancestor matches
   // <scope-start> (the owner node's parent for a prelude-less @scope) and no element from `el`
   // up to that root (exclusive) matches <scope-end>.
@@ -4744,10 +4969,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssHostArray(){var value=[];cssSetPrototype(value,null);return value;}
   function cssHostMedia(media){var record=mediaRecords.get(media);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=sheetNativeAttribute(record.owner,'media')||'';if(text!==record.source)return cssNativeParse(text,'media');}var result='';for(var i=0;i<record.items.length;i++){if(i)result+=', ';result+=record.items[i];}return result;}
   function cssHostText(text,budget){budget.bytes-=text.length;if(budget.bytes<0)throw new RangeError('Live stylesheet text budget exceeded');return text;}
+  var cssHostRuleIds=new WeakMap(),cssHostNextRuleId=0;
+  function cssHostRuleId(rule){var id=$c.get(cssHostRuleIds,rule);if(id===undefined){id=++cssHostNextRuleId;if(id>9007199254740991)throw new RangeError('CSS rule ID exhausted');$c.set(cssHostRuleIds,rule,id);}return id;}
   function cssHostRule(rule,seen,budget){
     if(--budget.rules<0)throw new RangeError('Live stylesheet rule budget exceeded');
-    var record=cssRuleRecord(rule),output={__proto__:null,type:record.type};
-    if(record.cssRules&&cssItems(record.cssRules).length&&record.prelude!==undefined){output.prelude=cssHostText(record.prelude,budget);output.rules=cssHostRules(record.cssRules,seen,budget);output.cssText=record.prelude+' {';for(var index=0;index<output.rules.length;index++)output.cssText+=' '+output.rules[index].cssText;output.cssText+=' }';}else output.cssText=cssRuleText(record);
+    var record=cssRuleRecord(rule),output={__proto__:null,type:record.type,id:cssHostRuleId(rule)};
+    if(record.cssRules&&cssItems(record.cssRules).length&&record.prelude!==undefined){var currentPrelude=record.kind?groupPrelude(record):record.prelude;output.prelude=cssHostText(currentPrelude,budget);output.rules=cssHostRules(record.cssRules,seen,budget);output.cssText=currentPrelude+' {';for(var index=0;index<output.rules.length;index++)output.cssText+=' '+output.rules[index].cssText;output.cssText+=' }';}else output.cssText=cssRuleText(record);
     output.cssText=cssHostText(output.cssText,budget);
     if(record.type===3){output.href=cssHostText(record.href,budget);output.media=cssHostText(cssHostMedia(record.media),budget);output.styleSheet=record.styleSheet?cssHostSheet(record.styleSheet,seen,budget):null;}
     return output;
@@ -4778,7 +5005,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   }
   function readLiveSheetState(sheet){var record=sheetRecord(sheet);return {__proto__:null,cacheable:cssHostCacheableRules(record.rules),disabled:record.disabled,media:cssHostMedia(record.media)};}
 
-  var documentCSSRecord=collectionGet(d)||{kind:'Document'};documentCSSRecord.cssHost={exportSheet:exportLiveSheet,readSheetState:readLiveSheetState,looksLikeCSS:function(text){return !String(text).trim()||!!cssNativeParse(String(text)).trim();},sheet:function(element){return cssApply(currentSheetGetter,element,[]);},readRules:function(sheet){var source=cssItems(sheetRecord(sheet).rules),snapshot=[];cssSetPrototype(snapshot,null);for(var index=0;index<source.length;index++)snapshot[index]=source[index];return snapshot;},readRule:function(rule){var record=cssRuleRecord(rule);return {type:record.type,href:record.href||null};},attachLinked:attachLinkedStyleSheet,attachImport:attachImportStyleSheet};collectionSet(d,documentCSSRecord);
+  var documentCSSRecord=collectionGet(d)||{kind:'Document'};documentCSSRecord.cssHost={exportSheet:exportLiveSheet,readSheetState:readLiveSheetState,looksLikeCSS:function(text){return !String(text).trim()||!!cssNativeParse(String(text)).trim();},sheet:function(element){return cssApply(currentSheetGetter,element,[]);},readRules:function(sheet){var source=cssItems(sheetRecord(sheet).rules),snapshot=[];cssSetPrototype(snapshot,null);for(var index=0;index<source.length;index++)snapshot[index]=source[index];return snapshot;},readRule:function(rule){var record=cssRuleRecord(rule);return {type:record.type,href:record.href||null,id:cssHostRuleId(rule)};},attachLinked:attachLinkedStyleSheet,attachImport:attachImportStyleSheet};collectionSet(d,documentCSSRecord);
   // ObservableArray adoption has a stable identity and authoritative backing
   // state. Renderer exports never consult a page-defined document getter.
   var adoptionStates=cssMap('adoption'),adoptionDocumentCheck=__ns.domAccessor('nodeType',false,'Document'),adoptionNodeCheck=__ns.domAccessor('nodeType',false,'Node'),adoptionShadowCheck=__ns.domAccessor('__isShadowRoot',false,'Node'),adoptionOwner=__ns.domAccessor('ownerDocument',false,'Node'),adoptionDOMException=__ns.DOMException,adoptionDefine=Reflect.defineProperty,adoptionSet=Reflect.set,adoptionDelete=Reflect.deleteProperty,adoptionOwn=Object.hasOwn,adoptionProxy=Proxy,adoptionFloor=Math.floor;
@@ -4986,7 +5213,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var aa = $call($N.nativeAttributes, a), ba = $call($N.nativeAttributes, b);
         if (aa.length !== ba.length) return false;
         for (var i = 0; i < aa.length; i++) {
-          if ($call($N.getAttribute, b, $call($N['attr.name'], aa[i])) !== $call($N['attr.value'], aa[i])) return false;
+          var attr = aa[i];
+          var other = $call($N.getAttributeNodeNS, b, $call($N['attr.namespaceURI'], attr), $call($N['attr.localName'], attr));
+          if (other === null || $call($N['attr.value'], other) !== $call($N['attr.value'], attr)) return false;
         }
         return true;
       };
@@ -4999,16 +5228,23 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (a === b) return true;
         if (!a || !b) return false;
         var type = $call($N.nodeType, a);
-        if (type !== $call($N.nodeType, b) || $call($N.nodeName, a) !== $call($N.nodeName, b)) return false;
+        if (type !== $call($N.nodeType, b)) return false;
         if (type === 1) {
-          if (!__nodeAttrsEq(a, b)) return false;
+          if ($call($N['element.namespaceURI'], a) !== $call($N['element.namespaceURI'], b) ||
+              $call($N['element.prefix'], a) !== $call($N['element.prefix'], b) ||
+              $call($N['element.localName'], a) !== $call($N['element.localName'], b) || !__nodeAttrsEq(a, b)) return false;
+        } else if ($call($N.nodeName, a) !== $call($N.nodeName, b)) {
+          return false;
+        } else if (type === 10) {
+          var ad = __ns.doctypeFields(a), bd = __ns.doctypeFields(b);
+          if (ad[1] !== bd[1] || ad[2] !== bd[2]) return false;
         } else if (($call($N.nodeValue, a) || '') !== ($call($N.nodeValue, b) || '')) {
           return false;
         }
         return __nodeChildrenEq(a, b);
       };
-      baseProto.isEqualNode = function(other){ return __nodeEq(this, other); };
-      if (!baseProto.isSameNode) baseProto.isSameNode = function(other){ return this === other; };
+      baseProto.isEqualNode = function(other){ if (!arguments.length) throw new TypeError('isEqualNode requires 1 argument'); if(other!=null)$call($N.nodeType,other); return __nodeEq(this, other); };
+      if (!baseProto.isSameNode) baseProto.isSameNode = function(other){ if (!arguments.length) throw new TypeError('isSameNode requires 1 argument'); if(other!=null)$call($N.nodeType,other); return this === other; };
     }
     // getElementsByTagName / getElementsByClassName / getElementsByName over querySelectorAll. The
     // native binding ships querySelector(All) only; libs (jQuery's load-time support probe does
@@ -5093,13 +5329,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     optionNatives();
     var optionName = function(n){ optionNatives(); return $apply(optionSpace, n, []) === optionNs ? $apply(optionLocal, n, []) : ''; };
     var optionsOf = function(sel){
-      var a = [];
+      var a = [], stack = {__proto__:null,length:0}, grouped = false;
       optionNatives();
-      (function walk(n, grouped){ for (var c = $apply(optionFirst, n, []); c; c = $apply(optionNext, c, [])){ if ($apply(optionKind, c, []) !== 1) continue; var name = optionName(c);
-        if (name === 'option') $c.push(a, c);
-        else if (name === 'optgroup') { if (!grouped) walk(c, true); }
-        else if (name !== 'select' && name !== 'datalist' && name !== 'hr') walk(c, grouped); } })(sel, false);
-      a.item = function(i){ return this[i] || null; }; return a;
+      var c = $apply(optionFirst, sel, []);
+      while (c || stack.length) {
+        if (!c) { var at = --stack.length, frame = stack[at]; delete stack[at]; c = frame.next; grouped = frame.grouped; continue; }
+        var next = $apply(optionNext, c, []);
+        if ($apply(optionKind, c, []) !== 1) { c = next; continue; }
+        var name = optionName(c);
+        if (name === 'option') { $c.push(a, c); c = next; continue; }
+        if (name === 'select' || name === 'datalist' || name === 'hr' || (name === 'optgroup' && grouped)) { c = next; continue; }
+        var child = $apply(optionFirst, c, []);
+        if (child) { stack[stack.length++] = {__proto__:null,next:next,grouped:grouped}; grouped = grouped || name === 'optgroup'; c = child; }
+        else c = next;
+      }
+      $def(a,'item',{__proto__:null,value:function(i){ return this[i] || null; },writable:true,configurable:true,enumerable:true}); return a;
     };
     var ownerSelect = function(n){ var grouped = false, p = $apply(optionParent, n, []); while (p && $apply(optionKind, p, []) === 1){ var name = optionName(p); if (name === 'select') return p; if (name === 'datalist' || name === 'hr' || name === 'option') return null; if (name === 'optgroup') { if (grouped) return null; grouped = true; } p = $apply(optionParent, p, []); } return null; };
     // <option>: `value` falls back to text content (HTML spec), `selected`/`defaultSelected` track
@@ -5109,7 +5353,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     (function(){
       var op = protoFor.HTMLOptionElement;
       Object.defineProperty(op, 'value', { configurable: true, get: function(){ var v = $getAttr(this, 'value'); return v == null ? (this.textContent || '') : v; }, set: function(v){ $setAttr(this, 'value', v == null ? '' : String(v)); } });
-      var optionStates = new WeakMap(), emptySelects = new WeakSet();
+      var optionStates = new WeakMap(), emptySelects = new WeakSet(), moveClean = new WeakSet();
       var isSelected = function(o){ return $c.has(optionStates,o) ? $c.get(optionStates,o) : $hasAttr(o, 'selected'); };
       var selectNumber = Number;
       var optionGroupDisabled = function(opt){
@@ -5136,14 +5380,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       Object.defineProperty(op, 'selected', { configurable: true, get: function(){
         var sel = ownerSelect(this); return sel ? $c.indexOf(selectionOf(sel), this) >= 0 : isSelected(this);
       }, set: function(v){
-        bumpStyleState(); v = !!v; $c.set(optionStates,this, v);
+        bumpStyleState(); v = !!v; $c.delete(moveClean,this); $c.set(optionStates,this, v);
         var sel = ownerSelect(this);
         if (sel && v) {
           $c.delete(emptySelects,sel);
           if (!$hasAttr(sel, 'multiple')) $c.forEach(optionsOf(sel), function(o){ if (o !== this) $c.set(optionStates,o, false); }, this);
         }
       } });
-      selection = { selectionOf: selectionOf, optionStates: optionStates, emptySelects: emptySelects, isSelected: isSelected, optionsOf: optionsOf, ownerSelect: ownerSelect };
+      selection = { selectionOf: selectionOf, optionStates: optionStates, emptySelects: emptySelects, moveClean: moveClean, isSelected: isSelected, optionsOf: optionsOf, ownerSelect: ownerSelect };
       __ns.selectSelection = selection; // captured (and deleted) by select_element.js
       Object.defineProperty(op, 'defaultSelected', { configurable: true, get: function(){ return $hasAttr(this, 'selected'); }, set: function(v){ if (v) $setAttr(this, 'selected',''); else $removeAttr(this, 'selected'); } });
       Object.defineProperty(op, 'disabled', { configurable: true, get: function(){ return $hasAttr(this, 'disabled'); }, set: function(v){ if (v) $setAttr(this, 'disabled',''); else $removeAttr(this, 'disabled'); } });
@@ -5265,21 +5509,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // a framework falls back to its own checked path.
       el._valueTracker = { getValue: function(){ return current; }, setValue: function(v){ current = '' + v; }, stopTracking: function(){ el._valueTracker = null; try { Object.defineProperty(el, field, protoDesc); } catch(e){} } };
     };
-    var controlTagName=__ns.domAccessor('tagName',false,'Element');
     var applyControlProto = function(el){
       try {
-        var t = $call($lower, String($call(controlTagName, el) || ''));
+        if ($call(computedStyleNativeNamespace, el) !== 'http://www.w3.org/1999/xhtml') return;
+        var t = String($call(createdLocalName, el) || '');
         if (CTRL[t]) {
-          Object.setPrototypeOf(el, protoFor[CTRL[t]]);
+          $O.setPrototypeOf(el, protoFor[CTRL[t]]);
           // value uses a spec internal dirty-value slot (valDesc, distinct from the content attribute);
           // attach the DOM value-change tracker so framework change-detection works (per-char + dedup).
           if (t === 'input' || t === 'textarea') { attachValueTracker(el, 'value', valDesc); Object.defineProperty(el, 'checked', checkedDesc); }
           // drop the own native click on input/textarea/button so it resolves to the patchable proto
           // click (tests spy on HTMLInputElement.prototype.click for file pickers etc.).
-          if ((t === 'input' || t === 'textarea' || t === 'button') && Object.prototype.hasOwnProperty.call(el, 'click')) delete el.click;
+          if ((t === 'input' || t === 'textarea' || t === 'button') && $O.hasOwn(el, 'click')) delete el.click;
         } else if (t === 'a') {
-          Object.setPrototypeOf(el, anchorProto);
-          if (Object.prototype.hasOwnProperty.call(el, 'click')) delete el.click; // resolve to the patchable proto click
+          $O.setPrototypeOf(el, anchorProto);
+          if ($O.hasOwn(el, 'click')) delete el.click; // resolve to the patchable proto click
         }
       } catch(e){}
     };
@@ -5292,17 +5536,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // no GPU/font rasterizer here, so the output is synthetic: honest about being computed
     // from the op log, not a specific device's pixels. Covers signature pads/charts too.
     var __cvContexts = new WeakMap(), __cvLogs = new WeakMap(), __cvOwners = new WeakMap(), __cvRestoreMethods = new WeakMap(), __cvParse = JSON.parse, __cvRangeError = RangeError, __cvIsArray = Array.isArray, __cvTypeError = TypeError;
-    var __cvSnapshot = function(value, depth){
+    // Opaque per-draw tokens keep private pixel snapshots out of the guest log.
+    var __patternTokens = new WeakMap(), __cvProofs = new WeakMap(), __cvGetProto=Object.getPrototypeOf,__cvSetProto=Object.setPrototypeOf,__cvHasOwn=Object.hasOwn,__cvSpecies=Symbol.species;
+    var __cvArrayProto=Array.prototype,__cvSlice=Array.prototype.slice,__cvMap=Array.prototype.map,
+        __cvArray=Array,__cvArrayConstructor=$gopd(Array.prototype,'constructor'),__cvArraySpecies=$gopd(Array,__cvSpecies),
+        __cvFunctionProto=Function.prototype,__cvCall=Function.prototype.call;
+    var __unprovedDraws = new WeakMap();
+    var __cvSnapshot = function(value, depth, budget){
+      if (!depth && $apply($wmGet,__unprovedDraws,[value])) throw new __ns.DOMException('Canvas image pixels are unavailable','NotSupportedError');
+      if (!budget) budget={ patternBytes:0 };
       if (typeof value === 'bigint') throw new __cvTypeError('Canvas draw state cannot contain BigInt values');
       if (value === null || typeof value !== 'object') return typeof value === 'function' || value === undefined ? null : value;
+      var token = $apply($wmGet, __patternTokens, [value]);
+      if (token) {
+        if (!token.pixels || (token.pixels.owner && !__canvasSameOrigin(token.pixels.owner,budget.owner))) throw new __ns.DOMException('Canvas pattern source pixels are unavailable', 'NotSupportedError');
+        budget.patternBytes+=token.pixels.rgba.length;
+        if (budget.patternBytes>16777216) throw new __cvRangeError('Canvas pattern snapshots exceed the transfer budget');
+        return __cvSnapshot({ __canvasPattern: { width: token.pixels.width, height: token.pixels.height, rgba: token.pixels.rgba, repetition: token.repetition, transform: token.transform, smoothing: token.smoothing, smoothingQuality: token.smoothingQuality } }, depth + 1, budget);
+      }
       if (depth > 64 || canvasProxyNative(value)) throw new __cvTypeError('Canvas draw state cannot be cyclic, too deep or Proxy-backed');
       var array = __cvIsArray(value), copy = array ? [] : $create(null);
-      if (array) $O.setPrototypeOf(copy, null);
+      if (array) __cvSetProto(copy, null);
       var keys = array ? null : $O.keys(value), length = array ? $gopd(value, 'length').value : keys.length;
       for (var i = 0; i < length; i++) {
         var key = array ? i : keys[i], descriptor = $gopd(value, key);
         if (descriptor && !$O.hasOwn(descriptor, 'value')) throw new __cvTypeError('Canvas snapshots do not invoke draw-state accessors');
-        $def(copy, key, { __proto__: null, enumerable: true, configurable: true, writable: true, value: __cvSnapshot(descriptor ? descriptor.value : null, depth + 1) });
+        $def(copy, key, { __proto__: null, enumerable: true, configurable: true, writable: true, value: __cvSnapshot(descriptor ? descriptor.value : null, depth + 1, budget) });
       }
       return copy;
     };
@@ -5338,14 +5597,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __cvSeed = function(canvas, ctx, extra){
       var w = canvas ? __cvDimension(canvas, 'width') : 300, h = canvas ? __cvDimension(canvas, 'height') : 150;
       var ops = ctx ? $apply($wmGet, __cvLogs, [ctx]) || [] : [];
-      return __cvHash(w + 'x' + h + '|' + (extra || '') + '|' + $jsonStringify(__cvSnapshot(ops, 0)));
+      return __cvHash(w + 'x' + h + '|' + (extra || '') + '|' + $jsonStringify(__cvSnapshot(ops, 0, {patternBytes:0,owner:canvas?$apply($N.ownerDocument,canvas,[]):null})));
     };
     // fillStyle / strokeStyle / shadowColor (turbo-dom#108, canvas_style_chrome156.json): a
     // string parses with turbo-dom's CSS colour parser and reads back in Chrome's
     // serialization; a value the canvas cannot parse is ignored. `currentcolor` resolves once,
     // at assignment, to the connected canvas's own inline `color` (Chrome 156 ignores
     // inherited and stylesheet colours), else black. The op log records the resolved colour.
-    var __cvPaints = new WeakSet();
+    var __cvPaints = new WeakSet(), __patternRecord=g.__nativeCanvasPatternRecord;delete g.__nativeCanvasPatternRecord;
     var __cvColor = function(canvas, text){
       if (String(text).trim().toLowerCase() === 'currentcolor') {
         var connected = false, inline = '';
@@ -5362,12 +5621,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         $def(ctx, name, { __proto__:null, configurable: true, enumerable: true,
           get: function(){ return state[name]; },
           set: function(value){
-            if (paints && value !== null && typeof value === 'object' && $c.has(__cvPaints, value)) { state[name] = value; return; }
+            if (paints && value !== null && typeof value === 'object' && ($c.has(__cvPaints, value)||__patternRecord(value))) { state[name] = value; return; }
             var color = __cvColor(canvas, '' + value);
             if (color != null) state[name] = color;
           } });
       });
-      return function(){ state = { fillStyle: '#000000', strokeStyle: '#000000', shadowColor: 'rgba(0, 0, 0, 0)' }; };
+      return { reset:function(){ state = { fillStyle: '#000000', strokeStyle: '#000000', shadowColor: 'rgba(0, 0, 0, 0)' }; }, get:function(name){return state[name];} };
     };
     // TextMetrics (turbo-dom#237, canvas_text_metrics_interface_chrome156.json): a global,
     // non-constructible interface whose fields are enumerable prototype getters over the
@@ -5430,6 +5689,24 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // ImageData owns a typed view, not a copied pixel buffer. Brand checks use
     // captured typed-array intrinsics, so foreign views work and tags cannot forge it.
     var __idAbs = Math.abs, __idMax = Math.max, __idFloor = Math.floor, __idTrunc = Math.trunc, __idFinite = Number.isFinite;
+    // Backings never live in page-visible properties. The placeholder keeps its
+    // last bitmap available to the renderer independently of the JS wrapper.
+    var __cvVersions = new WeakMap(), __cvDrawImage, __cvReadComposition;
+    var __cvBitmap = function(canvas){
+      var pixels=__hostPixelRecord(canvas);
+      return pixels && __cvHasOwn(pixels,'placeholderBacking') ? pixels.placeholderBacking : canvas;
+    };
+    var __cvBump = function(canvas){ $apply($wmSet,__cvVersions,[canvas,{}]); };
+    var __cvDirtyOrigin = function(source){
+      var pixels=__hostPixelRecord(source);
+      var record=collectionGet(pixels && __cvHasOwn(pixels,'canvas') ? pixels.canvas : __cvBitmap(source));
+      return !!(record && __cvHasOwn(record,'canvasUnclean') && record.canvasUnclean);
+    };
+    var __cvMarkOrigin = function(source,dirty){
+      var record=collectionGet(source);
+      if(!record){record=$create(null);collectionSet(source,record);}
+      $def(record,'canvasUnclean',{__proto__:null,value:dirty,writable:true,configurable:true});
+    };
     var __idContexts = new WeakMap(), __idU8 = Uint8ClampedArray;
     var __idArrayBuffer = ArrayBuffer;
     var __idTyped = Object.getPrototypeOf(Uint8Array.prototype);
@@ -5490,10 +5767,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __idProto = ImageData.prototype;
     ['width','height','colorSpace','data','pixelFormat'].forEach(function(name){
       var getter = function(){ return __idGet(this)[name]; };
-      $def(getter, 'name', { value: 'get ' + name });
+      getter = __ns.makeNativeFunction(getter, 'get ' + name, 0);
       $def(__idProto, name, { configurable: true, enumerable: true, get: getter });
     });
     $def(__idProto, Symbol.toStringTag, { value: 'ImageData', configurable: true });
+    // Use the native class bridge so call/newTarget/subclass semantics stay intact.
+    ImageData = __ns.makeNativeFunction(ImageData, 'ImageData', 2, true, true);
+    ImageData.prototype = __idProto;
+    $def(__idProto, 'constructor', { value: ImageData, writable: true, configurable: true });
     $def(ImageData, 'prototype', { writable: false });
     $def(g, 'ImageData', { value: ImageData, writable: true, configurable: true });
     var __idInt = function(value){
@@ -5510,16 +5791,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return new ImageData(__idAbs(__idInt(width)), __idAbs(__idInt(height)), settings);
     };
     var __idInstallPixels = function(ctx, canvas){
-      $apply($wmSet, __idContexts, [ctx, { canvas: canvas, pixels: null, written: null, size: '' }]);
+      $apply($wmSet, __idContexts, [ctx, { canvas: canvas, pixels: null, written: null, size: '', exact: true }]);
       var log = ctx._ops;
       var context = function(value){ var record = $apply($wmGet, __idContexts, [value]); if (!record) throw new __cvTypeError('Illegal invocation'); return record; };
-      var reset = function(state){ var next = __cvDimension(state.canvas, 'width') + 'x' + __cvDimension(state.canvas, 'height'); if (next !== state.size) { state.pixels = null; state.written = null; state.size = next; } };
+      var reset = function(state){ var next = __cvDimension(state.canvas, 'width') + 'x' + __cvDimension(state.canvas, 'height'); if (next !== state.size) { state.pixels = null; state.written = null; state.size = next; state.exact = true; } };
       $def(ctx, 'createImageData', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function createImageData(width){
         context(this);
         return arguments.length === 1 ? __idCreate(width) : __idCreate(width, arguments[1], arguments[2]);
       } });
       $def(ctx, 'putImageData', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function putImageData(image, dx, dy){
-        var state = context(this), ctx = this;
+        var state = context(this), ctx = this, proof=$apply($wmGet,__cvProofs,[this]);
+        if (proof) proof.safe=false;
         if (arguments.length < 3) throw new __cvTypeError('putImageData requires three arguments');
         var record = __idGet(image);
         dx = __idInt(dx); dy = __idInt(dy);
@@ -5544,12 +5826,18 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         // One bitmap bounds retained readback storage by canvas area, not frame count.
         // The mask preserves the approximation for pixels untouched by uploads.
         if (left < right && top < bottom) {
+          __cvBump(state.canvas);
           if (!state.pixels) { state.pixels = new __idU8(cw * ch * 4); state.written = new __idU8(cw * ch); }
           for (var py = top; py < bottom; py++) for (var px = left; px < right; px++) {
             var to = (py * cw + px) * 4, from = ((py - dy) * record.width + px - dx) * 4;
             for (var channel = 0; channel < 4; channel++) state.pixels[to + channel] = bytes[from + channel];
             state.written[py * cw + px] = 1;
           }
+        }
+        // A full upload replaces every previous pixel, even after other drawing.
+        if (left === 0 && top === 0 && right === cw && bottom === ch) {
+          state.exact = true;
+          $apply($wmSet,__unprovedDraws,[log,false]);
         }
         // Mixed logs retain paths and drawing state; pure uploads can forget replaced frames.
         if (left === 0 && top === 0 && right === cw && bottom === ch && $c.every(log, function(op){ return op[0] === 'putImageData'; })) log.length = 0;
@@ -5562,11 +5850,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         x = __idInt(x); y = __idInt(y); width = __idInt(width); height = __idInt(height);
         if (width < 0) { x += width; width = -width; } if (height < 0) { y += height; height = -height; }
         var settings = __idOptions(arguments[4]);
+        if (__cvDirtyOrigin(canvas)) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D','getImageData','The canvas has been tainted by cross-origin data.'),'SecurityError');
         if (settings.colorSpace !== 'srgb' || settings.pixelFormat !== 'rgba-unorm8') throw new __ns.DOMException('Canvas pixel conversion is not supported for this ImageData format', 'NotSupportedError');
         var image = new ImageData(width, height), data = image.data;
         reset(state);
         // Other canvas drawing remains the existing deterministic op-log approximation.
-        if ($c.some(__cvSnapshot(log, 0), function(op){ return $c.test(/^(fillRect|clearRect|strokeRect|drawImage|fill|stroke|fillText|strokeText|drawFocusIfNeeded)$/, op[0]); })) {
+        if (!state.exact && $apply($wmGet,__cvProofs,[this]).composed) {
+          var composed=__cvReadComposition(canvas);
+          if (!composed) throw new __ns.DOMException('Canvas composition is not proved','NotSupportedError');
+          state={pixels:composed.rgba,written:state.written};
+        } else if ($c.some(__cvSnapshot(log, 0, {patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}), function(op){ return $c.test(/^(fillRect|clearRect|strokeRect|drawImage|fill|stroke|fillText|strokeText|drawFocusIfNeeded)$/, op[0]); })) {
           var stream = __cvBytes(__cvSeed(canvas, ctx, 'getImageData:'+x+','+y+','+width+','+height), $Mmin(data.length, 4096));
           for (var i = 0; i < data.length; i++) data[i] = stream[i % stream.length];
         }
@@ -5584,7 +5877,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         return image;
       } });
-      return function(){ var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; };
+      return function(nextLog){ log=nextLog; var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; stored.exact = true; };
     };
     // Path2D, CanvasGradient and CanvasPattern (canvas_objects_chrome158.json): real typed
     // objects feeding the same op log turbo-dom-raster replays, not opaque stubs. Path2D holds
@@ -5593,7 +5886,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // replay paints the Path2D through its existing moveTo/lineTo/rect/arc handling. Gradients
     // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
-    var __p2dOps = new WeakMap(), __gradStops = new WeakMap(), __patState = new WeakMap();
+    var __pathRecord = g.__nativePathRecord;
+    var __canvasContextOwner = g.__nativeCanvasContextOwner;delete g.__nativeCanvasContextOwner;
+    var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
+    var __hostSetImageState = g.__nativeCanvasHostSetSourceState;
+    delete g.__nativeCanvasHostSetSourceState;
+    var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
+    delete g.__nativeCanvasHostPixelRecord;
+    var __hostFrameRecord=g.__nativeCanvasFrameRecord;delete g.__nativeCanvasFrameRecord;
+    var __hostColorRecord=g.__nativeCanvasColorRecord;delete g.__nativeCanvasColorRecord;
+    var __canvasCaptureOrigin=g.__nativeCanvasCaptureOrigin,__canvasSameOrigin=g.__nativeCanvasSameOrigin;
+    delete g.__nativeCanvasCaptureOrigin;delete g.__nativeCanvasSameOrigin;
+    var __cvImagePixels, __pixelRequest = null;
+    var __clearImagePixels = function(source){
+      if (__pixelRequest && __pixelRequest.image===source) __pixelRequest.cancelled=true;
+      __hostPixelRecord(source,null);
+    };
+    __ns.clearCanvasImagePixels = __clearImagePixels;
+    __ns.resetCanvasVideoSource = function(source){
+      var state=__hostImageBrand(source);
+      if(state===11||state===12)__hostSetImageState(source,'empty-video');
+    };
+    var __imageReadiness = g.__nativeCanvasImageReadiness;
+    delete g.__nativeCanvasImageReadiness;
+    delete g.__nativeCanvasImageSourceBrand;
+    delete g.__nativePathRecord;
+    var __gradStops = new WeakMap();
     var __wmHas = WeakMap.prototype.has;
     var __cvDoc = function(iface, method, message){
       return "Failed to execute '" + method + "' on '" + iface + "': " + message;
@@ -5612,21 +5930,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var Path2DImpl = function Path2D(){
       // The captured native constructor wrapper checks `new` before this delegate.
       var ops = [];
-      $apply($wmSet, __p2dOps, [this, ops]);
+      __pathRecord(this, ops);
       var arg = arguments[0];
       if (arg == null) return;
-      if (arg instanceof Path2D) { var src = $apply($wmGet, __p2dOps, [arg]); for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
-      __p2dParse(String(arg), ops);
+      var src = __pathRecord(arg);
+      if (src) { for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
+      __p2dParse(`${arg}`, ops);
     };
     // Wrap the implementation so `Path2D.toString()` is `function Path2D() { [native code] }`
     // like Chrome (makeNativeFunction with constructor + class-construct so `new` runs the
-    // delegate through Reflect.construct with new.target set). The `instanceof Path2D` checks in
-    // the body resolve to this wrapper, whose prototype is the implementation prototype.
+    // delegate through Reflect.construct with new.target set).
     var Path2D = __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true);
     Path2D.prototype = Path2DImpl.prototype;
     $def(Path2D.prototype, 'constructor', { value: Path2D, writable: true, configurable: true });
     var __p2dProto = Path2D.prototype;
-    var __p2dBag = function(path){ var ops = $apply($wmGet, __p2dOps, [path]); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
+    var __p2dBag = function(path){ var ops = __pathRecord(path); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
     var __p2dPush = function(path, name, args){ $c.push(__p2dBag(path), [name, args]); };
     // Path2D geometry. Coordinates are unrestricted doubles (NaN/Infinity are kept, as Chrome
     // keeps them), so only the argument count and a negative radius are validated.
@@ -5646,7 +5964,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       closePath: function(){ __p2dPush(this, 'closePath', []); },
       addPath: function(path){
         __cvNeed('Path2D', 'addPath', 1, arguments.length);
-        if (!(path instanceof Path2D)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
+        if (!__pathRecord(path)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
         var mine = __p2dBag(this), src = __p2dBag(path);
         for (var i = 0; i < src.length; i++) $c.push(mine, [src[i][0], $c.slice(src[i][1])]);
       }
@@ -5764,11 +6082,48 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     CanvasPattern.prototype = CanvasPatternImpl.prototype;
     $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
     var __patProto = CanvasPattern.prototype;
-    var __mkPattern = function(repetition){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, transform: null }]); $c.add(__cvPaints, pat); return pat; };
+    var __mkPattern = function(repetition, pixels){ var pat = $create(__patProto); __patternRecord(pat, {__proto__:null,repetition: repetition, pixels: pixels, transform: [1,0,0,1,0,0] }); $c.add(__cvPaints, pat); return pat; };
     var __setTransform = function setTransform(matrix){
-      var state = $apply($wmGet, __patState, [this]);
+      var state = __patternRecord(this);
       if (!state) throw new __cvTypeError('Illegal invocation');
-      state.transform = matrix == null ? null : matrix;
+      if (matrix != null && typeof matrix !== 'object' && typeof matrix !== 'function') throw new __cvTypeError(__cvDoc('CanvasPattern', 'setTransform', "The provided value is not of type 'DOMMatrix2DInit'."));
+      matrix = matrix == null ? $create(null) : matrix;
+      // Web IDL dictionary members are read in sorted order before alias checks.
+      var names = ['a','b','c','d','e','f','m11','m12','m21','m22','m41','m42'], values = [];
+      for (var i=0;i<names.length;i++) { var v=matrix[names[i]]; $c.push(values,v===undefined?undefined:+v); }
+      var defaults=[1,0,0,1,0,0], result=[];
+      for (i=0;i<6;i++) {
+        var first=values[i], second=values[i+6];
+        if (first!==undefined && second!==undefined && first!==second && !(first!==first && second!==second)) throw new __cvTypeError(__cvDoc('CanvasPattern', 'setTransform', 'Property mismatch on matrix initialization.'));
+        var n=first!==undefined?first:second!==undefined?second:defaults[i];
+        if (!__idFinite(n)) return;
+        $c.push(result,n);
+      }
+      state.transform=result;
+    };
+    var __cvPaintValue = function(value, needed, drawingValues, context){
+      var state=value && typeof value==='object' ? __patternRecord(value) : null;
+      if (!state) return value;
+      if (!needed) return null;
+      var token=$create(null);
+      var quality=drawingValues.imageSmoothingQuality;
+      if (quality!=='low' && quality!=='medium' && quality!=='high') quality='low';
+      var pixels=state.pixels, canvas=$apply($wmGet,__cvOwners,[context]);
+      if (pixels && pixels.owner && (!canvas || !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,canvas,[])))) pixels=null;
+      $apply($wmSet,__patternTokens,[token,{pixels:pixels,repetition:state.repetition,transform:$c.slice(state.transform),smoothing:!!drawingValues.imageSmoothingEnabled,smoothingQuality:quality}]);
+      return token;
+    };
+    var __cvDirtyPixels = function(ctx){var state=$apply($wmGet,__idContexts,[ctx]);if(state){state.exact=false;__cvBump(state.canvas);}};
+    var __capturePatternSource = function(image){
+      try {
+        var owner=$apply($N.ownerDocument,image,[]), record=collectionGet(owner), host=record&&record.canvasHost;
+        if (!host || typeof host.snapshotPatternSource!=='function') return null;
+        if (host.unclean(image)) return null;
+        var pixels=host.snapshotPatternSource(image);
+        if (pixels || typeof host.rasterPatternSource!=='function') return pixels;
+        var raster=host.rasterPatternSource(image);
+        return raster?{width:raster.width,height:raster.height,rgba:raster.rgba,owner:owner}:null;
+      } catch (_) { return null; }
     };
     $def(__setTransform, 'length', { value: 0, configurable: true });
     $def(__patProto, 'setTransform', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __setTransform });
@@ -5776,12 +6131,23 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     $def(CanvasPattern, 'prototype', { writable: false });
     $def(g, 'CanvasPattern', { value: CanvasPattern, writable: true, configurable: true });
     var __patRepetitions = { __proto__: null, repeat: 1, 'repeat-x': 1, 'repeat-y': 1, 'no-repeat': 1 };
+    var isImageSource = function(image){
+      if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
+      try {
+        var local = $apply(createdLocalName, image, []);
+        var namespace = $apply(computedStyleNativeNamespace, image, []);
+        if (namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video')) return local;
+        if (namespace === 'http://www.w3.org/2000/svg' && local === 'image') return 'svg';
+        return false;
+      } catch (e) { return false; }
+    };
     var mkCanvasCtx = function(canvas, unpublished){
       var logTuple = function(ctx, name, a){
-        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, ctx.fillStyle, ctx.strokeStyle, ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
+        proof.safe=false;var targetProof=$apply($wmGet,__cvProofs,[ctx]);if(targetProof)targetProof.safe=false;
+        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, __cvPaintValue(ctx.fillStyle,name==='fill',values,ctx), __cvPaintValue(ctx.strokeStyle,name==='stroke',values,ctx), ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
       };
-      var isPath = function(value){ return value != null && typeof value === 'object' && $apply(__wmHas, __p2dOps, [value]); };
-      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = $apply($wmGet, __p2dOps, [path]); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
+      var isPath = function(value){ return !!__pathRecord(value); };
+      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = __pathRecord(path); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
       var fillRule = function(method, value){
         if (value === undefined) return undefined;
         var s = '' + value;
@@ -5811,13 +6177,48 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         return __mkGradient();
       };
       var createPattern = function(image, repetition){
-        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) {
+        var contextRecord = __canvasContextOwner(this);
+        if (!contextRecord) throw new __cvTypeError('Illegal invocation');
+        var destination = contextRecord.owner;
+        __cvNeed('CanvasRenderingContext2D', 'createPattern', 2, arguments.length);
+        var hostState = __hostImageBrand(image);
+        var kind = hostState ? 'host' : isImageSource(image);
+        if (!kind) {
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
         }
-        var rep = repetition === null ? 'repeat' : '' + repetition;
+        // Web IDL converts the repetition argument before checking source state.
+        var rep = repetition === null ? 'repeat' : `${repetition}`;
+        if (hostState) hostState = __hostImageBrand(image);
+        if (hostState === 3 || hostState === 5 || hostState === 7) {
+          var reason = hostState === 3 ? 'The image source is detached' : hostState === 5 ?
+            'The image argument is an OffscreenCanvas element with a width or height of 0.' : 'The VideoFrame has been closed';
+          throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', reason), 'InvalidStateError');
+        }
+        if (kind === 'canvas' && (!__cvDimension(image, 'width') || !__cvDimension(image, 'height'))) {
+          throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', 'The image argument is a canvas element with a width or height of 0.'), 'InvalidStateError');
+        }
         if (rep === '') rep = 'repeat';
         if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
-        return __mkPattern(rep);
+        if (hostState === 9 || kind === 'svg') return null;
+        if (hostState === 10) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
+        if (kind === 'img') {
+          var readiness = __imageReadiness(image);
+          if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
+          if (readiness === 0) return null;
+        }
+        var pixels;
+        if (kind==='canvas') pixels=__capturePatternSource(image);
+        else if (kind==='img') pixels=__cvImagePixels(image,$apply($N.ownerDocument,destination,[]));
+        else if (kind==='host') pixels=__hostPixelRecord(image);
+        // Only a HAVE_NOTHING video remains after the source checks above.
+        else pixels={width:1,height:1,rgba:[0,0,0,0]};
+        if(__cvDirtyOrigin(image))pixels=null;
+        if(hostState===12)pixels={width:1,height:1,rgba:[0,0,0,0]};
+        // A record is scoped to the document that published it. This remains
+        // valid after adoption and does not rely on document.domain relaxation.
+        if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,destination,[]))) pixels=null;
+        if (pixels && hostState===4 && pixels.canvas) pixels=__capturePatternSource(pixels.canvas);
+        return $apply(contextRecord.make,undefined,[rep,pixels]);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -5852,7 +6253,41 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         globalAlpha: 1, globalCompositeOperation: 'source-over', imageSmoothingEnabled: true, imageSmoothingQuality: 'low'
       };
       var resetStyles = __cvStyles(ctx, canvas);
-      var resetText = __cvText(ctx);
+      var resetText = __cvText(ctx), proof={__proto__:null,safe:true,composed:false,ops:[]}, proofProps=null;__cvSetProto(proof.ops,null);
+      $apply($wmSet,__cvProofs,[ctx,proof]);
+      // A private proof log admits only an intentionally narrow exact subset.
+      // It never reads guest-visible operation arrays or calls guest getters.
+      var prove = function(receiver,name,args){
+        if (receiver!==ctx) {var targetProof=$apply($wmGet,__cvProofs,[receiver]);if(targetProof)targetProof.safe=false;proof.safe=false;return;}
+        if (!proof.safe) return;
+        var sliceDescriptor=$gopd(__cvArrayProto,'slice'),mapDescriptor=$gopd(__cvArrayProto,'map'),
+            constructorDescriptor=$gopd(__cvArrayProto,'constructor'),speciesDescriptor=$gopd(__cvArray,__cvSpecies),callDescriptor=$gopd(__cvFunctionProto,'call');
+        var arrayGlobal=$gopd(g,'Array');
+        if (!proofProps || !arrayGlobal || !__cvHasOwn(arrayGlobal,'value') || arrayGlobal.value!==__cvArray ||
+            !sliceDescriptor || !__cvHasOwn(sliceDescriptor,'value') || sliceDescriptor.value!==__cvSlice || $gopd(__cvSlice,'call') ||
+            !mapDescriptor || !__cvHasOwn(mapDescriptor,'value') || mapDescriptor.value!==__cvMap ||
+            !constructorDescriptor || !__cvHasOwn(constructorDescriptor,'value') || constructorDescriptor.value!==__cvArrayConstructor.value ||
+            !speciesDescriptor || !__cvHasOwn(speciesDescriptor,'get') || speciesDescriptor.get!==__cvArraySpecies.get ||
+            !callDescriptor || !__cvHasOwn(callDescriptor,'value') || callDescriptor.value!==__cvCall) {proof.safe=false;return;}
+        for (var p=0;p<proofProps.length;p++) {var current=$gopd(ctx,proofProps[p][0]),original=proofProps[p][1];if(!current||!__cvHasOwn(current,'get')||!__cvHasOwn(current,'set')||current.get!==original.get||current.set!==original.set){proof.safe=false;return;}}
+        if (name!=='fillRect' || args.length!==4 || proof.ops.length>=1024 ||
+            values.globalAlpha!==1 || values.globalCompositeOperation!=='source-over' ||
+            values.shadowBlur!==0 || values.shadowOffsetX!==0 || values.shadowOffsetY!==0 ||
+            resetStyles.get('shadowColor')!=='rgba(0, 0, 0, 0)') {proof.safe=false;return;}
+        var fill=resetStyles.get('fillStyle');
+        if (typeof fill!=='string' || !$c.test(/^#[0-9a-f]{6}$/i,fill)) {proof.safe=false;return;}
+        var node=ctx,depth=0;
+        while(node){
+          if (++depth>64 || canvasProxyNative(node)) {proof.safe=false;return;}
+          var descriptor=$gopd(node,'filter');
+          if (descriptor && !(node===ctx && __cvHasOwn(descriptor,'value') && descriptor.value==='none')) {proof.safe=false;return;}
+          node=__cvGetProto(node);
+        }
+        var nums=[];__cvSetProto(nums,null);
+        for(var i=0;i<4;i++){var n=args[i];if(typeof n!=='number'||!__idFinite(n)||n!==__idTrunc(n)||n < -1048576||n > 1048576){proof.safe=false;return;}$c.push(nums,n);}
+        var op=[];__cvSetProto(op,null);
+        $c.push(op,'fillRect',nums,fill,'#000000','10px sans-serif','alphabetic','start',1,'source-over');$c.push(proof.ops,op);
+      };
       // Record-only paint/path methods: log the call (args + relevant paint state) so the
       // readback hash reflects what was drawn, but perform no rasterization.
       var recorded = ['fillRect','clearRect','strokeRect','beginPath','closePath','moveTo','lineTo',
@@ -5861,8 +6296,23 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         'drawImage','putImageData','fillText','strokeText','drawFocusIfNeeded'];
       $c.forEach(recorded,function(name){
         $def(ctx, name, { __proto__:null, configurable:true, enumerable:true, writable:true, value:function(){
+          if (name==='drawImage') {
+            var methods=$apply($wmGet,__cvRestoreMethods,[this]);
+            if (!methods) throw new __cvTypeError('Illegal invocation');
+            var count=arguments.length;
+            __cvNeed('CanvasRenderingContext2D',name,3,count);
+            if (count!==3 && count!==5 && count<9) throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D',name,'No matching overload.'));
+            if (!isImageSource(arguments[0]) && !__hostImageBrand(arguments[0])) throw new __cvTypeError('Invalid drawImage source');
+            for(var k=1;k<$Mmin(count,9);k++){
+              arguments[k]=+arguments[k];
+              if(!__idFinite(arguments[k]))return;
+            }
+            return methods.draw(arguments);
+          }
+          prove(this,name,arguments);
           var a = Array.prototype.slice.call(arguments).map(function(v){ return (v && typeof v === 'object') ? (v.tagName || v.nodeName || 'obj') : v; });
-          $c.push($apply($wmGet, __cvLogs, [this]), [name, a, this.fillStyle, this.strokeStyle, this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
+          if ($c.includes(['fillRect','clearRect','strokeRect','fillText','strokeText','drawFocusIfNeeded'],name)) __cvDirtyPixels(this);
+          $c.push($apply($wmGet, __cvLogs, [this]), [name, a, __cvPaintValue(this.fillStyle,name==='fillRect'||name==='fillText',values,this), __cvPaintValue(this.strokeStyle,name==='strokeRect'||name==='strokeText',values,this), this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
         } });
       });
       // fill / stroke / clip (canvas_objects_chrome158.json): each accepts a Path2D as the first
@@ -5870,8 +6320,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // terminal op (so the raster replay paints the Path2D); without one the current path is used,
       // logged exactly as before. fill / clip also validate their optional CanvasFillRule.
       $def(ctx, 'fill', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function fill(a0, a1){
-        if (isPath(a0)) { fillRule('fill', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
+        if (isPath(a0)) { fillRule('fill', a1); __cvDirtyPixels(this); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
         var rule = fillRule('fill', a0);
+        __cvDirtyPixels(this);
         logTuple(this, 'fill', rule === undefined ? [] : [rule]);
       } });
       $def(ctx, 'clip', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function clip(a0, a1){
@@ -5880,8 +6331,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         logTuple(this, 'clip', rule === undefined ? [] : [rule]);
       } });
       $def(ctx, 'stroke', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function stroke(a0){
-        if (a0 === undefined) { logTuple(this, 'stroke', []); return; }
+        if (a0 === undefined) { __cvDirtyPixels(this); logTuple(this, 'stroke', []); return; }
         if (!isPath(a0)) throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'stroke', "parameter 1 is not of type 'Path2D'."));
+        __cvDirtyPixels(this);
         flushPath($apply($wmGet, __cvLogs, [this]), a0);
         logTuple(this, 'stroke', []);
       } });
@@ -5914,15 +6366,28 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       $apply($wmSet, __cvLogs, [ctx, ops]);
       for (var d = 0; d < drawingState.length; d++) {
         var descriptor = $gopd(ctx, drawingState[d]);
-        if ($O.hasOwn(descriptor, 'value')) { $c.push(defaults, [drawingState[d], descriptor.value]); dataState(drawingState[d], descriptor.value); }
+        if (__cvHasOwn(descriptor, 'value')) { $c.push(defaults, [drawingState[d], descriptor.value]); dataState(drawingState[d], descriptor.value); }
       }
+      proofProps=[];__cvSetProto(proofProps,null);
+      $c.forEach(['fillStyle','strokeStyle','shadowColor','font','textBaseline','textAlign','globalAlpha','globalCompositeOperation','shadowBlur','shadowOffsetX','shadowOffsetY'],function(name){var pair=[name,$gopd(ctx,name)];__cvSetProto(pair,null);$c.push(proofProps,pair);});
       var resetContext = function(){
-        resetPixels(); resetStyles(); resetText(); lineDash = []; stack.length = 0; ops.length = 0;
+        __cvBump(canvas);
+        __cvMarkOrigin(canvas,false);
+        // A guest may have frozen the diagnostic log. Drop its old pixels too.
+        if (!$R.set(ops,'length',0) || !$O.isExtensible(ops)) {
+          ops=[];
+          $apply($wmSet,__cvLogs,[ctx,ops]);
+        }
+        $apply($wmSet,__unprovedDraws,[ops,false]);
+        resetPixels(ops); resetStyles.reset(); resetText(); lineDash = []; stack.length = 0; proof.safe=true;proof.composed=false;proof.ops.length=0;
         for (var n = 0; n < defaults.length; n++) {
           values[defaults[n][0]] = defaults[n][1];
         }
       };
-      $apply($wmSet,__cvRestoreMethods,[ctx,{__proto__:null,reset:resetContext,put:ctx.putImageData}]);
+      var draw=function(args){
+        return __cvDrawImage(ctx,canvas,proof,values,resetStyles,args);
+      };
+      $apply($wmSet,__cvRestoreMethods,[ctx,{__proto__:null,reset:resetContext,put:ctx.putImageData,draw:draw}]);
       if (!unpublished) canvasResetNative(canvas, resetContext);
       return ctx;
     };
@@ -6058,12 +6523,18 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // isn't shadowed by an own method.
     (function(){
       var cp = protoFor.HTMLCanvasElement;
+      var canvasOwner = function(canvas){
+        if (!canvasResetNative(canvas)) throw new __cvTypeError('Illegal invocation');
+        var owner=collectionGet($apply($N.ownerDocument,canvas,[]));
+        return __cvHasOwn(owner,'canvasHost') ? owner.canvasHost : canvasDocumentRecord.canvasHost;
+      };
       $c.forEach(['width','height'], function(name){
         $def(cp, name, { configurable:true, enumerable:true,
           get:function(){ return __cvDimension(this, name); },
           set:function(value){
-            if (!canvasResetNative(this)) throw new __cvTypeError('Illegal invocation');
+            var provider = canvasOwner(this);
             var number = (+value) >>> 0;
+            if (provider.bitmap(this)!==this) throw new __ns.DOMException("Failed to set the '"+name+"' property on 'HTMLCanvasElement': Cannot resize canvas after call to transferControlToOffscreen().",'InvalidStateError');
             if (number > 2147483647) number = name === 'width' ? 300 : 150;
             $apply($setAttributeNSNative, this, [null, name, '' + number]);
           }
@@ -6071,25 +6542,31 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       });
       var activeCtx = function(cv){ var record = $apply($wmGet, __cvContexts, [cv]); return record ? record.two || record.gl2 || record.gl || null : null; };
       cp.getContext = function(kind){
-        if (!canvasResetNative(this)) throw new __cvTypeError('Illegal invocation');
-        var k = String(kind), record = $apply($wmGet, __cvContexts, [this]);
-        if (!record) { record = $create(null); $apply($wmSet, __cvContexts, [this, record]); }
+        return canvasOwner(this).context(this,`${kind}`);
+      };
+      var acquire = function(canvas,k){
+        if (__cvBitmap(canvas)!==canvas) throw new __ns.DOMException("Failed to execute 'getContext' on 'HTMLCanvasElement': Cannot get context from a canvas that has transferred its control to offscreen.",'InvalidStateError');
+        var record = $apply($wmGet, __cvContexts, [canvas]);
+        if (!record) { record = $create(null); $apply($wmSet, __cvContexts, [canvas, record]); }
         var name = k === '2d' ? 'two' : k === 'webgl2' ? 'gl2' : k === 'webgl' || k === 'experimental-webgl' ? 'gl' : '';
         if (!name) return null;
         if (!record[name]) {
-          record[name] = name === 'two' ? mkCanvasCtx(this) : mkWebGLCtx(this, name === 'gl2');
-          $apply($wmSet, __cvOwners, [record[name], this]);
-          $def(this, name === 'two' ? '__ctx2d' : name === 'gl2' ? '__ctxgl2' : '__ctxgl', {configurable:true,writable:true,value:record[name]});
+          record[name] = name === 'two' ? mkCanvasCtx(canvas) : mkWebGLCtx(canvas, name === 'gl2');
+          $apply($wmSet, __cvOwners, [record[name], canvas]);
+          if(name === 'two') __canvasContextOwner(record[name],{__proto__:null,owner:canvas,make:__mkPattern});
+          $def(canvas, name === 'two' ? '__ctx2d' : name === 'gl2' ? '__ctxgl2' : '__ctxgl', {configurable:true,writable:true,value:record[name]});
         }
         return record[name];
       };
       cp.toDataURL = function(){
+        if (__cvDirtyOrigin(this)) throw new __ns.DOMException(__cvDoc('HTMLCanvasElement','toDataURL','Tainted canvases may not be exported.'),'SecurityError');
         var type=arguments[0];
         var mime = (typeof type === 'string' && type) ? type : 'image/png';
         var seed = __cvSeed(this, activeCtx(this), 'toDataURL:'+mime);
         return 'data:' + mime + ';base64,' + __cvB64(__cvBytes(seed, 54));
       };
       cp.toBlob = function(cb){ var type = arguments[1]; // toBlob(callback, optional type, optional quality).length === 1
+        if (__cvDirtyOrigin(this)) throw new __ns.DOMException(__cvDoc('HTMLCanvasElement','toBlob','Tainted canvases may not be exported.'),'SecurityError');
         if (!cb) return;
         var mime = (typeof type === 'string' && type) ? type : 'image/png';
         var bytes = __cvBytes(__cvSeed(this, activeCtx(this), 'toBlob:'+mime), 64);
@@ -6143,6 +6620,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       var restoreJSON = function(canvas,text){
         if(!ownsCanvas(canvas))return null;
+        if (__cvBitmap(canvas)!==canvas) throw new __ns.DOMException('Cannot restore a placeholder','InvalidStateError');
         var image=restoreSeed(text,__cvDimension(canvas,'width'),__cvDimension(canvas,'height'));
         var record=$apply($wmGet,__cvContexts,[canvas]),context=record&&record.two;
         if(context)restoreWritableLog($apply($wmGet,__cvLogs,[context]));
@@ -6152,28 +6630,241 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         $apply(methods.put,prepared,[image,0,0]);
         if(!context){
           if(!record){record=$create(null);$apply($wmSet,__cvContexts,[canvas,record]);}
-          record.two=prepared;$apply($wmSet,__cvOwners,[prepared,canvas]);canvasResetNative(canvas,methods.reset);return prepared;
+          record.two=prepared;$apply($wmSet,__cvOwners,[prepared,canvas]);__canvasContextOwner(prepared,{__proto__:null,owner:canvas,make:__mkPattern});canvasResetNative(canvas,methods.reset);return prepared;
         }
         var existing=$apply($wmGet,__cvRestoreMethods,[context]),pixels=$apply($wmGet,__idContexts,[prepared]),operation=$apply($wmGet,__cvLogs,[prepared])[0];
         existing.reset();$apply($wmSet,__idContexts,[context,pixels]);$c.push($apply($wmGet,__cvLogs,[context]),operation);
         return context;
       };
+      // Exact RGBA includes the private opaque integer rectangle proof.
+      // Other draws need a host rasterizer and are never guessed here.
+      var snapshotPatternSource = function(source){
+        if(!ownsCanvas(source)) return null;
+        source=__cvBitmap(source);
+        if (!ownsCanvas(source) || __cvDirtyOrigin(source)) return null;
+        var width=__cvDimension(source,'width'),height=__cvDimension(source,'height'),length=width*height*4;
+        if (!width || !height || !__idFinite(length) || length>4194304) return null;
+        var record=$apply($wmGet,__cvContexts,[source]),context=record&&record.two;
+        if (record && !context && (record.gl || record.gl2)) return null;
+        var state=context && $apply($wmGet,__idContexts,[context]);
+        if (context && $apply($wmGet,__unprovedDraws,[$apply($wmGet,__cvLogs,[context])])) return null;
+        var proof=state&&!state.exact&&$apply($wmGet,__cvProofs,[context]);
+        if (state && !state.exact && (!proof || !proof.safe)) return null;
+        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
+        if (proof) {
+          var work=0;
+          for (var n=0;n<proof.ops.length;n++) {
+            var op=proof.ops[n],a=op[1],x=a[0],y=a[1],w=a[2],h=a[3];
+            if(w<0){x+=w;w=-w;}if(h<0){y+=h;h=-h;}
+            var left=x<0?0:x,top=y<0?0:y,right=x+w>width?width:x+w,bottom=y+h>height?height:y+h;
+            if(right<=left||bottom<=top)continue;
+            work+=(right-left)*(bottom-top);if(work>16777216)return null;
+            var color=op[2],channels=[];__cvSetProto(channels,null);
+            for(var c=1;c<7;c+=2){
+              var hi=$c.charCodeAt(color,c),lo=$c.charCodeAt(color,c+1);
+              $c.push(channels,(hi<=57?hi-48:(hi|32)-87)*16+(lo<=57?lo-48:(lo|32)-87));
+            }
+            for(var row=top;row<bottom;row++)for(var col=left;col<right;col++){
+              var at=(row*width+col)*4;rgba[at]=channels[0];rgba[at+1]=channels[1];rgba[at+2]=channels[2];rgba[at+3]=255;
+            }
+          }
+        }
+        return {width:width,height:height,rgba:rgba,owner:d};
+      };
+      // Host bytes are copied into an isolate-private record, so source edits,
+      // cross-realm use and later close do not mutate an existing pattern.
+      var storeSourcePixels = function(source,width,height,bytes,bitmapFormat){
+        var state=__hostImageBrand(source);
+        var sourceKind=isImageSource(source);
+        if (!$c.includes([2,4,6,8,11],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
+        if (sourceKind && !__canvasSameOrigin($apply($N.ownerDocument,source,[]),d)) return false;
+        if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
+        var length=width*height*4;
+        if (!__idFinite(length) || length>4194304) throw new __cvRangeError('Canvas source pixels exceed the transfer budget');
+        var kind=__idKind(bytes);
+        if (kind!=='Uint8Array' && kind!=='Uint8ClampedArray') throw new __cvTypeError('Canvas source pixels require a Uint8Array');
+        var buffer=$apply(__idBuffer,bytes,[]);
+        $apply(__idBufferLength,buffer,[]);
+        if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
+        if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
+        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
+        // A replaced bitmap no longer proves the previous generation's format.
+        var color=state===2&&__hostColorRecord(source);
+        if (color && __cvHasOwn(color,'bitmapFormat')) __hostColorRecord(source,{__proto__:null});
+        __hostPixelRecord(source,{__proto__:null,width:width,height:height,rgba:rgba,owner:d,bitmapFormat:bitmapFormat});
+        return true;
+      };
+      var setImageSourcePixels = function(source,width,height,bytes){
+        return storeSourcePixels(source,width,height,bytes,null);
+      };
+      // Only a captured video frame or a verified decode proves the format
+      // used by Chrome when an ImageBitmap is created from this generation.
+      __ns.publishCanvasVideoPixels = function(video,width,height,bytes){
+        storeSourcePixels(video,width,height,bytes,'RGBA');
+      };
+      // A host can retain encoded assets and supply bounded RGBA on demand.
+      // Only a private source-state object identifies the current generation.
+      var imageResolver=null;
+      __cvImagePixels=function(image,destination){
+        var owner=$apply($N.ownerDocument,image,[]);
+        if (!__canvasSameOrigin(owner,destination) || !__ns.documentActive(owner) || __cvDirtyOrigin(image)) return null;
+        var pixels=__hostPixelRecord(image);
+        if (pixels) return pixels;
+        if (owner!==d) return collectionGet(owner).canvasHost.snapshotImageSource(image);
+        if (!imageResolver || __pixelRequest) return null;
+        var state=collectionGet(image).imageState;
+        __pixelRequest={__proto__:null,image:image,cancelled:false};
+        try {
+          var decoded=imageResolver(image,state.currentSrc);
+          if (!decoded) return null;
+          var width=restoreField(decoded,'width'),height=restoreField(decoded,'height'),rgba=restoreField(decoded,'rgba');
+          if (__pixelRequest.cancelled || collectionGet(image).imageState!==state ||
+              $apply($N.ownerDocument,image,[])!==d || !__ns.documentActive(d) || __cvDirtyOrigin(image)) return null;
+          if (!__hostPixelRecord(image)) storeSourcePixels(image,width,height,rgba,'BGRA');
+          return __hostPixelRecord(image);
+        } catch (_) {
+          return null;
+        } finally {
+          __pixelRequest=null;
+        }
+      };
+      // Private source snapshot for embedder-owned ImageBitmap providers.
+      var snapshotImageSource = function(source){
+        var imageData=imageDataRecordNative(source);
+        if (imageData) {
+          if (imageData.pixelFormat!=='rgba-unorm8' || imageData.colorSpace!=='srgb') return null;
+          var length=imageData.width*imageData.height*4;
+          if (!length || length>4194304 || $apply(__idLength,imageData.data,[])!==length) return null;
+          var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,imageData.data[i]);
+          return {width:imageData.width,height:imageData.height,rgba:rgba};
+        }
+        if (__cvDirtyOrigin(source)) return null;
+        var kind=isImageSource(source),state=__hostImageBrand(source),record;
+        if (kind==='canvas') record=__capturePatternSource(source);
+        else if (kind==='img' && __imageReadiness(source)!==1) return null;
+        else if (kind==='img') record=__cvImagePixels(source,d);
+        else if ($c.includes([2,4,6,8,11],state)) record=__hostPixelRecord(source);
+        if (record&&__canvasSameOrigin(record.owner,d)&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
+        return record&&__canvasSameOrigin(record.owner,d)?record:null;
+      };
+      __cvReadComposition=snapshotPatternSource;
+      // Only a private verified 1:1 source and a proved default drawing state
+      // may replace the bitmap. Never serialize the guest image into the log.
+      __cvDrawImage=function(context,canvas,proof,values,styles,args){
+        var source=args[0],kind=isImageSource(source),brand=__hostImageBrand(source);
+        var log=$apply($wmGet,__cvLogs,[context]);
+        // Keep valid draws callable. A consumer requiring exact pixels must
+        // reject unproved content until a reset or full bitmap replacement.
+        var unavailable=function(){
+          $apply($wmSet,__unprovedDraws,[log,true]);
+          proof.safe=false;
+          __cvDirtyPixels(context);
+        };
+        if (brand===3 || brand===5 || brand===7 || brand===10 ||
+            (kind==='canvas' && (!__cvDimension(source,'width') || !__cvDimension(source,'height'))))
+          throw new __ns.DOMException('Invalid drawImage source state','InvalidStateError');
+        var readiness=kind==='img' ? __imageReadiness(source) : 1;
+        if (readiness===2) throw new __ns.DOMException('Broken image','InvalidStateError');
+        if (!readiness) return;
+        if (kind==='video' && (!brand || brand===12)) return;
+        if (kind==='svg' && brand!==8) return;
+        if (args.length>=5 && (!args[3] || !args[4])) return;
+        if (args.length>=9 && (!args[7] || !args[8])) return;
+        if (__cvDirtyOrigin(source)) {
+          __cvMarkOrigin(canvas,true);
+          return unavailable();
+        }
+        var input=snapshotImageSource(source);
+        if (__cvDirtyOrigin(source)) __cvMarkOrigin(canvas,true);
+        var filter=$gopd(context,'filter');
+        if (!input) return unavailable();
+        if (args.length>=9 && ($Mmin(args[1],args[1]+args[3])>=input.width || $Mmin(args[2],args[2]+args[4])>=input.height ||
+            __idMax(args[1],args[1]+args[3])<=0 || __idMax(args[2],args[2]+args[4])<=0)) return;
+        if (args.length!==3 || args[1]!==0 || args[2]!==0) return unavailable();
+        if (!proof.safe || values.globalAlpha!==1 || values.globalCompositeOperation!=='source-over' ||
+            values.shadowOffsetX!==0 || values.shadowOffsetY!==0 || values.shadowBlur!==0 ||
+            styles.get('shadowColor')!=='rgba(0, 0, 0, 0)' ||
+            (filter && (!__cvHasOwn(filter,'value') || filter.value!=='none'))) return unavailable();
+        var output=snapshotPatternSource(canvas);
+        if (!output || input.width!==output.width || input.height!==output.height) return unavailable();
+        for (var i=0;i<input.rgba.length;i+=4) {
+          var alpha=input.rgba[i+3];
+          if (!alpha) continue;
+          if (alpha!==255) return unavailable();
+          for(var j=0;j<4;j++) output.rgba[i+j]=input.rgba[i+j];
+        }
+        var image=new ImageData(new __idU8(output.rgba),output.width,output.height,{__proto__:null,colorSpace:'srgb',pixelFormat:'rgba-unorm8'});
+        try { restoreWritableLog(log); } catch (_) { return unavailable(); }
+        log.length=0;
+        $apply($apply($wmGet,__cvRestoreMethods,[context]).put,context,[image,0,0]);
+        proof.ops.length=0;
+        proof.safe=true;
+        proof.composed=true;
+      };
       var canvasDocumentRecord = collectionGet(d);
       canvasDocumentRecord.canvasHost = { __proto__:null,
-        readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
+        setDocumentOrigin:function(origin){__canvasCaptureOrigin(d,origin);},
+        owner:canvasOwner, bitmap:__cvBitmap, context:acquire,
+        link:function(canvas,backing){__hostPixelRecord(canvas,{__proto__:null,placeholderBacking:backing});},
+        version:function(canvas){return $apply($wmGet,__cvVersions,[__cvBitmap(canvas)]);},
+        setOriginClean:function(source,clean){__cvMarkOrigin(__cvBitmap(source),!clean);},
+        unclean:__cvDirtyOrigin,
+        readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(__cvBitmap(canvas));},
+        rasterProofJSON:function(canvas){if(!ownsCanvas(canvas))return null;var record=$apply($wmGet,__cvContexts,[canvas]);if(!record||!record.two||record.gl||record.gl2)return null;var proof=$apply($wmGet,__cvProofs,[record.two]);return proof&&proof.safe&&!proof.composed?$jsonStringify(proof.ops):null;},
         readCanvas:readCanvas,
+        setImageSourceState:__hostSetImageState,
+        setImageSourcePixels:setImageSourcePixels,
+        setImagePixelResolver:function(resolver){
+          if (resolver!==null && typeof resolver!=='function') throw new __cvTypeError('Invalid image pixel resolver');
+          if (__pixelRequest) __pixelRequest.cancelled=true;
+          imageResolver=resolver;
+        },
+        clearImageSourcePixels:function(image){
+          if(isImageSource(image)!=='img'||$apply($N.ownerDocument,image,[])!==d)return false;
+          __clearImagePixels(image);
+          return true;
+        },
+        snapshotPatternSource:snapshotPatternSource,
+        snapshotImageSource:snapshotImageSource,
+        isImageSource:function(source){return !!imageDataRecordNative(source)||!!isImageSource(source)||!!__hostImageBrand(source);},
+        isImageData:function(source){return !!imageDataRecordNative(source);},
+        canvasSourceKind:function(source){return isImageSource(source);},
+        imageSourceState:function(source){return __hostImageBrand(source);},
+        bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
+        bindOffscreen:function(source,canvas,internal){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d,internal:internal});return true;},
+        offscreenState:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.internal||null;},
+        bindOffscreenContext:function(source,context){var record=__hostPixelRecord(source),contextRecord=__canvasContextOwner(context);if(!record||!record.canvas||!contextRecord||contextRecord.owner!==record.canvas)return false;contextRecord.offscreen=source;return true;},
+        offscreenContextSource:function(context){var record=__canvasContextOwner(context);return record&&record.offscreen||null;},
+        clearPatternSource:function(canvas){
+          if(!ownsCanvas(canvas))return false;
+          var width=__cvDimension(canvas,'width'),height=__cvDimension(canvas,'height'),length=width*height*4;
+          if(!width||!height||length>4194304)return false;
+          var record=$apply($wmGet,__cvContexts,[canvas]),context=record&&record.two,state=context&&$apply($wmGet,__idContexts,[context]);if(!state)return false;
+          var pixels=new __idU8(length),written=new __idU8(width*height),data=[];__cvSetProto(data,null);
+          for(var i=0;i<length;i++)$c.push(data,0);for(i=0;i<width*height;i++)written[i]=1;
+          var snapshot={__proto__:null,width:width,height:height,data:data,colorSpace:'srgb',pixelFormat:'rgba-unorm8'},args=[snapshot,0,0,0,0,width,height],op=['putImageData',args];__cvSetProto(args,null);__cvSetProto(op,null);
+          var log=$apply($wmGet,__cvLogs,[context]),descriptor=$gopd(log,'length');if(!descriptor||!descriptor.writable)return false;
+          try{$def(log,''+descriptor.value,{__proto__:null,value:op,writable:true,enumerable:true,configurable:true});}catch(_){return false;}
+          __cvBump(canvas);
+          $apply($wmSet,__unprovedDraws,[log,false]);
+          state.pixels=pixels;state.written=written;state.exact=true;state.size=width+'x'+height;
+          var proof=$apply($wmGet,__cvProofs,[context]);if(proof)proof.ops.length=0;return true;
+        },
+        offscreenBacking:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.canvas?record.canvas:null;},
+        frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
+        colorRecord:function(source,record){if(arguments.length>1){__hostColorRecord(source,record);return record;}return __hostColorRecord(source)||null;},
         restoreJSON:restoreJSON,
-        snapshotJSON:function(context){if(!readCanvas(context))return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0));},
-        size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}
+        snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
+        size:function(canvas){if(!ownsCanvas(canvas))return null;canvas=__cvBitmap(canvas);var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];__cvSetProto(size,null);return size;}
       };
       collectionSet(d, canvasDocumentRecord);
     })();
     d.createElement = ({ createElement(tag){
-      var el = $apply(orig,this,arguments); var t = $call($lower, String($call(createdLocalName, el)));
+      var el = $apply(orig,this,arguments); var t = String($call(createdLocalName, el));
       applyControlProto(el);
       // canvas: drop the own native getBoundingClientRect so it resolves to the (mockable)
       // HTMLCanvasElement.prototype version; getContext/toDataURL/toBlob are on the proto too.
-      if (t === 'canvas') { try { if (Object.prototype.hasOwnProperty.call(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
+      if (t === 'canvas' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml') { try { if ($O.hasOwn(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
       return el;
     } }).createElement;
     // NOTE: cloneNode re-applies the control prototype natively (el_clone_node copies the source's
@@ -6185,20 +6876,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var documentSheetsQuery=d.querySelectorAll,documentSheetOf=function(element){return typeof currentSheetGetter==='function'?cssApply(currentSheetGetter,element,[]):null;};
     var documentSheets=cssList('StyleSheetList',function(){var list=[],els=$apply(documentSheetsQuery,d,['style,link']);for(var i=0;i<els.length;i++){var sheet=documentSheetOf(els[i]);if(sheet)$c.push(list,sheet);}return list;});
     documentCSSRecord.cssHost.readSheets=function(){return cssRecord(documentSheets).items;};
-    // Private @keyframes export for CSS animations (turbo-dom#187): name -> [{selector, values:[[longhand, text]]}],
-    // read from the rule records (never page-visible properties); a later rule of a name wins.
-    __ns.cssKeyframes=function(element){var out={__proto__:null};
+    // Private @keyframes export for CSS animations: normal layer order wins
+    // before source order, within the element's own native tree scope.
+    __ns.cssKeyframes=function(element){var out={__proto__:null},layers=cssLayerTree(),entries=[],seen=new Set();
       function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==8)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.keyText,values:values});}return list;}
-      function groupActive(record){
-        if(record.kind==='media')return cssMediaState(record,0)!==2;
-        if(record.kind==='supports')return cssSupportsMatches(preludeRest(record),element);
-        return record.kind!=='container'&&record.kind!=='starting-style';
+      function activeImport(record,layer){
+        if(record.importSupports&&!cssSupportsMatches(record.importSupports,element)&&!cssSupportsMatches('('+record.importSupports+')',element))return;
+        var media=record.media.mediaText;if(mediaMode==='jsdom'){if(media&&!jsdomScreen(media))return;}else if(media&&!mediaMatches(media))return;
+        if(record.importLayer!==null&&record.importLayer!==undefined){layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);if(!layer)return;}
+        if(record.styleSheet&&!$c.has(seen,record.styleSheet)){$c.add(seen,record.styleSheet);var sheet=sheetRecord(record.styleSheet);if(!sheet.disabled)visit(sheet.rules,layer);}
       }
-      function visit(rules){var items=cssItems(rules);for(var i=0;i<items.length;i++){var record=cssRuleRecord(items[i]),name;if(record.type===7&&record.cssRules){name=typeof __ns.cssKeyframeName==='function'?__ns.cssKeyframeName(record.prelude):null;if(name!==null)out[name]=frames(record);}else if(record.cssRules&&record.grouping&&groupActive(record))visit(record.cssRules);}}
-      // Chrome 156 resolves these names in the target's native root only: neither
-      // sibling nor ancestor shadow sheets supply a missing local definition.
-      function scopeSheets(target){var sheets=computedSheets(target);for(var si=0;si<sheets.length;si++){var sheet=sheetRecord(sheets[si]);if(!sheet.disabled)visit(sheet.rules);}}
-      if(element)scopeSheets(element);else{var sheets=cssRecord(documentSheets).items;for(var s=0;s<sheets.length;s++){var sheet=sheetRecord(sheets[s]);if(!sheet.disabled)visit(sheet.rules);}}return out;};
+      function visit(rules,layer){var items=cssItems(rules);for(var i=0;i<items.length;i++){
+        var record=cssRuleRecord(items[i]),kind=record.kind,name,inner;
+        if(record.type===3){activeImport(record,layer);continue;}
+        if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var n=0;n<names.length;n++)cssLayerPath(layer,$c.trim(names[n]));continue;}
+        if(record.type===7&&record.cssRules){name=typeof __ns.cssKeyframeName==='function'?__ns.cssKeyframeName(record.prelude):null;if(name!==null)$c.push(entries,{__proto__:null,name:name,layer:layer,frames:frames(record)});continue;}
+        if(!record.cssRules||!record.grouping)continue;
+        if(kind==='container'){visit(record.cssRules,layer);continue;}
+        if(kind==='starting-style'){registerDeferredLayerRules(record.cssRules,element,new AppliedContext(layers,seen,null,layer,0,null));continue;}
+        if(kind==='media'&&cssMediaState(record,0)===2||kind==='supports'&&!cssSupportsMatches(preludeRest(record),element))continue;
+        inner=layer;if(kind==='layer'){name=preludeRest(record);inner=name?cssLayerPath(layer,name):cssLayerChild(layer,null);if(!inner)continue;}
+        visit(record.cssRules,inner);
+      }}
+      function scopeSheets(target){var sheets=computedSheets(target);for(var si=0;si<sheets.length;si++){var sheet=sheetRecord(sheets[si]);if(!sheet.disabled&&!$c.has(seen,sheets[si])){$c.add(seen,sheets[si]);visit(sheet.rules,layers);}}}
+      if(element)scopeSheets(element);else{var sheets=cssRecord(documentSheets).items;for(var s=0;s<sheets.length;s++){var sheet=sheetRecord(sheets[s]);if(!sheet.disabled&&!$c.has(seen,sheets[s])){$c.add(seen,sheets[s]);visit(sheet.rules,layers);}}}
+      cssLayerRanks(layers);var ranks={__proto__:null};for(var index=0;index<entries.length;index++){var entry=entries[index],rank=cssLayerRank(entry.layer,layers);if(ranks[entry.name]===undefined||rank>=ranks[entry.name]){ranks[entry.name]=rank;out[entry.name]=entry.frames;}}
+      return out;};
     function effectPropertyRule(record){return record.type===3||record.kind==='property'||$c.test(/^@property(?:\s|$)/i,record.prelude||'');}
     function effectRulesHaveProperty(rules){
       var pending=[rules];
@@ -6461,7 +7164,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   (function(){
     // A `message` event shaped like the fields cross-frame protocols read.
     var mkMsgEvent = function(data, origin, source, ports){
-      var event=new g.MessageEvent('message',{data:data,origin:origin||'',source:source||null,ports:ports||[]});
+      var event=new g.MessageEvent('message',{data:data,origin:origin||'',ports:ports||[]});
+      // The private bridge uses a parent facade, not a public Window brand.
+      eventRecord(event).messageEventState.source=source||null;
       eventRecord(event).trusted=true;
       return event;
     };
@@ -6551,7 +7256,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return cd;
     };
     // origin (scheme://host[:port]) of a URL string; 'null' when not absolute http(s).
-    var originOf = function(u){ try { var m=/^(https?:\/\/[^\/]+)/i.exec(String(u||'')); return m?m[1]:'null'; } catch(e){ return 'null'; } };
+    var originOf = function(u){ try { var m=$c.exec(/^(https?:\/\/[^\/]+)/i,$String(u||'')); return m?m[1]:'null'; } catch(e){ return 'null'; } };
 
     // An iframe's content box on `axis` ('width' / 'height'): its computed size (the cascade
     // maps the size attributes as presentational hints), less padding and border under
@@ -6572,9 +7277,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     };
     // A child window's viewport is its iframe's content box; its outer size is the top window's.
     var defineFrameViewport = function(childWin, hostEl, parentWin){
-      [['innerWidth', function(){ return frameContentSize(hostEl, 'width'); }], ['innerHeight', function(){ return frameContentSize(hostEl, 'height'); }],
-       ['outerWidth', function(){ return parentWin.outerWidth; }], ['outerHeight', function(){ return parentWin.outerHeight; }]].forEach(function(pair){
-        try { Object.defineProperty(childWin, pair[0], { get: pair[1], set: function(value){ Object.defineProperty(childWin, pair[0], { value: value, writable: true, configurable: true, enumerable: true }); }, configurable: true, enumerable: true }); } catch(e){}
+      $c.forEach([['innerWidth', function(){ return frameContentSize(hostEl, 'width'); }], ['innerHeight', function(){ return frameContentSize(hostEl, 'height'); }],
+       ['outerWidth', function(){ return parentWin.outerWidth; }], ['outerHeight', function(){ return parentWin.outerHeight; }]],function(pair){
+        try { $def(childWin, pair[0], { __proto__: null, get: pair[1], set: function(value){ $def(childWin, pair[0], { __proto__: null, value: value, writable: true, configurable: true, enumerable: true }); }, configurable: true, enumerable: true }); } catch(e){}
       });
     };
 
@@ -6588,7 +7293,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // The child document cascades its own sheets (turbo-dom#299); a srcdoc is its markup.
     var defineFrameDocument = function(childDoc, childWin, hostEl, nativeFrame){
       __ns.registerFrameRoot(nativeFrame ? childDoc : childDoc.documentElement, childWin);
-      var srcdoc = hostEl && hostEl.getAttribute ? hostEl.getAttribute('srcdoc') : null;
+      var srcdoc = hostEl ? $getAttr(hostEl, 'srcdoc') : null;
       if (srcdoc != null) loadFrameMarkup(childDoc, String(srcdoc));
     };
     // A srcdoc is a whole document (turbo-dom#306): its head / body content and the html /
@@ -6616,15 +7321,44 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       try { frameWatcher.observe(d, { subtree: true, childList: true, attributes: true, characterData: true }); } catch(e){ frameWatcher = null; }
     };
 
+    var frameGenerationNative = g.__frameGenerationNative, frameRecordNative = g.__frameRecordNative, frameElementNative = g.__frameElementNative, frameExistingNative = g.__frameExistingNative;
+    delete g.__frameGenerationNative; delete g.__frameRecordNative; delete g.__frameElementNative; delete g.__frameExistingNative;
+    function frameGeneration(hostEl){ return frameGenerationNative(hostEl); }
+    function sameFrameGeneration(a,b){ return a != null && b != null && a[0] === b[0] && a[1] === b[1] && a[3] === b[3]; }
+    function frameWindowForElement(hostEl){
+      var generation = frameGeneration(hostEl);
+      if (generation == null) return null;
+      var record = frameRecordNative(hostEl);
+      if (record && sameFrameGeneration(record.generation, generation)) return record.window;
+      var existing = frameExistingNative(hostEl);
+      if (existing) {
+        frameRecordNative(hostEl, { window: existing[0], document: existing[1], generation: generation });
+        return existing[0];
+      }
+      return __ns.makeFrameRealm(hostEl, g);
+    }
+    function frameDocumentForElement(hostEl){
+      var window = frameWindowForElement(hostEl);
+      if (window === null) return null;
+      var record = frameRecordNative(hostEl);
+      return record ? record.document : null;
+    }
+    function checkFrameElement(element){
+      if ($call(createdLocalName, element) !== 'iframe' || $call(computedStyleNativeNamespace, element) !== 'http://www.w3.org/1999/xhtml') throw new TypeError('Illegal invocation');
+    }
     // Build (once) a bridged child realm for the <iframe> `hostEl`. `parentWin` defaults
     // to the top window `g`. Returns the child window; also sets hostEl.contentWindow /
     // contentDocument. Reused by turbo-surf's render tier for the reCAPTCHA bframe.
-    function frameSrcOf(hostEl){ return hostEl && (hostEl.src || (hostEl.getAttribute && hostEl.getAttribute('src'))); }
+    function frameSrcOf(hostEl){ var src = hostEl && $getAttr(hostEl, 'src'); return src == null ? null : __ns.resolveDocumentURL(hostEl, src); }
     function frameParentOrigin(parentWin){ return (parentWin.location && parentWin.location.origin) || originOf(parentWin.location && parentWin.location.href) || ''; }
-    function frameProtocolOf(childOrigin){ return (childOrigin.split(':')[0] || 'about') + ':'; }
+    function frameProtocolOf(childOrigin){ return ($c.split(childOrigin, ':')[0] || 'about') + ':'; }
     __ns.makeFrameRealm = function(hostEl, parentWin, createWindow){
       parentWin = parentWin || g;
-      if (hostEl && hostEl.__realm) return hostEl.__realm;
+      var generation = hostEl ? frameGeneration(hostEl) : undefined;
+      if (generation != null) parentWin = generation[2];
+      if (hostEl && generation == null && typeof createWindow !== 'function') return null;
+      var prior = hostEl && frameRecordNative(hostEl);
+      if (prior && (sameFrameGeneration(prior.generation, generation) || (prior.generation == null && generation == null))) return prior.window;
       var nativeFrame = typeof createWindow !== 'function' && typeof __ns.createNativeFrame === 'function';
       var createdNativeFrame = nativeFrame;
       var childWin = nativeFrame ? __ns.createNativeFrame(hostEl) : typeof createWindow === 'function' ? createWindow() : {};
@@ -6636,13 +7370,13 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var wl = {}; // the child window's own event listeners
       var parentView;
       var frameMembers = {
-        document: childDoc, closed: false, name: (hostEl && hostEl.name) || '',
+        document: childDoc, closed: false, name: (hostEl && $getAttr(hostEl, 'name')) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
-        location: { href: String(srcAttr || 'about:blank'), origin: childOrigin,
+        location: { href: $String(srcAttr || 'about:blank'), origin: childOrigin,
           protocol: frameProtocolOf(childOrigin),
-          host: childOrigin.replace(/^https?:\/\//,''),
-          hostname: childOrigin.replace(/^https?:\/\//,'').split(':')[0],
+          host: $c.replace(childOrigin,/^https?:\/\//,''),
+          hostname: $c.split($c.replace(childOrigin,/^https?:\/\//,''),':')[0],
           port: '', pathname: '/', search: '', hash: '',
           assign:function(){}, replace:function(){}, reload:function(){}, toString:function(){ return this.href; } },
         navigator: g.navigator, screen: g.screen, history: g.history,
@@ -6664,9 +7398,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
       if(nativeFrame){
-        for(var key of ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'])delete frameMembers[key];
+        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'];
+        for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
-      Object.assign(childWin,frameMembers);
+      $O.assign(childWin,frameMembers);
       // Keep the established cross-document cascade and live media-list bridge
       // for standalone frames. Supplied native windows retain their host services.
       if(createdNativeFrame){childWin.getComputedStyle=g.getComputedStyle;childWin.MediaQueryList=g.MediaQueryList;childWin.MediaQueryListEvent=g.MediaQueryListEvent;}
@@ -6685,38 +7420,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         },
         location: { origin: parentOrigin, href: (parentWin.location && parentWin.location.href) || '' },
       };
-      childWin.parent = parentView; childWin.top = parentView; childWin.frameElement = hostEl || null;
-      wireFrameHost(hostEl, childWin, childDoc);
+      childWin.parent = parentView; childWin.top = parentView;
+      if (nativeFrame) $def(childWin, 'frameElement', { __proto__: null, configurable: true, get: function(){ return frameElementNative(childDoc); } });
+      else childWin.frameElement = hostEl || null;
+      if (hostEl && generation != null && !sameFrameGeneration(frameGeneration(hostEl), generation)) return null;
+      wireFrameHost(hostEl, childWin, childDoc, generation);
       return childWin;
     };
-    // Attach the realm to its host <iframe> element. Native elements may refuse the
-    // contentWindow / contentDocument accessors (eager read-only), so the write is in try.
-    function wireFrameHost(hostEl, childWin, childDoc){
-      if (!hostEl) return;
-      hostEl.__realm = childWin;
-      try { hostEl.contentWindow = childWin; hostEl.contentDocument = childDoc; } catch(e){}
+    // Keep host identity private; page properties cannot replace the realm.
+    function wireFrameHost(hostEl, childWin, childDoc, generation){
+      if (hostEl) frameRecordNative(hostEl, { window: childWin, document: childDoc, generation: generation });
     }
 
-    // Wire createElement('iframe') to expose a real contentWindow/contentDocument, built
-    // lazily on first access (or when src is set). Kept general so any consumer gets it;
-    // the lazy build means an unused iframe costs nothing.
-    var origCreateEl = d.createElement;
-    d.createElement = ({ createElement(tag){
-      var el = $apply(origCreateEl,this,arguments);
-      if (el && $call($lower, String($call(createdLocalName, el))) === 'iframe' && !el.__iframeWired) {
-        el.__iframeWired = true;
-        try {
-          $def(el, 'contentWindow', { __proto__: null, configurable: true,
-            get: function(){ return el.__realm || __ns.makeFrameRealm(el, g); } });
-          $def(el, 'contentDocument', { __proto__: null, configurable: true,
-            get: function(){ return (el.__realm || __ns.makeFrameRealm(el, g)).document; } });
-        } catch(e){
-          // Native element rejected the accessor → fall back to an eager realm.
-          try { __ns.makeFrameRealm(el, g); } catch(e2){}
-        }
-      }
-      return el;
-    } }).createElement;
+    __ns.iframeWindowGetter = function(){ checkFrameElement(this); return frameWindowForElement(this); };
+    __ns.iframeDocumentGetter = function(){ checkFrameElement(this); return frameDocumentForElement(this); };
   })();
   // Native ObjectTemplate accessors expose value descriptors. Project through
   // real native getter/setter functions so values stay backed by the same tree.
@@ -6730,7 +7447,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // like every other interface: illegal-constructor native functions whose prototype chain
       // is built by the defineInterface calls below.
       'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
-      'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+      'SVGAElement','SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
       'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
       'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
       'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
@@ -6796,7 +7513,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // captured from real Chrome 158 (svg_interfaces_chrome158.json). SVGSVGElement also
     // inherits SVGGraphicsElement while keeping its SVGElement mixins.
     var svgInterfaceByName = Object.create(null);
-    [['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
+    [['a','SVGAElement'],['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
      ['ellipse','SVGEllipseElement'],['line','SVGLineElement'],['polygon','SVGPolygonElement'],['polyline','SVGPolylineElement'],
      ['use','SVGUseElement'],['text','SVGTextElement'],['tspan','SVGTSpanElement'],['defs','SVGDefsElement'],
      ['image','SVGImageElement'],['clipPath','SVGClipPathElement'],['linearGradient','SVGLinearGradientElement'],
@@ -6810,7 +7527,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
      ['SVGPathElement','SVGGeometryElement'],['SVGRectElement','SVGGeometryElement'],['SVGCircleElement','SVGGeometryElement'],
      ['SVGEllipseElement','SVGGeometryElement'],['SVGLineElement','SVGGeometryElement'],['SVGPolygonElement','SVGGeometryElement'],
      ['SVGPolylineElement','SVGGeometryElement'],['SVGGElement','SVGGraphicsElement'],['SVGUseElement','SVGGraphicsElement'],
-     ['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
+     ['SVGAElement','SVGGraphicsElement'],['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
      ['SVGTextElement','SVGTextPositioningElement'],['SVGTSpanElement','SVGTextPositioningElement'],
      ['SVGLinearGradientElement','SVGGradientElement'],['SVGRadialGradientElement','SVGGradientElement'],
      ['SVGClipPathElement','SVGElement'],['SVGStopElement','SVGElement'],['SVGMarkerElement','SVGElement'],
@@ -6848,7 +7565,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
       function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
       function makeRect(){return __ns.makeSVGRect();}
-      function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
+      function makeMatrix(){return __ns.makeSVGMatrix();}
       function makePoint(){return __ns.makeSVGPoint();}
       // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
       function fresh(builder){return function(){return builder();};}
@@ -7006,7 +7723,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       ShadowRoot:['host','mode','innerHTML']
     };
     var writable={nodeValue:1,textContent:1,id:1,className:1,innerHTML:1,outerHTML:1,data:1};
-    var nativeKeys=['constructor'];
+    var nativeKeys=['constructor','nextElementSibling'];
     Object.keys(accessorOwners).forEach(function(owner){
       accessorOwners[owner].forEach(function(name){
         nativeKeys.push(name);
@@ -7035,6 +7752,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var getLocalTag=Object.getOwnPropertyDescriptor(elementProto,'localName').get;
     var nativeAttributes=Object.getOwnPropertyDescriptor(elementProto,'attributes').get;$N.nativeAttributes=nativeAttributes;
     var mapRecords=new WeakMap(),mapsByElement=new WeakMap(),namedFactory=__ns.makeNamedObject;
+    var namedMapDocumentType=null,namedMapUppercase=/[A-Z]/,namedMapRegexTest=RegExp.prototype.test;
+    __ns.setNamedMapDocumentTypeReader=function(read){namedMapDocumentType=read;};
+    function namedMapNameVisible(owner,name){
+      return !namedMapDocumentType || $call(getNamespace,owner)!=='http://www.w3.org/1999/xhtml' || namedMapDocumentType($call(computedStyleNativeOwner,owner))!=='text/html' || !$call(namedMapRegexTest,namedMapUppercase,name);
+    }
     var namedMapCtor=defineInterface('NamedNodeMap',Object.prototype),namedMapProto=namedMapCtor;
     function mapOwner(map){var record=collectionGet?collectionGet(map):null,owner=record&&record.kind==='NamedNodeMap'?record.owner:collectionGet?null:mapRecords.get(map);if(!owner)throw new TypeError('Illegal invocation');return owner;}
     function mapEntries(map){return nativeAttributes.call(mapOwner(map));}
@@ -7053,10 +7775,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.defineProperty(namedMapProto,Symbol.iterator,{value:__ns.makeNativeFunction(function(){var map=this;mapOwner(map);var index=0;return {next(){var entries=mapEntries(map);return index<entries.length?{value:entries[index++],done:false}:{value:undefined,done:true};},[Symbol.iterator](){return this;}};},'values',0),writable:true,configurable:true});
     // Operation dispatcher for the NamedNodeMap proxy. A `switch` lets the many kinds share
     // one helper; without it the proxy callback blew the cc <= 12 ceiling.
-    function namedAttrsOp(operation, attribute, entries, index){
+    function namedAttrsOp(operation, attribute, entries, index, owner){
       switch (operation) {
         case 'indices': return Array.from(entries, function(_, i){ return i; });
-        case 'keys': return Array.from(new Set(Array.from(entries, function(entry){ return entry.name; })));
+        case 'keys': return Array.from(new Set(Array.from(entries, function(entry){ return entry.name; }).filter(function(name){return namedMapNameVisible(owner,name);})));
         case 'get': return attribute;
         case 'has': return !!attribute;
         case 'descriptor': return attribute ? { value: attribute, writable: false, enumerable: index !== null, configurable: true } : undefined;
@@ -7064,7 +7786,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         case 'delete': return attribute ? false : undefined;
       }
     }
-    Object.defineProperty(elementProto,'attributes',{get:__ns.makeNativeFunction(function(){getTag.call(this);var owner=this,map=$call($wmGet,mapsByElement,owner);if(map)return map;map=namedFactory(namedMapProto,function(operation,key,value){var entries=nativeAttributes.call(owner),index=/^(0|[1-9]\d*)$/.test(key)?Number(key):null,attribute=index===null?Array.from(entries).find(function(entry){return entry.name===key;}):entries[index];return namedAttrsOp(operation,attribute,entries,index);},true);$c.set(mapRecords,map,owner);if(collectionSet)collectionSet(map,{kind:'NamedNodeMap',owner:owner});$c.set(mapsByElement,owner,map);return map;},'get attributes',0),enumerable:true,configurable:true});
+    Object.defineProperty(elementProto,'attributes',{get:__ns.makeNativeFunction(function(){getTag.call(this);var owner=this,map=$call($wmGet,mapsByElement,owner);if(map)return map;map=namedFactory(namedMapProto,function(operation,key,value){var entries=nativeAttributes.call(owner),index=/^(0|[1-9]\d*)$/.test(key)?Number(key):null,attribute=index===null?Array.from(entries).find(function(entry){return entry.name===key;}):entries[index];if(index===null&&!namedMapNameVisible(owner,key))attribute=undefined;return namedAttrsOp(operation,attribute,entries,index,owner);},true);$c.set(mapRecords,map,owner);if(collectionSet)collectionSet(map,{kind:'NamedNodeMap',owner:owner});$c.set(mapsByElement,owner,map);return map;},'get attributes',0),enumerable:true,configurable:true});
     var isShadowRoot=__ns.domAccessor('__isShadowRoot',false,'Node');
     var probe=d.createElement('div');
     var fragmentQuery=Object.getOwnPropertyDescriptor(probe,'__fragmentQuerySelector').value;
@@ -7240,7 +7962,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // fails installation if any entry is still not a function.
     function captureNodeIntrinsics(missingOnly){
       var member=function(proto,name,getter){for(var o=proto;o;o=Object.getPrototypeOf(o)){var d=$gopd(o,name);if(d)return getter?d.get:d.value;}};
-      var getters=[[g.Node.prototype,['nodeType','nodeName','nodeValue','parentNode','parentElement','firstChild','nextSibling','childNodes','ownerDocument']],[g.Document.prototype,['documentElement']],[g.Attr.prototype,['ownerElement','prefix','namespaceURI','value','localName','name']],[elementProto,['namespaceURI','prefix','attributes']]];
+      var getters=[[g.Node.prototype,['nodeType','nodeName','nodeValue','parentNode','parentElement','firstChild','nextSibling','childNodes','ownerDocument']],[g.Document.prototype,['documentElement']],[g.Attr.prototype,['ownerElement','prefix','namespaceURI','value','localName','name']],[elementProto,['namespaceURI','prefix','localName','attributes']]];
       for(var i=0;i<getters.length;i++)for(var k=0;k<getters[i][1].length;k++){var name=getters[i][1][k],key=(getters[i][0]===g.Attr.prototype?'attr.':getters[i][0]===elementProto?'element.':'')+name;if(!missingOnly||typeof $N[key]!=='function')$N[key]=member(getters[i][0],name,true);}
       var methods=[[g.Document.prototype,['createTextNode']],[g.Node.prototype,['getRootNode','contains','insertBefore','appendChild']],[elementProto,['getAttribute','getAttributeNode','getAttributeNodeNS','setAttributeNode','setAttributeNodeNS','removeAttributeNode','getBoundingClientRect']]];
       for(i=0;i<methods.length;i++)for(k=0;k<methods[i][1].length;k++)if(!missingOnly||typeof $N[methods[i][1][k]]!=='function')$N[methods[i][1][k]]=member(methods[i][0],methods[i][1][k],false);
@@ -7271,6 +7993,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     function checkIframe(receiver){
       if(metaApply(getLocalTag,receiver,[])!=='iframe'||metaApply(getNamespace,receiver,[])!=='http://www.w3.org/1999/xhtml')throw new metaTypeError('Illegal invocation');
     }
+    Object.defineProperty(prototypes.HTMLIFrameElement, 'contentWindow', {get:__ns.makeNativeFunction(__ns.iframeWindowGetter,'get contentWindow',0),enumerable:true,configurable:true});
+    Object.defineProperty(prototypes.HTMLIFrameElement, 'contentDocument', {get:__ns.makeNativeFunction(__ns.iframeDocumentGetter,'get contentDocument',0),enumerable:true,configurable:true});
     Object.defineProperty(prototypes.HTMLIFrameElement,'credentialless',{configurable:true,enumerable:true,
       get:__ns.makeNativeFunction(function(){checkIframe(this);return metaApply(metaGetAttribute,this,['credentialless'])!==null;},'get credentialless',0),
       set:__ns.makeNativeFunction(function(value){checkIframe(this);if(value)metaApply(metaSetAttribute,this,['credentialless','']);else metaApply(iframeRemoveAttribute,this,['credentialless']);},'set credentialless',1)});

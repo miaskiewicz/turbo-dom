@@ -1,0 +1,2 @@
+import {NEXT50_RESOURCE_FRAME_SOURCES} from '../next50-resource-frames.mjs';
+export const CASES=Object.freeze(Object.keys(NEXT50_RESOURCE_FRAME_SOURCES).map(path=>({path,support:{npm:'unreviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'Exact authored source with frozen HTML/XML frame responses and original MIME.',variants:[{url:'/'+path,support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'},reason:'Source, helper and navigation closure reviewed; actual child realms, URL/MIME/doctype and assertion guards required.'}]})));

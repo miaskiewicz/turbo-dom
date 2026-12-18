@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/collections/HTMLCollection-empty-name.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 2,
+      "count": 7
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 7
+    }
+  }
+}

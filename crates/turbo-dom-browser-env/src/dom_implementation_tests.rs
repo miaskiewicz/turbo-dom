@@ -51,7 +51,7 @@ fn independent_factories_and_constructors_match_authored_chrome155_control() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -77,7 +77,10 @@ fn raw_parsed_html_without_interface_metadata_keeps_name_getters_exception_free(
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><html><body></body></html>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><html><body></body></html>",
+    );
     let doc = parse_html_document(
         scope,
         "<!doctype html><html><body><div id=x data-value=v>text</div></body></html>",
@@ -105,7 +108,7 @@ fn xml_element_case_namespaces_and_receivers_match_authored_chrome155_control() 
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -131,7 +134,7 @@ fn text_and_fragment_constructors_use_native_factories_and_preserve_subclass_sem
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -171,13 +174,16 @@ fn borrowed_text_and_fragment_constructors_keep_their_creation_document() {
     let parent = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body>parent</body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>parent</body>");
     }
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>child</body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>child</body>",
+        );
     }
     let scope = &mut v8::ContextScope::new(scope, parent);
     let global = parent.global(scope);
@@ -245,4 +251,108 @@ fn dom_implementation_collector_labels_its_control_like_the_committed_one() {
             .unwrap_or_else(|| panic!("collector writes {field} in the control's order"));
         at += found;
     }
+}
+
+#[test]
+fn webidl_required_nullable_node_arguments_and_interface_shapes() {
+    tests::init_v8();
+    for mode in [DomConformance::Spec, DomConformance::Chrome158] {
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_with_html_checked(
+            scope,
+            "<!doctype html><html><head></head><body></body></html>",
+        );
+        let source = v8::String::new(scope, r#"(()=>{
+          const throws=(operation)=>{try{operation()}catch(error){if(error instanceof TypeError)return;throw error}throw Error('missing TypeError')};
+          for(const node of [document,document.createElement('div'),document.createTextNode('x'),document.createComment('x'),document.createAttribute('x'),document.createDocumentFragment()]){
+            for(const name of ['isEqualNode','isSameNode']){
+              throws(()=>node[name]());
+              throws(()=>node[name]({}));throws(()=>node[name](new Proxy(node,{})));
+              if(node[name](null)!==false||node[name](undefined)!==false||node[name](node)!==true)throw Error('nullable node argument');
+              throws(()=>Reflect.apply(Node.prototype[name],{},[]));
+            }
+          }
+          throws(()=>document.createTextNode());throws(()=>document.getElementById());
+          if(document.createTextNode(undefined).data!=='undefined'||document.getElementById(undefined)!==null)throw Error('explicit undefined');
+          const xml=document.implementation.createDocument(null,'root',null),cdata=xml.createCDATASection('cdata');
+          if(Object.getPrototypeOf(CDATASection)!==Text||Object.getPrototypeOf(CDATASection.prototype)!==Text.prototype||!(cdata instanceof Text)||!(cdata instanceof CDATASection))throw Error('CDATA inheritance');
+          if(Object.getOwnPropertyDescriptor(Event,'prototype').writable)throw Error('Event prototype writable');
+          for(const name of ['timeout','any']){const d=Object.getOwnPropertyDescriptor(AbortSignal,name);if(!d.enumerable||!d.configurable||!d.writable||typeof d.value!=='function')throw Error('AbortSignal descriptor');}
+          const event=new Event('test');if(!(event instanceof Event)||event.type!=='test')throw Error('Event construction');
+          return true;
+        })()"#).unwrap();
+        v8::tc_scope!(let scope, scope);
+        let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+        assert!(result
+            .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)))
+            .is_true());
+        reset();
+    }
+}
+
+#[test]
+fn borrowed_document_metadata_getters_reject_other_native_node_kinds() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body><p>keep</p>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const nodes=[document.body,document.createTextNode('text'),document.createComment('comment'),document.createAttribute('attr'),document.createDocumentFragment()];
+      let errors=0;
+      for(const name of ['implementation','contentType','URL','documentURI','defaultView','characterSet','charset','inputEncoding']) {
+        const getter=Object.getOwnPropertyDescriptor(Document.prototype,name).get;
+        for(const node of nodes){try{getter.call(node);throw Error('accepted wrong node')}catch(error){if(error.name!=='TypeError')throw error;errors++}}
+      }
+      const inert=document.implementation.createHTMLDocument('good');
+      return errors===40&&inert.title==='good'&&inert.contentType==='text/html'&&inert.defaultView===null&&document.body.textContent==='keep';
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert!(actual.is_true());
+    reset();
+}
+
+#[test]
+fn template_relocation_reports_host_initializer_failure_and_can_be_retried() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    let source = v8::String::new(scope, "globalThis.failInit=false;(function(){if(failInit)throw new TypeError('host initializer failed')})").unwrap();
+    let initializer = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(set_inert_document_initializer(
+        scope,
+        v8::Local::<v8::Function>::try_from(initializer).unwrap()
+    ));
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const target=document.implementation.createHTMLDocument('target');
+      const template=document.createElement('template');template.innerHTML='<b>keep</b>';
+      const content=template.content,child=content.firstChild;
+      failInit=true;let error;
+      try{target.adoptNode(template)}catch(caught){error=caught.message}
+      failInit=false;target.adoptNode(template);
+      return JSON.stringify([error,template.ownerDocument===target,template.content===content,content.firstChild===child,child.textContent,content.ownerDocument!==document]);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"["host initializer failed",true,true,true,"keep",true]"#
+    );
+    reset();
 }

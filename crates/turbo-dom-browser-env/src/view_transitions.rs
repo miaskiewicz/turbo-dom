@@ -10,7 +10,9 @@ use turbo_dom_parser::rtdom::cascade::{
 #[derive(Default)]
 pub(super) struct State {
     /// Transition roots of active transitions, each with its transition's current types.
-    active: Vec<(Handle, Vec<String>)>,
+    pub(super) active: Vec<(Handle, Vec<String>)>,
+    /// Set only after the private transition bootstrap completes.
+    pub(super) ready: bool,
     /// Host rendering capability `host(command, argument)`; see `capture_host`.
     host: Option<v8::Weak<v8::Function>>,
 }
@@ -393,6 +395,11 @@ fn dispatch<'s>(
                 rv.set(status.into());
             }
         }
+        "ready" => DOM.with(|dom| {
+            if let Some(dom) = dom.borrow_mut().as_mut() {
+                dom.view_transitions.ready = true;
+            }
+        }),
         "active" => {
             let types = strings(scope, args.get(2));
             set_active(node, types);
@@ -633,7 +640,10 @@ mod host_projection_tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><main id=target></main>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><main id=target></main>",
+        );
         let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
         let (root, target) =
             with_tree(|tree| (tree.root(), tree.query_selector("#target").unwrap())).unwrap();

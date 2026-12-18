@@ -1,0 +1,50 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "672cacb4c124f2b623261a561e2c18ca54b42999a13f198b937298f84e90894d",
+  "result": {
+    "descriptor": [
+      "function",
+      true,
+      false,
+      "undefined"
+    ],
+    "sameEvent": true,
+    "otherClass": false,
+    "mouseClass": true,
+    "values": [
+      false,
+      false,
+      false
+    ],
+    "bad": "TypeError",
+    "target": [
+      [
+        "bubble",
+        "capture"
+      ],
+      [
+        "capture",
+        "bubble"
+      ],
+      [
+        "bubble",
+        "capture"
+      ]
+    ],
+    "order": [
+      "capture SECTION",
+      "capture DIV",
+      "capture #document-fragment",
+      "capture P",
+      "capture SPAN",
+      "bubble SPAN",
+      "bubble P",
+      "bubble #document-fragment",
+      "bubble DIV",
+      "bubble SECTION"
+    ],
+    "stopped": [
+      "capture"
+    ]
+  }
+}

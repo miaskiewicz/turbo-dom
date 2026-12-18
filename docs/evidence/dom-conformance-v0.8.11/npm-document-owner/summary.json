@@ -1,0 +1,64 @@
+[
+  {
+    "mode": "chrome-158",
+    "file": "dom/nodes/Node-properties.html",
+    "variant": "/dom/nodes/Node-properties.html",
+    "worker": "npm-classic-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 726,
+    "pass": 726,
+    "changes": [
+      {
+        "name": "document.ownerDocument",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "foreignDoc.ownerDocument",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "xmlDoc.ownerDocument",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  },
+  {
+    "mode": "spec",
+    "file": "dom/nodes/Node-properties.html",
+    "variant": "/dom/nodes/Node-properties.html",
+    "worker": "npm-classic-worker.mjs",
+    "validMode": true,
+    "complete": {
+      "status": 0,
+      "message": null
+    },
+    "total": 726,
+    "pass": 726,
+    "changes": [
+      {
+        "name": "document.ownerDocument",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "foreignDoc.ownerDocument",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "name": "xmlDoc.ownerDocument",
+        "before": 1,
+        "after": 0
+      }
+    ],
+    "chromeDifferences": []
+  }
+]

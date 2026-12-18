@@ -1,0 +1,183 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "collection-properties-probe.js",
+  "probeSha256": "f00ee58b92dd22ccc3cc5380e1b6608af1c88caa318ed9dc52c323c8989e11a1",
+  "collector": "collection-properties-chrome-control.mjs",
+  "collectorSha256": "820ad629fd83e8dd5e4b78d12e54eea68066833b35442f29d0039ac790d975fc",
+  "capturedAtUtc": "2026-12-15T23:03:32.097Z",
+  "result": [
+    {
+      "kind": "HTMLCollection",
+      "key": "0",
+      "descriptor": {
+        "value": "first",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true
+      },
+      "set": true,
+      "value": "first",
+      "define": true,
+      "after": "first",
+      "delete": false
+    },
+    {
+      "kind": "HTMLCollection",
+      "key": "2",
+      "descriptor": null,
+      "set": true,
+      "define": true,
+      "delete": true
+    },
+    {
+      "kind": "HTMLCollection",
+      "key": "named",
+      "descriptor": {
+        "value": "first",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true
+      },
+      "set": true,
+      "value": "first",
+      "define": true,
+      "after": "first",
+      "delete": false
+    },
+    {
+      "kind": "HTMLCollection",
+      "key": "extra",
+      "descriptor": null,
+      "set": true,
+      "value": "write",
+      "define": true,
+      "after": "define",
+      "delete": true
+    },
+    {
+      "kind": "HTMLCollection",
+      "inherited": "0",
+      "set": true,
+      "own": true,
+      "value": "own",
+      "base": "first"
+    },
+    {
+      "kind": "HTMLCollection",
+      "inherited": "2",
+      "set": true,
+      "own": true,
+      "value": "own"
+    },
+    {
+      "kind": "HTMLCollection",
+      "inherited": "named",
+      "set": false,
+      "own": false,
+      "value": "ref: <Node>",
+      "base": "first"
+    },
+    {
+      "kind": "HTMLCollection",
+      "future": "expando",
+      "delete": true,
+      "revealed": "first"
+    },
+    {
+      "kind": "HTMLCollection",
+      "symbol": 3,
+      "delete": true,
+      "extensible": true,
+      "prevent": false
+    },
+    {
+      "kind": "NodeList",
+      "key": "0",
+      "descriptor": {
+        "value": "first",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true
+      },
+      "set": true,
+      "value": "first",
+      "define": true,
+      "after": "first",
+      "delete": false
+    },
+    {
+      "kind": "NodeList",
+      "key": "2",
+      "descriptor": null,
+      "set": true,
+      "define": true,
+      "delete": true
+    },
+    {
+      "kind": "NodeList",
+      "key": "named",
+      "descriptor": null,
+      "set": true,
+      "value": "write",
+      "define": true,
+      "after": "define",
+      "delete": true
+    },
+    {
+      "kind": "NodeList",
+      "key": "extra",
+      "descriptor": null,
+      "set": true,
+      "value": "write",
+      "define": true,
+      "after": "define",
+      "delete": true
+    },
+    {
+      "kind": "NodeList",
+      "inherited": "0",
+      "set": true,
+      "own": true,
+      "value": "own",
+      "base": "first"
+    },
+    {
+      "kind": "NodeList",
+      "inherited": "2",
+      "set": true,
+      "own": true,
+      "value": "own"
+    },
+    {
+      "kind": "NodeList",
+      "inherited": "named",
+      "set": true,
+      "own": true,
+      "value": "own"
+    },
+    {
+      "kind": "NodeList",
+      "future": "expando",
+      "delete": true
+    },
+    {
+      "kind": "NodeList",
+      "symbol": 3,
+      "delete": true,
+      "extensible": true,
+      "prevent": false
+    }
+  ]
+}

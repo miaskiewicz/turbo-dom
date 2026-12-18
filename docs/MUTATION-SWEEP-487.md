@@ -14,16 +14,23 @@ input and uses `scripts/mutation-sweep-plan.json`, currently `full`. Manual
 manual ordinary-CI dispatch.
 
 The committed plan records inventory reference
-`fb00d7c383f253b4050e769a8873eaedecb7bed7`:
+`702e2e317521a8671d275641334af4abb0d28c3a`:
 
 | Target | Expected mutants at that reference | Full shards |
 | --- | ---: | ---: |
 | event_handlers | 47 | 4 |
-| worker_scope | 11 | 1 |
-| trusted_types | 98 | 2 |
-| paint_png | 1,069 | 18 |
-| paint_svg | 430 | 6 |
-| Total | 1,655 | 31 |
+| worker_scope | 23 | 1 |
+| trusted_types | 107 | 2 |
+| paint_png | 1,103 | 18 |
+| paint_svg | 442 | 6 |
+| Total | 1,722 | 31 |
+
+The [source-specific inventory review](evidence/mutation-inventory-702e2e317.json)
+records all five pinned-tool lists and the exact PNG/worker remote inventories.
+PNG's 18 actual shard selections cover all 1,103 names once (17 shards of 62 and one of 49).
+Worker scope remains one shard for its 23 names. The inventory review changed
+no concurrency or 32-job ceiling, and no new mutation is excluded. This review lists
+mutations only; it does not claim a baseline or mutant execution passed.
 
 These are plan inputs, not fresh results. Every actual inventory must match its
 reviewed count and contain no duplicate names before a baseline or mutant runs.
@@ -32,10 +39,39 @@ with a limit of five mutants per target; retained inventories establish the
 actual number selected. Do not copy a historical pilot count onto new source.
 
 The workflow pins Rust 1.98.0 and cargo-mutants 27.1.0, allows at most eight
-concurrent shards, and bounds the sweep step to 32 minutes within a 45-minute
-job. The plan validator allows 1–24 shards per target and at most 32 jobs in
-total. These caps do not make a timeout a successful result. Review measured
+concurrent shards, and bounds the sweep step to 45 minutes within a 60-minute
+job. The extra job time covers setup and raw-artifact upload, including a failed
+or interrupted sweep; it does not extend an individual mutant's limits. The plan
+validator allows 1–24 shards per target and at most 32 jobs in total. These caps do not make a timeout a successful result. Review measured
 baseline/build/test cost and survivors before changing the plan.
+
+### Trusted Types step-budget diagnosis
+
+The `trusted_types-0` shard in [run 50231405200](https://github.com/miaskiewicz/turbo-dom/actions/runs/50231405200)
+hit the former 32-minute step limit while still making progress. Its successful
+no-run baseline took 109 seconds. The all-targets baseline tests took 1,294.62
+seconds in total, including the library's 2,057 passing tests and 10 existing
+ignores in 1,211.79 seconds. The filtered primary baseline passed all 18 tests in
+3.33 seconds.
+
+Of 54 scheduled mutants, 40 had completed when the step was cancelled: 18 were
+caught and 22 were unviable; none of those completed outcomes was missed or timed
+out. Their build phases totalled 446.84 seconds and their test phases 68.08
+seconds. The longest completed mutant build was 13.98 seconds; the longest test
+was 6.52 seconds. The next `units -> Some(vec![1])` mutant was compiling at
+cancellation. This is accumulated baseline and mutation work, not evidence of a
+stuck test. The 14 unresolved outcomes, including the active mutant, remain
+incomplete and cannot be accepted.
+
+The authorized 45-minute step budget gives headroom beyond that measured partial
+run, with 60 minutes for the whole job; the shard still has to finish. The 300-second primary test/build limits, computed
+full-fallback budget and 900-second fallback ceiling remain unchanged. Trusted
+Types stays at two shards; the eight-way concurrency and 32-job matrix caps also
+stay unchanged. A future survivor or timeout still fails acceptance and requires
+its raw result to be reviewed.
+
+The retained artifact is `mutation-487-trusted_types-0`, ID `17200445273`; its ZIP
+SHA-256 is `1cbd6b5a5e6e2ddc1609fa2bab79b7b83d9845ac68d4469fea9b6b3417f47c1c`.
 
 ## Historical results
 
@@ -49,7 +85,7 @@ outcomes apply only to those recorded sources; they are not current plan counts.
 
 The completed v0.8.8 sweep accounted for 1,653 configured mutants across 31
 shards in [run 46878532222](https://github.com/miaskiewicz/turbo-dom/actions/runs/46878532222).
-See [the v0.8.8 release notes](RELEASE-v0.8.8.md). That receipt does not certify
+See [the v0.8.8 release notes](../tools/parity/README.md#historical-checkpoint-notes). That receipt does not certify
 subsequent 0.8.10 changes. Preserve source, dependency, compiler and SDK identities
 when comparing or replaying outcomes.
 

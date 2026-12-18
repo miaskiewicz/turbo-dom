@@ -707,7 +707,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><head><script id=parser>0</script><template><script id=template-script>0</script></template></head><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><head><script id=parser>0</script><template><script id=template-script>0</script></template></head><body></body>");
         let global = context.global(scope);
         bind_method(scope, global, "hostScript", host);
         bind_method(scope, global, "parseInert", parse_inert);
@@ -770,6 +770,22 @@ mod tests {
           return true;
         })()"#,
             false,
+        );
+    }
+
+    #[test]
+    fn connected_markup_scripts_stay_inert_before_private_consumer_delivery() {
+        check(
+            r#"(()=>{
+          globalThis.signals=[];
+          const box=document.createElement('div');document.body.appendChild(box);
+          box.innerHTML='<script>signals.push("inner")</script>';
+          const child=document.createElement('i');box.appendChild(child);
+          child.outerHTML='<script>signals.push("outer")</script>';
+          if(signals.length)throw Error('Connected markup scripts ran: '+signals.join(','));
+          return true;
+        })()"#,
+            true,
         );
     }
 
@@ -920,7 +936,13 @@ fn text<'s>(
     if args.length() > 0 {
         let units = trusted_types::script_units(scope, args.this(), args.get(0), "text", false);
         let Some(units) = units else { return };
-        html_popover::disconnect(scope, node, false);
+        if !dom_mutations::disconnect_for_removal(scope, args.this(), false) {
+            return;
+        }
+        let _current_owner = DomScope::for_object(scope, args.this());
+        let Some(node) = handle_of(scope, args.this()) else {
+            return;
+        };
         range_live::replacing_children(scope, node);
         with_tree_mut(|tree| tree.set_text_content_utf16(node, &units));
         return;

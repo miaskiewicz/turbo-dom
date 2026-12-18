@@ -321,7 +321,7 @@ fn text_fragment(
     let ascent = face.ascent_px(size);
     let mut pen = 0.0;
     let glyphs = face
-        .shape(text)
+        .shape_shared(text)
         .iter()
         .copied()
         .map(|g| {
@@ -561,5 +561,34 @@ mod tests {
             c.content,
             FragmentContent::Box { background: Some(b), .. } if b == TIMELINE
         )));
+    }
+}
+
+#[cfg(test)]
+mod final_coverage_edge_tests {
+    use super::*;
+
+    #[test]
+    fn final_coverage_edge_compact_timeline_keeps_rounded_track() {
+        let mut parts = Vec::new();
+        push_horizontal_controls(
+            &mut parts,
+            100.0,
+            NodeId(1),
+            |x, y| (x + 5.0, y + 7.0),
+            &crate::test_support::fixture_fonts(),
+        );
+        let timeline = parts
+            .iter()
+            .find(|part| {
+                matches!(
+                    part.content,
+                    FragmentContent::Box { background: Some(color), .. } if color == TIMELINE
+                )
+            })
+            .unwrap();
+        assert_eq!(timeline.y, 32.0);
+        assert_eq!(timeline.height, 4.0);
+        assert!(timeline.width >= 32.0);
     }
 }

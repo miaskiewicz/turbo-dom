@@ -1,0 +1,625 @@
+{
+  "All-comma-selector": {
+    "fixture": "875364af9c92b1f89505f8a1b9ddda22a8eee3259cb3cceb6a6fb0c672e97bf9",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Basic comma-separated selector"
+        ],
+        "unchanged_passes": [
+          "Repeated identical querySelectorAll calls with repeated selectors should work on empty elements"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Basic comma-separated selector"
+        ],
+        "unchanged_passes": [
+          "Repeated identical querySelectorAll calls with repeated selectors should work on empty elements"
+        ]
+      }
+    }
+  },
+  "All-multiple-not": {
+    "fixture": "5152214324e0bc5ceff5b6a9011008b5b46741526e4463477c1932365d1bf1c8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          ":not() with multiple selectors in the list"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          ":not() with multiple selectors in the list"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "All-scope": {
+    "fixture": "2ddee96dad636bef6a7f14fb45b79089263736cd6f3bb6db54deeb354dafce1f",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 8,
+        "normal_failures": [
+          "querySelectorAll with :scope in document where element moved"
+        ],
+        "new_failures": [
+          "querySelector",
+          "querySelectorAll",
+          "querySelector comma separated",
+          "querySelectorAll comma separated",
+          "querySelectorAll with :scope > child should only match direct children",
+          "querySelectorAll with :scope in unattached svg document"
+        ],
+        "unchanged_passes": [
+          "querySelector with :scope > child should not match descendants"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 8,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector",
+          "querySelectorAll",
+          "querySelector comma separated",
+          "querySelectorAll comma separated",
+          "querySelectorAll with :scope > child should only match direct children",
+          "querySelectorAll with :scope in unattached svg document",
+          "querySelectorAll with :scope in document where element moved"
+        ],
+        "unchanged_passes": [
+          "querySelector with :scope > child should not match descendants"
+        ]
+      }
+    }
+  },
+  "argument-stringification": {
+    "fixture": "d16576463d2a98acd779e7557fa1568a9ec094b5a896fe9faaad1907ce21eca1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [
+          "querySelector stringifies Array argument via toString()",
+          "querySelectorAll stringifies Array argument via toString()",
+          "querySelector stringifies object with custom toString()"
+        ],
+        "new_failures": [],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector stringifies Array argument via toString()",
+          "querySelectorAll stringifies Array argument via toString()",
+          "querySelector stringifies object with custom toString()"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "attribute-change": {
+    "fixture": "edd6d5f92bce8c1fc6f4b86914f02515ecd01cbc2eea0f8659908a6c181c384f",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 7,
+        "normal_failures": [],
+        "new_failures": [
+          "id attribute",
+          "class attribute",
+          "hidden attribute",
+          "style attribute",
+          "readonly attribute",
+          "width attribute",
+          "height attribute"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 7,
+        "normal_failures": [],
+        "new_failures": [
+          "id attribute",
+          "class attribute",
+          "hidden attribute",
+          "style attribute",
+          "readonly attribute",
+          "width attribute",
+          "height attribute"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "basic-has": {
+    "fixture": "ff7be99a283664c53b447feeef7e08412b79cf38320803883ed8026b2ce31f0b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "Basic :has() support in querySelector"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "Basic :has() support in querySelector"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "case-insensitive": {
+    "fixture": "30da8c08861f4a7210d04393c56bf3199f1d43a4f8655e64a99311c80be09fd5",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector",
+          "querySelectorAll"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector",
+          "querySelectorAll"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "class-change": {
+    "fixture": "6f3b8278d70338efde3b5a00af347dde8f83a658a57d7ae36b06875ed6cba6cb",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 6,
+        "normal_failures": [],
+        "new_failures": [
+          "svg simple class",
+          "svg compound class",
+          "svg complex class",
+          "html simple class",
+          "html compound class",
+          "html complex class"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 6,
+        "normal_failures": [],
+        "new_failures": [
+          "svg simple class",
+          "svg compound class",
+          "svg complex class",
+          "html simple class",
+          "html compound class",
+          "html complex class"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "escapes": {
+    "fixture": "fa1e02eec0cc18cd335c07e25a8ee83dc14e091fcfd93e99bdfc8c774001d915",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 68,
+        "normal_failures": [],
+        "new_failures": [
+          "\"nonescaped\" should match with \"#nonescaped\"",
+          "\"0nextIsWhiteSpace\" should match with \"#\\\\30 nextIsWhiteSpace\"",
+          "\"0nextIsNotHexLetters\" should match with \"#\\\\30nextIsNotHexLetters\"",
+          "\"0connectHexMoreThan6Hex\" should match with \"#\\\\000030connectHexMoreThan6Hex\"",
+          "\"0spaceMoreThan6Hex\" should match with \"#\\\\000030 spaceMoreThan6Hex\"",
+          "\"zero�\" should match with \"#zero\\\\0\"",
+          "\"zero�\" should match with \"#zero\\\\000000\"",
+          "\"�surrogateFirst\" should match with \"#\\\\d83d surrogateFirst\"",
+          "\"surrogateSecond�\" should match with \"#surrogateSecond\\\\dd11\"",
+          "\"surrogatePair��\" should match with \"#surrogatePair\\\\d83d\\\\dd11\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\110000\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\110030\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\555555\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\ffffff\"",
+          "\".comma\" should match with \"#\\\\.comma\"",
+          "\"-minus\" should match with \"#\\\\-minus\"",
+          "\"g\" should match with \"#\\\\g\"",
+          "\"aBMPRegular\" should match with \"#\\\\61 BMPRegular\"",
+          "\"🔑nonBMP\" should match with \"#\\\\1f511 nonBMP\"",
+          "\"00continueEscapes\" should match with \"#\\\\30\\\\30 continueEscapes\"",
+          "\"00continueEscapes\" should match with \"#\\\\30 \\\\30 continueEscapes\"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30 \\\\30 \"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30 \\\\30\"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30\\\\30 \"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30\\\\30\"",
+          "\"hello\" should match with \"#hel\\\\6Co\"",
+          "\"&B\" should match with \"#\\\\26 B\"",
+          "\"hello\" should match with \"#hel\\\\6C o\"",
+          "\"spaces\" should match with \"#spac\\\\65\\r\\ns\"",
+          "\"spaces\" should match with \"#sp\\\\61\\tc\\\\65\\fs\"",
+          "\"test힙\" should match with \"#test\\\\D799\"",
+          "\"\" should match with \"#\\\\E000\"",
+          "\"test\" should match with \"#te\\\\s\\\\t\"",
+          "\"spaces in\\tident\" should match with \"#spaces\\\\ in\\\\\\tident\"",
+          "\".,:!\" should match with \"#\\\\.\\\\,\\\\:\\\\!\"",
+          "\"null�\" should match with \"#null\\\\0\"",
+          "\"null�\" should match with \"#null\\\\0000\"",
+          "\"large�\" should match with \"#large\\\\110000\"",
+          "\"large�\" should match with \"#large\\\\23456a\"",
+          "\"surrogate�\" should match with \"#surrogate\\\\D800\"",
+          "\"surrogate�\" should match with \"#surrogate\\\\0DBAC\"",
+          "\"�surrogate\" should match with \"#\\\\00DFFFsurrogate\"",
+          "\"􏿿\" should match with \"#\\\\10fFfF\"",
+          "\"􏿿0\" should match with \"#\\\\10fFfF0\"",
+          "\"􀀀00\" should match with \"#\\\\10000000\"",
+          "\"eof�\" should match with \"#eof\\\\\"",
+          "\"simple-ident\" should match with \"#simple-ident\"",
+          "\"testing123\" should match with \"#testing123\"",
+          "\"_underscore\" should match with \"#_underscore\"",
+          "\"-text\" should match with \"#-text\"",
+          "\"-m\" should match with \"#-\\\\6d\"",
+          "\"--abc\" should match with \"#--abc\"",
+          "\"--\" should match with \"#--\"",
+          "\"--11\" should match with \"#--11\"",
+          "\"---\" should match with \"#---\"",
+          "\" \" should match with \"# \"",
+          "\" \" should match with \"# \"",
+          "\"ሴ\" should match with \"#ሴ\"",
+          "\"𒍅\" should match with \"#𒍅\"",
+          "\"�\" should match with \"#\\u0000\"",
+          "\"ab�c\" should match with \"#ab\\u0000c\""
+        ],
+        "unchanged_passes": [
+          "\"zero\\u0000\" should never match with \"#zero\\\\0\"",
+          "\"zero\\u0000\" should never match with \"#zero\\\\000000\"",
+          "\"\\ud83dsurrogateFirst\" should never match with \"#\\\\d83d surrogateFirst\"",
+          "\"surrogateSecond\\udd11\" should never match with \"#surrogateSecond\\\\dd11\"",
+          "\"surrogatePair🔑\" should never match with \"#surrogatePair\\\\d83d\\\\dd11\"",
+          "\"outOfRange0\" should never match with \"#outOfRange\\\\110030\"",
+          "\"eof\\\\\" should never match with \"#eof\\\\\""
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 68,
+        "normal_failures": [],
+        "new_failures": [
+          "\"nonescaped\" should match with \"#nonescaped\"",
+          "\"0nextIsWhiteSpace\" should match with \"#\\\\30 nextIsWhiteSpace\"",
+          "\"0nextIsNotHexLetters\" should match with \"#\\\\30nextIsNotHexLetters\"",
+          "\"0connectHexMoreThan6Hex\" should match with \"#\\\\000030connectHexMoreThan6Hex\"",
+          "\"0spaceMoreThan6Hex\" should match with \"#\\\\000030 spaceMoreThan6Hex\"",
+          "\"zero�\" should match with \"#zero\\\\0\"",
+          "\"zero�\" should match with \"#zero\\\\000000\"",
+          "\"�surrogateFirst\" should match with \"#\\\\d83d surrogateFirst\"",
+          "\"surrogateSecond�\" should match with \"#surrogateSecond\\\\dd11\"",
+          "\"surrogatePair��\" should match with \"#surrogatePair\\\\d83d\\\\dd11\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\110000\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\110030\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\555555\"",
+          "\"outOfRange�\" should match with \"#outOfRange\\\\ffffff\"",
+          "\".comma\" should match with \"#\\\\.comma\"",
+          "\"-minus\" should match with \"#\\\\-minus\"",
+          "\"g\" should match with \"#\\\\g\"",
+          "\"aBMPRegular\" should match with \"#\\\\61 BMPRegular\"",
+          "\"🔑nonBMP\" should match with \"#\\\\1f511 nonBMP\"",
+          "\"00continueEscapes\" should match with \"#\\\\30\\\\30 continueEscapes\"",
+          "\"00continueEscapes\" should match with \"#\\\\30 \\\\30 continueEscapes\"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30 \\\\30 \"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30 \\\\30\"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30\\\\30 \"",
+          "\"continueEscapes00\" should match with \"#continueEscapes\\\\30\\\\30\"",
+          "\"hello\" should match with \"#hel\\\\6Co\"",
+          "\"&B\" should match with \"#\\\\26 B\"",
+          "\"hello\" should match with \"#hel\\\\6C o\"",
+          "\"spaces\" should match with \"#spac\\\\65\\r\\ns\"",
+          "\"spaces\" should match with \"#sp\\\\61\\tc\\\\65\\fs\"",
+          "\"test힙\" should match with \"#test\\\\D799\"",
+          "\"\" should match with \"#\\\\E000\"",
+          "\"test\" should match with \"#te\\\\s\\\\t\"",
+          "\"spaces in\\tident\" should match with \"#spaces\\\\ in\\\\\\tident\"",
+          "\".,:!\" should match with \"#\\\\.\\\\,\\\\:\\\\!\"",
+          "\"null�\" should match with \"#null\\\\0\"",
+          "\"null�\" should match with \"#null\\\\0000\"",
+          "\"large�\" should match with \"#large\\\\110000\"",
+          "\"large�\" should match with \"#large\\\\23456a\"",
+          "\"surrogate�\" should match with \"#surrogate\\\\D800\"",
+          "\"surrogate�\" should match with \"#surrogate\\\\0DBAC\"",
+          "\"�surrogate\" should match with \"#\\\\00DFFFsurrogate\"",
+          "\"􏿿\" should match with \"#\\\\10fFfF\"",
+          "\"􏿿0\" should match with \"#\\\\10fFfF0\"",
+          "\"􀀀00\" should match with \"#\\\\10000000\"",
+          "\"eof�\" should match with \"#eof\\\\\"",
+          "\"simple-ident\" should match with \"#simple-ident\"",
+          "\"testing123\" should match with \"#testing123\"",
+          "\"_underscore\" should match with \"#_underscore\"",
+          "\"-text\" should match with \"#-text\"",
+          "\"-m\" should match with \"#-\\\\6d\"",
+          "\"--abc\" should match with \"#--abc\"",
+          "\"--\" should match with \"#--\"",
+          "\"--11\" should match with \"#--11\"",
+          "\"---\" should match with \"#---\"",
+          "\" \" should match with \"# \"",
+          "\" \" should match with \"# \"",
+          "\"ሴ\" should match with \"#ሴ\"",
+          "\"𒍅\" should match with \"#𒍅\"",
+          "\"�\" should match with \"#\\u0000\"",
+          "\"ab�c\" should match with \"#ab\\u0000c\""
+        ],
+        "unchanged_passes": [
+          "\"zero\\u0000\" should never match with \"#zero\\\\0\"",
+          "\"zero\\u0000\" should never match with \"#zero\\\\000000\"",
+          "\"\\ud83dsurrogateFirst\" should never match with \"#\\\\d83d surrogateFirst\"",
+          "\"surrogateSecond\\udd11\" should never match with \"#surrogateSecond\\\\dd11\"",
+          "\"surrogatePair🔑\" should never match with \"#surrogatePair\\\\d83d\\\\dd11\"",
+          "\"outOfRange0\" should never match with \"#outOfRange\\\\110030\"",
+          "\"eof\\\\\" should never match with \"#eof\\\\\""
+        ]
+      }
+    }
+  },
+  "external-siblings": {
+    "fixture": "b5daa92bdd67ff8219eda090e6e5323204f07be681f0583bea546bf0760e93a6",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "Child-only queries return the root's descendant, not a preceding sibling's descendant",
+          "Queries match external ancestors and multiple siblings, and reflect sibling removal",
+          "Queries find an internal sibling chain when the root does not match the parent selector",
+          "Subject sibling chains only match within the query root"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "Child-only queries return the root's descendant, not a preceding sibling's descendant",
+          "Queries match external ancestors and multiple siblings, and reflect sibling removal",
+          "Queries find an internal sibling chain when the root does not match the parent selector",
+          "Subject sibling chains only match within the query root"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "is-nested-pseudo-class": {
+    "fixture": "28a0f9b325f9196f8069e404499b6ccd550262006cbcda13d4e8ed4de1790e98",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Simple nested :is selector should match all inputs and buttons",
+          "Complex nested :is selector with attribute and :not selectors should work"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Simple nested :is selector should match all inputs and buttons",
+          "Complex nested :is selector with attribute and :not selectors should work"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "is-not": {
+    "fixture": "f9d4aec0d2fb007582f6ea06ff05e854f8c49a978050652e06e1c954bd58092a",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [],
+        "unchanged_passes": [
+          "querySelector with :is():not() combined"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [],
+        "unchanged_passes": [
+          "querySelector with :is():not() combined"
+        ]
+      }
+    }
+  },
+  "last-child-combinator": {
+    "fixture": "0d75e8e143916e262cd8f880b16207275a266dded50bb0e50cbd08908b673cb5",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "div:last-child > span[title] should match"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "div:last-child > span[title] should match"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "matches": {
+    "fixture": "9410347faa0299090e31f874aeafdaed0606d140e9e04d01d5887a866490b351",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "matches with ancestor ID and descendant type selector",
+          "matches returns false for non-matching ID selector",
+          "matches with :not() pseudo-class",
+          "matches with simple type selector"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "matches with ancestor ID and descendant type selector",
+          "matches returns false for non-matching ID selector",
+          "matches with :not() pseudo-class",
+          "matches with simple type selector"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "nested": {
+    "fixture": "c1a33707755c1a8fa437783e2243aef724a1528ae3579b8a4d14f69e844fac11",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector on multi-level query selecting"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector on multi-level query selecting"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  },
+  "orphan-scope": {
+    "fixture": "84f6ede0e15feb1dd3dfb4f9b5e6f13e6c0978d8acdeb739b38738e37c821309",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelectorAll descendant selector works on orphaned elements"
+        ],
+        "unchanged_passes": [
+          "querySelectorAll on orphaned element does not return the element itself"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelectorAll descendant selector works on orphaned elements"
+        ],
+        "unchanged_passes": [
+          "querySelectorAll on orphaned element does not return the element itself"
+        ]
+      }
+    }
+  },
+  "scope-in-not": {
+    "fixture": "92cb074f284b36ed6aff1fb4f904a3a6c470e2745a60b1fb29f5f5c6deec2056",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [],
+        "unchanged_passes": [
+          ":scope nested in :not should select one element per [data-main] scope"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [],
+        "unchanged_passes": [
+          ":scope nested in :not should select one element per [data-main] scope"
+        ]
+      }
+    }
+  },
+  "scope": {
+    "fixture": "c4e9845879103662af728a7165ee303c1cb53ffbef9ec32d04a28084ce7773bc",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector with :scope",
+          "querySelector with id and sibling",
+          "querySelectorAll with :scope",
+          "querySelectorAll with id and sibling"
+        ],
+        "unchanged_passes": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector with :scope",
+          "querySelector with id and sibling",
+          "querySelectorAll with :scope",
+          "querySelectorAll with id and sibling"
+        ],
+        "unchanged_passes": []
+      }
+    }
+  }
+}

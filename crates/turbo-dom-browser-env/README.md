@@ -43,6 +43,12 @@ surface with **no JavaScript DOM implementation**:
 - XML internal DTD subsets: ATTLIST defaults (attributes and namespace declarations),
   with entity expansion bounded like Chrome ("Entity too big").
 
+Counter-style calculated integers use a bounded evaluator for numeric arithmetic,
+`min()`, `max()`, `clamp()`, `abs()` and `sign()`. It accepts up to 64 nested
+levels and 1,024 tokens, within a shared per-descriptor work budget. Other math
+functions nested beyond 12 levels are declined while their bounded evaluation
+remains unsupported.
+
 Scoped CSS animation discovery reads the element's native shadow root (open or
 closed), its live stylesheet records and adopted sheets. Host lifecycle snapshots
 therefore identify the actual scoped animation names; missing keyframes remain
@@ -53,21 +59,88 @@ crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and product
 
 ## Release and upgrade notes
 
+Version 0.8.11 also supports lazy host image-pixel resolution and bounded
+same-size native image/video canvas readback. Only admitted source-over draws
+with verified source and destination pixels yield exact snapshots; scaling,
+offsets, partial alpha and unavailable source bytes do not gain that proof.
+See [native drawImage readback](../../docs/dom-conformance/canvas-capture.md#native-drawimage-readback).
+
+Version 0.8.11 also adds [trusted touch input](#trusted-touch-input), linked
+canvas placeholders and paint-driven capture tracks. Interface presence alone
+is not an integrated browser compositor or input driver. Hosts must implement
+the documented paint, origin, frame-retirement and input-routing seams. Final
+source validation remains tracked in the [release notes](../../docs/RELEASE-v0.8.11.md).
+
+
 The current API includes host editing/drag/focus, private geometry seams,
 document/effect checkpoints, native DOMParser/History and content replacement
 from earlier releases. Version 0.8.10 hardens existing guest document streams and adds nested Window
 contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
+SVG shape animated-length reflections cover physical units for rect, circle, ellipse,
+line, use and image. Percentages use the shared SVG viewport seam; `em` uses the host-reported
+used font size. Missing host data and `ex` resolution report `NotSupportedError`.
+Bounded SMIL sampling is available for supported timeline and geometry cases;
+initial parsed and shadow-tree discovery and broader animation parity remain in
+[#667](https://github.com/miaskiewicz/turbo-dom/issues/667).
+`SVGMatrix` supports branded affine value operations. Layout-backed CTM and
+screen coordinate calculation remain unavailable in the bare environment.
 The default key-order profile remains Chrome 156; `install_chrome158_surface`
 is opt-in. The independent V8 158 fork and matching archive/bindings must form
 one coherent graph. This crate does not supply page layout, networking or full
 canvas rasterization. The saved controls pin supported cases and known gaps;
 they do not certify every member of each exposed interface.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
-and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+Version 0.8.11 improves event conversion, Path2D and TextDecoder behavior,
+and captures private event conversion intrinsics against later global replacement.
+It adds genuine bounded OffscreenCanvas and VideoFrame sources with transfer,
+copy and close lifecycle checks, plus source-bound data-URL PNG pixels for admitted
+gray, RGB, palette, transparency and Adam7 profiles. Partial-alpha conversion and
+size/format bounds remain explicit; unproved pixel conversions are refused.
+Image source changes invalidate host-published pixels. Native insertion/adoption
+hooks discover admitted PNG requests across HTML insertion, Range fragments and
+shadow roots without source-property reads. Inert/template owners stay idle until
+activation; stream parsing and pre-insertion detached-clone timing remain outside
+this discovery contract. General network images,
+media decoding and complete canvas source providers remain host work
+([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
+Genuine ServiceWorker MessageEvent sources remain unsupported.
+
+The default Screen is a branded zero-area virtual display with ScreenOrientation.
+An embedder's existing screen provider is preserved without invoking its getters.
+Valid orientation locks reject with `NotSupportedError`; invalid input and inactive
+documents follow their own validation paths. Unlock uses the registered
+Chrome/spec activity policy. This is not hardware display control.
+
+The release also adds per-context standard/recorded-Chrome DOM policy, propagates
+it through native documents and frames, and fixes bounded PI, adoption, clone,
+listener, collection and Range ownership cases. Set policy before installation
+with `set_dom_conformance`; [the mode guide](../../docs/DOM-CONFORMANCE-MODES.md#rust-browser-env)
+records the exact API and limits. This DOM policy is separate from the optional
+Chrome 158 surface/key-order overlay; the default prototype-order profile above
+is not silently replaced. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+completes all 401 variants in both native browser-env profiles. Raw Chrome-mode
+statuses match the pinned oracle, including shared failures; spec retains 192
+expected raw failures. This local macOS result does not certify provisional
+hosts, every exposed API or foreign platforms. The historical mutation sweep and
+consumer/platform validation remain open.
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
 [the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
+
+### Standalone iframe lifetime limits
+
+An iframe without a connected browsing context has no `contentWindow` or
+`contentDocument`. The standalone host tracks connected frame lifetimes with
+private state; removing and reinserting a frame creates a new child window,
+while `moveBefore` preserves it. A retired child document has no `defaultView`.
+Tracking admits at most 4,096 live frame records per document and uses a shared
+100,000-step ancestry budget per removal or lifetime check. Exhaustion fails
+closed: new frame reads can throw `NotSupportedError`, and affected child
+documents report no `defaultView`. Installing a fresh tree resets its tracking.
+This does not establish Window named-frame access or full navigation parity.
 
 ## Where it sits
 
@@ -91,7 +164,7 @@ turbo-dom-browser-env = "0.8"                       # embedders: features = ["ho
 turbo-dom-browser-env = { version = "0.8", features = ["test-support"] }
 ```
 
-MSRV 1.91. v0.8.10 requires `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
+MSRV 1.91. v0.8.11 retains `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
 158.0.0 / V8 15.8.62.31 archive supplied through `RUSTY_V8_ARCHIVE` (there is no upstream
 download fallback; see the turbo-dom-v8 README). A dependency graph holds
 exactly one turbo-dom-v8 (`links = "rusty_v8"`).
@@ -134,11 +207,13 @@ return.
 
 | use | items |
 |---|---|
-| test runners (turbo-test) | `install(scope)` (blank document per test file), `enabled()`, `reset()` between files |
+| test runners (turbo-test) | `install(scope)` (blank document per test file), `enabled()`; hold `activate_isolate(isolate)` for each synchronous operation/Future poll and call `reset_isolate(isolate)` while the target isolate is live when clearing state |
 | seeding documents | `install_with_html`, `try_install_with_html` (`Err(SetupTerminated)` when a watchdog terminated setup), `install_html`, `install_with_html_source_positions`, `install_with_utf16_source_positions`, `install_independent_html`, `install_independent_html_units`, `install_independent_utf16_source_positions`, `install_independent_srcdoc_units` (never quirks) |
 | serializing | `document_html()` |
 | event loop | `flush_ownership(scope)` between tasks (wrapper ownership is reconciled in batches, so building n nodes is O(n)) |
 | realms and frames | `register_dom_exception`, `capture_window_event_interfaces`, `retire_custom_element_context`, `set_computed_font_defaults`, `set_canvas_fonts` (canvas `measureText` fonts: the page's loaded `@font-face` faces + system fonts as a turbo-dom-layout `FontRegistry`; bundled faces otherwise) |
+| virtual screen | `window.screen` exposes branded `Screen` and `ScreenOrientation` EventTargets, with isolate-private per-object records shared across realms. The bare window has zero-area screen metrics, 24-bit color and a natural `landscape-primary` orientation at angle 0. Hosts may replace `screen` or its configurable metric getters. Orientation locking rejects `NotSupportedError`; listeners and `onchange` are functional. The [inactive unlock decision](../../docs/dom-conformance/screen-orientation-unlock-activity.md) keeps Chrome 158's no-op in Chrome mode and checks document activity in spec mode. |
+| bare platform globals | `install_platform_globals(scope)` installs canonical `URL`, `URLSearchParams`, `TextEncoder` and `TextDecoder` with private host serializer brands, without `window`, `document` or DOM constructors. Returns `Result<(), PlatformGlobalsInstallError>`; call before guest code in a bare realm. Configurable URL/query/encoder globals are replaced, locked globals are refused, and failed installs remain retryable without a success marker. Repeated successful calls preserve constructor identities. Existing host `TextDecoder` providers remain supported without reading their accessors. `install_worker_global_scope(scope, context)` includes this automatically and now returns `Result<(), WorkerGlobalScopeInstallError>` so failures cannot appear as success. |
 | engine namespace | `engine_namespace(scope)` (the realm's internal state object, held in a V8 private: page script cannot reach it), `run_engine_script(scope, source)` (runs `source` as a function body whose `__tsNs` parameter is that namespace; `ENGINE_NAMESPACE_PARAM`). An embedder with a layout sets `layoutUsedSize` on it: `(element) => [borderBoxWidth, borderBoxHeight, contentBoxWidth, contentBoxHeight, fontSizePx?]` in unzoomed CSS px, or `null` for an element without a box; getComputedStyle's `width` / `height` then read the used value of a rendered box like Chrome 156 (turbo-dom#316), and `transform` percentage translates / `em` resolve against the border box and the (optional) fifth fontSize entry (turbo-dom#353). Without it a rendered box reports its declared size (or "") and a transform list with a percentage keeps its declared text. The binding installs no `CSS` namespace: an embedder's `CSS.supports()` calls the namespace's `cssSupports(text)` / `cssSupportsProperty(property, value)` (the grammar of the cascade, `@supports` and `el.style`; turbo-dom#322) and its `CSS.px()`-style factories come from `typedOmFactories()`. `mark_worker_context(scope, context) -> Result<(), WindowAlreadyInstalled>` tags a context as a worker so a later `install*` call skips the DOM template entirely — no `window` / `document` / `Element` on its `globalThis`. Mark it before anything installs into it: a context that already holds a window is refused (`Err(WindowAlreadyInstalled)`, left unmarked), and that includes every context `v8::Context::new` makes on a `snapshot_blob()` isolate (the blob's default context is the bootstrapped window), so worker contexts come from a non-snapshot isolate or the default context of a `snapshot_blob_with(prelude)` isolate (the prelude alone; the window is `SNAPSHOT_WINDOW_CONTEXT`) (minimum opt-out hook for a Worker-shaped global scope that owns its own globals, turbo-dom#385 for turbo-surf #203; the full `install_worker_global_scope` helper — `self`, `importScripts`, structured-clone — is also available). |
 | native input defaults (turbo-surf, v0.8.9) | host-only canonical defaults the embedder applies after an admitted, uncanceled key event (never guest-callable): `editing_user_input` / `editing_user_input_outcome` (canonical typing/deletion on a focused `<input>`/`<textarea>` with cancelable `beforeinput`/`input` and a cancel/stale/mutated outcome), `keyboard_control_selection` (keyboard caret movement — Arrow left/right, Arrow up/down with Chrome's sticky preferred-x, and rendered-line / soft-wrap-aware Home/End via a live text-layout seam — plus Shift selection extension, scheduling the measured `select` / `selectionchange`; a distinct `UnsupportedGeometry` outcome when live layout cannot be resolved), `sequential_focus_navigation` (Tab / Shift+Tab next-focus target across shadow roots and frames, re-resolving the live target after guest callbacks; frame/Page routing stays the embedder's), `keyboard_delete_content` (canonical Backspace/Delete — deletes the selection or one grapheme at a collapsed caret, select-free: cancelable `beforeinput`/`input`/`selectionchange`, never `select`; `KeyboardDeleteOutcome`). Typing/insert edits now adjust the focused control's `createValueRange` OpaqueRanges like the delete seam does, and the typing/insert caret restore is select-free, so typing / insert / undo / redo fire `selectionchange` but never `select` (`execCommand selectAll` still fires `select`) (turbo-surf #542 / #568). Each re-resolves the live control/document after guest callbacks so a stale or foreign target is never mutated. |
 | embedding hooks (turbo-surf) | the other `pub fn`s: document response facts (`set_document_last_modified`, `set_document_domain_sandboxed`, `set_document_origin_keyed`; `share_document_domain(scope, document, origin)` joins a document to another's origin — initial `about:blank` / `about:srcdoc` children of one agent cluster — so `document.domain` reads and relaxes one effective domain across them like Chrome 156, turbo-dom#284; without it every document keeps its own), form submission, CSS policy, Trusted Types, inline handlers, trusted events (`mark_event_trusted`, `dispatch_host_event`; `dispatch_host_event_did_listeners_throw(scope, event, target) -> bool` dispatches and also returns the DOM's legacy-output-did-listeners-throw flag — whether a listener of that dispatch threw (nested dispatches don't count) — which IndexedDB aborts a transaction on, turbo-surf#148; every listener exception is reported at the listener's window like Chrome 156, turbo-dom#301), user activation (`ActivationHost` answering `ActivationQuery`: new `ActivationQuery::Sticky` variant — the window has ever been activated — gates media `play()`'s autoplay policy, turbo-dom#323; without a host `Sticky` reports false), document parsing / import (`parse_xml_document_units` parses `DOMParser`'s XML types into an `XMLDocument`, `<parsererror>` documents included, and returns it as `ParsedXmlDocument { document, well_formed }` so an embedder can tell a malformed source without inspecting the tree), node nonces |
@@ -346,8 +421,10 @@ every item that turbo-test and turbo-surf call, from outside the crate.
 ## Gates
 
 - Line coverage **97.6%** floor in the `host-internals,test-support` configuration
-  (blocking). This is the accepted bar since 0.6.0; the remaining lines are on the
-  post-release list. Measurement history is in docs/CONSOLIDATION.md "Coverage".
+  (blocking). This is a configured requirement, not a final-source coverage result.
+  Corrected-tool final measurement remains pending; see the [coverage closeout
+  status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status). Historical measurements
+  are retained in docs/CONSOLIDATION.md "Coverage".
 - CI `v8 + browser-env` job: tests in the default configuration and with
   `host-internals,test-support`, plus clippy with `-D warnings` (new warnings only).
   - Pull requests: linux x64/arm64 and windows x64, each with the default and simdutf V8
@@ -450,6 +527,159 @@ These read canonical records and native dimensions, ignoring overwritten diagnos
 objects return `null`; snapshots are nondraining JSON. The seam is never a guest global
 or a document property.
 
+For host-published nonresponsive HTML images, changing the null-namespace `src`
+invalidates source pixels and pending `decode()` promises synchronously. Pending
+replacement keeps the previous natural size/currentSrc but cannot seed a pattern;
+empty or removed src clears the size. Reassigning the loaded current URL and
+namespaced attributes preserve pixels. Saved patterns retain immutable pixels.
+Native attribute, Attr-value and Attr-replacement writes use the image creator's
+private service across realms. Loading/completion, responsive source changes,
+network/SVG decoding and responsive load/error events remain host-owned; this
+lifecycle hook does not fabricate image bytes. Chrome 158 controls are in
+`src/image_source_lifecycle_chrome158.json`.
+
+HTML images also load a bounded `data:image/png` profile from real native-decoded
+bytes: RGB8/RGBA8/gray-alpha8, gray1/2/4/8 and indexed1/2/4/8,
+including partial alpha. Gray16 and gray-alpha16 also work when the 16-bit alpha
+is exactly 0 or 65535; gray samples use Chrome's high-byte stripping. Supported
+chunks are IHDR/PLTE/IDAT/IEND/sRGB/tRNS. Both noninterlaced and Adam7 forms work.
+Indexed images require a full 2^bit-depth palette, so every index is defined;
+short alpha tables leave the other palette entries opaque. Gray transparency
+keys are checked against the source bit depth; RGB8 keys match all three channels.
+Limits are 8 MiB serialized URL, 6 MiB PNG payload, 8192 per axis and 1,048,576 pixels
+(4 MiB RGBA). CRCs are checked before decoding. Short palettes,
+RGB16/RGBA16, partial 16-bit alpha, 16-bit transparency keys, animation and
+other color/metadata chunks reject with `NotSupportedError`;
+malformed admitted PNGs reject with `EncodingError`. Rejected sources publish no pixels.
+Percent/base64 data URLs and URL fragments are supported. Data source pixels inherit the
+owner document's origin; adoption or a changed source cancels the old request before
+it can publish bytes. Host-published image state overrides pending builtin work.
+
+The host must capture its task driver with `capture_popover_scheduler` before loading;
+this also starts initial parsed inline PNGs. Completion runs in a microtask, followed
+by a trusted load/error task and decode promise settlement. No driver rejects with
+`NotSupportedError`. Native src/Attr writes and insertion hooks start loads without
+reading source properties. This includes innerHTML/outerHTML/insertAdjacentHTML,
+Range fragments and shadow roots, connected or detached. Template/inert documents
+stay idle; adopting or inserting their images into an active owner starts the load.
+Hooks walk native nodes and retain image identities across reentrant mutation consumers.
+Host-published state still overrides builtin requests. Incremental document.write/parser
+streams, detached clones before insertion and fresh-element cache-hit timing are not
+covered by this discovery contract. Network fetch, responsive requests, SVG/other image formats,
+full decoding profiles and direct PNG-to-VideoFrame format conversion remain unsupported.
+Chrome 158 load order, pattern/ImageBitmap pixels and source-cancel controls are in
+`src/image_png_chrome158.json`. Dense PNG and ImageBitmap pattern controls cover every
+8-bit alpha/channel pair in `src/image_png_alpha_chrome158.json`. Raster replay still
+rejects unproved large-readback half ties; enabling alpha source bytes does not widen
+that raster contract. Grayscale alpha/channel pairs, transparency keys and sRGB
+markers have separate controls in `src/image_png_gray_chrome158.json`. Full palettes,
+all palette alpha/channel pairs, packed rows/padding and every low-bit gray
+transparency key are covered in `src/image_png_palette_chrome158.json`. Exhaustive
+16-bit gray channels and binary alpha are covered in `src/image_png_16_chrome158.json`.
+That control also records unsupported RGB16 paths: direct image and ImageBitmap
+conversion differ, so those sources remain blocked. Adam7 pass-boundary dimensions
+across every admitted color/bit-depth form are checked in
+`src/image_png_interlace_chrome158.json`. The strict decoder rejects truncated pass
+streams without publishing partial pixels, even where Chrome accepts a partial frame.
+RGB8 transparency keys, channel near misses and Adam7 forms have exact controls in
+`src/image_png_rgb_key_chrome158.json`. Cold insertion timing, inert/template activation,
+removal and src replacement are pinned in `src/image_png_insertion_chrome158.json`.
+
+`createImageBitmap` creates genuine private-branded `ImageBitmap` objects from
+proved RGBA8/sRGB ImageData, canvas and host-published sources. The bounded path
+preserves straight alpha (including partial alpha) and supports integer crops (including negative sizes and
+transparent padding), `flipY`, copying and `close()`. `pixelated` resize supports
+crop and output dimensions through 64 pixels per axis, with inferred aspect
+ratios rounded up. Nearest sampling follows Chrome's float-scale inversion and
+boundary bias. Larger resizes and other resize filters reject explicitly. Dimensions become zero on
+close; prior patterns keep their copied pixels. Output is capped at 4 MiB.
+Unproved origins/pixels, unsupported resize and non-default
+premultiplication/color conversion reject with `NotSupportedError`. The raster
+backend resolves exact readback half ties below 4096 output pixels and
+for power-of-two byte alphas in larger readbacks. Other ambiguous large ties
+remain rejected; source alpha support does not claim that conversion path is repaired. This does not
+provide Blob/image/video decoding, bitmap transfer or structured-clone support.
+
+`OffscreenCanvas` owns a private HTML-canvas backing and exposes its bounded 2D
+context as `OffscreenCanvasRenderingContext2D`. Source patterns, bitmap creation,
+integer-rectangle/upload pixels, dimension resets and `transferToImageBitmap()`
+use genuine private brands and copied bytes. Transfer clears pixels while keeping
+drawing state and old pattern/bitmap snapshots. Unknown drawing and locked draw
+logs reject transfer before clearing. Foreign-realm methods keep the source's
+context/bitmap realm; replay still requires verified origin equality.
+Only default RGBA8/sRGB 2D settings are supported. Other renderers return `null`;
+public `getImageData` readback, encoding and complete offscreen 2D surface parity
+remain unsupported. `HTMLCanvasElement.transferControlToOffscreen()` links the
+original placeholder to the offscreen backing store and checks existing-context
+and repeated-transfer guards. A host render step can obtain due owned VideoFrames
+from capture tracks; the host supplies paint scheduling and proved pixels. Direct
+context-free offscreen transfer requires the documented serializer seam. Worker
+transfer and arbitrary clone graphs remain unsupported. See the
+[canvas capture contract](../../docs/dom-conformance/canvas-capture.md). Dimensions above 2,147,483,647
+reject explicitly; source/transfer pixels retain the 4 MiB limit.
+
+`VideoFrame` supports copied full-frame packed RGBA/BGRA buffers, existing owned
+frames, opaque/transparent canvas/OffscreenCanvas pixels and ImageBitmaps with proved storage
+formats (including transferred Offscreen bitmaps). It exposes timestamp/duration,
+readonly bounds and default RGB `VideoColorSpace` metadata. `clone()`, `close()`,
+`allocationSize()` and contiguous RGBA/BGRA `copyTo()` use private records; closing
+invalidates current pixels while old patterns and clones retain their snapshots.
+Copy planes are stored separately from pattern pixels so bitmap premultiplication
+and RGBA/BGRA conversion match Chrome. Buffer offsets, source changes during coercion and cross-document origins are
+checked before publication. Direct Offscreen sources require an initialized 2D
+context and positive dimensions; frames retain old pixels after resize or transfer. Raw frames preserve partial alpha. Image-source capture and cross-format copy
+support partial alpha below 4096 pixels; larger unproved conversions reject.
+Same-format raw copying keeps its original bytes. Generation checks prevent
+stale copy planes from surviving host invalidation or republishing. The 4 MiB
+pixel cap remains.
+YUV/other packed formats, custom planes/rectangles, display resize, rotation,
+non-default color conversion, shared buffers, structured transfer and
+decode-backed image/video sources remain
+unsupported. Those paths reject explicitly rather than infer bytes or format.
+
+`canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
+It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
+`empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,
+`loading-svg-image`, `broken-svg-image`, `video` and `empty-video`. The host must register only genuine
+objects it owns and update state when the source loads, closes or resizes. SVG
+states require a genuine SVG `<image>`; video states require a genuine HTML
+`<video>`. Unknown states and impostors are refused. The private brand survives closure. A ready bitmap, offscreen canvas,
+video frame, SVG image, host-ready HTML video or ready HTML image can receive copied RGBA8/sRGB bytes through
+`setImageSourcePixels(source, width, height, bytes)`, with a 4 MiB limit. Every
+state update clears the source's published bytes; publish pixels after the ready
+state. Video `src` changes, `srcObject` changes and `load()` invalidate published
+frames synchronously. An `empty-video` pattern is transparent; a `video` without
+published pixels remains unproved and fails host snapshot. The video states cover
+canvas source pixels only: they do not supply a decoder, media readiness,
+playback, video dimensions or frame callback delivery. Existing patterns retain their
+creation-time snapshot. The host owns
+origin-clean checks and source lifetime; neither is inferred from this seam. A trusted host
+may call `setDocumentOrigin` once with its verified serialized tuple origin, or `"null"`
+for an opaque origin. The binding also checks the V8 context token, freezes the result,
+and permits cross-document pixel replay only for equal verified tuples. Without host
+initialization, replay is restricted to the same document. The binding does not load SVG
+images on its own: without host state they remain unready. `createPattern` state
+and brand checks alone do not provide pattern pixel replay or raster parity.
+
+For `CanvasPattern` backed by a blank, RGBA8 `putImageData`-only canvas, or
+a canvas whose private proof contains only opaque integer `fillRect` draws,
+the host draw log carries `__canvasPattern` records with an immutable source
+snapshot, repetition, transform, smoothing and smoothing quality at each draw.
+Only the style used by a draw carries pattern bytes; path and state commands do not.
+Sources are capped at 4 MiB
+of RGBA and a host log snapshot at 16 MiB of pattern data. Built-in rectangle
+source replay admits at most 1024 draws and 16,777,216 touched pixels per snapshot.
+It uses the private proof, so changes to the public draw log cannot forge source bytes.
+A trusted host may install
+`rasterPatternSource` and consume `rasterProofJSON`: this private proof admits only
+bounded opaque solid integer rectangles with default alpha, composite, shadow and
+filter state. Any unproven draw or state command disables that fallback until reset.
+Other drawings, and image types without trusted pixel providers, fail host snapshot
+with `NotSupportedError` instead of silently replaying the previous color.
+The raster crate replays a bounded integer-translation subset of this format; other
+pattern transforms return an error. The transfer format alone does not establish general
+raster or pixel parity.
+
 `restoreJSON(canvas, text)` accepts one complete, unpositioned RGBA8/sRGB
 `putImageData` seed matching the canvas's native dimensions. A host must flatten old
 render operations into that bitmap first. Validation and pixel allocation complete
@@ -526,3 +756,98 @@ success through the actual typed `ReturnValue` selected by V8. Generic callbacks
 can satisfy the default void return slot and the native SDK Boolean slot without
 casting their callback frames or guessing the ABI from an engine version. Native
 SDK compilation, linking and runtime validation remain separate requirements.
+
+### Opt-in FormData host
+
+`browser_env::install_form_data_host` installs an entry-owning `FormData`
+constructor over the native form-entry transaction and `formdata` event. It
+requires three trusted callbacks from a real Blob/File host in the same realm:
+`is_blob(value)`, `to_file(blob, filename, provided)`, and
+`snapshot_file(value)`. The last returns the host's private
+`{kind: "file", value, name}` record for a genuine File or null otherwise.
+`to_file` must preserve a File when no filename is supplied and create a real
+File with the requested name for other Blob cases. The embedder must install its
+File constructor and call `capture_file_host` before page script. The FormData
+host does not supply or emulate Blob, File, bytes, or streams; do not install it
+without a genuine provider. It does not replace an existing FormData constructor.
+The constructor is a JavaScript implementation; complete browser interface and
+File interoperability parity have not yet been established.
+
+This is opt-in. The standalone WPT probes do not yet install a real Blob/File
+provider, so this API alone does not turn their FormData results into passes.
+
+`install_blob_file_form_data_host` is an experimental, opt-in byte-backed
+provider for standalone hosts. It owns Blob and File bytes and metadata, binds
+those files to native input selections and FormData, and shares private brands
+across realms in one isolate. Its File API is incomplete: Blob streaming and
+full Web IDL behavior are not established. Install it only before page code and
+only where that limited API is acceptable. For startup snapshots, install this
+host after restoring the context; serializing an already installed host is not
+supported. The classic WPT probe enables this
+provider only when `TURBO_DOM_WPT_EXPERIMENTAL_FILE_HOST` is set; results under
+that switch are experimental and do not establish full File API conformance.
+
+## Trusted touch input
+
+`browser_env::host_touch(scope, document, phase, points, activate, focus)`
+delivers changed contacts for a single physical document. The embedder must
+activate the isolate, enter the current frame context and supply hit-tested
+light-DOM elements. Keep a contact's identifier stable until End or Cancel.
+Use at most ten live contacts. Supply frame-local CSS pixel client and page
+coordinates, screen coordinates, radii, pressure, and recognized tap count.
+Set `internal_hit` on Start only when the hit is a user-agent control part such
+as a text editor. Its exposed host receives retargeted events while the internal
+part holds implicit capture.
+
+Use `TouchPhase::Start`, `Move`, `End` or `Cancel` with a slice of `TouchPoint`.
+The host owns gesture recognition, coordinate adjustment and scrolling.
+A Move is a recognized manipulation and suppresses tap compatibility. Cancel
+when scrolling takes the gesture. The Chrome profile splits simultaneous
+down/up changes by contact as observed through Chrome 158 CDP. Spec mode
+groups changes within a tick by target.
+
+Both host hooks take a scope and a V8 object. On End, `activate` receives
+the document before events. Grant host activation and call
+`notify_user_activation` once. After an uncanceled compatibility mousedown,
+`focus` receives the hit element. Use the host's normal focus policy and a
+captured focus intrinsic. Never look up guest-replaced methods.
+
+`TouchResult` reports pointer IDs in submitted order, whether a touch event
+was prevented, and whether a click was sent. Invalid batches fail before
+events. `TouchError::Interrupted` abandons the current device contacts if
+delivery becomes unsafe. Retire a context with `host_internals::retire_context`
+when its frame is removed or navigates. Stop routing its input at that point.
+
+A light-DOM touch may explicitly capture the pointer on a connected shadow
+descendant. Starting or hit-testing a touch directly inside a shadow tree is
+unsupported until TouchLists can be retargeted per listener. The host still
+owns modal hit testing, cross-frame coordinates, physical device routing,
+tap timing, movement thresholds and UA gesture adjustment.
+
+Use `browser_env::host_touch_with_policy(scope, document, phase, points,
+activate, focus, &policy)` for a live renderer. Implement both methods of
+`browser_env::TouchPolicy` in the active physical frame. The callbacks run
+synchronously with no native tree or device borrow held.
+
+- `pointer_default` receives the actual pointerdown or pointerup event after
+  dispatch. Use the hit and client coordinates to identify a modal backdrop,
+  then call `light_dismiss(scope, event, backdrop)`.
+- `compatibility_hit` resolves the current light-DOM element at the frame's
+  client coordinates before hover, mouse press and mouse release. Return
+  `Ok(None)` to suppress the remaining compatibility events. This leaves
+  `touch_prevented` unchanged. Return `Err(TouchError::Interrupted)` from
+  either hook if delivery can no longer continue safely.
+
+The initial hit must exclude inert subtrees. A native modal dialog escapes
+inertness inherited from outside the dialog, but its own inert attribute
+and inert descendants still count. Recheck the top layer and backing hit
+after guest callbacks. The driver checks live HTML
+disabled state before each mouse button event and click. A descendant can
+receive those events up to the disabled control boundary. A release over
+another element clicks the nearest common ancestor of the press and release
+targets if both remain connected. As in Chrome, a boundary listener may
+detach the current target without changing the event already being delivered.
+When press and release share a target, removing it in mouseup still sends
+that element a click. Plain `host_touch` uses the supplied hit
+without another layout query. It can drop stale compatibility hits but
+cannot locate a newly exposed element or dismiss a backdrop by itself.

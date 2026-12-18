@@ -1,0 +1,15 @@
+{
+  "kind": "replayed retained merged V8 ranges using same Node merger",
+  "matched": true,
+  "totals": {
+    "totalLineCount": 23722,
+    "totalBranchCount": 16828,
+    "totalFunctionCount": 3946,
+    "coveredLineCount": 23722,
+    "coveredBranchCount": 16384,
+    "coveredFunctionCount": 3946,
+    "coveredLinePercent": 100,
+    "coveredBranchPercent": 97.36154028999286,
+    "coveredFunctionPercent": 100
+  }
+}

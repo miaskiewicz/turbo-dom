@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/dom-conformance-scope-chrome-control.mjs",
+    "sha256": "cb3694e1fbd3b13e3b8f0dc1eab316e44a9da75394970b597031191982ed1a3d"
+  },
+  "probe": {
+    "path": "test/fixtures/dom-conformance-scope-probe.js",
+    "sha256": "bb8be51c0828324c486f86ab8c5e4dd74b19b20c026ff32ce0a3b1b5eb7f7b8f"
+  },
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "surface": {
+    "orders": [
+      [
+        "EventTarget",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "Window",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "ControllerSignal",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "AbortSignal.abort",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "AbortSignal.any",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "AbortSignal.timeout",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ],
+      [
+        "MessagePort",
+        [
+          "bubbling",
+          "capturing"
+        ]
+      ]
+    ],
+    "template": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  }
+}

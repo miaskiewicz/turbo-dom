@@ -14,7 +14,7 @@ fn select_element_members_match_chrome156_control() {
     let cases_bytes = include_bytes!("select_element_cases.json");
     let probe = include_str!("select_element_probe.js");
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -58,7 +58,7 @@ fn select_indexed_interceptor_leaves_other_nodes_ordinary() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     v8::tc_scope!(let scope,scope);
     let source = concat!(
         "return ",
@@ -89,7 +89,7 @@ fn run_option_probe() -> (serde_json::Value, serde_json::Value) {
     let cases_bytes = include_bytes!("option_factory_cases.json");
     let probe = include_str!("option_factory_probe.js");
     let cases: serde_json::Value = serde_json::from_slice(cases_bytes).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -147,4 +147,85 @@ fn options_collection_definer_matches_chrome156_control() {
     let found = mismatches(&actual["collection"], &expected["collection"]);
     assert!(found.is_empty(), "{}", found.join("\n"));
     assert_eq!(actual, expected);
+}
+
+#[test]
+fn option_and_optgroup_move_selectedness_matches_chrome158() {
+    super::super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let probe = include_str!("select_move_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("select_move_chrome158.json")).unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, probe).unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let actual = v8::json::stringify(scope, value)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
+        control["result"]
+    );
+    reset();
+}
+
+#[test]
+fn option_move_ignores_poisoned_array_and_object_prototypes() {
+    super::super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><select><option>A</option><option>B</option></select></body>",
+    );
+    crate::browser_env::run_js_checked(
+        scope,
+        r#"(()=>{
+      const select=document.querySelector('select'), option=select.firstElementChild;
+      if ('__captureSelectMove' in window) throw Error('private hook exposed');
+      let calls=0;
+      Object.defineProperty(Array.prototype,'0',{configurable:true,set(){calls++;throw Error('array setter')}});
+      Object.defineProperty(Object.prototype,'item',{configurable:true,set(){calls++;throw Error('item setter')}});
+      try { document.body.moveBefore(option,null); }
+      finally { delete Array.prototype[0];delete Object.prototype.item; }
+      if(calls||!option.selected||select.selectedIndex!==0) throw Error('move setter '+calls);
+    })()"#,
+    );
+    reset();
+}
+
+#[test]
+fn option_move_walks_deep_optgroup_iteratively() {
+    super::super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    crate::browser_env::run_js_checked(
+        scope,
+        r#"(()=>{
+      const a=document.createElement('select'),b=document.createElement('select'),group=document.createElement('optgroup');
+      document.body.append(a,b);a.append(group);let node=group;
+      for(let i=0;i<2000;i++){const child=document.createElement('div');node.append(child);node=child;}
+      const option=document.createElement('option');node.append(option);
+      if(!option.selected)throw Error('initial selection');
+      b.moveBefore(group,null);
+      if(!option.selected||b.selectedIndex!==0)throw Error('moved selection');
+    })()"#,
+    );
+    reset();
 }

@@ -1,0 +1,1321 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "native-collection-platform-v2-probe.js",
+  "probeSha256": "2eb7fa46f32d3448c6e2391e2d6680c6b8feb50040efb985e66b243ad1a7379d",
+  "collector": "native-collection-platform-v2-chrome-control.mjs",
+  "collectorSha256": "f1211881d62d5b00b27459f0a274bc84c2469bcff90f77c3b87f96467e907ee3",
+  "capturedAtUtc": "2026-12-16T03:43:33.448Z",
+  "result": {
+    "rows": [
+      {
+        "key": "0",
+        "operation": "reflectSet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "sloppySet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "value": "i#named"
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "strictSet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "reflectDefine",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "objectDefine",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "reflectDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "value": false
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "sloppyDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "value": false
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "0",
+        "operation": "strictDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "reflectSet",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "sloppySet",
+        "before": null,
+        "result": {},
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "strictSet",
+        "before": null,
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "reflectDefine",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "objectDefine",
+        "before": null,
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "reflectDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "sloppyDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "99",
+        "operation": "strictDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "reflectSet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "sloppySet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "value": "i#named"
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "strictSet",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "reflectDefine",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "objectDefine",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "reflectDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "value": false
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "sloppyDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "value": false
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "named",
+        "operation": "strictDelete",
+        "before": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        },
+        "value": "i#named",
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "reflectSet",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "fresh",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "sloppySet",
+        "before": null,
+        "result": {
+          "value": 5
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "fresh",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "strictSet",
+        "before": null,
+        "result": {
+          "value": 5
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "fresh",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "reflectDefine",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 7,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        },
+        "value": 7,
+        "ownKeys": [
+          "0",
+          "1",
+          "fresh",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "objectDefine",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 7,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        },
+        "value": 7,
+        "ownKeys": [
+          "0",
+          "1",
+          "fresh",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "reflectDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "sloppyDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "fresh",
+        "operation": "strictDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "reflectSet",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "4294967295",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "sloppySet",
+        "before": null,
+        "result": {
+          "value": 5
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "4294967295",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "strictSet",
+        "before": null,
+        "result": {
+          "value": 5
+        },
+        "after": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "value": 5,
+        "ownKeys": [
+          "0",
+          "1",
+          "4294967295",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "reflectDefine",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 7,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        },
+        "value": 7,
+        "ownKeys": [
+          "0",
+          "1",
+          "4294967295",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "objectDefine",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 7,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        },
+        "value": 7,
+        "ownKeys": [
+          "0",
+          "1",
+          "4294967295",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "reflectDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "sloppyDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      },
+      {
+        "key": "4294967295",
+        "operation": "strictDelete",
+        "before": null,
+        "result": {
+          "value": true
+        },
+        "after": null,
+        "value": null,
+        "ownKeys": [
+          "0",
+          "1",
+          "named"
+        ]
+      }
+    ],
+    "metadata": {
+      "class": "[object HTMLCollection]",
+      "prototype": true,
+      "instance": true,
+      "keys": [
+        "0",
+        "1",
+        "expando",
+        "symbol"
+      ],
+      "expando": {
+        "value": 11,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "symbol": 12,
+      "live": [
+        2,
+        3,
+        2
+      ],
+      "saved": "i"
+    },
+    "fake": {
+      "error": "TypeError",
+      "genuine": true
+    },
+    "receiverRows": [
+      {
+        "key": "0",
+        "kind": "ordinary",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "derived",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "99",
+        "kind": "ordinary",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": null
+      },
+      {
+        "key": "99",
+        "kind": "derived",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": null
+      },
+      {
+        "key": "named",
+        "kind": "ordinary",
+        "result": {
+          "value": false
+        },
+        "receiverOwn": null,
+        "receiverValue": null,
+        "base": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "derived",
+        "result": {
+          "value": false
+        },
+        "receiverOwn": null,
+        "receiverValue": "i#named",
+        "base": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "fresh",
+        "kind": "ordinary",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": null
+      },
+      {
+        "key": "fresh",
+        "kind": "derived",
+        "result": {
+          "value": true
+        },
+        "receiverOwn": {
+          "value": 5,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true
+        },
+        "receiverValue": 5,
+        "base": null
+      }
+    ],
+    "definitionRows": [
+      {
+        "key": "0",
+        "kind": "empty",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "empty",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "same",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "same",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "accessor",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "0",
+        "kind": "accessor",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        }
+      },
+      {
+        "key": "99",
+        "kind": "empty",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": null
+      },
+      {
+        "key": "99",
+        "kind": "empty",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": null
+      },
+      {
+        "key": "99",
+        "kind": "same",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": null
+      },
+      {
+        "key": "99",
+        "kind": "same",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": null
+      },
+      {
+        "key": "99",
+        "kind": "accessor",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": null
+      },
+      {
+        "key": "99",
+        "kind": "accessor",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": null
+      },
+      {
+        "key": "named",
+        "kind": "empty",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "empty",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "same",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "same",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "accessor",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "named",
+        "kind": "accessor",
+        "operation": "object",
+        "result": {
+          "error": "TypeError",
+          "genuine": true
+        },
+        "after": {
+          "value": "i#named",
+          "writable": false,
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "length",
+        "kind": "empty",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        }
+      },
+      {
+        "key": "length",
+        "kind": "empty",
+        "operation": "object",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        }
+      },
+      {
+        "key": "length",
+        "kind": "same",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 2,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        }
+      },
+      {
+        "key": "length",
+        "kind": "same",
+        "operation": "object",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "value": 2,
+          "writable": false,
+          "enumerable": false,
+          "configurable": false
+        }
+      },
+      {
+        "key": "length",
+        "kind": "accessor",
+        "operation": "reflect",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "enumerable": false,
+          "configurable": true
+        }
+      },
+      {
+        "key": "length",
+        "kind": "accessor",
+        "operation": "object",
+        "result": {
+          "value": true
+        },
+        "after": {
+          "enumerable": false,
+          "configurable": true
+        }
+      }
+    ]
+  }
+}

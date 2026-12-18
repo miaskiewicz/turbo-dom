@@ -1039,3 +1039,116 @@ fn window_getter_receivers_match_chrome158_before_and_after_retirement() {
     }
     isolate.remove_slot::<Rc<Host>>();
 }
+
+#[test]
+fn guarded_document_accepts_lexical_window_and_tracks_current_proxy_document() {
+    fixture(|scope, _, source, _| {
+        let global = source.global(scope);
+        let lexical = global.get_prototype(scope).unwrap();
+        set(scope, source, "lexicalWindow", lexical);
+        assert_js(
+            scope,
+            "Object.getOwnPropertyDescriptor(window,'document').get.call(lexicalWindow)===document",
+        );
+        assert_js(scope, "(()=>{const get=Object.getOwnPropertyDescriptor(window,'document').get;for(const value of [{},Object.create(Window.prototype),new Proxy(window,{})]){try{get.call(value);return false}catch(e){if(!(e instanceof TypeError)||e.message!=='Illegal invocation')return false}}return true})()");
+        let token = source.get_security_token(scope);
+        let replacement = navigated_document(
+            scope,
+            source,
+            token,
+            "https://source.example/current",
+            "<!doctype html><body>replacement document</body>",
+        );
+        let scope = &mut v8::ContextScope::new(scope, replacement);
+        assert_js(scope, "document.body.textContent==='replacement document'");
+    });
+}
+
+#[test]
+fn exception_capture_rejects_non_constructor_without_guest_coercion() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    eval(scope, "globalThis.hooks=0;globalThis.DOMException={toString(){hooks++;throw Error('guest coercion')}}");
+    assert!(!capture_auxiliary_window_exception(scope, context));
+    assert_js(scope, "hooks===0");
+}
+
+#[test]
+fn saved_cross_origin_capabilities_do_not_call_hosts_after_proxy_detachment() {
+    fixture(|scope, host, _, target| {
+        install_auxiliary_window_hooks(
+            target,
+            AuxiliaryWindowHooks {
+                location: Some(location),
+                navigate: Some(navigate),
+                focus: Some(focus),
+                ..Default::default()
+            },
+        );
+        eval(scope, "globalThis.savedFocus=target.focus;globalThis.savedLocation=Object.getOwnPropertyDescriptor(target,'location')");
+        target.detach_global();
+        assert_js(scope, "savedFocus()===undefined && savedLocation.get.call(target)===undefined && savedLocation.set.call(target,'/detached')===undefined");
+        assert!(host.actions.borrow().is_empty());
+        assert!(host.navigations.borrow().is_empty());
+    });
+}
+
+#[test]
+fn exception_capture_requires_a_live_lexical_window() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    eval(scope, "globalThis.DOMException=Error");
+    let global = context.global(scope);
+    let null = v8::null(scope);
+    assert_eq!(global.set_prototype(scope, null.into()), Some(true));
+    assert!(!capture_auxiliary_window_exception(scope, context));
+}
+
+#[test]
+fn document_guard_refuses_a_staged_window_without_its_lexical_global() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let context = create_auxiliary_window_context(scope, None);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    initialize_auxiliary_document(scope, "<!doctype html><body>staged</body>");
+    context.detach_global();
+    assert!(!install_auxiliary_window_document_guard(scope, context));
+}
+
+#[test]
+fn unregistered_parent_cannot_publish_a_registered_child_from_a_stale_host_list() {
+    fixture(|scope, host, source, target| {
+        let child = nested_child(scope, target, &"Owned".encode_utf16().collect::<Vec<_>>());
+        host.children
+            .borrow_mut()
+            .push(v8::Global::new(scope, child));
+        let unregistered = create_auxiliary_window_context(scope, None);
+        let token = v8::String::new(scope, "https://unregistered.example").unwrap();
+        unregistered.set_security_token(token.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, unregistered);
+            initialize_auxiliary_document(scope, "<!doctype html><body>unregistered</body>");
+        }
+        install_auxiliary_window_hooks(
+            unregistered,
+            AuxiliaryWindowHooks {
+                children: Some(children),
+                ..Default::default()
+            },
+        );
+        let window = unregistered.global(scope);
+        set(scope, source, "unregisteredParent", window.into());
+        assert_js(scope, "(()=>{try{void unregisteredParent.Owned;return false}catch(e){return e.name==='SecurityError'}})()");
+        assert!(auxiliary_context_identity(unregistered).is_none());
+        assert!(!auxiliary_context_identity(child).unwrap().closed);
+    });
+}

@@ -108,7 +108,7 @@ fn interface_key_order_matches_chrome156_control() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -135,7 +135,7 @@ fn deferred_key_order_finishes_like_an_install() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     key_order::defer(scope);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -212,7 +212,7 @@ fn deferred_key_order_moves_track_constants_like_chrome156() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     key_order::defer(scope);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -261,7 +261,7 @@ fn reinstall_into_an_arranged_realm_keeps_track_key_order_like_chrome156() {
         serde_json::from_str(include_str!("key_order_chrome156.json")).unwrap();
     for pass in ["first install", "second install"] {
         key_order::defer(scope);
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
@@ -303,7 +303,7 @@ fn page_reaches_no_engine_shims_chrome_lacks() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -343,7 +343,7 @@ fn key_order_arrange_skips_tampered_interface_globals() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     key_order::defer(scope);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     // Node -> a non-function value (function-cast guard); Document -> an arrow function, which has no
     // `.prototype` (prototype-cast guard); a description-less Symbol own key on Element.prototype

@@ -1,0 +1,49 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    100,
+    100
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "1a4f3aec61faa68024a604186ca16a0072d296eda704b8969601495cfaf3f540",
+  "points": [
+    [
+      8,
+      10
+    ],
+    [
+      12,
+      10
+    ],
+    [
+      6,
+      10
+    ]
+  ],
+  "hits": [
+    [
+      "target",
+      "parent",
+      "root",
+      "BODY",
+      "HTML"
+    ],
+    [
+      "parent",
+      "root",
+      "BODY",
+      "HTML"
+    ],
+    [
+      "root",
+      "BODY",
+      "HTML"
+    ]
+  ]
+}

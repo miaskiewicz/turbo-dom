@@ -963,5 +963,8 @@ pub fn create_context<'s>(
         },
     );
     context.set_slot(Rc::new(ManagedProxy));
+    if let Some(previous) = previous {
+        super::inherit_dom_conformance(previous, context);
+    }
     context
 }

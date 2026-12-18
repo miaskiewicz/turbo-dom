@@ -271,3 +271,10 @@ test('canonical generated slotted pseudo projection keeps exact chain and actual
  }
  assert.equal(compileCssSelectorProgram('::slotted(.on)',{shadow:true,pseudo:'before'}).selectorCount,0);
 });
+
+test('constraint validity refuses CSS facts without trusted state', () => {
+  const f=fixture();
+  for(const selector of [':valid',':invalid']) {
+    assert.throws(()=>matchesCssFacts(f.id('check'),program(selector),{},f.nav),CssFactsUnavailable);
+  }
+});

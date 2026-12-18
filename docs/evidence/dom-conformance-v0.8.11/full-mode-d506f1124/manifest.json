@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "d506f1124c95281714e84d369eeb69b34ba09590",
+  "laterUnmeasuredCommits": {
+    "mutationInventoryOnlyPlan": "a404f62d6",
+    "eventWindowRuntimeRefactor": "969c846a6"
+  },
+  "files": {
+    "README.md": {
+      "bytes": 4539,
+      "sha256": "b73942f1f7ea282c8eec04fd75518f741122e1b0241d7b0a048dab3b3304bd7d"
+    },
+    "packet.json.gz": {
+      "bytes": 5469056,
+      "sha256": "45394ccf245c478dcf4b12b4c508e509842e5327883eb978a12a9e1f52e6d03d"
+    },
+    "summary.json": {
+      "bytes": 11052,
+      "sha256": "c0b381e01bd1f66c4d1ebc443aae8538d982cd5cdaa3ab22842e0d7a9d64b145"
+    },
+    "verify.py": {
+      "bytes": 3987,
+      "sha256": "1df0fe538faf9f0fb85895ece61972dcb6368ca8194df8df7286b6af5a7da98d"
+    }
+  }
+}

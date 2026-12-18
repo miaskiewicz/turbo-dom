@@ -18,7 +18,7 @@ fn dom_traversal_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("dom_traversal_probe.js")).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -52,5 +52,37 @@ fn dom_traversal_matches_chrome158() {
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
     branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn treewalker_nonstandard_filter_values_match_chrome158() {
+    use sha2::Digest;
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let probe = include_str!("treewalker_filter_values_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("treewalker_filter_values_chrome158.json")).unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
+    );
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, probe).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let actual = v8::json::stringify(scope, result)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
+        control["result"]
+    );
     reset();
 }

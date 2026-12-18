@@ -1,5 +1,5 @@
 //! Lossless native character payloads. Ordinary UTF-8 values keep compact storage.
-use super::{Handle, NewNode, NodeType, Tree};
+use super::{qualified_index, Handle, NewNode, NodeType, Tree};
 use smol_str::SmolStr;
 use std::fmt;
 
@@ -83,6 +83,16 @@ impl DomString {
             })),
         }
     }
+    pub(super) fn units_len_at_most(&self, limit: usize) -> usize {
+        match self {
+            Self::Units(value) => value.units.len(),
+            _ => self
+                .as_str()
+                .encode_utf16()
+                .take(limit.saturating_add(1))
+                .count(),
+        }
+    }
     pub(super) fn units(&self) -> Vec<u16> {
         match self {
             Self::Units(value) => value.units.to_vec(),
@@ -103,6 +113,9 @@ impl DomString {
             Self::Units(value) => value.units.as_ref() == units,
             _ => self.as_str().encode_utf16().eq(units.iter().copied()),
         }
+    }
+    pub(super) fn has_unpaired_units(&self) -> bool {
+        matches!(self, Self::Units(_))
     }
     pub(super) fn unpaired_units(&self) -> Option<Box<[u16]>> {
         match self {
@@ -322,21 +335,27 @@ impl Tree {
         if !self.is_recording() {
             return None;
         }
-        let data = self
-            .native_attributes(node)
-            .into_iter()
-            .find(|record| record.qualified == name)?;
+        let rows = self.native_attributes(node);
+        let index = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |record| record.qualified == name,
+        )?;
+        let data = &rows[index];
         self.attribute_units
-            .get(&(node, data.ns, data.local))
+            .get(&(node, data.ns.clone(), data.local.clone()))
             .cloned()
     }
     #[must_use]
     pub fn get_attribute_utf16(&self, node: Handle, name: &str) -> Option<Vec<u16>> {
-        let data = self
-            .native_attributes(node)
-            .into_iter()
-            .find(|record| record.qualified == name)?;
-        Some(self.native_attribute_value(node, &data))
+        let rows = self.native_attributes(node);
+        let index = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |record| record.qualified == name,
+        )?;
+        let data = &rows[index];
+        Some(self.native_attribute_value(node, data))
     }
     #[must_use]
     pub fn get_attribute_ns_utf16(
@@ -412,7 +431,7 @@ impl Tree {
         };
         data.legacy.value = String::from_utf16_lossy(units).into();
         if let Some(owner) = self.attribute_owner(node) {
-            self.set_native_attribute_record(owner, &data);
+            self.set_native_attribute_ns_value(owner, &data);
             self.retain_native_attribute_value(owner, &data, units);
         } else {
             self.set_attribute_value(node, &String::from_utf16_lossy(units));
@@ -437,7 +456,11 @@ impl Tree {
         let units = self.node_value_utf16(node).unwrap_or_default();
         let offset = offset.min(units.len());
         self.set_text_content_utf16(node, &units[..offset]);
-        let tail = self.create_text_node_utf16(&units[offset..]);
+        let tail = if self.node_type(node) == NodeType::CDataSection {
+            self.create_cdata_section_utf16(&units[offset..])
+        } else {
+            self.create_text_node_utf16(&units[offset..])
+        };
         if let Some(parent) = self.parent(node) {
             let reference = self.next_sibling(node);
             self.insert_before(parent, tail, reference);
@@ -501,6 +524,35 @@ impl PartialEq<&str> for DomString {
 #[cfg(test)]
 mod payload_tests {
     use super::*;
+    #[test]
+    fn cdata_split_keeps_type_units_and_mutation_records() {
+        let mut tree = Tree::parse("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let original = tree.create_cdata_section_utf16(&[65, 0xd83d, 0xde00, 66]);
+        tree.append_child(root, original);
+        tree.start_recording();
+        let tail = tree.split_text_utf16(original, 2);
+        assert_eq!(tree.node_type(original), NodeType::CDataSection);
+        assert_eq!(tree.node_type(tail), NodeType::CDataSection);
+        assert_eq!(tree.node_value_utf16(original), Some(vec![65, 0xd83d]));
+        assert_eq!(tree.node_value_utf16(tail), Some(vec![0xde00, 66]));
+        assert_eq!(tree.children(root), [original, tail]);
+        let events = tree.take_mutation_events_utf16();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].event.record.target(), original);
+        assert_eq!(events[0].old_value, Some(vec![65, 0xd83d, 0xde00, 66]));
+        assert_eq!(events[1].event.record.target(), root);
+        assert_eq!(events[1].event.record.added(), [tail]);
+        let detached = tree.create_cdata_section_utf16(&[0xd800, 66]);
+        let detached_tail = tree.split_text_utf16(detached, 0);
+        assert_eq!(tree.node_type(detached_tail), NodeType::CDataSection);
+        assert_eq!(tree.node_value_utf16(detached_tail), Some(vec![0xd800, 66]));
+        assert!(tree.parent(detached_tail).is_none());
+        let text = tree.create_text_node_utf16(&[65, 66]);
+        let text_tail = tree.split_text_utf16(text, 1);
+        assert_eq!(tree.node_type(text_tail), NodeType::Text);
+    }
+
     #[test]
     fn ordinary_payload_preserves_compact_layout_and_clone_identity() {
         assert_eq!(

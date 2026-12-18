@@ -1,0 +1,166 @@
+{
+  "sourceCommit": "a78cae708",
+  "baseCommit": "3d7e7a951",
+  "chromePin": {
+    "channel": "Stable",
+    "platform": "mac-arm64",
+    "version": "158.0.8127.88",
+    "announcement_url": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html",
+    "channel_metadata_url": "https://googlechromelabs.github.io/chrome-for-testing/",
+    "source_url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/mac-arm64/chrome-mac-arm64.zip",
+    "archive_sha256": "6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6",
+    "executable_sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "chromium_deps_url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/DEPS",
+    "v8_revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "v8_header_url": "https://chromium.googlesource.com/v8/v8/+/b601a2347f005e8bfadd32f285df97ffba5cf1bd/include/v8-version.h",
+    "v8_version": "15.8.62.31"
+  },
+  "chromePinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "runs": [
+    {
+      "path": "chrome-158-cloneContents.json.gz",
+      "sha256": "742d0e8be9ac5dfb8e3214b112164e890c3c84f83d70e16117f32d296e509a8a",
+      "variant": "/dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+      "mode": "chrome-158",
+      "rows": 5,
+      "pass": 5,
+      "resources": {
+        "dom/ranges/Range-cloneContents-around-shadow.tentative.html": "bbea4ffbf59385d66838821defceaff34462c78dfb78aab5b29f4f8a78dc756a",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "path": "chrome-158-extractContents.json.gz",
+      "sha256": "fee364de3d1c03473bce8e13786232498e586433d23c3fe1810efc7141478820",
+      "variant": "/dom/ranges/Range-extractContents-around-shadow.tentative.html",
+      "mode": "chrome-158",
+      "rows": 13,
+      "pass": 13,
+      "resources": {
+        "dom/ranges/Range-extractContents-around-shadow.tentative.html": "b348670eb66cf50caa15055b53343c85a44738892236015398bdee25b896ba16",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "path": "spec-cloneContents.json.gz",
+      "sha256": "742d0e8be9ac5dfb8e3214b112164e890c3c84f83d70e16117f32d296e509a8a",
+      "variant": "/dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+      "mode": "spec",
+      "rows": 5,
+      "pass": 5,
+      "resources": {
+        "dom/ranges/Range-cloneContents-around-shadow.tentative.html": "bbea4ffbf59385d66838821defceaff34462c78dfb78aab5b29f4f8a78dc756a",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "path": "spec-extractContents.json.gz",
+      "sha256": "fee364de3d1c03473bce8e13786232498e586433d23c3fe1810efc7141478820",
+      "variant": "/dom/ranges/Range-extractContents-around-shadow.tentative.html",
+      "mode": "spec",
+      "rows": 13,
+      "pass": 13,
+      "resources": {
+        "dom/ranges/Range-extractContents-around-shadow.tentative.html": "b348670eb66cf50caa15055b53343c85a44738892236015398bdee25b896ba16",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    }
+  ],
+  "logs": [
+    {
+      "path": "normal-hook.log.gz",
+      "sha256": "6bd370d8a7c693e0eb14e1bf0597c54162619c8318947a5ee5d4200c757a1c7c",
+      "rawSha256": "b15156204e69327bcf84e7fb14c0fd3e433a7a788e2fd20ddfdba4e8fd1413cc"
+    },
+    {
+      "path": "focused.log.gz",
+      "sha256": "a6baab9356d5562e994b7da6f9513aeb5d20e9155088e4528a8446c8d48111ad",
+      "rawSha256": "93b61fbb08c5a7802c6f8f4b055f6d8a4027d5074d28c7c70d3451a395f8a333"
+    },
+    {
+      "path": "napi-build.log.gz",
+      "sha256": "cfab469984bcafec280dd842484dc192a97cc9e3037299869f84d6af592e3601",
+      "rawSha256": "a5974ccccf1a7e70d2a43b67a8c02725134f0dc7d3bbdc33b4d82a544bd1be47"
+    },
+    {
+      "path": "chrome-wrapper.log.gz",
+      "sha256": "6750c5662e24bc2955f864fe3fc0472ac6fbc8ef951d111ce8aa76c3b0023abc",
+      "rawSha256": "a0a424196fbb0261d8f29b222ff8564945bd550e8f8f98d5719944fe1976067c"
+    },
+    {
+      "path": "collector-missing-dependency.log.gz",
+      "sha256": "9a000e834cccdc37708b25cb788ba647cc5e3dd55b87e9b9d17dccdbf745c4c6",
+      "rawSha256": "ed67d6479518ac8f821151e52b8c2d7d8e2590ab59daa18520c754536529ac1e"
+    }
+  ],
+  "v2TracedRuns": [
+    {
+      "path": "v2-chrome-158-cloneContents-traced.json.gz",
+      "sha256": "9124a26086be96b4c5dfaeeb75231423e2f5b616ee8e94928078fd35ec74b5b6",
+      "rawSha256": "a48ce8614f5f9eabaf522d019f416499f31f6ccb6ee2b3c76609246e6c4c09a3",
+      "mode": "chrome-158",
+      "rows": 5,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "path": "v2-chrome-158-extractContents-traced.json.gz",
+      "sha256": "6c7bf8ce323e29e39be19332388f790a865cdbbcd994dfeb28ae59bbc9cc59ef",
+      "rawSha256": "7d8763948ee93a6b1327863bfdc57991fdb869da9dc18688c6aeb2a1d82ad688",
+      "mode": "chrome-158",
+      "rows": 13,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "chrome-158",
+          "control": "pi-replacement-character",
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "path": "v2-spec-cloneContents-traced.json.gz",
+      "sha256": "562ea57a92370095bd8e4d91894bef7e7f3ac8d7047ce0077d239f0c045b21a4",
+      "rawSha256": "dcc4fc5b3bad8cd178dfb731a41bf621e2a8739ef275937c0d19ae32025bb1c5",
+      "mode": "spec",
+      "rows": 5,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "path": "v2-spec-extractContents-traced.json.gz",
+      "sha256": "c323b59c850c517466f490770b9adaf9fb02baca2bba4c2499c83f02c255a17d",
+      "rawSha256": "710335f8c92f970757286af24b1a8eefc044c2d3bd7444d17ba1201132b4147e",
+      "mode": "spec",
+      "rows": 13,
+      "actualPiControls": [
+        {
+          "stage": "dom-conformance",
+          "engine": "npm",
+          "mode": "spec",
+          "control": "pi-replacement-character",
+          "accepted": true
+        }
+      ]
+    }
+  ]
+}

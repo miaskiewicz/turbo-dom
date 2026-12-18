@@ -1,0 +1,166 @@
+{
+  "Document": {
+    "rows": [
+      [
+        "Interfaces",
+        1
+      ],
+      [
+        "Caching is allowed",
+        0
+      ],
+      [
+        "Shouldn't be able to set unsigned properties on a HTMLCollection (non-strict mode)",
+        0
+      ],
+      [
+        "Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)",
+        1
+      ],
+      [
+        "Should be able to set expando shadowing a proto prop (item)",
+        1
+      ],
+      [
+        "Should be able to set expando shadowing a proto prop (namedItem)",
+        1
+      ],
+      [
+        "hasOwnProperty, getOwnPropertyDescriptor, getOwnPropertyNames",
+        0
+      ],
+      [
+        "HTML element with uppercase tagName never matches in HTML Documents",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, no prefix, lowercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, no prefix, uppercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, prefix, lowercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, prefix, uppercase name",
+        0
+      ],
+      [
+        "Element in HTML namespace, no prefix, non-ascii characters in name",
+        1
+      ],
+      [
+        "Element in non-HTML namespace, non-ascii characters in name",
+        0
+      ],
+      [
+        "Element in HTML namespace, prefix, non-ascii characters in name",
+        1
+      ],
+      [
+        "Element in non-HTML namespace, prefix, non-ascii characters in name",
+        0
+      ],
+      [
+        "getElementsByTagName('*')",
+        0
+      ],
+      [
+        "getElementsByTagName() should be a live collection",
+        1
+      ]
+    ],
+    "complete": {
+      "status": 0,
+      "message": null
+    }
+  },
+  "Element": {
+    "rows": [
+      [
+        "Interfaces",
+        1
+      ],
+      [
+        "Caching is allowed",
+        0
+      ],
+      [
+        "Shouldn't be able to set unsigned properties on a HTMLCollection (non-strict mode)",
+        0
+      ],
+      [
+        "Shouldn't be able to set unsigned properties on a HTMLCollection (strict mode)",
+        1
+      ],
+      [
+        "Should be able to set expando shadowing a proto prop (item)",
+        1
+      ],
+      [
+        "Should be able to set expando shadowing a proto prop (namedItem)",
+        1
+      ],
+      [
+        "hasOwnProperty, getOwnPropertyDescriptor, getOwnPropertyNames",
+        0
+      ],
+      [
+        "HTML element with uppercase tagName never matches in HTML Documents",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, no prefix, lowercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, no prefix, uppercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, prefix, lowercase name",
+        0
+      ],
+      [
+        "Element in non-HTML namespace, prefix, uppercase name",
+        0
+      ],
+      [
+        "Element in HTML namespace, no prefix, non-ascii characters in name",
+        1
+      ],
+      [
+        "Element in non-HTML namespace, non-ascii characters in name",
+        0
+      ],
+      [
+        "Element in HTML namespace, prefix, non-ascii characters in name",
+        1
+      ],
+      [
+        "Element in non-HTML namespace, prefix, non-ascii characters in name",
+        0
+      ],
+      [
+        "getElementsByTagName('*')",
+        0
+      ],
+      [
+        "getElementsByTagName() should be a live collection",
+        1
+      ],
+      [
+        "Matching the context object",
+        0
+      ]
+    ],
+    "complete": {
+      "status": 0,
+      "message": null
+    }
+  }
+}

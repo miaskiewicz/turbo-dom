@@ -10,7 +10,7 @@ fn with_page(html: &str, body: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     v8::tc_scope!(let scope, scope);
     body(scope);
     reset();
@@ -122,7 +122,7 @@ fn native_storage_collection_enforces_its_budgets() {
         let context = v8::Context::new(scope, Default::default());
         {
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_independent_html(scope, "<i>x</i>");
+            crate::browser_env::install_independent_html_checked(scope, "<i>x</i>");
         }
         assert_eq!(
             collect_native_storage(scope, wide, 2)

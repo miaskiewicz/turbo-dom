@@ -1,0 +1,47 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {spawnSync,execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {loadavg,freemem} from 'node:os';
+const [repoArg,wptArg,binArg,outArg]=process.argv.slice(2);
+const repo=resolve(repoArg),wpt=resolve(wptArg),binary=resolve(binArg),out=resolve(outArg);
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const {nativeClassicPlan,nativeClassicBudget}=await import(pathToFileURL(join(repo,'harness/dom-wpt/ranges-classic-worker.mjs')));
+const oldRoot=join(repo,'docs/evidence/dom-conformance-v0.8.11/native-range-ownership');
+const measurements=JSON.parse(readFileSync(join(oldRoot,'measurements.json')));
+const oldArchive=join(oldRoot,'reports.tar.gz');
+const oldFile=name=>execFileSync('tar',['-xOzf',oldArchive,name],{maxBuffer:8*1024*1024});
+mkdirSync(out);
+const binarySha256=sha(readFileSync(binary));const records=[];
+for(const old of measurements.baseline.cases){
+ const label=old.mode+'-'+old.file.split('/').at(-1).replace('.html','');
+ const dir=join(out,label);mkdirSync(dir);
+ const plan=nativeClassicPlan(wpt,old.file),budget=nativeClassicBudget(old.file);
+ if(budget!==old.budget||JSON.stringify(canonical(plan.resources))!==JSON.stringify(canonical(old.resources)))throw Error('changed budget/resources');
+ const scriptsSha256=plan.scripts.map(s=>sha(s)),htmlSha256=sha(plan.html);
+ if(JSON.stringify(scriptsSha256)!==JSON.stringify(old.scriptsSha256)||htmlSha256!==old.htmlSha256)throw Error('changed source extraction');
+ const scripts=join(dir,'scripts.json'),html=join(dir,'fixture.html');
+ writeFileSync(scripts,JSON.stringify(plan.scripts),{flag:'wx'});writeFileSync(html,plan.html,{flag:'wx'});
+ const oldStdout=oldFile('baseline/'+label+'/stdout.txt'),oldStderr=oldFile('baseline/'+label+'/stderr.txt');
+ writeFileSync(join(dir,'baseline.stdout'),oldStdout,{flag:'wx'});writeFileSync(join(dir,'baseline.stderr'),oldStderr,{flag:'wx'});
+ const previous=JSON.parse(oldStdout);
+ const args=[scripts,html,...(plan.deferredTail?['--stage-range-origin','http://wpt.test/'+old.file]:[])];
+ const loadBefore=loadavg(),freeBefore=freemem(),started=performance.now();
+ const run=spawnSync(binary,args,{env:{...process.env,TURBO_DOM_WPT_CONFORMANCE:old.mode},timeout:budget,maxBuffer:8*1024*1024});
+ const elapsedMs=performance.now()-started;
+ const stdout=run.stdout??Buffer.alloc(0),stderr=run.stderr??Buffer.alloc(0);
+ writeFileSync(join(dir,'stdout'),stdout,{flag:'wx'});writeFileSync(join(dir,'stderr'),stderr,{flag:'wx'});
+ let result=null,parseError=null;try{result=JSON.parse(stdout);}catch(error){parseError=error.message;}
+ const modeRows=stderr.toString('utf8').split('\n').filter(s=>s.startsWith('turbo-dom-wpt-conformance:')).map(s=>JSON.parse(s.slice('turbo-dom-wpt-conformance:'.length)));
+ const modeValid=modeRows.length===1&&modeRows[0].engine==='browserEnv'&&modeRows[0].mode===old.mode&&modeRows[0].control==='pi-replacement-character'&&modeRows[0].accepted===(old.mode==='spec');
+ const resultsEqual=result!==null&&JSON.stringify(canonical(result.results))===JSON.stringify(canonical(previous.results));
+ const tailValid=!plan.deferredTail||(result?.classicParserTail===plan.deferredTail&&result?.classicOrigin==='http://wpt.test/'+old.file);
+ const valid=run.status===0&&!run.error&&modeValid&&tailValid&&result?.complete?.status===0&&!result?.topLevelError&&(!result?.outcome||result.outcome==='complete')&&resultsEqual;
+ const row={file:old.file,mode:old.mode,budget,args,binarySha256,resources:plan.resources,scriptsSha256,htmlSha256,elapsedMs,loadBefore,loadAfter:loadavg(),freeBefore,freeAfter:freemem(),exitCode:run.status,signal:run.signal,error:run.error?{code:run.error.code,message:run.error.message}:null,parseError,modeRows,modeValid,tailValid,resultsEqual,valid,results:result?.results?.length??0,pass:result?.results?.filter(x=>x.status===0).length??0,fail:result?.results?.filter(x=>x.status===1).length??0,stdoutSha256:sha(stdout),stderrSha256:sha(stderr),baselineResultSha256:old.resultsSha256,canonicalResultsSha256:result?sha(JSON.stringify(canonical(result.results))):null};
+ writeFileSync(join(dir,'record.json'),JSON.stringify(row,null,2)+'\n',{flag:'wx'});records.push(row);writeFileSync(join(out,'summary.json'),JSON.stringify(records,null,2)+'\n');
+ console.log(JSON.stringify({file:old.file,mode:old.mode,budget,elapsedMs,valid,results:row.results}));
+}
+if(sha(readFileSync(binary))!==binarySha256)throw Error('binary changed during run');
+if(records.some(x=>!x.valid))process.exitCode=1;

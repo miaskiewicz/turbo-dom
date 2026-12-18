@@ -1,0 +1,60 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "text_decoder_659_probe.js",
+  "probeSha256": "f10f6a739c5224be6094e652aa17afed9f8be3451dab4834097b33898960dd3f",
+  "collectedAt": "2026-12-13T18:04:47.126Z",
+  "collector": "text-decoder-659-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "labels": [
+      "utf-16le",
+      "utf-16be",
+      "windows-1252",
+      "shift_jis",
+      "windows-1252",
+      "RangeError",
+      "RangeError"
+    ],
+    "values": [
+      "A",
+      "A",
+      "é€",
+      "あ",
+      "A",
+      "A",
+      "﻿A"
+    ],
+    "malformed": [
+      "�",
+      "TypeError",
+      "�",
+      "TypeError"
+    ],
+    "stream": [
+      "",
+      "",
+      "A",
+      "B"
+    ],
+    "order": [
+      "label",
+      "fatal",
+      "ignoreBOM"
+    ],
+    "brand": "TypeError",
+    "inputOrder": [],
+    "view": "€"
+  }
+}

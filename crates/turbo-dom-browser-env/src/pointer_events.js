@@ -1,6 +1,6 @@
 // Element pointer capture and Element.requestPointerLock over native per-document state
-// (pointer_events.rs). The only pointer is the mouse (id 1): it is always active, and its
-// active buttons state, capture processing and event retargeting belong to the embedder's
+// (pointer_events.rs). The mouse (id 1) is always active. Touch IDs exist only for a
+// live host contact. Mouse buttons, capture and retargeting belong to the embedder's
 // trusted input driver. Lock requests follow Chrome's PointerLockController: a request
 // without transient activation (every request when the embedder supplies no activation)
 // is refused with NotAllowedError and a pointerlockerror, a granted one resolves and
@@ -15,7 +15,28 @@
   const nodeType = accessor(g.Node.prototype, 'nodeType'), connectedOf = accessor(g.Node.prototype, 'isConnected');
   const ownerDocument = accessor(g.Node.prototype, 'ownerDocument');
   const Exception = __tsNs.DOMException, ErrorType = TypeError, PromiseType = Promise, EventType = g.Event;
-  const MOUSE = 1;
+  // Capture before the guest can replace constructors or iterable methods. This
+  // factory builds ordinary untrusted instances. Only the Rust driver can dispatch.
+  const Pointer = g.PointerEvent, Mouse = g.MouseEvent, Contact = g.Touch, TouchEventType = g.TouchEvent;
+  const touchSource = new g.InputDeviceCapabilities({firesTouchEvents:true});
+  const iterator = Symbol.iterator;
+  const sequence = items => ({__proto__:null, [iterator]() {
+    let index = 0;
+    return {__proto__:null, next() {
+      if (index >= items.length) return {__proto__:null, done:true};
+      return {__proto__:null, done:false, value:items[index++]};
+    }};
+  }});
+  const factories = [
+    (type, init) => new Contact(init),
+    (type, init) => new Pointer(type, init),
+    (type, init) => new Mouse(type, {...init, __proto__:null, sourceCapabilities:touchSource}),
+    (type, init) => new Pointer(type, {...init, __proto__:null, sourceCapabilities:touchSource}),
+    (type, init) => new TouchEventType(type, {...init, __proto__:null, sourceCapabilities:touchSource,
+      touches:sequence(init.touches), targetTouches:sequence(init.targetTouches), changedTouches:sequence(init.changedTouches)}),
+    () => touchSource
+  ];
+  g.__touchDeviceFactory = (kind,type,init) => factories[kind](type,init);
   const isElement = value => { try { return apply(nodeType, value, []) === 1; } catch (_) { return false; } };
   const brand = receiver => { if (!isElement(receiver)) throw new ErrorType('Illegal invocation'); };
   const execute = (operation, message) => "Failed to execute '" + operation + "' on 'Element': " + message;
@@ -45,21 +66,21 @@
     brand(this);
     const id = pointerId('setPointerCapture', arguments);
     if (!Native('frame', this)) return;
-    if (id !== MOUSE) throw inactive('setPointerCapture');
+    if (!Native('active', this, id)) throw inactive('setPointerCapture');
     if (!connected(this) || Native('lock', this) !== null) throw new Exception(execute('setPointerCapture', 'InvalidStateError'), 'InvalidStateError');
-    if (Native('buttons', this)) Native('set-pending', this, this);
+    if (Native('buttons', this, id)) Native('set-pending', this, this, id);
   }, 1);
   method('releasePointerCapture', function (pointer) {
     brand(this);
     const id = pointerId('releasePointerCapture', arguments);
     if (!Native('frame', this)) return;
-    if (id !== MOUSE) throw inactive('releasePointerCapture');
-    if (Native('pending', this) === this) Native('set-pending', this, null);
+    if (!Native('active', this, id)) throw inactive('releasePointerCapture');
+    if (Native('pending', this, id) === this) Native('set-pending', this, null, id);
   }, 1);
   method('hasPointerCapture', function (pointer) {
     brand(this);
     const id = pointerId('hasPointerCapture', arguments);
-    return id === MOUSE && Native('frame', this) && Native('pending', this) === this;
+    return Native('frame', this) && Native('pending', this, id) === this;
   }, 1);
 
   // Lock events are trusted, non-bubbling plain Events queued at the lock's document.

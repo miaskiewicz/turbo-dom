@@ -61,7 +61,7 @@ fn image_data_accepts_foreign_views_and_rejects_detached_buffers() {
     let (foreign, foreign_image) = {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
         let source = v8::String::new(scope, "[new Uint8ClampedArray([1,2,3,255]),new ImageData(new Uint8ClampedArray([4,5,6,255]),1)]").unwrap();
         let value = v8::Script::compile(scope, source, None)
             .unwrap()
@@ -74,7 +74,7 @@ fn image_data_accepts_foreign_views_and_rejects_detached_buffers() {
     };
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     let global = context.global(scope);
     let key = v8::String::new(scope, "foreignPixels").unwrap();
     let value = v8::Local::new(scope, &foreign);
@@ -98,7 +98,7 @@ fn image_data_accepts_foreign_views_and_rejects_detached_buffers() {
         ),
         "[1,1,4]"
     );
-    run_js(scope, "globalThis.pixelBytes = new Uint8ClampedArray([12,34,56,255]); globalThis.pixelBuffer = pixelBytes.buffer; globalThis.detachedImage = new ImageData(pixelBytes,1);globalThis.uploadBeforeDetach=document.createElement('canvas').getContext('2d');uploadBeforeDetach.putImageData(detachedImage,0,0);uploadBeforeDetach._ops.length=0;");
+    crate::browser_env::run_js_checked(scope, "globalThis.pixelBytes = new Uint8ClampedArray([12,34,56,255]); globalThis.pixelBuffer = pixelBytes.buffer; globalThis.detachedImage = new ImageData(pixelBytes,1);globalThis.uploadBeforeDetach=document.createElement('canvas').getContext('2d');uploadBeforeDetach.putImageData(detachedImage,0,0);uploadBeforeDetach._ops.length=0;");
     let key = v8::String::new(scope, "pixelBuffer").unwrap();
     let value = global.get(scope, key.into()).unwrap();
     let buffer = v8::Local::<v8::ArrayBuffer>::try_from(value).unwrap();
@@ -128,8 +128,8 @@ fn image_data_allocates_float16_without_a_global_constructor_at_install() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    run_js(scope, "delete globalThis.Float16Array;");
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::run_js_checked(scope, "delete globalThis.Float16Array;");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     let source = v8::String::new(scope, r#"JSON.stringify((()=>{
       try {
         const image = new ImageData(1, 1, {pixelFormat:'rgba-float16'});
@@ -170,11 +170,11 @@ fn image_data_partial_readback_storage_is_bounded_after_uploads_drain() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
-    run_js(scope, "globalThis.cv=document.createElement('canvas');cv.width=128;cv.height=128;globalThis.cx=cv.getContext('2d');globalThis.im=new ImageData(128,128);im.data.fill(255);cx.putImageData(im,0,0);cx._ops.length=0;");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
+    crate::browser_env::run_js_checked(scope, "globalThis.cv=document.createElement('canvas');cv.width=128;cv.height=128;globalThis.cx=cv.getContext('2d');globalThis.im=new ImageData(128,128);im.data.fill(255);cx.putImageData(im,0,0);cx._ops.length=0;");
     scope.low_memory_notification();
     let before = scope.get_heap_statistics().used_heap_size();
-    run_js(scope, "for(let n=0;n<160;n++){im.data[0]=n;cx.putImageData(im,0,0,0,0,1,1);cx._ops.length=0;}if(cx.getImageData(0,0,1,1).data[0]!==159||cx.getImageData(127,127,1,1).data[3]!==255)throw Error('lost latest or untouched pixels');");
+    crate::browser_env::run_js_checked(scope, "for(let n=0;n<160;n++){im.data[0]=n;cx.putImageData(im,0,0,0,0,1,1);cx._ops.length=0;}if(cx.getImageData(0,0,1,1).data[0]!==159||cx.getImageData(127,127,1,1).data[3]!==255)throw Error('lost latest or untouched pixels');");
     scope.low_memory_notification();
     let after = scope.get_heap_statistics().used_heap_size();
     eprintln!("retained readback heap: {before} -> {after}");
@@ -340,4 +340,122 @@ fn canvas_snapshot_rejects_cyclic_or_deep_logs_and_handles_holes() {
         actual,
         serde_json::json!(["TypeError", "TypeError", "string"])
     );
+}
+
+#[test]
+fn image_data_cross_realm_specimen_matches_chrome158() {
+    use super::*;
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_realms_648_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_realms_648_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    super::tests::init_v8();
+    let isolate = &mut super::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let foreign = {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
+        let code = v8::String::new(scope, "[new ImageData(new Uint8ClampedArray([4,5,6,255]),1),new Uint8ClampedArray([1,2,3,255]),Object.getOwnPropertyDescriptor(ImageData.prototype,'data').get]").unwrap();
+        let pair = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let pair = v8::Local::<v8::Array>::try_from(pair).unwrap();
+        (0..3)
+            .map(|i| v8::Global::new(scope, pair.get_index(scope, i).unwrap()))
+            .collect::<Vec<_>>()
+    };
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
+    let global = context.global(scope);
+    for (name, value) in ["foreignImage", "foreignPixels", "foreignGetter"]
+        .into_iter()
+        .zip(&foreign)
+    {
+        let key = v8::String::new(scope, name).unwrap();
+        let value = v8::Local::new(scope, value);
+        global.set(scope, key.into(), value);
+    }
+    let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
+    let source = v8::String::new(scope, &source).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
+    assert_eq!(actual, oracle["result"]);
+    reset();
+}
+#[test]
+fn image_data_float_cross_realm_specimen_matches_chrome158() {
+    use super::*;
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_float_realms_648_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_float_realms_648_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    super::tests::init_v8();
+    let isolate = &mut super::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let foreign = {
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
+        let code = v8::String::new(scope, "[new ImageData(new Uint8ClampedArray([4,5,6,255]),1),new Uint8ClampedArray([1,2,3,255]),Object.getOwnPropertyDescriptor(ImageData.prototype,'data').get,new ImageData(1,1,{pixelFormat:'rgba-float16'})]").unwrap();
+        let pair = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let pair = v8::Local::<v8::Array>::try_from(pair).unwrap();
+        (0..4)
+            .map(|i| v8::Global::new(scope, pair.get_index(scope, i).unwrap()))
+            .collect::<Vec<_>>()
+    };
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
+    let global = context.global(scope);
+    for (name, value) in [
+        "foreignImage",
+        "foreignPixels",
+        "foreignGetter",
+        "foreignFloat",
+    ]
+    .into_iter()
+    .zip(&foreign)
+    {
+        let key = v8::String::new(scope, name).unwrap();
+        let value = v8::Local::new(scope, value);
+        global.set(scope, key.into(), value);
+    }
+    let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
+    let source = v8::String::new(scope, &source).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
+    assert_eq!(actual, oracle["result"]);
+    reset();
 }

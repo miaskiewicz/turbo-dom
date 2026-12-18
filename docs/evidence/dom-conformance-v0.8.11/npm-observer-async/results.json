@@ -1,0 +1,489 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "cases": {
+    "MutationObserver-callback-order.window.js": {
+      "npm": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/battery-run.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/observer-async-native.mjs\n M harness/dom-wpt/dispatch.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? harness/dom-wpt/observer-npm-evidence.mjs\n?? harness/dom-wpt/observer-npm-evidence.test.mjs\n",
+          "trackedDiffSha256": "cfab9cf085af2a44e44b7548d2852a163d0993de1a4177d76cae1cbbd5196df5",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "npm",
+        "implementation": "531356c589456434a8f45f63155d3ce48794ed90",
+        "node": "v26.11.0",
+        "binaryHashes": {},
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 0,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 1,
+          "windowHostFail": 2,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/MutationObserver-callback-order.window.js",
+            "results": [
+              {
+                "name": "Mutation observers are notified in the order they were created",
+                "status": 1,
+                "message": "assert_array_equals: expected property 0 to be \"first\" but got \"second\" (expected array [\"first\", \"second\"] got [\"second\", \"first\"])"
+              },
+              {
+                "name": "Mutation observers are notified in the order they were created, also when one observes a removed subtree",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"first\", \"second\"] length 2, got [\"first\"] length 1"
+              },
+              {
+                "name": "The mutation observer microtask is only queued once a record is queued for an observer",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "resources": {
+              "dom/nodes/MutationObserver-callback-order.window.js": "0f56dd58ce156adf0beeb26935b1c162af9b42484af12e31826fa831ed5331a3",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "windowHost": {
+              "model": "split-vm-global-real-window",
+              "microtasks": "node-shared-promise-queue",
+              "observerAssertion": "recorded-failure"
+            },
+            "variant": "/dom/nodes/MutationObserver-callback-order.window.html",
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      },
+      "chrome": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/battery-run.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/observer-async-native.mjs\n M harness/dom-wpt/dispatch.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? harness/dom-wpt/observer-npm-evidence.mjs\n",
+          "trackedDiffSha256": "e551fbb9559a68601923c6f79d02478ea3541fbbea2b68999991324f5ff5c0cd",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "chrome",
+        "implementation": "531356c589456434a8f45f63155d3ce48794ed90",
+        "node": "v26.11.0",
+        "binaryHashes": {
+          "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        },
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 3,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 0,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/MutationObserver-callback-order.window.js",
+            "variant": "/dom/nodes/MutationObserver-callback-order.window.html",
+            "resources": {
+              "dom/nodes/MutationObserver-callback-order.window.js": "0f56dd58ce156adf0beeb26935b1c162af9b42484af12e31826fa831ed5331a3",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "browserVersion": "158.0.8127.88",
+            "results": [
+              {
+                "name": "Mutation observers are notified in the order they were created",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Mutation observers are notified in the order they were created, also when one observes a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "The mutation observer microtask is only queued once a record is queued for an observer",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      }
+    },
+    "MutationObserver-transient-registered-observers.window.js": {
+      "npm": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/battery-run.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/observer-async-native.mjs\n M harness/dom-wpt/dispatch.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? harness/dom-wpt/observer-npm-evidence.mjs\n?? harness/dom-wpt/observer-npm-evidence.test.mjs\n",
+          "trackedDiffSha256": "cfab9cf085af2a44e44b7548d2852a163d0993de1a4177d76cae1cbbd5196df5",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "npm",
+        "implementation": "531356c589456434a8f45f63155d3ce48794ed90",
+        "node": "v26.11.0",
+        "binaryHashes": {},
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 0,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 5,
+          "windowHostFail": 12,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/MutationObserver-transient-registered-observers.window.js",
+            "results": [
+              {
+                "name": "Mutations in a removed subtree are observed until mutation observers are notified",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child +added\"] length 2, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "Attribute mutations in a removed subtree are observed until mutation observers are notified",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"attributes child data-test\"] length 1, got [] length 0"
+              },
+              {
+                "name": "Mutations in a subtree removed by replaceChildren() are observed until mutation observers are notified",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child +added\"] length 2, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "takeRecords() does not stop observing a removed subtree",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList child +added\"] length 1, got [] length 0"
+              },
+              {
+                "name": "Character data mutations of a removed text node are observed until mutation observers are notified",
+                "status": 1,
+                "message": "assert_equals: expected 1 but got 0"
+              },
+              {
+                "name": "disconnect() stops observing a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "disconnect() stops observing a subtree removed from a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "disconnect() does not affect another observer observing a removed subtree",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child +added\"] length 2, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "observe() stops observing a removed subtree through the target, but not through other targets",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList child -grandchild\", \"childList grandchild +added\"] length 2, got [\"childList child -grandchild\"] length 1"
+              },
+              {
+                "name": "observe() stops observing subtrees removed from a removed subtree",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child -grandchild\"] length 2, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child +before\"] length 2, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified, even if no record was queued",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified, even if the callback was not invoked",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A subtree removed from a removed subtree is no longer observed after mutation observers are notified",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"childList parent -child\", \"childList child -grandchild\", \"childList grandchild +before\"] length 3, got [\"childList parent -child\"] length 1"
+              },
+              {
+                "name": "Removing a node from an observed subtree queues the mutation observer microtask",
+                "status": 1,
+                "message": "assert_array_equals: lengths differ, expected array [\"observer\", \"promise\"] length 2, got [\"promise\"] length 1"
+              },
+              {
+                "name": "Removing a text node from an observed subtree queues the mutation observer microtask",
+                "status": 1,
+                "message": "assert_array_equals: expected property 0 to be \"observer\" but got \"promise\" (expected array [\"observer\", \"promise\"] got [\"promise\", \"observer\"])"
+              },
+              {
+                "name": "observe() on a node in a removed subtree keeps observing it after mutation observers are notified",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "resources": {
+              "dom/nodes/MutationObserver-transient-registered-observers.window.js": "1329d7f38bc8d672f9774370d104636e6c7db4da47a7bf2abf2f6acb550fba99",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "windowHost": {
+              "model": "split-vm-global-real-window",
+              "microtasks": "node-shared-promise-queue",
+              "observerAssertion": "recorded-failure"
+            },
+            "variant": "/dom/nodes/MutationObserver-transient-registered-observers.window.html",
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      },
+      "chrome": {
+        "sourceState": {
+          "dirty": true,
+          "status": " M harness/dom-wpt/battery-run.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/cohorts/observer-async-native.mjs\n M harness/dom-wpt/dispatch.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? harness/dom-wpt/observer-npm-evidence.mjs\n",
+          "trackedDiffSha256": "e551fbb9559a68601923c6f79d02478ea3541fbbea2b68999991324f5ff5c0cd",
+          "addons": [
+            {
+              "name": "turbo-dom-parser.darwin-arm64.node",
+              "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+            }
+          ],
+          "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+        },
+        "kind": "WPT variant battery",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "scope": "dom",
+        "engine": "chrome",
+        "implementation": "531356c589456434a8f45f63155d3ce48794ed90",
+        "node": "v26.11.0",
+        "binaryHashes": {
+          "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        },
+        "binaryNote": "Build source identity must be verified separately.",
+        "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+        "totals": {
+          "variants": 1,
+          "testharnessVariants": 1,
+          "otherVariants": 0,
+          "complete": 1,
+          "unsupported": 0,
+          "harnessError": 0,
+          "timeout": 0,
+          "incompleteVariants": 0,
+          "pass": 17,
+          "fail": 0,
+          "virtualClockPass": 0,
+          "virtualClockFail": 0,
+          "windowHostPass": 0,
+          "windowHostFail": 0,
+          "loadHostPass": 0,
+          "loadHostFail": 0,
+          "classicHostPass": 0,
+          "classicHostFail": 0,
+          "timeoutSubtests": 0,
+          "notRunSubtests": 0,
+          "preconditionSkipped": 0,
+          "unknownSubtests": 0
+        },
+        "reports": [
+          {
+            "file": "dom/nodes/MutationObserver-transient-registered-observers.window.js",
+            "variant": "/dom/nodes/MutationObserver-transient-registered-observers.window.html",
+            "resources": {
+              "dom/nodes/MutationObserver-transient-registered-observers.window.js": "1329d7f38bc8d672f9774370d104636e6c7db4da47a7bf2abf2f6acb550fba99",
+              "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+              "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+            },
+            "browserVersion": "158.0.8127.88",
+            "results": [
+              {
+                "name": "Mutations in a removed subtree are observed until mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Attribute mutations in a removed subtree are observed until mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Mutations in a subtree removed by replaceChildren() are observed until mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "takeRecords() does not stop observing a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Character data mutations of a removed text node are observed until mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "disconnect() stops observing a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "disconnect() stops observing a subtree removed from a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "disconnect() does not affect another observer observing a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "observe() stops observing a removed subtree through the target, but not through other targets",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "observe() stops observing subtrees removed from a removed subtree",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified, even if no record was queued",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A removed subtree is no longer observed after mutation observers are notified, even if the callback was not invoked",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "A subtree removed from a removed subtree is no longer observed after mutation observers are notified",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Removing a node from an observed subtree queues the mutation observer microtask",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "Removing a text node from an observed subtree queues the mutation observer microtask",
+                "status": 0,
+                "message": null
+              },
+              {
+                "name": "observe() on a node in a removed subtree keeps observing it after mutation observers are notified",
+                "status": 0,
+                "message": null
+              }
+            ],
+            "complete": {
+              "status": 0,
+              "message": null
+            },
+            "type": "testharness",
+            "outcome": "complete"
+          }
+        ]
+      }
+    }
+  }
+}

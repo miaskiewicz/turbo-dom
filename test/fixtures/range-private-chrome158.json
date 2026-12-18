@@ -1,0 +1,14 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "result": "ok",
+    "calls": 0,
+    "value": [
+      true,
+      0,
+      true,
+      0
+    ]
+  },
+  "probeSha256": "f568e95fccae5ec1b690bbd520d5a0deaa229468f65da15b72a84e84547e8286"
+}

@@ -1,0 +1,30 @@
+{
+  "base": "d0088e49e6a6819568e4635fef92f44cc7fe7187",
+  "policy": "Target-owner mode on adoption; no normative claim for cross-profile adoption.",
+  "productionSourceSha256": {
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "9269372cb1eafdc7dcaf1800d1173addfb0e8f2ced078ed8855285d6e95d36b9",
+    "crates/turbo-dom-browser-env/src/conformance_tests.rs": "44f733b8edcda0948e14b26d20c660e1cc17b4ec561a18dba75d305737245626"
+  },
+  "nativeBinary": "/private/tmp/pi-adoption-owner-mode-native-tests-v1",
+  "nativeBinarySha256": "8e28ac5946e79e13d5d3f4ea17062d215e6d3ffc73343878b1698cc650ee3bb4",
+  "nativeRows": 8,
+  "npmRows": 8,
+  "equal": true,
+  "sameModeCachedNulGuards": 2,
+  "nativeModeAndFrameTestsPass": 10,
+  "deepAdoptionSnapshotNodes": 8193,
+  "deepAdoptionTestPass": 1,
+  "forcedGc": false,
+  "v8OrSdkChange": false,
+  "rawSha256": "00fbf630b5354377f778ac33621862f135391f7a284210658427e08818e47e33",
+  "rawFilesSha256": {
+    "pi-cross-mode-review-control-v1.log": "b1e0a847eae4d98ce1e20462740a28e373f5ef5da6d519e852a8a574a9489cf3",
+    "pi-cross-mode-review-fixed-v1.log": "df3d92730f15c7c299edacaedeb07bb889c2b71da4f23ee81d60cb0f451db469",
+    "pi-cross-mode-review-conformance-v1.log": "dff0446bfb3147e8e9a57e693f6a692af275094ee93983771765fe07bb228d77",
+    "pi-cross-mode-review-snapshot-v1.log": "e834458e3ed7b60b10027c801514adb975b03e851fd1bcfe6697fa909e7676e1",
+    "pi-cross-mode-review-source-manifest.json": "6e801f875d9aa6c68ba819673afc5c247c6ae024ace1305ee9a6babda8b22401",
+    "pi-cross-mode-review-control-v1-source.rs": "7bd5f51b7dec4cf6c346560676c9c33682b954fd98c1fb9fe17b319db842cf06",
+    "pi-adoption-owner-mode-npm-control.mjs": "568969d1dbf58dd33cea096ef91913a26c10b06431350bc35fe79df63b8fc7fc",
+    "pi-adoption-owner-mode-npm-v1.json": "4b2acc2a0bdfa9b6faad7277898ba6d6970e116609be9ed13e7bbcb7ef4c3f6b"
+  }
+}

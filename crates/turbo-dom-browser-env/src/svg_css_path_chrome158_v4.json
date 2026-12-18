@@ -1,0 +1,300 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "077588c1e6992c29e227a90d1e3bf2a88cbd8de33dd1fdf61d8490f97e5eb237",
+  "result": [
+    {
+      "name": "attribute",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "stylesheet",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "inline",
+      "length": 30,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        30,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "important-sheet",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "none",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "initial",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "unset",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "revert",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "revert-layer",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "inherit-default",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "inherit-parent",
+      "length": 60,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        60,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "escaped",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "invalid",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "variable",
+      "length": 40,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        40,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "missing-variable",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "nested-variable",
+      "length": 70,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        70,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "fallback-variable",
+      "length": 45,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        45,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "cycle-fallback",
+      "length": 35,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        35,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "invalid-variable",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "inherited-variable",
+      "length": 80,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        80,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "sheet-variable",
+      "length": 90,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        90,
+        0
+      ],
+      "hit": true
+    }
+  ]
+}

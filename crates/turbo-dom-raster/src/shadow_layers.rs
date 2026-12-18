@@ -7,6 +7,137 @@ use turbo_dom_layout::{BoxShadow, Fragment, FragmentContent, NodeId, NodeSources
 
 pub(crate) type ShadowLayers = HashMap<NodeId, Vec<BoxShadow>>;
 pub(crate) type SourceLayers = HashMap<Handle, Vec<BoxShadow>>;
+pub(crate) type PolygonStyles = HashMap<NodeId, turbo_dom_layout::layout::value::PolygonSpec>;
+pub(crate) type SourcePolygons = HashMap<Handle, turbo_dom_layout::layout::value::PolygonSpec>;
+
+/// Prove unzoomed path coordinates only for this owned static HTML capture.
+/// Every styled element must still be the same node under the same Tree parent.
+pub(crate) fn certify_static_paths(
+    nodes: &mut [StyledNode],
+    tree: &turbo_dom_layout::turbo_dom::Tree,
+) {
+    fn walk(
+        nodes: &mut [StyledNode],
+        tree: &turbo_dom_layout::turbo_dom::Tree,
+        parent: Handle,
+        unzoomed: bool,
+    ) {
+        for node in nodes {
+            let StyledNode::Element(element) = node else {
+                continue;
+            };
+            let Some(source) = element.source else {
+                continue;
+            };
+            let valid = tree.parent(source) == Some(parent);
+            let unzoomed = unzoomed && valid && element.style.get("zoom").is_none();
+            if unzoomed
+                && tree.namespace_uri(source) == Some("http://www.w3.org/1999/xhtml")
+                && turbo_dom_layout::layout::value::has_path_clip(&element.style)
+            {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+            }
+            walk(&mut element.children, tree, source, unzoomed);
+        }
+    }
+    walk(nodes, tree, tree.root(), true);
+}
+
+pub(crate) fn collect_polygons(
+    nodes: &[StyledNode],
+    out: &mut SourcePolygons,
+    unsupported: &mut bool,
+) {
+    fn walk(nodes: &[StyledNode], out: &mut SourcePolygons, unsupported: &mut bool, safe: bool) {
+        for node in nodes {
+            let StyledNode::Element(element) = node else {
+                continue;
+            };
+            let style = &element.style;
+            let safe = safe
+                && style.get("zoom").is_none()
+                && [
+                    "transform",
+                    "perspective",
+                    "translate",
+                    "rotate",
+                    "scale",
+                    "offset-path",
+                ]
+                .iter()
+                .all(|property| {
+                    style
+                        .get(property)
+                        .is_none_or(|value| value.trim().eq_ignore_ascii_case("none"))
+                });
+            let polygon = turbo_dom_layout::layout::value::polygon_spec(style);
+            let bounded_arc = safe
+                && element.source.is_some()
+                && polygon
+                    .as_ref()
+                    .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc);
+            *unsupported |=
+                turbo_dom_layout::layout::value::unsupported_vector_clip(style) && !bounded_arc;
+            if let (Some(source), Some(polygon)) = (element.source, polygon) {
+                out.insert(source, polygon);
+            }
+            walk(&element.children, out, unsupported, safe);
+        }
+    }
+    walk(nodes, out, unsupported, true);
+}
+
+pub(crate) fn remap_polygons(
+    sources: Option<&NodeSources>,
+    input: &SourcePolygons,
+    root: &Fragment,
+) -> PolygonStyles {
+    fn walk(
+        fragment: &Fragment,
+        sources: &NodeSources,
+        input: &SourcePolygons,
+        out: &mut PolygonStyles,
+        counts: &mut HashMap<Handle, usize>,
+    ) {
+        if let Some(clip) = fragment.clip {
+            if let Some((source, style)) = sources
+                .elements
+                .get(&fragment.node_id)
+                .and_then(|source| input.get(source).map(|style| (*source, style)))
+            {
+                *counts.entry(source).or_default() += 1;
+                let style = if style.matches_clip_bounds(clip, fragment.width, fragment.height) {
+                    style.clone()
+                } else {
+                    turbo_dom_layout::layout::value::PolygonSpec::unavailable()
+                };
+                out.insert(fragment.node_id, style);
+            }
+        }
+        for child in &fragment.children {
+            walk(child, sources, input, out, counts);
+        }
+    }
+    let mut out = PolygonStyles::new();
+    if let Some(sources) = sources {
+        let mut counts = HashMap::new();
+        walk(root, sources, input, &mut out, &mut counts);
+        for (node, style) in &mut out {
+            if sources.table_grids.contains(node)
+                || sources
+                    .elements
+                    .get(node)
+                    .is_some_and(|source| counts.get(source).copied().unwrap_or(0) != 1)
+            {
+                *style = turbo_dom_layout::layout::value::PolygonSpec::unavailable();
+            }
+        }
+    }
+    out
+}
 
 pub(crate) fn collect(nodes: &[StyledNode], parent_font: f32, width: f32, out: &mut SourceLayers) {
     for node in nodes {
@@ -118,11 +249,23 @@ pub(crate) trait PaintInput {
     // Default hooks monomorphize to no work on the existing unmeasured APIs.
     fn painted_canvas(&self, _width: u32, _height: u32) {}
     fn scheduled_fragment(&self) {}
-    fn own_paint(&self) {}
+    fn own_paint(&self, _fragment: &Fragment) {}
+    fn opacity_group_alpha(&self, fragment: &Fragment) -> f32 {
+        fragment.opacity
+    }
+    fn opacity_group_begin(&self, _fragment: &Fragment) {}
+    fn opacity_group_composited(&self, _fragment: &Fragment) {}
 
     /// Suppress own content only; traversal and ancestor contexts remain active.
     fn paints_own(&self, _fragment: &Fragment) -> bool {
         true
+    }
+
+    fn polygon_style(
+        &self,
+        _fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        None
     }
 
     fn images(&self) -> &DecodedAssets;
@@ -154,6 +297,7 @@ impl PaintInput for DecodedAssets {
 pub(crate) struct PaintContext<'a> {
     pub(crate) images: &'a DecodedAssets,
     pub(crate) layers: &'a ShadowLayers,
+    pub(crate) polygons: Option<&'a PolygonStyles>,
 }
 
 impl PaintInput for PaintContext<'_> {
@@ -162,6 +306,13 @@ impl PaintInput for PaintContext<'_> {
     }
     fn layers(&self) -> Option<&ShadowLayers> {
         Some(self.layers)
+    }
+    fn polygon_style(
+        &self,
+        fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.polygons
+            .and_then(|styles| styles.get(&fragment.node_id))
     }
 }
 
@@ -208,6 +359,92 @@ mod tests {
             children,
             source,
         })
+    }
+
+    #[test]
+    fn static_path_proof_checks_parent_namespace_and_zoom() {
+        fn find_mut(nodes: &mut [StyledNode], source: Handle) -> Option<&mut StyledElement> {
+            for node in nodes {
+                if let StyledNode::Element(element) = node {
+                    if element.source == Some(source) {
+                        return Some(element);
+                    }
+                    if let Some(found) = find_mut(&mut element.children, source) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        let html = "<body><div id=p><div id=a style='clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></div></div><div id=q><div id=b></div></div><svg id=s style='clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></svg></body>";
+        let tree = turbo_dom_layout::parse_html_tree(html);
+        let a = tree.query_selector("#a").unwrap();
+        let b = tree.query_selector("#b").unwrap();
+        let svg = tree.query_selector("#s").unwrap();
+        let make = || {
+            turbo_dom_layout::style_html_tree(
+                &tree,
+                "",
+                200.0,
+                &turbo_dom_layout::HtmlOptions::default(),
+            )
+        };
+        let mut normal = make();
+        certify_static_paths(&mut normal, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut normal, a).unwrap().style
+        )
+        .is_some());
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut normal, svg).unwrap().style
+        )
+        .is_none());
+        let mut changed_parent = make();
+        find_mut(&mut changed_parent, a).unwrap().source = Some(b);
+        certify_static_paths(&mut changed_parent, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut changed_parent, b).unwrap().style
+        )
+        .is_none());
+        let mut zoomed = make();
+        let parent = tree.query_selector("#p").unwrap();
+        find_mut(&mut zoomed, parent).unwrap().style = ComputedStyle::from_pairs([("zoom", "2")]);
+        certify_static_paths(&mut zoomed, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut zoomed, a).unwrap().style
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn bounded_arc_without_source_fails_closed() {
+        fn lose_source(nodes: &mut [StyledNode], source: Handle) {
+            for node in nodes {
+                if let StyledNode::Element(element) = node {
+                    if element.source == Some(source) {
+                        element.source = None;
+                    }
+                    lose_source(&mut element.children, source);
+                }
+            }
+        }
+        let tree = turbo_dom_layout::parse_html_tree(
+            "<div id=a style='clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 Z&quot;)'></div>",
+        );
+        let source = tree.query_selector("#a").unwrap();
+        let mut nodes = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            200.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        certify_static_paths(&mut nodes, &tree);
+        lose_source(&mut nodes, source);
+        let mut found = SourcePolygons::new();
+        let mut unsupported = false;
+        collect_polygons(&nodes, &mut found, &mut unsupported);
+        assert!(unsupported);
+        assert!(found.is_empty());
     }
 
     #[test]
@@ -296,6 +533,7 @@ mod tests {
         let context = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         assert!(!images.multiple(&f));
         assert!(!context.multiple(&f));
@@ -338,5 +576,28 @@ mod percentage_parent_font_regression {
             (found[&child][0].offset_x, found[&child][1].offset_x),
             (32, 64)
         );
+    }
+}
+
+#[cfg(test)]
+mod static_path_source_contracts {
+    use super::*;
+    use turbo_dom_layout::{ComputedStyle, StyledElement, Tag};
+
+    #[test]
+    fn synthetic_nodes_cannot_gain_native_path_zoom_proof() {
+        let tree = turbo_dom_layout::turbo_dom::Tree::parse("<div></div>");
+        let mut nodes = [StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: vec![],
+            style: ComputedStyle::from_pairs([("clip-path", "path(\"M0 0 L10 0 L0 10 Z\")")]),
+            children: vec![],
+            source: None,
+        })];
+        certify_static_paths(&mut nodes, &tree);
+        let StyledNode::Element(element) = &nodes[0] else {
+            panic!("element fixture");
+        };
+        assert!(turbo_dom_layout::layout::value::polygon_spec(&element.style).is_none());
     }
 }

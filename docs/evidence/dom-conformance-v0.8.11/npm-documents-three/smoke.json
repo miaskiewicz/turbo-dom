@@ -1,0 +1,286 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+      "sourceSha256": "90f61c5d8946faf6455269ce38e7204509ad02a8589cb24f87446e29b6ac3b2c",
+      "npm": {
+        "file": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+        "results": [
+          {
+            "name": "document.implementation.createHTMLDocument: document.contentType === 'text/html'",
+            "status": 1,
+            "message": "assert_equals: expected (string) \"text/html\" but got (undefined) undefined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "document.implementation.createHTMLDocument: document.contentType === 'text/html'",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Document-implementation.html",
+      "sourceSha256": "4c8cd1d250e0412bad36ecb0956abbbcc52504ab71cc3d4f75b5a93882c840ae",
+      "npm": {
+        "file": "dom/nodes/Document-implementation.html",
+        "results": [
+          {
+            "name": "Getting implementation off the same document",
+            "status": 1,
+            "message": "DOMImplementation is not defined"
+          },
+          {
+            "name": "Getting implementation off different documents",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-implementation.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Getting implementation off the same document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Getting implementation off different documents",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Document-getElementById.html",
+      "sourceSha256": "30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd",
+      "npm": {
+        "file": "dom/nodes/Document-getElementById.html",
+        "results": [
+          {
+            "name": "Calling document.getElementById with an empty string argument.",
+            "status": 1,
+            "message": "assert_equals: expected null but got Element node <div id=\"\"></div>"
+          },
+          {
+            "name": "Calling document.getElementById with a null argument.",
+            "status": 1,
+            "message": "assert_equals: expected Element node <div id=\"null\"></div> but got Element node <html><head><meta charset=\"utf-8\">\n<title>Document.getEle..."
+          },
+          {
+            "name": "Calling document.getElementById with an undefined argument.",
+            "status": 1,
+            "message": "assert_equals: expected Element node <div id=\"undefined\"></div> but got null"
+          },
+          {
+            "name": "on static page",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.getElementById with a script-inserted element",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "update `id` attribute via setAttribute/removeAttribute",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Ensure that the id attribute only affects elements present in a document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "in tree order, within the context object's tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "add id attribute via innerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove id attribute via innerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "add id attribute via outerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove id attribute via outerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "update `id` attribute via element.id",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "where insertion order and tree order don't match",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Inserting an id by inserting its parent node",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.getElementById must not return nodes not present in document",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-getElementById.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Calling document.getElementById with an empty string argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Calling document.getElementById with a null argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Calling document.getElementById with an undefined argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "on static page",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.getElementById with a script-inserted element",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "update `id` attribute via setAttribute/removeAttribute",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Ensure that the id attribute only affects elements present in a document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "in tree order, within the context object's tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Modern browsers optimize this method with using internal id cache. This test checks that their optimization should effect only append to `Document`, not append to `Node`.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "changing attribute's value via `Attr` gotten from `Element.attribute`.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "add id attribute via innerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove id attribute via innerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "add id attribute via outerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove id attribute via outerHTML",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "update `id` attribute via element.id",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "where insertion order and tree order don't match",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Inserting an id by inserting its parent node",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.getElementById must not return nodes not present in document",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

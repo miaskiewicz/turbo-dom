@@ -1,0 +1,270 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "browser-env synchronous adapter",
+  "cases": 43,
+  "counts": {
+    "pass": 41,
+    "fail": 2,
+    "adapterConfounded": 0
+  },
+  "results": [
+    {
+      "file": "dom/traversal/NodeFilter-constants.html",
+      "name": "Constants for acceptNode on NodeFilter interface object.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeFilter-constants.html",
+      "name": "Constants for whatToShow on NodeFilter interface object.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing the accepted node during its own filtering retargets the reference and returns the filtered node",
+      "status": "fail",
+      "message": "assert_equals: referenceNode retargeted to a expected Element node <a-el></a-el> but got Element node <b-el></b-el>"
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing an already-visited subtree during filtering does not disrupt forward traversal",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "referenceNode during filtering reflects the last accepted node, not the candidate",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing an ancestor of the in-flight position during filtering, pointer before it, with no following node within root",
+      "status": "fail",
+      "message": "assert_equals: reference retargeted to a1, not detached b1 expected Element node <a1-el></a1-el> but got Element node <b1-el></b1-el>"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with raw function filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with null filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with undefined filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object lacking acceptNode property",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object with non-function acceptNode property",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with function having acceptNode function",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter function that throws",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "rethrows errors when getting `acceptNode`",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "performs `Get` on every traverse",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter object that throws",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter object: this value and `node` argument",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with raw function filter: this value",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with strict raw function filter: this value",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root).",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root, null, null).",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root, undefined, undefined).",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Give an invalid root node to document.createTreeWalker().",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Walk over nodes.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "name": "Test that previousNode properly respects the filter.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "name": "Test that previousSibling properly respects the filter.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing nextNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing firstChild",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing nextSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing parentNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing previousNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "name": "Testing nextSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing nextNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing firstChild",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing nextSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing parentNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing previousNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "name": "walking outside a tree",
+      "status": "pass",
+      "message": null
+    }
+  ]
+}

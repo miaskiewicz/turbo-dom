@@ -1,0 +1,40 @@
+{
+  "kind": "Reclassification of immutable frozen reports; no new WPT execution",
+  "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "rows": [
+    {
+      "engine": "npm",
+      "rawReportSha256": "01a56327ba5a9ac881380438e677946cd4178d89cbec3b1eca4c3c829570ae89",
+      "rawFail": 261,
+      "expectations": {
+        "rawFail": 261,
+        "expectedFailures": 189,
+        "unexpectedFailures": 72,
+        "unexpectedPasses": 2,
+        "expectedCases": 191,
+        "unverifiedCases": 0,
+        "otherNonPass": 0
+      },
+      "accepted": false,
+      "rawCountsUnchanged": true,
+      "classifiedSha256": "b7f187340eec740bf348dc4fd3029e95ee1e06b87c643d0b5359a1b02e7b39a7"
+    },
+    {
+      "engine": "browserEnv",
+      "rawReportSha256": "55f9397856ed6ada74ac234daefca9539008a047ffb8d3ef544dcbdfc68f2140",
+      "rawFail": 208,
+      "expectations": {
+        "rawFail": 208,
+        "expectedFailures": 191,
+        "unexpectedFailures": 17,
+        "unexpectedPasses": 0,
+        "expectedCases": 191,
+        "unverifiedCases": 0,
+        "otherNonPass": 0
+      },
+      "accepted": false,
+      "rawCountsUnchanged": true,
+      "classifiedSha256": "f0c9ed7ede2d5c51968e07a03248b3f69fefa17fd48bbca663935b28c10214ec"
+    }
+  ]
+}

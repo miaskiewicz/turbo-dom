@@ -1,0 +1,51 @@
+{
+  "kind": "Hardened generated VM receipt v2; supersedes defective v1 proof only",
+  "baseCommit": "09019e9f1",
+  "model": "npm-generated-vm-window-v2",
+  "supersedes": {
+    "sourceCommit": "2570602c1",
+    "captureManifestSha256": "c45c58067344f37a69ec56d333fc1b9cff4442607b87ddd951dd02c324447ec8",
+    "defect": "Missing target getter could raise module-side TypeError and be mistaken for runtime proof. v1 receipts now reject."
+  },
+  "sourceFiles": {
+    "harness/dom-wpt/npm-generated-host.mjs": "53c1048b65ddc92ce3d22323e19f0d8e9795265704a6137c2df07b76114934b4",
+    "harness/dom-wpt/npm-generated-host.test.mjs": "2b7581e6d7c9e4553273971e892fc9cda173c74eea72d1d205d57c58b66a591c",
+    "harness/dom-wpt/generated-native-controls.test.mjs": "c85c920cc1189625fea9daa9704740d00d100f9aa4db092cc09d75544308b28d",
+    "harness/dom-wpt/host-inventory-audit.mjs": "0fcd819cd1ba068b56a950fd770b09da866bc16f5df697087bf6f4e5878556ea",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "0bd5f5fe4a97abfc6dcdcb9a11c147266bc9420b59ea70bd32fee1f826efa99d",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "a2e7e2b9f3e770073f245019f821877dc9d568fa1dff8cd17398d752624d9a02",
+    "harness/dom-wpt/battery-plan.mjs": "e48e9ad614244abe51c822cc8acbfb3031f017c0ae9d8ee234e56c9774a07250",
+    "harness/dom-wpt/adapter-validation.mjs": "e37f858c25e3783b70413b82c7dfff57f9df7751ca6a23281cddcea4d687e156",
+    "harness/dom-wpt/runtime-event-error-proof.mjs": "736a258c86dd7e32693327f5ea7b3540eba33f8c4f214bafba5bb43182bb5d74"
+  },
+  "sharedHelperSha256": "736a258c86dd7e32693327f5ea7b3540eba33f8c4f214bafba5bb43182bb5d74",
+  "artifacts": {
+    "chrome-158-npm-generated.json.gz": "a5fd976ed6e3618a79a14254ddb14596e78b1f46e13cb89cf063791130940d14",
+    "chrome-158-focused.log": "f30c10cab4edd273acaeea7ebbbce4bb2d82e98904b0466a75eeb51cbd4c05b9",
+    "spec-npm-generated.json.gz": "279bb682222d05771e3d091f96f8b91d00e7046e5eb546c906ed1551597732fd",
+    "chrome-158-native-controls.json.gz": "8e55894c8118b612b3a5499972eaf4c170fd9f37c01508265a48a5550e2a7efd",
+    "inventory.json.gz": "25be472d2d4c86e0bb912c79aed61fd2a297160d33f34bc232624ce0f54aa202",
+    "spec-focused.log": "18f65c328c134b41f2f652c56bc700ea13ff63b6dfc348860ac32916dd054bff",
+    "harness-suite.log": "690e34cd0259d517da38bceeda175666fdd5e1694fd2cdfebf7a50d55ac6b23a",
+    "spec-native-controls.json.gz": "6f2d30878ca76b0a8107347b8694d8e18202a6fb81d6496082788d98eacb1f96"
+  },
+  "focusedPerMode": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "skipped": 0
+  },
+  "harnessSuite": {
+    "tests": 820,
+    "pass": 562,
+    "fail": 0,
+    "skipped": 258
+  },
+  "normalGate": "Recorded in follow-up gate proof after normal commit.",
+  "limits": [
+    "No full401behavior execution or certification",
+    "All802resourcecells/421paths match retained bytes; behavior not inferred from resource matches",
+    "Nativecontrols use retainedf5artifact/currentadaptertemplates, not fresh nativebuild",
+    "16virtualroutes remain per-run metadata-only and provisional"
+  ]
+}

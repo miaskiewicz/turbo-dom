@@ -49,7 +49,7 @@ fn with_scene(
     } else {
         html.replace("letter-spacing:inherit", "letter-spacing:normal")
     };
-    install_with_html(scope, &html);
+    crate::browser_env::install_with_html_checked(scope, &html);
     run_engine_script(scope,"__tsNs.installAnimationHost({now:()=>1000,frame(){},task(){}});globalThis.__providers=0;__tsNs.layoutUsedSize=()=>{__providers++;throw Error('geometry requested')};").unwrap();
     let mut kept = Vec::new();
     for _ in 0..retained {
@@ -57,7 +57,10 @@ fn with_scene(
         child.set_security_token(context.get_security_token(scope));
         {
             let inner = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(inner, "<!doctype html><body><p>retained</p></body>");
+            crate::browser_env::install_independent_html_checked(
+                inner,
+                "<!doctype html><body><p>retained</p></body>",
+            );
         }
         if kept.is_empty() {
             let key = v8::String::new(scope, "__foreignWindow").unwrap();
@@ -173,14 +176,10 @@ fn unrelated_retained_document_counter_proves_empty_read_fanout() {
         for phase in ["first", "second"] {
             let report = &row[phase];
             let foreign = report["foreign_empty_documents"].as_u64().unwrap();
-            if !row["recording"].as_bool().unwrap() {
-                assert_eq!(foreign, 0);
-            } else {
-                assert_eq!(
-                    foreign,
-                    report["flushes"].as_u64().unwrap() * row["M"].as_u64().unwrap()
-                );
-            }
+            assert_eq!(
+                foreign, 0,
+                "idle reads must not scan retained documents: {row}"
+            );
         }
     }
 }
@@ -328,5 +327,49 @@ fn claimed_utf16_batches_keep_current_last_and_survive_reentrant_consumers() {
             "NONEMPTY_CLAIM_REPORT={}",
             serde_json::to_string(&report).unwrap()
         );
+    });
+}
+
+#[test]
+fn one_host_mutation_claims_once_then_idle_flush_skips_retained_documents() {
+    with_scene(4, 1, 8, true, false, |scope, _document, _| {
+        mutation_observers::flush(scope);
+        scope.perform_microtask_checkpoint();
+        eval(scope, "__records=0");
+        with_tree_mut(|tree| {
+            let body = tree.query_selector("body").unwrap();
+            tree.set_attribute(body, "data-host-mutation", "one");
+        });
+        diag::begin(scope);
+        mutation_observers::flush(scope);
+        let first = diag::finish(scope);
+        assert_eq!(first.nonempty_documents, 1, "{first:?}");
+        assert_eq!(first.foreign_empty_documents, 8, "{first:?}");
+        scope.perform_microtask_checkpoint();
+        assert_eq!(eval(scope, "__records"), "1");
+        diag::begin(scope);
+        mutation_observers::flush(scope);
+        let idle = diag::finish(scope);
+        assert_eq!(idle.foreign_empty_documents, 0, "{idle:?}");
+        assert_eq!(idle.nonempty_documents, 0, "{idle:?}");
+    });
+}
+
+#[test]
+fn pending_host_mutation_survives_termination_and_flush_recovery() {
+    with_scene(4, 1, 1, true, false, |scope, _document, _| {
+        mutation_observers::flush(scope);
+        scope.perform_microtask_checkpoint();
+        eval(scope, "__records=0");
+        with_tree_mut(|tree| {
+            let body = tree.query_selector("body").unwrap();
+            tree.set_attribute(body, "data-host-termination", "one");
+        });
+        scope.terminate_execution();
+        mutation_observers::flush(scope);
+        scope.cancel_terminate_execution();
+        mutation_observers::flush(scope);
+        scope.perform_microtask_checkpoint();
+        assert_eq!(eval(scope, "__records"), "1");
     });
 }

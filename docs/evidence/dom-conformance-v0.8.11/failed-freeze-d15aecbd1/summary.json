@@ -1,0 +1,271 @@
+{
+  "kind": "five complete raw401records from failed d15 freeze; not a clean conformance result",
+  "sourceCommit": "d15aecbd1f3fda89920c53a7a4047b7d2c4cc018",
+  "runs": {
+    "chrome": {
+      "reportSha256": "5d4a7bcaf788e73bab0a147928f953b70c3756f7961f599f2cc4db4207026a2e",
+      "journalSha256": "634f92a7ecfd36b8b961c4a4f4892c7a1ca614bd1d86c2425eaba1d67670cfbd",
+      "outcomes": {
+        "complete": 399,
+        "timeout": 2
+      },
+      "observedNamedStatuses": {
+        "0": 46651,
+        "1": 319
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 399,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 2,
+        "incompleteVariants": 0,
+        "pass": 46651,
+        "fail": 319,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      }
+    },
+    "npm-chrome-158": {
+      "reportSha256": "9bd8b855a7bc0d5cdfaa12f2901b06dd6b625ec562dfbcb94d165cb9620893df",
+      "journalSha256": "55aee34c71e657b165755f432da42acbd17f8a201141a050f2bdc12d79cbe9d5",
+      "outcomes": {
+        "complete": 207,
+        "harness-error": 194
+      },
+      "observedNamedStatuses": {
+        "0": 44826,
+        "1": 37
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 207,
+        "unsupported": 0,
+        "harnessError": 194,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 440,
+        "fail": 7,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 2750,
+        "windowHostFail": 30,
+        "loadHostPass": 156,
+        "loadHostFail": 0,
+        "classicHostPass": 41480,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "comparatorQualifiedCounts": {
+        "compared": 198,
+        "partiallyCompared": 0,
+        "excluded": 194,
+        "uncomparable": 9,
+        "pass": 186,
+        "fail": 0,
+        "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+        "chromeFailureUnclassified": 0,
+        "adapterConfoundedHeuristic": 0,
+        "virtualClockNeedsConfirmation": 0,
+        "stagedFrameNeedsConfirmation": 0,
+        "classicHostNeedsConfirmation": 41480,
+        "windowHostNeedsConfirmation": 2285,
+        "loadHostNeedsConfirmation": 156
+      }
+    },
+    "browserEnv-chrome-158": {
+      "reportSha256": "eadf1f27069504812b5c95991105a93412370534f0c7ba7cce2c65c52f4d938a",
+      "journalSha256": "d6c72219ff10a213507c97b1aea0aedd103d9e3b16b9e83a2a859d4b3285584f",
+      "outcomes": {
+        "complete": 388,
+        "harness-error": 13
+      },
+      "observedNamedStatuses": {
+        "0": 46684,
+        "1": 319
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 388,
+        "unsupported": 0,
+        "harnessError": 13,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1803,
+        "fail": 57,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42390,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "comparatorQualifiedCounts": {
+        "compared": 371,
+        "partiallyCompared": 0,
+        "excluded": 15,
+        "uncomparable": 15,
+        "pass": 1567,
+        "fail": 0,
+        "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+        "chromeFailureUnclassified": 0,
+        "adapterConfoundedHeuristic": 0,
+        "virtualClockNeedsConfirmation": 95,
+        "stagedFrameNeedsConfirmation": 2,
+        "classicHostNeedsConfirmation": 41572,
+        "windowHostNeedsConfirmation": 1799,
+        "loadHostNeedsConfirmation": 157
+      }
+    },
+    "npm-spec": {
+      "reportSha256": "e8000b7cccd78c412f5471e8919823d80a7f94739d5e398b23e492b564df0366",
+      "journalSha256": "75cde1926b3f95936e9752ce9e933d0a554bfb3605cc60e20c59909aa02da805",
+      "outcomes": {
+        "complete": 207,
+        "harness-error": 194
+      },
+      "observedNamedStatuses": {
+        "0": 44859,
+        "1": 4
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 207,
+        "unsupported": 0,
+        "harnessError": 194,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 444,
+        "fail": 3,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 2779,
+        "windowHostFail": 1,
+        "loadHostPass": 156,
+        "loadHostFail": 0,
+        "classicHostPass": 41480,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      }
+    },
+    "browserEnv-spec": {
+      "reportSha256": "5d017f09623140590fa01cf9b951f3cbc8ebe24e2a03cefaf95b3ed9662c072b",
+      "journalSha256": "bd846ffcd881f4a1cfb14edb1bf80d2737efeef01455db42b4f2bd69ce6d79fb",
+      "outcomes": {
+        "complete": 388,
+        "harness-error": 13
+      },
+      "observedNamedStatuses": {
+        "0": 46811,
+        "1": 192
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 388,
+        "unsupported": 0,
+        "harnessError": 13,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1858,
+        "fail": 2,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2236,
+        "windowHostFail": 0,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42453,
+        "classicHostFail": 190,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "strict": {
+        "counts": {
+          "variants": 401,
+          "complete": 388,
+          "unsupported": 0,
+          "harnessError": 13,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46799,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 46991,
+          "unscoredSubtests": 12
+        },
+        "observedCounts": {
+          "pass": 46811,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47003
+        },
+        "expectationCounts": {
+          "rawFail": 192,
+          "expectedFailures": 192,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "expectedCases": 192,
+          "unverifiedCases": 0,
+          "otherNonPass": 0
+        },
+        "accepted": false
+      }
+    }
+  },
+  "controllerStatus": "Stopped after npm-spec-strict-score returned1; fifth Rustspec run and score separately resumed on same source with commands retained. Original partial summary/commands/logs unchanged.",
+  "npmStrictAnalysis": "Original classifier refused missing expected named rows after194host rejections; zero-byte stdout and stderr retained, not replaced with invented score.",
+  "chromeTimeouts": "Two original15s timeouts line up with OS sleep. Separate same-source/original-budget replays3/3and75/75 pass; original401rows not rewritten.",
+  "finalGuards": {
+    "sourceClean": true,
+    "all8ArtifactsUnchanged": true,
+    "allInstalled4AddonsUnchanged": true,
+    "frozenPreflightResources": 455
+  },
+  "limits": [
+    "Raw observed PASS/FAIL includes unqualified/provisional data and is not qualified full-suite success.",
+    "Npm194early host errors leave original bodies unexecuted; native13host errors remain in these historical records.",
+    "Rust192rawfailures are all manifestEXPECTED FAIL; accepted=false because13harness errors.",
+    "Binary bytes excluded; original build commands, receipts, hashes and source/dependency closure retained.",
+    "No WPT assertion or source changed; no repaired future-source results pooled into this freeze."
+  ]
+}

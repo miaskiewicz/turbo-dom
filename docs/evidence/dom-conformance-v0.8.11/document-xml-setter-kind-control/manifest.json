@@ -1,0 +1,17 @@
+{
+  "kind": "Bounded fresh pinned Chrome158 isolated Document XML setter-kind control",
+  "priorControlCommit": "aee2bfbaea8853137efdbb915cb65dd766e88719",
+  "sourceReview": "Parent independently read the formatted fixed local probe and pinned/offline/exclusive collector before allowlisting and capture.",
+  "hashes": {
+    "scripts/document-xml-setter-kind-probe.js": "3b3e5ffc431bd925424c856467fb3a46ed65885502b95add0d1d470e6b78ede3",
+    "scripts/document-xml-setter-kind-chrome-control.mjs": "f19ad8dcef72c06e9fd10d1d782b1b5d522b1b113e1e6e4f5ac97a26066e37ee",
+    "scripts/agent/chrome-oracle-probes.json": "3391a102fbf83cbb77929fab53b02143ef7f00b6fa19c581908d307f3ce6f9d9",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-setter-kind-control/chrome158-v1.json": "0de58bf7f5efdbafffc3109a94b2ab90f513d55b0ee8627352bd5453efa15dfb",
+    "docs/evidence/dom-conformance-v0.8.11/document-xml-setter-kind-control/record-v1.log": "5294a29c97182ce18dc43a0dcf15eb7fea8578d83a08337d87c9d3b6b13cfcf3"
+  },
+  "rows": 18,
+  "limits": [
+    "Fresh document per write; no sequential-reset inference.",
+    "No product/runtime source change, npm parity, full WPT or cross-platform claim."
+  ]
+}

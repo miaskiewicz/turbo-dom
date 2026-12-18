@@ -13,20 +13,132 @@ use crate::tag::{Attr, Tag};
 use turbo_dom::rtdom::query::Specificity;
 use turbo_dom::Handle;
 
+/// UA backdrop known from the host's certified native top-layer entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NativeTopLayerBackdrop {
+    Transparent,
+    ModalDialog,
+    Fullscreen,
+}
+
 /// Computed property values for one element.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
+    resolved_element: bool,
+    cascade_provenance: bool,
+    variable_error: bool,
+    // Sparse initial dimensions still override SVG presentation attributes.
+    initial_dimensions: u8,
     presentation_context: bool,
+    html_clip_reference: bool,
+    native_clip_zoom: Option<u32>,
+    native_top_layer_order: Option<usize>,
+    native_top_layer_backdrop: Option<NativeTopLayerBackdrop>,
+    // Private live-capture order token; never inherited or exposed through CSS.
+    native_source_order: Option<(u64, Arc<[usize]>)>,
 }
 
 impl ComputedStyle {
+    pub(crate) fn set_native_source_order(&mut self, source: u64, path: &[usize]) {
+        self.native_source_order = Some((source, Arc::from(path)));
+    }
+
+    pub(crate) fn native_source_order(&self) -> Option<(u64, &[usize])> {
+        self.native_source_order
+            .as_ref()
+            .map(|(source, path)| (*source, path.as_ref()))
+    }
+    #[cfg(test)]
+    pub(crate) fn clear_native_source_order(&mut self) {
+        self.native_source_order = None;
+    }
+
+    pub(crate) fn has_cascade_provenance(&self) -> bool {
+        self.cascade_provenance
+    }
+
+    /// Whether variable computation exceeded its limits or could not be resolved.
+    #[must_use]
+    pub fn has_variable_error(&self) -> bool {
+        self.variable_error
+    }
+
+    pub(crate) fn certify_html_clip_reference(&mut self) {
+        self.html_clip_reference = true;
+    }
+
+    pub(crate) fn has_html_clip_reference(&self) -> bool {
+        self.html_clip_reference
+    }
+
+    pub(crate) fn clear_html_clip_reference(&mut self) {
+        self.html_clip_reference = false;
+        self.native_clip_zoom = None;
+    }
+
+    /// Carry clip provenance from the same element's native source style after
+    /// a host rebuilds used declarations. The host must supply its effective
+    /// zoom for that exact element. Invalid values leave the proof unavailable.
+    #[must_use]
+    pub fn with_native_clip_context_from(mut self, source: &Self, zoom: f32) -> Self {
+        self.html_clip_reference = source.html_clip_reference;
+        self.native_clip_zoom = (source.html_clip_reference && zoom.is_finite() && zoom > 0.0)
+            .then_some(zoom.to_bits());
+        self
+    }
+
+    pub(crate) fn native_clip_zoom(&self) -> Option<f32> {
+        self.native_clip_zoom.map(f32::from_bits)
+    }
+
     /// Mark a context established by certified native presentation evidence, even
     /// when the sampled value is opaque/identity. This flag is not inherited.
     #[must_use]
     pub fn with_stacking_context(mut self) -> Self {
         self.presentation_context = true;
         self
+    }
+
+    /// Mark a native top-layer entry with its host-certified back-to-front rank.
+    /// This metadata is not inherited and cannot be supplied by CSS.
+    #[must_use]
+    pub fn with_native_top_layer_order(mut self, rank: usize) -> Self {
+        self.native_top_layer_order = Some(rank);
+        self.native_top_layer_backdrop = None;
+        self.set("-internal-top-layer", "native".to_string());
+        self
+    }
+
+    /// Set a host-certified UA backdrop along with its top-layer rank.
+    #[must_use]
+    pub fn with_native_top_layer_backdrop(
+        mut self,
+        rank: usize,
+        backdrop: NativeTopLayerBackdrop,
+    ) -> Self {
+        self = self.with_native_top_layer_order(rank);
+        self.native_top_layer_backdrop = Some(backdrop);
+        self
+    }
+
+    /// The host-certified UA backdrop, if present.
+    #[must_use]
+    pub fn native_top_layer_backdrop(&self) -> Option<NativeTopLayerBackdrop> {
+        self.native_top_layer_backdrop
+    }
+
+    /// The host-certified top-layer rank, if present.
+    #[must_use]
+    pub fn native_top_layer_order(&self) -> Option<usize> {
+        self.native_top_layer_order
+    }
+
+    pub(crate) fn clear_native_top_layer_order(&mut self) {
+        if self.native_top_layer_order.take().is_some() {
+            self.native_top_layer_backdrop = None;
+            self.remove("-internal-top-layer");
+        }
     }
 
     /// Whether canonical presentation supplied a stacking-context certificate.
@@ -43,12 +155,28 @@ impl ComputedStyle {
     /// metrics can validate their declaration identity without rescanning values.
     pub(crate) fn same_storage(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.map, &other.map)
+            && self.resolved_element == other.resolved_element
+            && self.cascade_provenance == other.cascade_provenance
+            && self.variable_error == other.variable_error
+            && self.initial_dimensions == other.initial_dimensions
             && self.presentation_context == other.presentation_context
+            && self.same_native_storage(other)
+    }
+
+    fn same_native_storage(&self, other: &Self) -> bool {
+        self.html_clip_reference == other.html_clip_reference
+            && self.native_clip_zoom == other.native_clip_zoom
+            && self.native_top_layer_order == other.native_top_layer_order
+            && self.native_top_layer_backdrop == other.native_top_layer_backdrop
     }
 
     /// The computed value of a property, if set.
     pub fn get(&self, property: &str) -> Option<&str> {
         self.map.get(property).map(String::as_str)
+    }
+
+    pub(crate) fn has_initial_dimension(&self, property: &str) -> bool {
+        self.initial_dimensions & dimension_bit(property) != 0
     }
 
     /// Every computed property and value, in property-name order. Consumers that
@@ -73,17 +201,21 @@ impl ComputedStyle {
     /// Remove a property (the HTML drive moves a propagated background off its
     /// element; see `html_layout`).
     pub(crate) fn remove(&mut self, property: &str) -> Option<String> {
+        self.initial_dimensions &= !dimension_bit(property);
         if !self.map.contains_key(property) {
             return None;
         }
+        self.native_clip_zoom = None;
         Arc::make_mut(&mut self.map).remove(property)
     }
 
     /// Set a property's computed value.
     pub(crate) fn set(&mut self, property: &str, value: String) {
+        self.initial_dimensions &= !dimension_bit(property);
         if self.map.get(property) == Some(&value) {
             return;
         }
+        self.native_clip_zoom = None;
         Arc::make_mut(&mut self.map).insert(property.to_string(), value);
     }
 
@@ -128,8 +260,25 @@ impl ComputedStyle {
             .collect();
         ComputedStyle {
             map: Arc::new(map),
+            resolved_element: true,
+            cascade_provenance: false,
+            variable_error: false,
+            initial_dimensions: 0,
             presentation_context: false,
+            html_clip_reference: false,
+            native_clip_zoom: None,
+            native_top_layer_order: None,
+            native_top_layer_backdrop: None,
+            native_source_order: None,
         }
+    }
+}
+
+fn dimension_bit(property: &str) -> u8 {
+    match property {
+        "width" => 1,
+        "height" => 2,
+        _ => 0,
     }
 }
 
@@ -194,6 +343,21 @@ impl From<&str> for StyledText {
 pub enum StyledNode {
     Element(StyledElement),
     Text(StyledText),
+}
+
+pub(crate) fn has_variable_failure(nodes: &[StyledNode]) -> bool {
+    let mut pending = vec![nodes];
+    while let Some(nodes) = pending.pop() {
+        for node in nodes {
+            if let StyledNode::Element(element) = node {
+                if element.style.has_variable_error() {
+                    return true;
+                }
+                pending.push(&element.children);
+            }
+        }
+    }
+    false
 }
 
 impl StyledNode {
@@ -339,11 +503,11 @@ fn marker_key(kind: crate::tag::MarkerKind) -> String {
 // --------------------------------------------------------------------------
 
 /// A candidate declaration's cascade rank, compared lexicographically (the higher wins):
-/// importance, then origin ([`origin_rank`]), then specificity, then the source order of
+/// importance, then origin ([`origin_rank`]), layer, specificity, source order of
 /// its RULE, then its index inside that rule. Ordering by rule order first is what makes a
 /// later rule of equal specificity win however many declarations an earlier rule has
 /// (miaskiewicz/turbo-dom#21: `p{margin:0;color:red} p{color:green}` is green).
-type Key = (bool, u16, Specificity, usize, usize);
+type Key = (bool, u16, (u8, usize), Specificity, usize, usize);
 
 /// The cascade level of the user-agent sheet ([`super::build_cascade`]).
 const UA_LEVEL: u8 = 0;
@@ -359,14 +523,21 @@ fn origin_rank(important: bool, level: u8) -> u16 {
     }
 }
 
+#[derive(Clone)]
 struct Cand {
     key: Key,
+    flow_origin: u8,
+    flow_inline: bool,
+    flow_layer: Option<usize>,
+    layer_aware: bool,
+    flow_scope: u32,
     property: String,
     value: String,
 }
 
 /// Push `decls` (one rule's declarations, or one inline/hint/token group) at source order
 /// `order` of their level.
+#[cfg(test)]
 fn push_decls(
     decls: &[Declaration],
     level: u8,
@@ -374,10 +545,43 @@ fn push_decls(
     order: usize,
     out: &mut Vec<Cand>,
 ) {
+    push_layered_decls(decls, level, spec, order, None, false, out);
+}
+
+fn layer_rank(important: bool, layer: Option<usize>) -> (u8, usize) {
+    match (important, layer) {
+        (false, Some(position)) => (1, position),
+        (false, None) => (2, 0),
+        (true, Some(position)) => (2, usize::MAX - position),
+        (true, None) => (1, 0),
+    }
+}
+
+fn push_layered_decls(
+    decls: &[Declaration],
+    level: u8,
+    spec: Specificity,
+    order: usize,
+    layer: Option<usize>,
+    layer_aware: bool,
+    out: &mut Vec<Cand>,
+) {
     for (i, d) in decls.iter().enumerate() {
-        let key = (d.important, origin_rank(d.important, level), spec, order, i);
+        let key = (
+            d.important,
+            origin_rank(d.important, level),
+            layer_rank(d.important, layer),
+            spec,
+            order,
+            i,
+        );
         out.push(Cand {
             key,
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
+            flow_layer: layer,
+            layer_aware,
+            flow_scope: 0,
             property: d.property.clone(),
             value: d.value.clone(),
         });
@@ -390,10 +594,20 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
             key: (
                 d.important,
                 origin_rank(d.important, level),
+                if level == 1 {
+                    (0, 0)
+                } else {
+                    layer_rank(d.important, None)
+                },
                 (0, 0, 0),
                 0,
                 i,
             ),
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
+            flow_layer: None,
+            layer_aware: false,
+            flow_scope: 0,
             property: d.property,
             value: d.value,
         });
@@ -403,7 +617,15 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
 fn collect_rules(cascade: &Cascade, nav: &Navigator, h: Handle, out: &mut Vec<Cand>) {
     for lr in &cascade.rules {
         if let Some(spec) = lr.rule.selectors.best_match(nav, h) {
-            push_decls(&lr.rule.declarations, lr.level, spec, lr.order, out);
+            push_layered_decls(
+                &lr.rule.declarations,
+                lr.level,
+                spec,
+                lr.order,
+                lr.rule.selectors.layer_position,
+                true,
+                out,
+            );
         }
     }
 }
@@ -745,7 +967,485 @@ fn paragraph_margin_mask(mut origins: [Option<Key>; 8], style: &ComputedStyle) -
         })
 }
 
-fn pick_winners(cands: Vec<Cand>) -> BTreeMap<String, String> {
+/// Map logical box declarations at their original cascade rank after resolving
+/// the inherited writing mode and direction. Physical declarations remain in
+/// the same competition, including specificity and importance.
+fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
+    let has_logical = cands.iter().any(|cand| {
+        matches!(cand.property.as_str(), "inset-block" | "inset-inline")
+            || logical_box_property(&cand.property, parent).is_some()
+            || (physical_box_property(&cand.property)
+                && (may_reference_vars(&cand.value)
+                    || matches!(
+                        cand.value.trim().to_ascii_lowercase().as_str(),
+                        "revert" | "revert-layer"
+                    )))
+    });
+    let has_flow = cands
+        .iter()
+        .any(|cand| matches!(cand.property.as_str(), "writing-mode" | "direction"));
+    if !has_logical && !has_flow {
+        return cands;
+    }
+    let variables = quad_variable_context(&cands, parent);
+    // Flow properties inherit. Reject invalid specified values before the
+    // cascade, but turn invalid substitutions into unset at computed time.
+    cands.retain_mut(|cand| {
+        let property = cand.property.as_str();
+        if !matches!(property, "writing-mode" | "direction") {
+            return true;
+        }
+        let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
+        let value = css_trim(&resolved).to_ascii_lowercase();
+        let valid = matches!(
+            value.as_str(),
+            "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        ) || match property {
+            "direction" => matches!(value.as_str(), "ltr" | "rtl"),
+            _ => matches!(
+                value.as_str(),
+                "horizontal-tb"
+                    | "vertical-rl"
+                    | "vertical-lr"
+                    | "sideways-rl"
+                    | "sideways-lr"
+                    | "lr"
+                    | "lr-tb"
+                    | "rl"
+                    | "rl-tb"
+                    | "tb"
+                    | "tb-rl"
+            ),
+        };
+        if valid {
+            cand.value = value;
+            true
+        } else if may_reference_vars(&cand.value) {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    resolve_reverts(&mut cands, &["writing-mode", "direction"]);
+    if !has_logical {
+        return cands;
+    }
+    let context = cands
+        .iter()
+        .filter(|c| {
+            matches!(c.property.as_str(), "writing-mode" | "direction")
+                || c.property.starts_with("--")
+        })
+        .map(|c| Cand {
+            key: c.key,
+            flow_origin: c.flow_origin,
+            flow_inline: c.flow_inline,
+            flow_layer: c.flow_layer,
+            layer_aware: c.layer_aware,
+            flow_scope: c.flow_scope,
+            property: c.property.clone(),
+            value: c.value.clone(),
+        })
+        .collect();
+    let flow = inherit(pick_winners(context), parent);
+    let mut expanded = Vec::new();
+    for cand in &cands {
+        if matches!(cand.property.as_str(), "inset-block" | "inset-inline") {
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            expanded.extend(shorthand_longhands(cand, "unset", &value));
+        }
+    }
+    cands.extend(expanded);
+    // Reject malformed specified longhands before ranking. Invalid var()
+    // substitutions unset the winning property instead of reviving an older one.
+    cands.retain_mut(|cand| {
+        let is_box = logical_box_property(&cand.property, &flow).is_some()
+            || physical_box_property(&cand.property);
+        if !is_box {
+            return true;
+        }
+        let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
+        let parsed = turbo_dom::rtdom::css_shorthand::longhand_value_css(&cand.property, &resolved);
+        let invalid = matches!(parsed, turbo_dom::rtdom::css_shorthand::Spelled::Invalid);
+        if !invalid {
+            if resolved.contains("/*") {
+                if let turbo_dom::rtdom::css_shorthand::Spelled::Valid(normalized) = &parsed {
+                    cand.value.clone_from(normalized);
+                }
+            }
+            if matches!(
+                resolved.trim().to_ascii_lowercase().as_str(),
+                "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+            ) {
+                cand.value = resolved.trim().to_ascii_lowercase();
+            }
+            return true;
+        }
+        if may_reference_vars(&cand.value) {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    let mut physical = Vec::new();
+    for cand in &cands {
+        if let Some(property) = logical_box_property(&cand.property, &flow) {
+            let value = if substitute_vars(&cand.value, &variables, 0, &[])
+                .trim()
+                .eq_ignore_ascii_case("inherit")
+            {
+                let parent_property = logical_box_property(&cand.property, parent).unwrap();
+                inherited_logical_value(parent, parent_property, &cand.property)
+            } else {
+                cand.value.clone()
+            };
+            physical.push(Cand {
+                key: cand.key,
+                flow_origin: cand.flow_origin,
+                flow_inline: cand.flow_inline,
+                flow_layer: cand.flow_layer,
+                layer_aware: cand.layer_aware,
+                flow_scope: cand.flow_scope,
+                property: property.into(),
+                value,
+            });
+        }
+    }
+    cands.extend(physical);
+    resolve_reverts(
+        &mut cands,
+        &[
+            "width",
+            "height",
+            "min-width",
+            "min-height",
+            "max-width",
+            "max-height",
+            "top",
+            "right",
+            "bottom",
+            "left",
+        ],
+    );
+    cands
+}
+
+/// Roll back winning CSS-wide keywords, retaining layer identity when supplied.
+fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
+    use std::collections::{HashMap, HashSet};
+
+    #[derive(Default)]
+    struct Removed {
+        origin_limit: Option<u8>,
+        origins: HashSet<u8>,
+        inline: HashSet<u8>,
+        layers: HashSet<(u8, u32, Option<usize>)>,
+        normal_after: HashMap<(u8, u32), usize>,
+    }
+    impl Removed {
+        fn contains(&self, cand: &Cand) -> bool {
+            let origin = cand.flow_origin;
+            if self.origin_limit.is_some_and(|limit| origin >= limit)
+                || self.origins.contains(&origin)
+                || (cand.flow_inline && self.inline.contains(&origin))
+            {
+                return true;
+            }
+            if !cand.layer_aware {
+                return false;
+            }
+            if self
+                .layers
+                .contains(&(origin, cand.flow_scope, cand.flow_layer))
+            {
+                return true;
+            }
+            if !cand.key.0 {
+                if let Some(&cutoff) = self.normal_after.get(&(origin, cand.flow_scope)) {
+                    return cand.flow_layer.is_none_or(|position| position > cutoff);
+                }
+            }
+            false
+        }
+        fn add(&mut self, cand: &Cand) {
+            let origin = cand.flow_origin;
+            let layer_rollback = cand.value == "revert-layer";
+            if layer_rollback && cand.flow_inline {
+                self.inline.insert(origin);
+            } else if layer_rollback && cand.layer_aware {
+                self.layers
+                    .insert((origin, cand.flow_scope, cand.flow_layer));
+                if cand.key.0 {
+                    if let Some(position) = cand.flow_layer {
+                        self.normal_after
+                            .entry((origin, cand.flow_scope))
+                            .and_modify(|cutoff| *cutoff = (*cutoff).min(position))
+                            .or_insert(position);
+                    }
+                }
+            } else {
+                self.origin_limit =
+                    Some(self.origin_limit.map_or(origin, |limit| limit.min(origin)));
+                return;
+            }
+            if cand.layer_aware && cand.key.0 {
+                self.origins.extend((origin + 1)..4);
+            }
+        }
+    }
+
+    let mut groups: HashMap<&str, Vec<usize>> =
+        properties.iter().map(|&name| (name, Vec::new())).collect();
+    for (index, cand) in cands.iter().enumerate() {
+        if let Some(group) = groups.get_mut(cand.property.as_str()) {
+            group.push(index);
+        }
+    }
+    let mut discard = vec![false; cands.len()];
+    for mut indices in groups.into_values() {
+        indices.sort_unstable_by_key(|&index| std::cmp::Reverse((cands[index].key, index)));
+        let mut removed = Removed::default();
+        for &index in &indices {
+            let cand = &cands[index];
+            if removed.contains(cand) {
+                continue;
+            }
+            if !matches!(cand.value.as_str(), "revert" | "revert-layer") {
+                break;
+            }
+            removed.add(cand);
+        }
+        for index in indices {
+            discard[index] = removed.contains(&cands[index]);
+        }
+    }
+    let mut index = 0;
+    cands.retain(|_| {
+        let keep = !discard[index];
+        index += 1;
+        keep
+    });
+}
+
+fn inherited_logical_value(parent: &ComputedStyle, physical: &str, logical: &str) -> String {
+    use crate::layout::value::{parse_length_pct, LengthPct};
+    let raw = parent
+        .get(physical)
+        .unwrap_or_else(|| logical_initial(logical));
+    match parse_length_pct(raw, computed_font_px(parent)) {
+        Some(LengthPct::Px(px)) => format!("{px}px"),
+        Some(LengthPct::Calc { pct, px }) => format!("calc({pct}% + {px}px)"),
+        _ => raw.to_string(),
+    }
+}
+
+/// Computed logical longhands expose the same winner as their physical axis.
+fn sync_logical_box_values(mut style: ComputedStyle) -> ComputedStyle {
+    for property in [
+        "inline-size",
+        "block-size",
+        "min-inline-size",
+        "min-block-size",
+        "max-inline-size",
+        "max-block-size",
+        "inset-block-start",
+        "inset-block-end",
+        "inset-inline-start",
+        "inset-inline-end",
+    ] {
+        if !style.map.contains_key(property) {
+            continue;
+        }
+        let physical = logical_box_property(property, &style).unwrap();
+        let value = style
+            .get(physical)
+            .unwrap_or_else(|| logical_initial(property))
+            .to_string();
+        style.set(property, value);
+    }
+    style
+}
+
+fn logical_initial(property: &str) -> &'static str {
+    if property.starts_with("max-") {
+        "none"
+    } else {
+        "auto"
+    }
+}
+
+fn physical_box_property(property: &str) -> bool {
+    matches!(
+        property,
+        "width"
+            | "height"
+            | "min-width"
+            | "min-height"
+            | "max-width"
+            | "max-height"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+    )
+}
+
+fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'static str> {
+    use crate::layout::writing::WritingMode;
+    let vertical = WritingMode::of(style).vertical();
+    let sizes = match property {
+        "inline-size" => ("width", "height"),
+        "block-size" => ("height", "width"),
+        "min-inline-size" => ("min-width", "min-height"),
+        "min-block-size" => ("min-height", "min-width"),
+        "max-inline-size" => ("max-width", "max-height"),
+        "max-block-size" => ("max-height", "max-width"),
+        _ => {
+            let logical = match property {
+                "inset-block-start" => 0,
+                "inset-block-end" => 1,
+                "inset-inline-start" => 2,
+                "inset-inline-end" => 3,
+                _ => return None,
+            };
+            let mut sides = logical_margin_sides(style);
+            if style
+                .get("writing-mode")
+                .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"))
+            {
+                sides.swap(2, 3);
+            }
+            return Some(["top", "right", "bottom", "left"][sides[logical]]);
+        }
+    };
+    Some(if vertical { sizes.1 } else { sizes.0 })
+}
+
+fn css_trim(value: &str) -> &str {
+    value.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+}
+
+fn is_revert_keyword(value: &str) -> bool {
+    let value = css_trim(value);
+    value.eq_ignore_ascii_case("revert") || value.eq_ignore_ascii_case("revert-layer")
+}
+
+fn resolve_all_reverts(cands: &mut Vec<Cand>) {
+    let properties: std::collections::BTreeSet<_> = cands
+        .iter()
+        .filter(|cand| is_revert_keyword(&cand.value))
+        .map(|cand| cand.property.clone())
+        .collect();
+    if properties.is_empty() {
+        return;
+    }
+    for cand in cands.iter_mut() {
+        if properties.contains(&cand.property) && is_revert_keyword(&cand.value) {
+            cand.value = css_trim(&cand.value).to_ascii_lowercase();
+        }
+    }
+    let refs: Vec<_> = properties.iter().map(String::as_str).collect();
+    resolve_reverts(cands, &refs);
+}
+
+/// Retry custom-property cascade when substitution produces a rollback keyword.
+fn resolve_custom_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> (Vec<Cand>, bool) {
+    const MAX_ROLLBACKS: usize = 16;
+    use turbo_dom::rtdom::computed_css::{
+        compute_custom_properties_detailed, CustomComputation, RollbackKeyword,
+    };
+    if !cands
+        .iter()
+        .any(|cand| cand.property.starts_with("--") && (may_reference_vars(&cand.value)))
+    {
+        return (cands, false);
+    }
+    let inherited = parent
+        .map
+        .iter()
+        .filter(|(name, _)| name.starts_with("--"))
+        .map(|(name, value)| (name.clone(), css_text(value)))
+        .collect();
+    let names: std::collections::BTreeSet<_> = cands
+        .iter()
+        .filter(|cand| cand.property.starts_with("--") && is_revert_keyword(&cand.value))
+        .map(|cand| cand.property.clone())
+        .collect();
+    for cand in &mut cands {
+        if names.contains(&cand.property) && is_revert_keyword(&cand.value) {
+            cand.value = css_trim(&cand.value).to_ascii_lowercase();
+        }
+    }
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
+    resolve_reverts(&mut cands, &names);
+    // Bound the aggregate work even when every layer rolls back.
+    for retry in 0..=MAX_ROLLBACKS {
+        let own = pick_winners(
+            cands
+                .iter()
+                .filter(|cand| cand.property.starts_with("--"))
+                .cloned()
+                .collect(),
+        );
+        let own = own
+            .into_iter()
+            .map(|(name, value)| (name, css_text(&value)))
+            .collect();
+        let (property, keyword) =
+            match compute_custom_properties_detailed(&inherited, &own, VARIABLE_LIMITS) {
+                Ok(CustomComputation::Computed(_)) => return (cands, false),
+                Ok(CustomComputation::RequiresCascade { property, keyword })
+                    if retry < MAX_ROLLBACKS =>
+                {
+                    (property, keyword)
+                }
+                Ok(CustomComputation::RequiresCascade { .. }) | Err(_) => return (cands, true),
+            };
+        let Some(index) = cands
+            .iter()
+            .enumerate()
+            .filter(|(_, cand)| cand.property == property)
+            .max_by_key(|(index, cand)| (cand.key, *index))
+            .map(|(index, _)| index)
+        else {
+            return (cands, true);
+        };
+        cands[index].value = match keyword {
+            RollbackKeyword::Revert => "revert",
+            RollbackKeyword::RevertLayer => "revert-layer",
+        }
+        .to_string();
+        resolve_reverts(&mut cands, &[&property]);
+    }
+    (cands, true)
+}
+
+/// Resolve CSS-wide rollback keywords produced by `var()` before choosing winners.
+fn resolve_computed_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
+    if cands
+        .iter()
+        .any(|cand| !cand.property.starts_with("--") && may_reference_vars(&cand.value))
+    {
+        let variables = quad_variable_context(&cands, parent);
+        for cand in &mut cands {
+            if cand.property.starts_with("--") || !may_reference_vars(&cand.value) {
+                continue;
+            }
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            let keyword = css_trim(&value).to_ascii_lowercase();
+            if matches!(keyword.as_str(), "revert" | "revert-layer") {
+                cand.value = keyword;
+            }
+        }
+    }
+    resolve_all_reverts(&mut cands);
+    cands
+}
+
+fn pick_winners(mut cands: Vec<Cand>) -> BTreeMap<String, String> {
+    resolve_all_reverts(&mut cands);
     let mut best: BTreeMap<String, (Key, String)> = BTreeMap::new();
     for cand in cands {
         match best.entry(cand.property) {
@@ -843,7 +1543,37 @@ fn font_size_px(value: &str, parent_px: f32) -> f32 {
     }
 }
 
+fn inherits_custom_value(own: Option<&str>) -> bool {
+    own.is_none_or(|value| {
+        // Substitution and escaped keywords can still request the parent value.
+        if may_reference_vars(value) {
+            return true;
+        }
+        let mut input = cssparser::ParserInput::new(value);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let Ok(name) = parser.expect_ident_cloned() else {
+            return false;
+        };
+        parser.expect_exhausted().is_ok()
+            && (name.eq_ignore_ascii_case("inherit") || name.eq_ignore_ascii_case("unset"))
+    })
+}
+
 fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> ComputedStyle {
+    let parent_vars = parent
+        .map
+        .iter()
+        .filter(|(name, _)| {
+            name.starts_with("--") && inherits_custom_value(own.get(*name).map(String::as_str))
+        })
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    let own_vars = own
+        .iter()
+        .filter(|(name, _)| name.starts_with("--"))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    let variables = variable_values(&parent_vars, &own_vars);
     let mut map = BTreeMap::new();
     for prop in INHERITED {
         if let Some(v) = parent.get(prop) {
@@ -857,13 +1587,26 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
         }
     }
     map.extend(own);
+    let declared_dimensions =
+        u8::from(map.contains_key("width")) | (u8::from(map.contains_key("height")) << 1);
     resolve_wide_keywords(&mut map);
     resolve_explicit_inherit(&mut map, parent);
-    resolve_var_refs(&mut map);
+    let variable_error = resolve_var_refs(&mut map, &variables) || parent.variable_error;
     resolve_font_size(&mut map, parent);
+    let initial_dimensions = declared_dimensions
+        & (u8::from(!map.contains_key("width")) | (u8::from(!map.contains_key("height")) << 1));
     ComputedStyle {
         map: Arc::new(map),
+        resolved_element: true,
+        cascade_provenance: true,
+        variable_error,
+        initial_dimensions,
         presentation_context: false,
+        html_clip_reference: false,
+        native_clip_zoom: None,
+        native_top_layer_order: None,
+        native_top_layer_backdrop: None,
+        native_source_order: None,
     }
 }
 
@@ -910,10 +1653,16 @@ const INITIAL: &[(&str, &str)] = &[
     ("display", "inline"),
     ("flex-direction", "row"),
     ("flex-wrap", "nowrap"),
+    ("flex-grow", "0"),
+    ("flex-shrink", "1"),
+    ("flex-basis", "auto"),
     // Multi-column + fragmentation (CSS Multicol 1, CSS Fragmentation 3; turbo-dom#398).
     ("column-count", "auto"),
     ("column-width", "auto"),
     ("column-gap", "normal"),
+    ("row-gap", "normal"),
+    ("grid-auto-rows", "auto"),
+    ("grid-auto-columns", "auto"),
     ("column-rule-width", "medium"),
     ("column-rule-style", "none"),
     ("column-rule-color", "currentcolor"),
@@ -931,12 +1680,12 @@ const INITIAL: &[(&str, &str)] = &[
 fn resolve_wide_keywords(map: &mut BTreeMap<String, String>) {
     let keys: Vec<String> = map
         .iter()
-        .filter(|(_, v)| matches!(v.trim(), "unset" | "initial"))
+        .filter(|(_, v)| matches!(css_trim(v), "unset" | "initial"))
         .map(|(k, _)| k.clone())
         .collect();
     for k in keys {
         let inherited = k.starts_with("--") || INHERITED.contains(&k.as_str());
-        if inherited && map[&k].trim() == "unset" {
+        if inherited && css_trim(&map[&k]) == "unset" {
             map.insert(k, "inherit".to_string());
             continue;
         }
@@ -955,7 +1704,7 @@ fn resolve_wide_keywords(map: &mut BTreeMap<String, String>) {
 fn resolve_explicit_inherit(map: &mut BTreeMap<String, String>, parent: &ComputedStyle) {
     let keys: Vec<String> = map
         .iter()
-        .filter(|(_, v)| v.trim() == "inherit")
+        .filter(|(_, v)| css_trim(v) == "inherit")
         .map(|(k, _)| k.clone())
         .collect();
     for k in keys {
@@ -970,119 +1719,145 @@ fn resolve_explicit_inherit(map: &mut BTreeMap<String, String>, parent: &Compute
 /// custom-property value (or the fallback). Custom properties are read from the
 /// same map (already inherited), so `var()` sees the cascaded value. Runs after
 /// inheritance so a child's `var()` picks up an ancestor's custom property.
-fn resolve_var_refs(map: &mut BTreeMap<String, String>) {
-    let vars: BTreeMap<String, String> = map
-        .iter()
-        .filter(|(k, _)| k.starts_with("--"))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    for (key, value) in map.iter_mut() {
-        if value.contains("var(") {
-            *value = substitute_vars(value, &vars, 0, &[]);
-            let _ = key;
+const VARIABLE_LIMITS: turbo_dom::rtdom::computed_css::ComputationLimits =
+    turbo_dom::rtdom::computed_css::ComputationLimits {
+        max_nesting: 32,
+        max_output_units: 1024 * 1024,
+        max_total_units: 4 * 1024 * 1024,
+    };
+
+struct VariableValues {
+    raw: BTreeMap<String, String>,
+    computed: Option<turbo_dom::rtdom::computed_css::CustomProperties>,
+    failed: std::cell::Cell<bool>,
+}
+
+fn may_reference_vars(value: &str) -> bool {
+    value
+        .as_bytes()
+        .windows(4)
+        .any(|part| part.eq_ignore_ascii_case(b"var("))
+        || value.contains('\\')
+}
+
+fn css_text(value: &str) -> turbo_dom::rtdom::computed_css::CssText {
+    turbo_dom::rtdom::computed_css::CssText::from_units(value.encode_utf16().collect())
+}
+
+fn variable_values(
+    parent: &BTreeMap<String, String>,
+    own: &BTreeMap<String, String>,
+) -> VariableValues {
+    use turbo_dom::rtdom::computed_css::compute_custom_properties;
+    let source = |values: &BTreeMap<String, String>| {
+        values
+            .iter()
+            .map(|(name, value)| (name.clone(), css_text(value)))
+            .collect()
+    };
+    let computed = compute_custom_properties(&source(parent), &source(own), VARIABLE_LIMITS).ok();
+    let mut raw = parent.clone();
+    raw.extend(own.clone());
+    let failed = computed.is_none();
+    VariableValues {
+        raw,
+        computed,
+        failed: std::cell::Cell::new(failed),
+    }
+}
+
+fn resolve_var_refs(map: &mut BTreeMap<String, String>, vars: &VariableValues) -> bool {
+    if let Some(computed) = &vars.computed {
+        map.retain(|name, _| !name.starts_with("--") || computed.get(name).is_some());
+        for (name, value) in map.iter_mut() {
+            if name.starts_with("--") {
+                if let Some(resolved) = computed
+                    .get(name)
+                    .and_then(|v| String::from_utf16(v.as_units()).ok())
+                {
+                    *value = resolved;
+                }
+            } else if may_reference_vars(value) {
+                *value = substitute_vars(value, vars, 0, &[]);
+            }
+        }
+    } else {
+        for value in map.values_mut() {
+            if may_reference_vars(value) {
+                *value = substitute_vars(value, vars, 0, &[]);
+            }
         }
     }
+    vars.failed.get()
 }
 
 /// Replace `var(--name[, fallback])` references in `value` using `vars`. Balanced
 /// parens (a fallback may itself contain `var()` / functions); a missing or empty
 /// custom property falls back. Depth-limited against a cyclic `--a: var(--a)`.
-fn substitute_vars(
-    value: &str,
-    vars: &BTreeMap<String, String>,
-    depth: u8,
-    chain: &[&str],
-) -> String {
-    if depth > 16 || !value.contains("var(") {
-        return value.to_string();
+fn substitute_vars(value: &str, vars: &VariableValues, _depth: u8, _chain: &[&str]) -> String {
+    if !value.to_ascii_lowercase().contains("var(") && !value.contains('\\') {
+        return value.to_owned();
     }
-    let bytes = value.as_bytes();
-    let mut out = String::with_capacity(value.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if value[i..].starts_with("var(") {
-            let inner_start = i + 4;
-            let Some(close) = matching_paren(value, inner_start) else {
-                out.push_str(&value[i..]);
-                break;
-            };
-            let inner = &value[inner_start..close];
-            out.push_str(&resolve_one_var(inner, vars, depth, chain));
-            i = close + 1;
-        } else {
-            let ch = value[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
+    if let Some(computed) = &vars.computed {
+        match turbo_dom::rtdom::computed_css::substitute(
+            &css_text(value),
+            computed,
+            VARIABLE_LIMITS,
+        ) {
+            Ok(Some(text)) => return String::from_utf16(text.as_units()).unwrap_or_default(),
+            Ok(None) => return String::new(),
+            Err(_) => vars.failed.set(true),
         }
     }
-    out
+    String::new()
 }
 
-/// The index of the `)` matching the `(` that opened just before `open` (i.e. the
-/// close of the `var(` at `open-4`), accounting for nested parens.
-fn matching_paren(s: &str, open: usize) -> Option<usize> {
-    let mut depth = 1i32;
-    for (rel, ch) in s[open..].char_indices() {
-        match ch {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(open + rel);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// Resolve one `var()` body (`--name` or `--name, fallback`) to its value. `chain`
-/// is the stack of custom properties currently being resolved: a name that appears
-/// again is a reference cycle (`--a: var(--a, 1rem)` — Codex's "redefine a token
-/// from its inherited value" idiom, which we flatten and so cannot follow up the
-/// tree), so it resolves to the fallback instead of spinning to the depth cap and
-/// leaving an unresolved `var()` that breaks the surrounding `calc()`.
-fn resolve_one_var(
-    inner: &str,
-    vars: &BTreeMap<String, String>,
-    depth: u8,
-    chain: &[&str],
-) -> String {
-    let (name, fallback) = match inner.find(',') {
-        Some(c) => (inner[..c].trim(), inner[c + 1..].trim()),
-        None => (inner.trim(), ""),
-    };
-    let cyclic = chain.contains(&name);
-    match vars.get(name).map(|v| v.trim()).filter(|v| !v.is_empty()) {
-        Some(v) if !cyclic => {
-            let mut next: Vec<&str> = chain.to_vec();
-            next.push(name);
-            substitute_vars(v, vars, depth + 1, &next)
-        }
-        _ => substitute_vars(fallback, vars, depth + 1, chain),
-    }
-}
-
-fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<String, String> {
+fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> VariableValues {
     let custom: Vec<_> = cands
         .iter()
         .filter(|cand| cand.property.starts_with("--"))
         .map(|cand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: cand.property.clone(),
             value: cand.value.clone(),
         })
         .collect();
-    let mut variables: BTreeMap<_, _> = parent
+    let inherited: BTreeMap<_, _> = parent
         .map
         .iter()
         .filter(|(name, _)| name.starts_with("--"))
         .map(|(name, value)| (name.clone(), value.clone()))
         .collect();
-    variables.extend(pick_winners(custom));
-    resolve_explicit_inherit(&mut variables, parent);
-    variables
+    let own = pick_winners(custom);
+    let mut values = variable_values(&inherited, &own);
+    resolve_explicit_inherit(&mut values.raw, parent);
+    values
+}
+
+fn variable_computation_failed(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    if !cands.iter().any(|cand| may_reference_vars(&cand.value)) {
+        return parent.variable_error;
+    }
+    let variables = quad_variable_context(cands, parent);
+    let mut total = 0usize;
+    for cand in cands {
+        if !cand.property.starts_with("--") && (may_reference_vars(&cand.value)) {
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            total = total.saturating_add(value.encode_utf16().count());
+            if total > VARIABLE_LIMITS.max_total_units {
+                return true;
+            }
+        }
+        if variables.failed.get() {
+            return true;
+        }
+    }
+    parent.variable_error || variables.failed.get()
 }
 
 fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
@@ -1095,8 +1870,11 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
                     | "border-radius"
                     | "background"
                     | "columns"
+                    | "flex"
                     | "flex-flow"
-                    | "-webkit-flex-flow",
+                    | "-webkit-flex-flow"
+                    | "gap"
+                    | "grid-gap",
             )
     }) {
         return cands;
@@ -1110,7 +1888,12 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
             continue;
         }
         expanded.extend(expanded_font(&cand, &variables));
-        expanded.push(cand);
+        if !matches!(
+            cand.property.as_str(),
+            "gap" | "grid-gap" | "flex" | "flex-flow" | "-webkit-flex-flow"
+        ) {
+            expanded.push(cand);
+        }
     }
     expanded
 }
@@ -1120,7 +1903,7 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
 /// origin, importance, specificity and order like Chrome; the shorthand itself is never
 /// stored. `background-position-x` / `-y` are rejoined, per layer, into the
 /// `background-position` the painter reads.
-fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand> {
+fn expanded_background(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
     let value = substitute_vars(&cand.value, variables, 0, &[]);
     // html2pdf's print colour: a `cmyk(...)` the grammar does not know parses as a
     // stand-in colour and is put back as the `background-color`.
@@ -1160,6 +1943,11 @@ fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec
         .join(", ");
     longhands.push(Cand {
         key: cand.key,
+        flow_origin: cand.flow_origin,
+        flow_inline: cand.flow_inline,
+        flow_layer: cand.flow_layer,
+        layer_aware: cand.layer_aware,
+        flow_scope: cand.flow_scope,
         property: "background-position".into(),
         value,
     });
@@ -1191,7 +1979,7 @@ fn take_longhand(longhands: &mut Vec<Cand>, name: &str) -> Option<String> {
 /// cascade position. An invalid value (or a system-font keyword, which has no
 /// longhand values here) contributes nothing; one whose `var()` fails is
 /// invalid at computed-value time and unsets every longhand.
-fn expanded_font(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand> {
+fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
     let name = cand.property.as_str();
     if !matches!(
         name,
@@ -1200,8 +1988,11 @@ fn expanded_font(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand>
             | "border-radius"
             | "columns"
             | "column-rule"
+            | "flex"
             | "flex-flow"
             | "-webkit-flex-flow"
+            | "gap"
+            | "grid-gap"
     ) {
         return Vec::new();
     }
@@ -1218,14 +2009,27 @@ fn expanded_font(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand>
 /// for a failed `var()` — every longhand set to `wide`.
 fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
     let name = cand.property.as_str();
-    turbo_dom::rtdom::css_shorthand::expand(name, value)
+    let expand = if matches!(
+        name,
+        "inset-block"
+            | "inset-inline"
+            | "gap"
+            | "grid-gap"
+            | "flex"
+            | "flex-flow"
+            | "-webkit-flex-flow"
+    ) {
+        turbo_dom::rtdom::css_shorthand::expand_css
+    } else {
+        turbo_dom::rtdom::css_shorthand::expand
+    };
+    expand(name, value)
         .or_else(|| {
             // Invalid at computed-value time: a failed `var()` unsets every longhand
             // (every `font` / `list-style` longhand is inherited, so `unset` is `inherit`;
             // the others, `background` / `border-radius`, reset to `initial`).
-            cand.value
-                .contains("var(")
-                .then(|| turbo_dom::rtdom::css_shorthand::expand(name, wide))
+            may_reference_vars(&cand.value)
+                .then(|| expand(name, wide))
                 .flatten()
         })
         .unwrap_or_default()
@@ -1233,13 +2037,18 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
         .filter(|longhand| longhand.pending.is_none())
         .map(|longhand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: longhand.name.into(),
             value: longhand.value,
         })
         .collect()
 }
 
-fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[Cand; 4]> {
+fn expanded_quad(cand: &Cand, variables: &VariableValues) -> Option<[Cand; 4]> {
     if !super::quad_shorthand::is_quad(&cand.property) {
         return None;
     }
@@ -1247,6 +2056,11 @@ fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[C
     resolved_quad(&cand.property, &cand.value, &value).map(|longhands| {
         longhands.map(|(property, value)| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: property.into(),
             value: value.into(),
         })
@@ -1261,38 +2075,464 @@ fn resolved_quad<'a>(
     super::quad_shorthand::expand(property, value).or_else(|| {
         // Invalid-at-computed-value-time variables unset the winning longhands;
         // they do not resurrect earlier declarations.
-        original
-            .contains("var(")
+        may_reference_vars(original)
             .then(|| super::quad_shorthand::expand(property, "unset"))
             .flatten()
     })
 }
 
-/// Resolve the computed style of element `h`, matching through `nav` (its scope).
+type CachedStyle = (
+    bool,
+    u32,
+    ComputedStyle,
+    Vec<(usize, Specificity)>,
+    ComputedStyle,
+);
+
+// Scope-local index and exact matched styles. The 32-entry bounds cap memory;
+// overflow resolves through the ordinary cascade without changing the result.
+#[derive(Default)]
+struct StyleCache {
+    by_tag: std::collections::HashMap<String, Vec<usize>>,
+    matched: Vec<(usize, Specificity)>,
+    recent: Vec<CachedStyle>,
+}
+
+fn indexed_tag<'a>(tag: Option<&'a str>, cache: &StyleCache) -> Option<&'a str> {
+    tag.filter(|tag| tag.is_ascii() && (cache.by_tag.len() < 32 || cache.by_tag.contains_key(*tag)))
+}
+
+fn match_indexed_rules(
+    nav: &Navigator,
+    h: Handle,
+    cascade: &Cascade,
+    tag: &str,
+    study: &mut StyleCache,
+) {
+    use turbo_dom::rtdom::query::SubjectSeed;
+    if !study.by_tag.contains_key(tag) {
+        let ids = cascade
+            .rules
+            .iter()
+            .enumerate()
+            .filter_map(|(i, lr)| {
+                lr.rule
+                    .selectors
+                    .selectors()
+                    .iter()
+                    .any(|s| match s.subject_seed() {
+                        Some(SubjectSeed::Type(name)) => name.eq_ignore_ascii_case(tag),
+                        _ => true,
+                    })
+                    .then_some(i)
+            })
+            .collect();
+        study.by_tag.insert(tag.to_owned(), ids);
+    }
+    study.matched.clear();
+    for &id in &study.by_tag[tag] {
+        let lr = &cascade.rules[id];
+        if let Some(spec) = lr.rule.selectors.best_match(nav, h) {
+            study.matched.push((id, spec));
+        }
+    }
+}
+
+fn cached_style(
+    study: &StyleCache,
+    parent: &ComputedStyle,
+    paragraph: bool,
+    root: u32,
+    eligible: bool,
+) -> Option<ComputedStyle> {
+    if eligible {
+        for (is_p, fs, origin, matched, prior) in &study.recent {
+            if *is_p == paragraph && *fs == root && *matched == study.matched && *origin == *parent
+            {
+                return Some(prior.clone());
+            }
+        }
+    }
+    None
+}
+
+fn remember_style(
+    study: &mut StyleCache,
+    parent: &ComputedStyle,
+    result: &ComputedStyle,
+    paragraph: bool,
+    root: u32,
+    eligible: bool,
+) {
+    if eligible && study.recent.len() < 32 {
+        study.recent.push((
+            paragraph,
+            root,
+            parent.clone(),
+            study.matched.clone(),
+            result.clone(),
+        ));
+    }
+}
+
 fn resolve_style(
     nav: &Navigator,
     h: Handle,
     parent: &ComputedStyle,
     cascade: &Cascade,
+    study: &mut StyleCache,
 ) -> ComputedStyle {
     let element = nav.subject(h);
     let mut cands = Vec::new();
     collect_presentational(element, &mut cands);
     collect_cellpadding(element, nav, h, &mut cands);
-    collect_rules(cascade, nav, h, &mut cands);
+    let Some(tag) = indexed_tag(element.tag, study) else {
+        collect_rules(cascade, nav, h, &mut cands);
+        collect_tokens(element, cascade, &mut cands);
+        collect_inline(element, &mut cands);
+        return finish_style(element, cands, parent);
+    };
+    match_indexed_rules(nav, h, cascade, tag, study);
+    let eligible = cands.is_empty()
+        && element.attrs.get("t:style").is_none()
+        && element.attrs.get("style").is_none();
+    let paragraph = tag == "p";
+    let root = crate::style::root_font_px().to_bits();
+    if let Some(prior) = cached_style(study, parent, paragraph, root, eligible) {
+        return prior;
+    }
+    for &(id, spec) in &study.matched {
+        let lr = &cascade.rules[id];
+        push_layered_decls(
+            &lr.rule.declarations,
+            lr.level,
+            spec,
+            lr.order,
+            lr.rule.selectors.layer_position,
+            true,
+            &mut cands,
+        );
+    }
     collect_tokens(element, cascade, &mut cands);
     collect_inline(element, &mut cands);
+    let result = finish_style(element, cands, parent);
+    remember_style(study, parent, &result, paragraph, root, eligible);
+    result
+}
+
+fn finish_style(element: Subject, cands: Vec<Cand>, parent: &ComputedStyle) -> ComputedStyle {
+    let inset_variable = has_inset_variable(&cands, parent);
+    let flex_variable = has_column_flex_variable(&cands, parent);
+    let will_change_uncertain = has_uncertain_will_change_owner(&cands, parent);
+    let grid_uncertain = has_uncertain_grid_owner(&cands, parent);
+    let flex_gap_uncertain = has_uncertain_flex_gap(&cands, parent);
+    let individual_variable = has_individual_transform_variable(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
     });
-    let cands = expand_quad_candidates(cands, parent);
-    let style = if element.tag == Some("p") {
+    let (cands, rollback_error) = resolve_custom_reverts(cands, parent);
+    let variable_error = rollback_error || variable_computation_failed(&cands, parent);
+    let cands = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(cands, parent), parent),
+        parent,
+    );
+    let mut style = if element.tag == Some("p") {
         resolve_paragraph_style(cands, parent)
     } else {
         inherit(pick_winners(cands), parent)
     };
-    mark_author_border(style, author_border)
+    style.variable_error |= variable_error;
+    let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
+    let style = mark_uncertain_grid_owner(style, grid_uncertain);
+    let style = mark_uncertain_flex_gap(style, flex_gap_uncertain);
+    let style = mark_individual_transform_variable(style, individual_variable);
+    mark_column_flex_variable(
+        mark_inset_variable(
+            mark_author_border(sync_logical_box_values(style), author_border),
+            inset_variable,
+        ),
+        flex_variable,
+    )
+}
+
+fn has_individual_transform_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent
+        .get("-internal-individual-transform-variable")
+        .is_some()
+        || cands.iter().any(|cand| {
+            matches!(cand.property.as_str(), "translate" | "rotate" | "scale")
+                && may_reference_vars(&cand.value)
+        })
+}
+
+fn mark_individual_transform_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-individual-transform-variable", "1".to_string());
+    }
+    style
+}
+
+fn has_uncertain_flex_gap(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    (parent.get("-internal-flex-gap-uncertain").is_some()
+        && cands.iter().any(|cand| {
+            matches!(
+                cand.property.as_str(),
+                "column-gap" | "row-gap" | "gap" | "grid-gap"
+            ) && css_trim(&cand.value).eq_ignore_ascii_case("inherit")
+        }))
+        || cands.iter().any(|cand| {
+            (matches!(cand.property.as_str(), "gap" | "grid-gap")
+                && (may_reference_vars(&cand.value)
+                    || turbo_dom::rtdom::css_shorthand::expand_css("gap", &cand.value).is_none()))
+                || (matches!(cand.property.as_str(), "column-gap" | "row-gap")
+                    && (may_reference_vars(&cand.value)
+                        || cand.value.chars().any(|c| {
+                            c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')
+                        })))
+        })
+}
+
+fn mark_uncertain_flex_gap(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-flex-gap-uncertain", "1".to_string());
+    }
+    style
+}
+
+fn grid_owner_family(name: &str) -> bool {
+    name.starts_with("grid-")
+        || name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+}
+
+#[derive(Clone, Copy)]
+struct GridOwnerConditions {
+    shorthand: bool,
+    relevant: bool,
+    frame: bool,
+    bad_space: bool,
+}
+
+fn grid_owner_uncertain(cand: &Cand, conditions: GridOwnerConditions) -> bool {
+    let GridOwnerConditions {
+        shorthand,
+        relevant,
+        frame,
+        bad_space,
+    } = conditions;
+    shorthand
+        || (frame && bad_space)
+        || cand.property == "inset"
+        || cand.property.starts_with("inset-")
+        || (relevant && may_reference_vars(&cand.value))
+}
+
+fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-grid-owner-uncertain").is_some()
+        || cands.iter().any(|cand| {
+            let name = cand.property.as_str();
+            let shorthand = matches!(
+                name,
+                "grid"
+                    | "grid-template"
+                    | "grid-area"
+                    | "grid-column"
+                    | "grid-row"
+                    | "place-items"
+                    | "place-content"
+                    | "place-self"
+            );
+            let relevant = shorthand
+                || grid_owner_family(name)
+                || matches!(
+                    name,
+                    "display"
+                        | "width"
+                        | "height"
+                        | "min-width"
+                        | "max-width"
+                        | "min-height"
+                        | "max-height"
+                        | "inline-size"
+                        | "block-size"
+                        | "position"
+                        | "float"
+                        | "overflow"
+                        | "transform"
+                        | "gap"
+                        | "row-gap"
+                        | "column-gap"
+                        | "align-items"
+                        | "justify-items"
+                        | "align-self"
+                        | "justify-self"
+                        | "writing-mode"
+                        | "direction"
+                        | "zoom"
+                );
+            let frame = name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border");
+            let non_css_whitespace = cand
+                .value
+                .chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
+            grid_owner_uncertain(
+                cand,
+                GridOwnerConditions {
+                    shorthand,
+                    relevant,
+                    frame,
+                    bad_space: non_css_whitespace,
+                },
+            )
+        })
+}
+
+fn mark_uncertain_grid_owner(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-grid-owner-uncertain", "1".to_string());
+    }
+    style
+}
+
+fn has_uncertain_will_change_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent
+        .get("-internal-will-change-owner-uncertain")
+        .is_some()
+        || (parent.resolved_element
+            && (!parent.cascade_provenance || parent.get("display").is_none()))
+        || parent.get("display").is_some_and(|v| {
+            v.chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+                || [
+                    "contents",
+                    "inline",
+                    "inline-block",
+                    "inline-flex",
+                    "inline-grid",
+                ]
+                .iter()
+                .any(|name| css_trim(v).eq_ignore_ascii_case(name))
+        })
+        || cands.iter().any(|cand| {
+            (matches!(
+                cand.property.as_str(),
+                "will-change"
+                    | "position"
+                    | "float"
+                    | "display"
+                    | "width"
+                    | "height"
+                    | "min-width"
+                    | "max-width"
+                    | "min-height"
+                    | "max-height"
+                    | "inline-size"
+                    | "block-size"
+                    | "min-inline-size"
+                    | "max-inline-size"
+                    | "min-block-size"
+                    | "max-block-size"
+                    | "transform"
+                    | "overflow"
+                    | "overflow-x"
+                    | "overflow-y"
+                    | "clip"
+                    | "clip-path"
+                    | "box-sizing"
+                    | "aspect-ratio"
+                    | "contain"
+                    | "content-visibility"
+                    | "writing-mode"
+                    | "direction"
+                    | "zoom"
+                    | "transform-style"
+                    | "translate"
+                    | "rotate"
+                    | "scale"
+            ) || cand.property.starts_with("margin")
+                || cand.property.starts_with("padding")
+                || cand.property.starts_with("border"))
+                && may_reference_vars(&cand.value)
+        })
+}
+
+fn mark_uncertain_will_change_owner(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-will-change-owner-uncertain", "1".to_string());
+    }
+    style
+}
+
+fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-column-flex-variable").is_some()
+        || cands.iter().any(|cand| {
+            matches!(
+                cand.property.as_str(),
+                "flex"
+                    | "flex-grow"
+                    | "flex-shrink"
+                    | "flex-basis"
+                    | "width"
+                    | "height"
+                    | "min-width"
+                    | "max-width"
+                    | "min-height"
+                    | "max-height"
+                    | "inline-size"
+                    | "block-size"
+                    | "min-inline-size"
+                    | "max-inline-size"
+                    | "min-block-size"
+                    | "max-block-size"
+                    | "display"
+                    | "flex-direction"
+                    | "flex-wrap"
+                    | "flex-flow"
+                    | "-webkit-flex-flow"
+                    | "justify-content"
+                    | "align-items"
+                    | "position"
+                    | "overflow"
+                    | "overflow-x"
+                    | "overflow-y"
+                    | "transform"
+                    | "align-self"
+            ) && (may_reference_vars(&cand.value)
+                || (matches!(
+                    cand.property.as_str(),
+                    "flex" | "flex-flow" | "-webkit-flex-flow"
+                ) && turbo_dom::rtdom::css_shorthand::expand_css(&cand.property, &cand.value)
+                    .is_none()))
+        })
+}
+
+fn mark_column_flex_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-column-flex-variable", "1".to_string());
+    }
+    style
+}
+
+fn has_inset_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-relative-inset-variable").is_some()
+        || cands.iter().any(|cand| {
+            (matches!(
+                cand.property.as_str(),
+                "left" | "right" | "top" | "bottom" | "inset"
+            ) || cand.property.starts_with("inset-"))
+                && may_reference_vars(&cand.value)
+        })
+}
+
+fn mark_inset_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-relative-inset-variable", "1".to_string());
+    }
+    style
 }
 
 /// The internal property the cascade sets on an element with an author (non-UA) border
@@ -1322,15 +2562,74 @@ mod matched;
 mod tree_view;
 pub use matched::{
     cascade_matched_tokens, ordered_matched_declarations, presentational_declarations,
-    resolve_matched_style, CascadeOrigin, MatchedDeclaration,
+    resolve_layered_matched_style, resolve_matched_style, CascadeOrigin, LayeredMatchedDeclaration,
+    MatchedDeclaration,
 };
-pub(crate) use matched::{presentational_declarations_of, resolve_matched_paragraph_style};
+pub(crate) use matched::{
+    presentational_declarations_of, resolve_layered_paragraph_style,
+    resolve_matched_paragraph_style,
+};
 pub use tree_view::{
     style_input, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions, TreeView,
 };
 
 #[cfg(test)]
 mod dimension_hint_tests {
+    use super::{pick_winners, push_owned_decls, resolve_all_reverts, Declaration, UA_LEVEL};
+    #[test]
+    fn owned_hints_keep_source_order_below_author_declarations() {
+        let mut candidates = Vec::new();
+        push_owned_decls(
+            super::parse_declarations("width:10px;width:20px"),
+            1,
+            &mut candidates,
+        );
+        assert_eq!(candidates.len(), 2);
+        assert_eq!(candidates[0].key.2, (0, 0));
+        assert_eq!(candidates[0].key.4, 0);
+        assert_eq!(candidates[1].key.5, 1);
+        assert!(candidates
+            .iter()
+            .all(|cand| !cand.layer_aware && cand.flow_scope == 0));
+        assert_eq!(
+            pick_winners(candidates.clone())
+                .get("width")
+                .map(String::as_str),
+            Some("20px")
+        );
+        push_owned_decls(super::parse_declarations("width:30px"), 2, &mut candidates);
+        assert_eq!(
+            pick_winners(candidates).get("width").map(String::as_str),
+            Some("30px")
+        );
+    }
+
+    #[test]
+    fn general_revert_keywords_trim_css_space_and_ignore_ascii_case() {
+        for keyword in ["\tReVeRt\n", "\x0cReVeRt-LaYeR "] {
+            let mut candidates = Vec::new();
+            push_owned_decls(
+                super::parse_declarations("width:11px"),
+                UA_LEVEL,
+                &mut candidates,
+            );
+            push_owned_decls(
+                [Declaration {
+                    property: "width".into(),
+                    value: keyword.into(),
+                    important: false,
+                }],
+                2,
+                &mut candidates,
+            );
+            resolve_all_reverts(&mut candidates);
+            assert_eq!(
+                pick_winners(candidates).get("width").map(String::as_str),
+                Some("11px")
+            );
+        }
+    }
+
     #[test]
     fn presentational_dimensions_ignore_invalid_values_and_preserve_zero_and_percentages() {
         for value in ["-1", "-0.5%", "NaN", "inf", "Infinity%", "*", "2px"] {
@@ -1511,3 +2810,166 @@ mod background_shorthand_tests {
 #[cfg(test)]
 #[path = "computed_style_cow_tests.rs"]
 mod computed_style_cow_tests;
+
+#[cfg(test)]
+mod remaining_coverage_tests {
+    use super::{
+        inherited_logical_value, logical_box_property, resolve_matched_style, CascadeOrigin,
+        ComputedStyle, MatchedDeclaration, NativeTopLayerBackdrop,
+    };
+    use crate::style::parse_declarations;
+
+    fn matched(css: &str, origin: CascadeOrigin, offset: usize) -> Vec<MatchedDeclaration> {
+        parse_declarations(css)
+            .into_iter()
+            .enumerate()
+            .map(|(index, declaration)| MatchedDeclaration {
+                declaration,
+                origin,
+                scope_depth: 0,
+                inline: false,
+                specificity: (0, 0, 1),
+                order: offset + index,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn clearing_top_layer_order_also_revokes_backdrop_and_internal_marker() {
+        let mut style = ComputedStyle::default()
+            .with_native_top_layer_backdrop(3, NativeTopLayerBackdrop::ModalDialog);
+        assert_eq!(style.native_top_layer_order(), Some(3));
+        assert_eq!(
+            style.native_top_layer_backdrop(),
+            Some(NativeTopLayerBackdrop::ModalDialog)
+        );
+        assert_eq!(style.get("-internal-top-layer"), Some("native"));
+        style.clear_native_top_layer_order();
+        assert_eq!(style.native_top_layer_order(), None);
+        assert_eq!(style.native_top_layer_backdrop(), None);
+        assert_eq!(style.get("-internal-top-layer"), None);
+        style.clear_native_top_layer_order();
+        assert_eq!(style.native_top_layer_order(), None);
+    }
+
+    #[test]
+    fn logical_inheritance_keeps_percent_calc_and_initial_semantics() {
+        let parent = ComputedStyle::from_pairs([("height", "calc(10% + 2px)"), ("width", "30%")]);
+        assert_eq!(
+            inherited_logical_value(&parent, "height", "inline-size"),
+            "calc(10% + 2px)"
+        );
+        assert_eq!(
+            inherited_logical_value(&parent, "width", "block-size"),
+            "30%"
+        );
+        let empty = ComputedStyle::default();
+        assert_eq!(
+            inherited_logical_value(&empty, "max-width", "max-inline-size"),
+            "none"
+        );
+        assert_eq!(
+            inherited_logical_value(&empty, "width", "inline-size"),
+            "auto"
+        );
+    }
+
+    #[test]
+    fn sideways_lr_insets_follow_the_opposite_inline_axis() {
+        for (direction, start, end) in [("ltr", "bottom", "top"), ("rtl", "top", "bottom")] {
+            let style = ComputedStyle::from_pairs([
+                ("writing-mode", "sideways-lr"),
+                ("direction", direction),
+            ]);
+            assert_eq!(
+                logical_box_property("inset-inline-start", &style),
+                Some(start)
+            );
+            assert_eq!(logical_box_property("inset-inline-end", &style), Some(end));
+            assert_eq!(
+                logical_box_property("inset-block-start", &style),
+                Some("left")
+            );
+        }
+    }
+
+    #[test]
+    fn custom_revert_fallback_rolls_author_origin_back_to_user_agent() {
+        for value in ["var(--missing,revert)", "ReVeRt", "blue"] {
+            let mut declarations = matched("--tone:red", CascadeOrigin::UserAgent, 0);
+            declarations.extend(matched(
+                &format!("--tone:{value};color:var(--tone)"),
+                CascadeOrigin::Author,
+                10,
+            ));
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert!(!style.has_variable_error());
+            assert_eq!(
+                style.get("color"),
+                Some(if value == "blue" { "blue" } else { "red" })
+            );
+        }
+    }
+
+    #[test]
+    fn variable_output_budget_marks_only_oversized_substitution_as_failed() {
+        for (repetitions, failed) in [(127, false), (129, true)] {
+            let css = format!(
+                "--chunk:'{}';content:{}",
+                "a".repeat(8190),
+                "var(--chunk) ".repeat(repetitions)
+            );
+            let declarations = matched(&css, CascadeOrigin::Author, 0);
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert_eq!(style.has_variable_error(), failed, "{repetitions}");
+            if !failed {
+                assert!(style
+                    .get("content")
+                    .is_some_and(|value| value.len() > 1_000_000));
+            }
+        }
+    }
+
+    #[test]
+    fn aggregate_variable_work_is_bounded_even_when_each_declaration_fits() {
+        for (declarations, failed) in [(512, false), (513, true)] {
+            let css = format!(
+                "--chunk:'{}';{}",
+                "a".repeat(8190),
+                "content:var(--chunk);".repeat(declarations)
+            );
+            let declarations = matched(&css, CascadeOrigin::Author, 0);
+            let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+            assert_eq!(style.has_variable_error(), failed);
+        }
+    }
+}
+
+#[cfg(test)]
+mod final_custom_revert_tests {
+    use super::{resolve_matched_style, CascadeOrigin, ComputedStyle, MatchedDeclaration};
+    use crate::style::parse_declarations;
+
+    #[test]
+    fn mixed_case_custom_revert_survives_another_variable_declaration() {
+        let declarations: Vec<_> = [
+            (CascadeOrigin::UserAgent, "--tone:red"),
+            (CascadeOrigin::Author, "--tone:ReVeRt;--probe:var(--missing,green);color:var(--tone);background-color:var(--probe)"),
+        ]
+        .into_iter()
+        .flat_map(|(origin, css)| parse_declarations(css).into_iter().map(move |declaration| (origin, declaration)))
+        .enumerate()
+        .map(|(order, (origin, declaration))| MatchedDeclaration {
+            declaration, origin, scope_depth: 0, inline: false, specificity: (0, 0, 1), order,
+        })
+        .collect();
+        let style = resolve_matched_style(&ComputedStyle::default(), &declarations);
+        assert!(!style.has_variable_error());
+        assert_eq!(style.get("color"), Some("red"));
+        assert_eq!(style.get("background-color"), Some("green"));
+    }
+}
+
+#[cfg(test)]
+#[path = "cascade_perf_tests.rs"]
+mod cascade_perf_tests;

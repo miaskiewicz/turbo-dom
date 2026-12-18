@@ -1,0 +1,67 @@
+{
+  "file": "dom/observable/tentative/observable-every.any.js",
+  "variant": "/dom/observable/tentative/observable-every.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty (bounded virtual timers)",
+  "clock": "virtual",
+  "resources": {
+    "dom/observable/tentative/observable-every.any.js": "91666da9a48e40ab9f29c72dce9a9a14207053546de13bdfe7f0a0696e80bd12",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "every(): Promise resolves to true if all values pass the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Promise resolves to false if any value fails the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Abort the subscription to the source if the predicate does not pass",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Lifecycle checks when all values pass the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Lifecycle checks when any value fails the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Resolves with true if the observable completes without emitting a value",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Rejects with any error emitted from the source observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Rejects with any error thrown from the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Index is passed into the predicate",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "every(): Rejects with a DOMException if the source Observable is aborted",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

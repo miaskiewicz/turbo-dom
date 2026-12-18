@@ -1,0 +1,184 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "3956592b140c957759ebd086c9f027a40019ceee7c55cf9f3ac13757b411a4ba",
+  "cases": [
+    {
+      "declaration": "translate:0",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "translate:0% 0px",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "translate:0px 0%",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "rotate:0rad",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "rotate:0grad",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "rotate:0turn",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "scale:1 1",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    },
+    {
+      "declaration": "translate:0 0;rotate:0turn;scale:1 1",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "hit": "c"
+    }
+  ],
+  "standaloneCases": [
+    {
+      "declaration": "translate:0",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "translate:0% 0px",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "translate:0px 0%",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "rotate:0rad",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "rotate:0grad",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "rotate:0turn",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "scale:1 1",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "declaration": "translate:0 0;rotate:0turn;scale:1 1",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    }
+  ],
+  "initial": {
+    "rect": [
+      145,
+      57,
+      20,
+      10
+    ],
+    "hits": [
+      "c",
+      ""
+    ]
+  },
+  "scrolled": {
+    "rect": [
+      145,
+      37,
+      20,
+      10
+    ],
+    "hits": [
+      "c",
+      ""
+    ]
+  }
+}

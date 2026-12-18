@@ -1,0 +1,185 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "named-node-map-interface-probe.js",
+  "probeSha256": "35f9892cf3b9c7e5217109b401d01ec77edd59cd156ff0167cd58f98b071435c",
+  "collector": "named-node-map-interface-chrome-control.mjs",
+  "collectorSha256": "8914c8a21fedb1ca116d66ea4f47b89c56c9592debda87bd9a3c0ce3ac6e8fd4",
+  "capturedAtUtc": "2026-12-15T23:26:24.273Z",
+  "result": {
+    "constructor": {
+      "name": "NamedNodeMap",
+      "length": 0,
+      "prototype": {
+        "enumerable": false,
+        "configurable": false,
+        "writable": false,
+        "get": "undefined",
+        "set": "undefined",
+        "value": "object"
+      }
+    },
+    "prototypeKeys": [
+      "length",
+      "getNamedItem",
+      "getNamedItemNS",
+      "item",
+      "removeNamedItem",
+      "removeNamedItemNS",
+      "setNamedItem",
+      "setNamedItemNS",
+      "constructor",
+      "Symbol(Symbol.toStringTag)",
+      "Symbol(Symbol.iterator)"
+    ],
+    "members": [
+      [
+        "length",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "get": "function",
+          "set": "undefined",
+          "value": "undefined",
+          "name": "get length",
+          "length": 0
+        }
+      ],
+      [
+        "getNamedItem",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "getNamedItem",
+          "length": 1
+        }
+      ],
+      [
+        "getNamedItemNS",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "getNamedItemNS",
+          "length": 2
+        }
+      ],
+      [
+        "item",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "item",
+          "length": 1
+        }
+      ],
+      [
+        "removeNamedItem",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "removeNamedItem",
+          "length": 1
+        }
+      ],
+      [
+        "removeNamedItemNS",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "removeNamedItemNS",
+          "length": 2
+        }
+      ],
+      [
+        "setNamedItem",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "setNamedItem",
+          "length": 1
+        }
+      ],
+      [
+        "setNamedItemNS",
+        {
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "setNamedItemNS",
+          "length": 1
+        }
+      ],
+      [
+        "constructor",
+        {
+          "enumerable": false,
+          "configurable": true,
+          "writable": true,
+          "get": "undefined",
+          "set": "undefined",
+          "value": "function",
+          "name": "NamedNodeMap",
+          "length": 0
+        }
+      ]
+    ],
+    "iterator": {
+      "enumerable": false,
+      "configurable": true,
+      "writable": true,
+      "get": "undefined",
+      "set": "undefined",
+      "value": "function",
+      "name": "values",
+      "length": 0
+    },
+    "tag": {
+      "enumerable": false,
+      "configurable": true,
+      "writable": false,
+      "get": "undefined",
+      "set": "undefined",
+      "value": "string",
+      "name": "NamedNodeMap"
+    },
+    "arrayIterator": true
+  }
+}

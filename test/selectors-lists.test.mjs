@@ -137,7 +137,7 @@ test(':has(~ S) general sibling + relative selector list + empty arg', () => {
   // a comma list of relative selectors: matches if ANY matches
   assert.equal(document.querySelectorAll('h3:has(~ p, ~ .none)').length, 1);
   // an empty :has() is a SyntaxError (Chrome 156)
-  assert.throws(() => document.querySelectorAll('div:has()'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('div:has()'), {name:'SyntaxError'});
 });
 
 test(':has() works through matches() on a single element', () => {

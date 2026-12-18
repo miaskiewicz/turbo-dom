@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "baseCommit": "e0bff0e11",
+  "sharedSourceCommit": "4bbd575f1ea5319cf4b041e3bd3e7ea925c035cc",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sources": {
+    "harness/dom-wpt/npm-xml-node-main.mjs": "5d5e4c0f0163ac09b07472124a3848ed5b731e133f8a853056df5132d7f6f045",
+    "harness/dom-wpt/npm-xml-worker.mjs": "2fdfd52193019773aa0bd9fa44b41deb8d9ac8632520959629601a0351d721a1",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "bdbedc8160d371be4c04e649e3ab1d4fd23524f131116560821fe1f2cf473333",
+    "harness/dom-wpt/npm-xml-node-main.test.mjs": "ca07d21b25246380c28f3a0397c07c8b67bea012af8fc7b1ee7f245fde4d48a3",
+    "harness/dom-wpt/assertion-delivery-proof.mjs": "3f7e29a2088080ab6726dc695f6a92a973567c0c91c2918a4ec58fe00cf5bbbd",
+    "harness/dom-wpt/harness-timeout-owner.mjs": "1c603fbccbcbfd351537671d59f657adf97613f7ec833339c5dc55e6497dff48",
+    "harness/dom-wpt/npm-xml-host.mjs": "72f8b06ebdb60771be3ca0abf6fafa10c5f1bc6112fbf9248114fb8a28f24759",
+    "turbo-dom-parser.darwin-arm64.node": "af6d3ff0ce6053b840c45f63435d71a295d1d7b5fcd286246400f6d2575c9b4d"
+  },
+  "archiveSha256": "9e6ff16f0d8495c6d176fa102d1b9089c4b95813477544a9d1bcbfc85b76cf1f",
+  "entries": {
+    "after/spec.json": "404ebf975a93125af4e7955cb4c0f5671e36ef3b23959330f7300185621d5d02",
+    "after/summary.json": "de073780cc2e170eb24a96068fe9065a7b6ca82edf9819d46493f5dc707a97a0",
+    "after/chrome-158.json": "cfb1ef40a9bc324c3202262968ff0eebb06d76b5ea94eeff376b9ac1af47b65a",
+    "logs/xml-node-main-affected-v1.log": "cdc71b3bcd196cfddbe3822f73cac994dd66b83c193448d3b677bd2c41214dc8",
+    "logs/xml-node-main-parser-build-v1.log": "b72145b1578db6eb87e16064fed44e4ce1446d406c600e1166c599a2a49ffb5d",
+    "historical-vm/spec.json": "58172b32955c131fb4c3090b5582ea93bc997e2aa08f717254b5cbed9351b091",
+    "historical-vm/chrome-158.json": "43257600a62a803f2e0ad4b7f645dbca9c049070a9c9d7cfb2cc08fd22b1e518",
+    "run-wpt.mjs": "5386af2ed67530ed159fc7ef4ba1cf1d6d66be38a926e2f140b1001845603176",
+    "frozen-bc12/chrome-report.json": "5f7f69b568105be9117a59e7d5c36b638bfc09665b4fb2bae1bc34fcde7c558f",
+    "frozen-bc12/npm-chrome-158-report.json": "d3d14ee7e974104afba4f44375c8751716406e76659bc83998413829b8d2f905",
+    "frozen-bc12/npm-spec-report.json": "16d1bf48f8145304acaf46ddd9c95bb511013a0ab7eeec1f44f5109ad0e771dd"
+  },
+  "normalHook": {
+    "sourceCommit": "4f62eff37",
+    "log": "normal-commit-v1.log.gz",
+    "logSha256": "95ff4ac077372d2f7881dd349d3b671248f90ec9045c186b04b831eb61393efe",
+    "packedSha256": "49d5e7383874f0b265ca914b37a9537a887dd4aa496ebb72dab58ccaab05165d",
+    "tests": 2436,
+    "pass": 2433,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "line": 100,
+    "function": 100,
+    "printedBranch": 97.36
+  },
+  "fullBattery": false
+}

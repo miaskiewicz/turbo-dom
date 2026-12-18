@@ -14,7 +14,8 @@
   const localName = accessor(g.Element.prototype, 'localName'), parentNode = accessor(g.Node.prototype, 'parentNode');
   const connected = accessor(g.Node.prototype, 'isConnected'), hostOf = accessor(g.ShadowRoot.prototype, 'host');
   const bubblesOf = accessor(g.Event.prototype, 'bubbles'), composedOf = accessor(g.Event.prototype, 'composed');
-  const mouseButton = accessor(g.MouseEvent.prototype, 'button'), popoverOf = accessor(g.HTMLElement.prototype, 'popover');
+  const mouseButton = ns.activationMouseButton, popoverOf = accessor(g.HTMLElement.prototype, 'popover');
+  delete ns.activationMouseButton;
   const formOf = accessor(g.HTMLButtonElement.prototype, 'form'), inputFormOf = accessor(g.HTMLInputElement.prototype, 'form');
   const reset = g.HTMLFormElement.prototype.reset, contains = g.Node.prototype.contains;
   const getAttribute = g.Element.prototype.getAttribute, hasAttribute = g.Element.prototype.hasAttribute, setAttribute = g.Element.prototype.setAttribute, removeAttribute = g.Element.prototype.removeAttribute;
@@ -136,7 +137,7 @@
   // itself, or for bubbling events its nearest ancestor with activation behavior, crossing
   // shadow roots only when the event is composed.
   g.__captureActivationTarget = function (event, target, primaryOnly) {
-    try { if (call(mouseButton, event) !== 0 && primaryOnly) return null; } catch (_) { return null; }
+    try { if (mouseButton(event) !== 0 && primaryOnly) return null; } catch (_) { return null; }
     let node = target;
     if (activates(node)) return node;
     if (!call(bubblesOf, event)) return null;

@@ -1,0 +1,200 @@
+{
+  "kind": "Rust frozen WPT comparison; provisional hosts not certified",
+  "inputSha256": {
+    "old": "e48ea8978f01ad022f30a1ae0c7eb11f564c92b3398eadd8dc80c6f0a75408da",
+    "oldcmp": "563b42a87056e0cea23b2cf089a66a9dc129bd86a39fe6119de86e17a2eddc18",
+    "new": "784710bc5e83627d202063bfd887e28fb79e95a3750a1ac57b16c7a545891714",
+    "newcmp": "33cc03f54240ea4daa0cef3823e6e427f47ccd5334e003da320c7f9ffc361fd0",
+    "chrome": "c0278890b418c29c240b321934a00aeee1e020bc63a244bb2c08755e7e7cb4aa",
+    "rustJournal": "a01e15f1fa2f2f7ffd0a8d1d8c3e4b09dea6758c74e71ae8a1dfe82e64538778",
+    "chromeJournal": "580e329d2ac5004a0509a291f0fcda5025bb9b2e024e8193c3af2a405f02435a",
+    "diagnostic": "213636354af014262789531c196e4d4cb3b2584b6a5f6ded44d5ff4d89dcc9fc"
+  },
+  "source": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+  "previousSource": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "raw": {
+    "previous": {
+      "zeroFailure": 385,
+      "failing": 16
+    },
+    "current": {
+      "zeroFailure": 385,
+      "failing": 15,
+      "empty": 1
+    }
+  },
+  "comparedVariants": {
+    "previous": {
+      "provisionalMatched": 90,
+      "ordinaryMatched": 295,
+      "uncomparable": 14,
+      "partially-compared": 1,
+      "provisionalFailure": 1
+    },
+    "current": {
+      "provisionalMatched": 91,
+      "ordinaryMatched": 293,
+      "uncomparable": 15,
+      "excluded": 2
+    }
+  },
+  "changes": [
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "previous": "partially-compared",
+      "current": "uncomparable"
+    },
+    {
+      "variant": "/dom/nodes/Element-removeAttribute.html",
+      "previous": "ordinaryMatched",
+      "current": "excluded"
+    },
+    {
+      "variant": "/dom/nodes/MutationObserver-callback-order.window.html",
+      "previous": "provisionalFailure",
+      "current": "provisionalMatched"
+    },
+    {
+      "variant": "/dom/nodes/name-validation.html",
+      "previous": "ordinaryMatched",
+      "current": "excluded"
+    }
+  ],
+  "newComparatorCounts": {
+    "compared": 384,
+    "partiallyCompared": 0,
+    "excluded": 2,
+    "uncomparable": 15,
+    "pass": 1684,
+    "fail": 0,
+    "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+    "chromeFailureUnclassified": 0,
+    "adapterConfoundedHeuristic": 0,
+    "virtualClockNeedsConfirmation": 95,
+    "stagedFrameNeedsConfirmation": 2,
+    "classicHostNeedsConfirmation": 41588,
+    "windowHostNeedsConfirmation": 1794,
+    "loadHostNeedsConfirmation": 157
+  },
+  "excluded": [
+    {
+      "variant": "/dom/nodes/Element-removeAttribute.html",
+      "outcome": "excluded",
+      "candidate": "timeout",
+      "chrome": "complete"
+    },
+    {
+      "variant": "/dom/nodes/name-validation.html",
+      "outcome": "excluded",
+      "candidate": "complete",
+      "chrome": "timeout"
+    }
+  ],
+  "uncomparable": [
+    {
+      "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/historical.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/querySelector-mixed-case.html",
+      "outcome": "uncomparable",
+      "reason": "failing or duplicate Chrome test"
+    }
+  ],
+  "diagnostic": {
+    "outcome": "complete",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 2,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "note": "Separate diagnostic; does not replace full-run timeout."
+  },
+  "limitations": "Chrome failures unclassified unless directly evidenced; provisional hosts uncertified; binary/source build identity is caller-supplied. Timeout cause unknown."
+}

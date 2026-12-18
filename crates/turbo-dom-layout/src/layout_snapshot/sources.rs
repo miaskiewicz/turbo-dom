@@ -24,6 +24,10 @@ pub(crate) struct BuildSources {
     pub(crate) svg_layout_scale: f32,
     pub(crate) inline_borders: bool,
     pub(crate) records: HashMap<NodeId, SourceRecord>,
+    pub(crate) auto_min_keys: HashMap<usize, f32>,
+    pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
+    pub(crate) auto_refinement_keys: std::collections::HashSet<usize>,
+    pub(crate) auto_refinement_nodes: std::collections::HashSet<NodeId>,
     pub(crate) text_sources: Vec<SnapshotTextSource>,
 }
 
@@ -49,6 +53,12 @@ impl BuildSources {
             record.list_marker = true;
             self.records.insert(marker, record);
         }
+    }
+
+    pub(crate) fn element_id(&self, element: &crate::StyledElement) -> Option<SourceId> {
+        self.nodes
+            .get(&(std::ptr::from_ref(element) as usize))
+            .and_then(|record| record.id)
     }
 
     /// The mapped sources of `element` and its whole styled subtree (elements and
@@ -77,6 +87,12 @@ impl BuildSources {
     }
 
     pub(crate) fn record(&mut self, node: NodeId, key: usize) {
+        if let Some(width) = self.auto_min_keys.get(&key) {
+            self.auto_min_nodes.insert(node, *width);
+        }
+        if self.auto_refinement_keys.contains(&key) {
+            self.auto_refinement_nodes.insert(node);
+        }
         if let Some(source) = self.nodes.get(&key) {
             self.records.insert(node, source.clone());
         }
@@ -107,6 +123,10 @@ pub(crate) fn prepare(
             svg_layout_scale: 1.0,
             inline_borders: false,
             records: HashMap::new(),
+            auto_min_keys: HashMap::new(),
+            auto_min_nodes: HashMap::new(),
+            auto_refinement_keys: std::collections::HashSet::new(),
+            auto_refinement_nodes: std::collections::HashSet::new(),
             text_sources: walker.text_sources,
         },
         walker.sources,

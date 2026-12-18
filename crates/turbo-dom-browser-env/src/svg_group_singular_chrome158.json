@@ -1,0 +1,208 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-14",
+  "errors": [],
+  "probeSha256": "e275200fa6ad3a0841ad02dd386dc3c78afe036ef52f3a928d1c990d59e59920",
+  "result": [
+    [
+      "scale(0 1)",
+      false,
+      false,
+      0,
+      20,
+      0,
+      40
+    ],
+    [
+      "scale(0 1)",
+      false,
+      true,
+      -100,
+      -100,
+      100,
+      160
+    ],
+    [
+      "scale(0 1)",
+      true,
+      false,
+      0,
+      20,
+      0,
+      110
+    ],
+    [
+      "scale(0 1)",
+      true,
+      true,
+      -100,
+      -100,
+      100,
+      230
+    ],
+    [
+      "scale(1 0)",
+      false,
+      false,
+      10,
+      0,
+      30,
+      0
+    ],
+    [
+      "scale(1 0)",
+      false,
+      true,
+      -100,
+      -100,
+      140,
+      100
+    ],
+    [
+      "scale(1 0)",
+      true,
+      false,
+      10,
+      0,
+      100,
+      0
+    ],
+    [
+      "scale(1 0)",
+      true,
+      true,
+      -100,
+      -100,
+      210,
+      100
+    ],
+    [
+      "scale(0 0)",
+      false,
+      false,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "scale(0 0)",
+      false,
+      true,
+      -100,
+      -100,
+      100,
+      100
+    ],
+    [
+      "scale(0 0)",
+      true,
+      false,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "scale(0 0)",
+      true,
+      true,
+      -100,
+      -100,
+      100,
+      100
+    ],
+    [
+      "matrix(1 1 1 1 0 0)",
+      false,
+      false,
+      30,
+      30,
+      70,
+      70
+    ],
+    [
+      "matrix(1 1 1 1 0 0)",
+      false,
+      true,
+      -100,
+      -100,
+      200,
+      200
+    ],
+    [
+      "matrix(1 1 1 1 0 0)",
+      true,
+      false,
+      30,
+      30,
+      210,
+      210
+    ],
+    [
+      "matrix(1 1 1 1 0 0)",
+      true,
+      true,
+      -100,
+      -100,
+      340,
+      340
+    ],
+    [
+      "matrix(2 -1 -4 2 3 5)",
+      false,
+      false,
+      -217,
+      5,
+      220,
+      110
+    ],
+    [
+      "matrix(2 -1 -4 2 3 5)",
+      false,
+      true,
+      -217,
+      -100,
+      220,
+      215
+    ],
+    [
+      "matrix(2 -1 -4 2 3 5)",
+      true,
+      false,
+      -497,
+      -65,
+      640,
+      320
+    ],
+    [
+      "matrix(2 -1 -4 2 3 5)",
+      true,
+      true,
+      -497,
+      -100,
+      640,
+      355
+    ]
+  ]
+}

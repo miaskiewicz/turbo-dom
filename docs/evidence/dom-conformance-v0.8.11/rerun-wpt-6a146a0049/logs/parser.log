@@ -1,0 +1,26 @@
+   Compiling memchr v2.8.1
+   Compiling regex-syntax v0.8.10
+   Compiling once_cell v1.21.4
+   Compiling napi-build v2.3.2
+   Compiling semver v1.0.28
+   Compiling napi-sys v2.4.0
+   Compiling syn v2.0.117
+   Compiling turbo-dom-parser v0.8.11 (/Users/grzegorz/github-flux/turbo-dom)
+   Compiling aho-corasick v1.1.4
+   Compiling regex-automata v0.4.14
+   Compiling phf_macros v0.13.1
+   Compiling cssparser-macros v0.7.1
+   Compiling ctor v0.2.9
+   Compiling regex v1.12.3
+   Compiling napi v2.16.17
+   Compiling phf v0.13.1
+   Compiling napi-derive-backend v1.0.75
+   Compiling web_atoms v0.2.4
+   Compiling cssparser v0.37.0
+   Compiling napi-derive v2.16.13
+   Compiling markup5ever v0.39.0
+   Compiling xml5ever v0.39.0
+   Compiling html5ever v0.39.0
+   Compiling markup5ever_rcdom v0.39.0+unofficial
+   Compiling turbo-dom v0.8.11 (/Users/grzegorz/github-flux/turbo-dom/crates/turbo-dom)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.30s

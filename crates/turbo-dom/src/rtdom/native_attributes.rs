@@ -8,6 +8,26 @@ pub(super) struct NativeAttribute {
     pub(super) local: DomString,
     pub(super) qualified: DomString,
 }
+// DOM-DEVIATION:attribute-null-namespace-priority: Chrome prefers an unprefixed local-name match over a prefixed match.
+// Unprefixed namespaced attributes retain list order alongside plain attributes.
+pub(super) fn qualified_index(
+    rows: &[NativeAttribute],
+    spec: bool,
+    mut matches: impl FnMut(&NativeAttribute) -> bool,
+) -> Option<usize> {
+    let mut first = None;
+    for (index, record) in rows.iter().enumerate() {
+        if matches(record) {
+            if spec || record.prefix.is_none() {
+                return Some(index);
+            }
+            if first.is_none() {
+                first = Some(index);
+            }
+        }
+    }
+    first
+}
 impl NativeAttribute {
     pub(super) fn plain(name: DomString, value: smol_str::SmolStr) -> Self {
         let mut legacy = AttributeData::new(None, name.as_str(), "");
@@ -138,18 +158,37 @@ impl Tree {
                     Some(self.native_attribute_value(owner, &data))
                 }
                 super::AttrList::Namespaced(rows) => {
-                    let data = rows
-                        .iter()
-                        .find(|data| data.qualified.matches_units(name))?;
-                    Some(self.native_attribute_value(owner, data))
+                    let index = qualified_index(
+                        rows,
+                        self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+                        |data| data.qualified.matches_units(name),
+                    )?;
+                    Some(self.native_attribute_value(owner, &rows[index]))
                 }
             };
         }
-        let data = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified.matches_units(name))?;
-        Some(self.native_attribute_value(owner, &data))
+        let rows = self.native_attributes(owner);
+        let index = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |data| data.qualified.matches_units(name),
+        )?;
+        Some(self.native_attribute_value(owner, &rows[index]))
+    }
+    /// Qualified-name lookup with Chrome's unprefixed local-name fast path.
+    #[must_use]
+    pub fn attribute_by_qualified_units(
+        &self,
+        owner: Handle,
+        name: &[u16],
+    ) -> Option<AttributeDataUtf16> {
+        let rows = self.native_attributes(owner);
+        let index = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |data| data.qualified.matches_units(name),
+        )?;
+        Some(self.unit_record(owner, &rows[index]))
     }
     #[must_use]
     pub fn get_attribute_ns_units(
@@ -192,6 +231,7 @@ impl Tree {
         let node = self.push_node(NewNode::Attribute {
             data: Box::new(data.clone()),
             owner: None,
+            materialized: true,
         });
         self.retain_native_attribute_value(node, &data, value);
         node
@@ -205,15 +245,18 @@ impl Tree {
     ) {
         let data =
             NativeAttribute::from_units(namespace, qualified, &String::from_utf16_lossy(value));
-        self.set_native_attribute_record(owner, &data);
+        self.set_native_attribute_ns_value(owner, &data);
         self.retain_native_attribute_value(owner, &data, value);
     }
     pub fn set_attribute_units(&mut self, owner: Handle, name: &[u16], value: &[u16]) {
         let name = DomString::from_units(name);
-        let old = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified == name);
+        let rows = self.native_attributes(owner);
+        let old = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |data| data.qualified == name,
+        )
+        .map(|index| rows[index].clone());
         let old_units = if self.is_recording() {
             old.as_ref().and_then(|data| {
                 self.attribute_units
@@ -226,7 +269,8 @@ impl Tree {
         let text = String::from_utf16_lossy(value);
         let styled = old.as_ref().is_some_and(|data| data.ns.is_some())
             || self.attribute_change_is_styled(owner, &name, Some(&text));
-        let data = self.ensure_attrs(owner).set_qualified(name, &text);
+        let spec = self.uses_standard(super::DomDecision::AttributeNullNamespacePriority);
+        let data = self.ensure_attrs(owner).set_qualified(name, &text, spec);
         self.retain_native_attribute_value(owner, &data, value);
         self.sync_attribute_node(owner, &data);
         self.bump_owner_attribute(owner, &data.local, styled);
@@ -255,13 +299,15 @@ impl Tree {
         );
     }
     pub fn remove_attribute_units(&mut self, owner: Handle, name: &[u16]) {
-        let Some(data) = self
-            .native_attributes(owner)
-            .into_iter()
-            .find(|data| data.qualified.matches_units(name))
-        else {
+        let rows = self.native_attributes(owner);
+        let Some(index) = qualified_index(
+            &rows,
+            self.uses_standard(super::DomDecision::AttributeNullNamespacePriority),
+            |data| data.qualified.matches_units(name),
+        ) else {
             return;
         };
+        let data = &rows[index];
         self.remove_native_attribute_ns(owner, data.ns.as_ref(), &data.local);
     }
 }
@@ -287,6 +333,44 @@ mod first_match_differential_tests {
         let actual = tree.get_attribute_units(owner, name);
         assert_eq!(actual.as_deref(), expected);
         assert_eq!(actual, materialized(tree, owner, name));
+    }
+
+    #[test]
+    fn namespace_value_update_preserves_lossless_name_and_attr_identity() {
+        let mut tree = Tree::parse("<div></div>");
+        let owner = tree.query_selector("div").unwrap();
+        let namespace = [117, 114, 110, 58, 0xd800];
+        let first = units("p:flag");
+        let second = units("q:flag");
+        let local = units("flag");
+        tree.set_attribute_ns_units(owner, Some(&namespace), &first, &[0xd800, 65]);
+        let original = tree
+            .attribute_node_units(owner, Some(&namespace), &local)
+            .unwrap();
+        tree.set_attribute_ns_units(owner, Some(&namespace), &second, &[0xdc00, 66]);
+        assert_eq!(
+            tree.attribute_node_units(owner, Some(&namespace), &local),
+            Some(original)
+        );
+        let data = tree.attribute_data_units(original).unwrap();
+        assert_eq!(data.namespace.as_deref(), Some(namespace.as_slice()));
+        assert_eq!(data.prefix.as_deref(), Some(units("p").as_slice()));
+        assert_eq!(data.qualified_name, first);
+        assert_eq!(data.value, [0xdc00, 66]);
+        assert_eq!(tree.get_attribute_units(owner, &second), None);
+        let replacement = tree.create_attribute_units(Some(&namespace), &second, &[67]);
+        assert_eq!(
+            tree.set_attribute_node(owner, replacement),
+            Ok(Some(original))
+        );
+        assert_eq!(tree.attribute_owner(original), None);
+        assert_eq!(
+            tree.attribute_data_units(replacement)
+                .unwrap()
+                .qualified_name,
+            second
+        );
+        assert_eq!(tree.attribute_owner(replacement), Some(owner));
     }
 
     #[test]

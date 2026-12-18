@@ -1,12 +1,20 @@
 # Publishing turbo-dom
 
-## v0.8.10 release order
+## v0.8.11 release order
 
-The DOM family and npm package are 0.8.10. The independently versioned
+Current preparation is local only. Do not open a PR, dispatch remote CI, push a
+tag or publish as part of this docs refresh. The remote steps below describe a
+later phase that needs the owner's separate authorization. The
+[source-matched `1b6451543` DOM runs](docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+are retained on the qualified local Node26/macOS native host. Broader host and
+mutation validation, artifact/platform matrices and downstream checks remain open.
+
+The DOM-family and npm manifests are 0.8.11; product publication is pending.
+The independently versioned
 **turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4 and rav1d
 1.1.0. Tagging and publication require the owner's explicit authorization.
-After that authorization, merge the green 0.8.10 release PR with a merge commit
-and tag that actual merge commit (never the branch tip). A successful tag push
+After that authorization, use the agreed reviewed integration route and tag
+the actual main merge commit (never the branch tip). A successful tag push
 starts the gated product publisher; it is not itself proof that registries and
 release assets are complete. Verify those results before announcing publication.
 
@@ -45,11 +53,11 @@ remain preparation tools; they do not themselves upload or authorize anything.
 ## Product release preparation
 
 Synchronize the parser/npm and four DOM-family versions, path requirements,
-Cargo/npm locks, README and CSS loader admission at 0.8.10. Rebuild parser and CSS
+Cargo/npm locks, README and CSS loader admission at 0.8.11. Rebuild parser and CSS
 native/WASM artifacts; all four generated package versions must agree. Run:
 
 ```sh
-python3 scripts/check-versions.py --tag v0.8.10
+python3 scripts/check-versions.py --tag v0.8.11
 npm run check:css:host
 npm run test:cov
 npm run test:vitest
@@ -62,9 +70,9 @@ complexity and artifact matrix; all unchanged floors must pass on the release
 head. Use reviewed SDK delivery, never docs-only build bypasses for execution.
 Keep the public API review and compatibility notes current. Package verification
 must execute, and every `.crate` must fit crates.io's 10 MB limit. See
-[release notes](docs/RELEASE-v0.8.10.md) and [building](docs/BUILDING.md).
+[release notes](docs/RELEASE-v0.8.11.md) and [building](docs/BUILDING.md).
 
-Before starting fresh remote CI, sweep the root and every crate README, local
+Before requesting authorization for remote CI, sweep the root and every crate README, local
 changelog, release/migration notes and package metadata. Backfill earlier changes
 from recorded history; preserve historical controls and independently versioned
 fork inputs. Commit all release preparation before requesting review. A new push
@@ -79,10 +87,52 @@ run is insufficient. Record the source head of each result. A later docs-only pu
 requires its own PR checks and does not relabel an earlier manual run. Mutation
 testing is a separate workflow; a green `CI` run is not a mutation-sweep result.
 
-Create/update the release PR, await green required checks and merge with a merge
-commit. Fetch the actual main merge SHA and verify its two parents. Create an
-annotated `v0.8.10` on that merge commit, then push it. Never tag the branch tip.
+If a PR route is separately authorized, require green checks on its exact head
+and a merge commit. Otherwise obtain an explicit integration plan before the
+remote phase. Fetch the actual main merge SHA and verify its two parents. Create an
+annotated `v0.8.11` on that merge commit, then push it. Never tag the branch tip.
 Pushing the tag is publication and requires the owner's explicit authorization.
+
+Optional native Promise and HTMLCollection hosts have separate admission and
+payload requirements. Parser/CSS artifact completeness does not certify either
+host. Keep the [Promise inventory](native-promise/README.md) and
+[qualified collection scope](native-collections/README.md) explicit; do not infer
+foreign-platform execution from local receipts or schema tests.
+
+## Optional native host release inventories
+
+Parser/CSS completeness is separate from the two optional host families. The
+prepared CI builds and tests Promise artifacts as `promise-host-node147-*` for
+Linux x64 GNU, Linux arm64 GNU, macOS arm64 and Windows x64. There is no Promise
+musl or macOS x64 inventory. The ABI147 loader rejects unknown or nonzero V8
+pointer-compression/sandbox flags before loading the Promise addon. The builder uses the
+running Node configuration; matching headers alone do not prove compatibility.
+See the [Promise source and receipt rules](native-promise/README.md).
+
+The collection job runs on macOS with the matching parser/CSS and Promise
+artifacts. It builds API2 `collection-host-node147-darwin-arm64`, executes the
+native behavior and coexistence controls, and uploads the binary with its
+`.node.json` receipt. The strict collection inventory contains only Node26.11.0 /
+V8 14.6.202.34-node.37 / ABI147, macOS arm64, pointer compression0/sandbox0.
+Its encoded macOS13.5 deployment minimum is metadata, not execution proof on
+all older macOS versions. See the [collection build rules](native-collections/README.md).
+
+Both product publish and tag-aware resume assemble these families separately
+before `npm run check:artifacts`. Promise assembly requires all four targets;
+collection assembly requires its one qualified target. Missing, extra,
+duplicate or stale receipts fail admission; assemblers do not replace existing
+payloads. `python3 scripts/promise-host-artifacts.py check --target darwin-arm64`
+is a partial local check. The unqualified check and bundle require the full
+Promise inventory; `python3 scripts/collection-host-artifacts.py check` checks
+the entire one-target collection inventory. `npm run check:artifacts` requires
+all families plus parser/CSS native/WASM assembly. `prepublishOnly` does not
+build these optional hosts; supply their qualified artifacts first.
+
+These are prepared workflow requirements. Local macOS controls and structural
+foreign-artifact tests are not foreign execution or full release-assembly
+proof. No remote run or publication is authorized by this document. The frozen
+`1b6451543` DOM measurement predates the later packaging and Promise admission
+changes; retain its source identity and require exact-head release checks.
 
 ## Product tag workflow
 
@@ -93,8 +143,9 @@ re-locks, then publishes in dependency order: DOM, layout, tiny-skia derivative,
 raster and browser-env. Existing versions are not overwritten.
 
 The npm job bundles the five parser and five CSS native artifacts produced by
-that exact CI run, builds/assembles all four WASM targets, validates inventory,
-versions/hashes and Linux glibc <=2.35, then publishes with scripts disabled.
+that exact CI run, assembles the separate complete Promise and qualified
+collection inventories above, builds/assembles all four WASM targets, validates
+inventories, versions/hashes and Linux glibc <=2.35, then publishes with scripts disabled.
 The separate prebuilts job attaches native parser binaries to the product release.
 The root parser crate is `publish=false`; there is no Python package here.
 
@@ -213,8 +264,9 @@ unreviewed imports/snippets, mismatched binary bytes or declaration drift.
 `check:artifacts` requires this assembly and the complete native matrix. Raw
 private `pkg-css*/turbo_dom_css_bg.wasm` paths are no longer distributed; the
 exported web initializer and explicit bytes/module injection remain supported.
-See `tools/release/npm-css-dedup-review-0.8.7.md` for measured host-only receipts
-and the separate, unimplemented optional-platform-package proposal.
+The [historical package-size measurements](docs/benchmarks/README-HISTORY.md#css-adapter-and-packaging-checkpoints--v087)
+retain the host-only receipts and their limits. Optional native CSS platform
+packages from the old design were not shipped by this assembly change.
 
 ## Canonical-window raster implementation dependency
 
@@ -261,3 +313,14 @@ the full CI matrix. Run the tagged-tree guard before checking out the separate
 release-tool tree, so its duplicate guard is not treated as package source. Cargo's packaged-consumer verification remains enabled; uploads
 are idempotent and each crate waits for its registry index entry before the next.
 Only notify downstream consumers after actual registry publication is verified.
+
+
+## DOM suite on each release
+
+Run the [reusable DOM suite](harness/dom-wpt/suites/dom-401/README.md) from clean
+release source. Keep its fixed 401-variant list for this release. First check
+local WPT inputs with `npm run conformance:dom:check -- --wpt /path/to/wpt`, then
+prepare and execute the five-run controller via `npm run conformance:dom:release`.
+Record new builds, preflight, raw journals/reports and scoped comparisons outside
+the checkout. Keep prior proofs unchanged. This release gate does not promote
+provisional hosts or claim the remaining 432 of the pinned 833 DOM variants.

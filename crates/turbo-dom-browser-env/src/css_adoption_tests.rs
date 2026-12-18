@@ -6,7 +6,7 @@ fn check(probe: &str, expected: &str) {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -15,7 +15,10 @@ fn check(probe: &str, expected: &str) {
         child.set_security_token(context.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body></body>",
+            );
         }
         let global = context.global(scope);
         let child = child.global(scope);

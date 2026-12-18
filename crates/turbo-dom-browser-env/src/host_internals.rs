@@ -24,7 +24,7 @@
 //!   were read; [`wrap`] and [`with_tree`] act on the current document.
 use crate::browser_env::{
     collection_records, css_policy, dom_id_of, handle_of as binding_handle_of,
-    is_connected as binding_is_connected, retire_custom_element_context,
+    is_connected as binding_is_connected, retire_custom_element_context, tagged_owner,
     with_tree as binding_with_tree, wrap as binding_wrap, DomContextId, DomScope, DOM,
     DOM_CONTEXTS, DOM_ID,
 };
@@ -35,7 +35,8 @@ pub use turbo_dom_parser::rtdom::tree::StorageCollectionOutcome;
 #[path = "css_effect_lifecycle.rs"]
 mod css_effect_lifecycle;
 pub use css_effect_lifecycle::{
-    css_effect_lifecycle, CssEffectKind, CssEffectLifecycle, CssEffectPhase, CssEffectSnapshot,
+    css_effect_index_empty, css_effect_lifecycle, CssEffectKind, CssEffectLifecycle,
+    CssEffectPhase, CssEffectSnapshot,
 };
 
 #[path = "presented_effects.rs"]
@@ -94,6 +95,13 @@ pub use crate::browser_env::auxiliary_window_proxy::{
     is_window_context as is_auxiliary_window_context,
     synchronize_origins as synchronize_auxiliary_window_origins,
     template as auxiliary_window_template, HostHooks as AuxiliaryWindowHooks,
+};
+pub use crate::browser_env::document_stream::{
+    set_frame_document_loader, FrameDocument, FrameDocumentLoader,
+};
+pub use crate::browser_env::frame_removal::{
+    frame_host_still_in_removal, frame_hosts_in_removal_order, set_frame_removal_handler,
+    set_frame_removal_interest, FrameRemovalHandler, FrameRemovalInterest, FrameRemovalScanError,
 };
 pub use crate::browser_env::hyperlink_activation::{
     hyperlink_activation_handled, set_hyperlink_activation_handler, HyperlinkActivationHandler,
@@ -195,6 +203,7 @@ pub fn retire_context(context: v8::Local<v8::Context>) {
     crate::browser_env::drag_operation::retire_document(current_document_id());
     DOM.with(|state| {
         if let Some(state) = state.borrow_mut().as_mut() {
+            state.pointer.touch = Default::default();
             state.browsing_context = false;
         }
     });
@@ -329,6 +338,232 @@ pub fn commit_hover_chain(
     crate::browser_env::commit_hover_chain(&handles).ok_or(HoverCommitError::Unavailable)
 }
 
+/// Whether a live document or element has an active view transition. A document
+/// conservatively reports any active transition in its tree, including detached
+/// scoped roots. The caller must enter the object's document first. `None` means
+/// unavailable, foreign, stale, forged, non-node, inert, or terminated. This
+/// reads native state only; it never invokes page getters or guest JavaScript.
+pub fn has_active_view_transition(
+    scope: &mut v8::PinScope,
+    object: v8::Local<v8::Object>,
+) -> Option<bool> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, object) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let handle = binding_handle_of(scope, object)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context || !state.view_transitions.ready || !state.tree.is_live(handle) {
+            return None;
+        }
+        match state.tree.node_type_id(handle) {
+            9 if handle == state.tree.root() => Some(!state.view_transitions.active.is_empty()),
+            1 => Some(
+                state
+                    .view_transitions
+                    .active
+                    .iter()
+                    .any(|(node, _)| *node == handle),
+            ),
+            _ => None,
+        }
+    })
+}
+
+/// Kind of native top-layer lifecycle entry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeTopLayerKind {
+    ModalDialog,
+    Popover,
+    Fullscreen,
+}
+
+/// Native top-layer membership from separate producer stacks. Cross-kind order,
+/// backdrops and complete top-layer membership are not established.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeTopLayerMembership {
+    pub modal_dialogs: Vec<Handle>,
+    pub popovers: Vec<Handle>,
+    pub fullscreen: Vec<Handle>,
+    /// Back-to-front order among tracked kinds, when the sequence is certified.
+    pub tracked_order: Option<Vec<(Handle, NativeTopLayerKind)>>,
+    pub truncated: bool,
+    pub membership_complete: bool,
+    pub cross_kind_order_available: bool,
+    pub backdrop_evidence_available: bool,
+    pub paint_order_available: bool,
+}
+
+/// Read trusted per-kind membership for the current physical document. `None`
+/// means the wrapper, active document or underlying membership is unavailable.
+/// Entry counts are capped at 1,024; truncation is explicit. No guest code runs.
+pub fn top_layer_membership(
+    scope: &mut v8::PinScope,
+    document: v8::Local<v8::Object>,
+    max_entries: usize,
+) -> Option<NativeTopLayerMembership> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, document) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let handle = binding_handle_of(scope, document)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context
+            || !state.popover.host_ready()
+            || !state.tree.is_live(handle)
+            || handle != state.tree.root()
+            || state.tree.node_type_id(handle) != 9
+        {
+            return None;
+        }
+        let dialogs = state.dialog.host_modal_nodes();
+        let mut popovers = state.popover.host_open_nodes();
+        let fullscreen = state.tree.fullscreen_stack();
+        let total = dialogs
+            .len()
+            .saturating_add(popovers.len())
+            .saturating_add(fullscreen.len());
+        let mut remaining = max_entries.min(1024);
+        let mut ancestry_budget = 10_000usize;
+        let mut copy = |nodes: &mut dyn Iterator<Item = Handle>| -> Option<Vec<Handle>> {
+            let mut out = Vec::new();
+            for node in nodes.take(remaining) {
+                if !state.tree.is_live(node) {
+                    return None;
+                }
+                let mut ancestor = Some(node);
+                let mut connected = false;
+                while let Some(current) = ancestor {
+                    ancestry_budget = ancestry_budget.checked_sub(1)?;
+                    if current == handle {
+                        connected = true;
+                        break;
+                    }
+                    ancestor = state
+                        .tree
+                        .parent(current)
+                        .or_else(|| state.tree.shadow_host(current));
+                }
+                if !connected {
+                    return None;
+                }
+                out.push(node);
+            }
+            remaining -= out.len();
+            Some(out)
+        };
+        let modal_dialogs = copy(&mut dialogs.iter().copied())?;
+        let popovers = copy(&mut popovers)?;
+        let fullscreen = copy(&mut fullscreen.iter().copied())?;
+        let truncated = total > max_entries.min(1024);
+        let tracked_order = if state.top_layer_order_reliable && !truncated {
+            Some(
+                state
+                    .top_layer_order
+                    .iter()
+                    .map(|(node, kind)| {
+                        (
+                            *node,
+                            match kind {
+                                0 => NativeTopLayerKind::ModalDialog,
+                                1 => NativeTopLayerKind::Popover,
+                                _ => NativeTopLayerKind::Fullscreen,
+                            },
+                        )
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
+        let cross_kind_order_available = tracked_order.is_some();
+        Some(NativeTopLayerMembership {
+            modal_dialogs,
+            popovers,
+            fullscreen,
+            tracked_order,
+            truncated,
+            membership_complete: false,
+            cross_kind_order_available,
+            backdrop_evidence_available: false,
+            paint_order_available: false,
+        })
+    })
+}
+
+/// Candidate elements for a narrow top-layer proof. This is only a structural
+/// filter: callers must separately reject authored/adopted CSS, active effects,
+/// pending overlay transitions and unavailable source joins. No guest code runs.
+/// The result is absent for a retired document, untracked producer, unsupported
+/// element, shadow root or a document larger than 128 nodes.
+pub fn restricted_top_layer_candidates(
+    scope: &mut v8::PinScope,
+    document: v8::Local<v8::Object>,
+) -> Option<Vec<Handle>> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, document) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let root = binding_handle_of(scope, document)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context
+            || !state.popover.host_ready()
+            || !state.view_transitions.ready
+            || !state.view_transitions.active.is_empty()
+            || state.activation.host_has_open_picker()
+            || !state.tree.is_live(root)
+            || root != state.tree.root()
+            || state.tree.node_type_id(root) != 9
+        {
+            return None;
+        }
+        let tree = &state.tree;
+        let mut pending = vec![root];
+        let mut elements = Vec::new();
+        let mut visited = 0usize;
+        while let Some(node) = pending.pop() {
+            visited += 1;
+            if visited > 128 || !tree.is_live(node) || tree.shadow_root(node).is_some() {
+                return None;
+            }
+            match tree.node_type_id(node) {
+                1 => {
+                    if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
+                        || !matches!(
+                            tree.local_name(node),
+                            Some("html" | "head" | "body" | "div" | "span" | "dialog")
+                        )
+                        || tree.get_attribute(node, "is").is_some()
+                    {
+                        return None;
+                    }
+                    elements.push(node);
+                }
+                3 | 8 | 9 | 10 => {}
+                _ => return None,
+            }
+            let mut child = tree.first_child(node);
+            while let Some(current) = child {
+                if visited + pending.len() >= 128 {
+                    return None;
+                }
+                pending.push(current);
+                child = tree.next_sibling(current);
+            }
+        }
+        Some(elements)
+    })
+}
+
 /// The native hover chain currently committed for `document`'s physical document, as live
 /// node wrappers (turbo-dom#597). Host inspection only; reads no guest getters. `None` when
 /// the document is unavailable/retired.
@@ -352,6 +587,16 @@ pub use crate::browser_env::mutation_result::NamedMutationResult;
 mod termination_recovery;
 pub use termination_recovery::{recover_after_termination, TerminationRecoveryError};
 
+/// Seed a live native document's Location, history and base from an absolute
+/// HTTP(S) URL. Call before guest code; on failure discard the setup context.
+pub fn seed_primary_document_location<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    url: &str,
+) -> bool {
+    crate::browser_env::document_stream::seed_host_location(scope, document, url)
+}
+
 /// Compose an explicitly host-owned own `readyState` descriptor with guest stream
 /// phases. Registration reads descriptors without invoking accessors. After host
 /// document replacement, reads delegate to the captured host getter again. Later
@@ -363,3 +608,5 @@ pub fn register_document_stream_readiness<'s>(
 ) -> Result<(), &'static str> {
     crate::browser_env::document_stream::register_readiness(scope, document)
 }
+
+pub use super::event_listeners::{set_window_unload_allowed, WindowUnloadAllowed};

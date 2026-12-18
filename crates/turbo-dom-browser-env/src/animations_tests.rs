@@ -74,7 +74,7 @@ fn run_policy_probe(
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     if let Some(enabled) = switches.transitions {
         set_css_transitions(scope, enabled);
     }
@@ -87,8 +87,8 @@ fn run_policy_probe(
             AnimationPresentation::Disabled
         ));
     }
-    run_js(scope, &format!("globalThis.__frozenTimeline = {frozen};"));
-    run_js(scope, LOOP);
+    crate::browser_env::run_js_checked(scope, &format!("globalThis.__frozenTimeline = {frozen};"));
+    crate::browser_env::run_js_checked(scope, LOOP);
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, probe).unwrap();
     let value = v8::Script::compile(scope, source, None)
@@ -324,7 +324,7 @@ fn animations_without_frame_host_are_inactive() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body><div id=t></div>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><div id=t></div>");
     let value = eval(
         scope,
         "const a=document.getElementById('t').animate({opacity:[0,1]},100);JSON.stringify([document.timeline.currentTime,a.pending,a.playState,a.currentTime,a.startTime,getComputedStyle(document.getElementById('t')).opacity])",
@@ -739,4 +739,43 @@ fn disabled_presentation_preserves_transitions_timers_raf_and_updated_underlying
             false
         ])
     );
+}
+
+#[test]
+fn public_keyframes_keep_empty_custom_tokens_and_drop_invalid_native_lengths() {
+    let actual = run_probe(
+        "<!doctype html><body><div id=t></div>",
+        r#"(async()=>{
+      const effect=new KeyframeEffect(document.getElementById('t'),[
+        {offset:0,'--empty':'/**/',lineHeight:'-20%',width:'"10px"'},
+        {offset:1,'--empty':'',lineHeight:'100%',width:'2px'}
+      ],100);
+      const frames=effect.getKeyframes();
+      return frames.map(frame=>[frame['--empty'],Object.hasOwn(frame,'lineHeight'),frame.lineHeight??null,Object.hasOwn(frame,'width'),frame.width??null]);
+    })()"#,
+        false,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!([
+            ["", false, null, false, null],
+            ["", true, "100%", true, "2px"]
+        ])
+    );
+}
+
+#[test]
+fn public_keyframes_reject_quoted_length_only_values_and_recover_with_lengths() {
+    let actual = run_probe(
+        "<!doctype html><body><div id=t></div>",
+        r#"(async()=>{
+      const effect=new KeyframeEffect(document.getElementById('t'),[
+        {offset:0,columnWidth:'"10px"',outlineOffset:'[2px]'},
+        {offset:1,columnWidth:'12px',outlineOffset:'-2px'}
+      ],100);
+      return effect.getKeyframes().map(frame=>[frame.columnWidth??null,frame.outlineOffset??null]);
+    })()"#,
+        false,
+    );
+    assert_eq!(actual, serde_json::json!([[null, null], ["12px", "-2px"]]));
 }

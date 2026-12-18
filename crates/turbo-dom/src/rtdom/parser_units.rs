@@ -1,6 +1,7 @@
 //! An injective, tokenizer-local transport for UTF-16 DOM strings. Only the
 //! scalar tokenizer sees escapes: native nodes immediately store original units.
 use super::unit_tokenizer::{BufferQueue, Tokenizer, TokenizerOpts, PROCESSING_INSTRUCTION};
+use super::Anchor;
 use super::{
     core, DoctypeData, DomString, Handle, Namespace, NewNode, NodeType, ProcessingInstructionData,
     Tree,
@@ -166,6 +167,33 @@ fn parsed_with_options(
     dom
 }
 impl Tree {
+    /// Parse scalar HTML into the PI-aware tree builder without DOM tree import.
+    #[must_use]
+    pub fn parse_pi_scalar_document(source: &str) -> RcDom {
+        let builder = TreeBuilder::new(
+            RcDom::default(),
+            TreeBuilderOpts {
+                scripting_enabled: false,
+                ..Default::default()
+            },
+        );
+        let tokenizer = Tokenizer::new(
+            core::ChromeTokens(builder),
+            TokenizerOpts {
+                processing_instructions: true,
+                ..Default::default()
+            },
+        );
+        let queue = BufferQueue::default();
+        queue.push_back(source.into());
+        while !matches!(tokenizer.feed(&queue), html5ever::TokenizerResult::Done) {}
+        tokenizer.end();
+        let dom = tokenizer.sink.0.sink;
+        if core::mentions_selectedcontent(source) {
+            core::fill_selectedcontent(&dom.document);
+        }
+        dom
+    }
     pub(super) fn fragment_context(
         &self,
         node: Handle,
@@ -432,6 +460,37 @@ impl Tree {
         };
         target
     }
+    /// Parse detached children using the innerHTML setter's exact tokenizer options.
+    pub fn parse_inner_html_utf16(&mut self, node: Handle, units: &[u16]) -> Vec<Handle> {
+        if let Some(source) = String::from_utf16(units)
+            .ok()
+            .filter(|_| !units.contains(&0xfeff) && !self.needs_instruction_tokenizer(units))
+        {
+            let fragment = self.parse_scalar_fragment(node, &source);
+            let children = fragment
+                .children
+                .iter()
+                .map(|child| self.import_node(child))
+                .collect();
+            core::discard_node(fragment);
+            return children;
+        }
+        let fragment = parsed_fragment(
+            units,
+            self.fragment_context(node, true),
+            false,
+            (false, self.processing_instructions),
+            QuirksMode::NoQuirks,
+        );
+        let children = fragment
+            .children
+            .iter()
+            .map(|child| self.import_units_node(child))
+            .collect();
+        core::discard_node(fragment);
+        children
+    }
+
     pub fn set_inner_html_utf16(&mut self, node: Handle, units: &[u16]) {
         if let Some(source) = String::from_utf16(units)
             .ok()
@@ -470,14 +529,24 @@ impl Tree {
         core::discard_node(fragment);
     }
     pub fn insert_adjacent_html_utf16(&mut self, node: Handle, position: &str, units: &[u16]) {
+        let position = position.to_ascii_lowercase();
+        if !matches!(
+            position.as_str(),
+            "beforebegin" | "afterbegin" | "beforeend" | "afterend"
+        ) || (matches!(position.as_str(), "beforebegin" | "afterend")
+            && self
+                .parent(node)
+                .is_none_or(|parent| self.node_type(parent) == NodeType::Document))
+        {
+            return;
+        }
         if let Some(source) = String::from_utf16(units)
             .ok()
             .filter(|_| !units.contains(&0xfeff) && !self.needs_instruction_tokenizer(units))
         {
-            self.insert_adjacent_html(node, position, &source);
+            self.insert_adjacent_html(node, &position, &source);
             return;
         }
-        let position = position.to_ascii_lowercase();
         let context = if matches!(position.as_str(), "beforebegin" | "afterend") {
             self.parent(node).unwrap_or(node)
         } else {
@@ -500,15 +569,10 @@ impl Tree {
             "afterend" => self.after(node, &children),
             "afterbegin" => {
                 let first = self.first_child(node);
-                for child in children {
-                    self.insert_before(node, child, first);
-                }
+                self.insert_nodes(node, &children, Anchor::Before(first), Vec::new());
             }
-            _ => {
-                for child in children {
-                    self.append_child(node, child);
-                }
-            }
+            "beforeend" => self.insert_nodes(node, &children, Anchor::Before(None), Vec::new()),
+            _ => unreachable!("position validated above"),
         }
         core::discard_node(fragment);
     }
@@ -517,6 +581,7 @@ impl Tree {
             ProcessingInstructionData {
                 target: DomString::from_units(target),
                 data: DomString::from_units(data),
+                attributes: std::cell::RefCell::new(None),
             },
         )));
         self.bump_unscoped();
@@ -585,5 +650,62 @@ impl Tree {
         }
         self.doctype_system_id(node)
             .map(|name| name.encode_utf16().collect())
+    }
+}
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+
+    #[test]
+    fn detached_inner_html_preserves_context_and_original_units() {
+        let mut tree = Tree::parse("<table id=ctx><caption>keep</caption></table>");
+        let context = tree.query_selector("#ctx").unwrap();
+        let original = tree.children(context);
+        let scalar = tree.parse_inner_html_utf16(
+            context,
+            &"<tr><td>scalar</td></tr>"
+                .encode_utf16()
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(tree.local_name(scalar[0]), Some("tbody"));
+        assert_eq!(tree.parent(scalar[0]), None);
+        tree.set_processing_instructions(true);
+        let mut source = "<?target data?><tr><td>".encode_utf16().collect::<Vec<_>>();
+        source.extend([0xd800, 0xfeff]);
+        source.extend("</td></tr>".encode_utf16());
+        let transported = tree.parse_inner_html_utf16(context, &source);
+        assert_eq!(
+            tree.node_type(transported[0]),
+            NodeType::ProcessingInstruction
+        );
+        assert_eq!(
+            tree.processing_instruction_target_utf16(transported[0]),
+            Some("target".encode_utf16().collect())
+        );
+        assert_eq!(
+            tree.text_content_utf16(transported[1]),
+            vec![0xd800, 0xfeff]
+        );
+        assert_eq!(tree.children(context), original);
+    }
+
+    #[test]
+    fn scalar_pi_parser_keeps_instructions_and_selectedcontent() {
+        let dom = Tree::parse_pi_scalar_document("<?target data?><select><button><selectedcontent></selectedcontent></button><option selected>chosen</option></select>");
+        let tree = Tree::from_units_dom(&dom);
+        let first = tree.first_child(tree.root()).unwrap();
+        assert_eq!(tree.node_type(first), NodeType::ProcessingInstruction);
+        assert_eq!(
+            tree.node_value_utf16(first),
+            Some("data".encode_utf16().collect())
+        );
+        let selected = tree.query_selector("selectedcontent").unwrap();
+        assert_eq!(
+            tree.text_content_utf16(selected),
+            "chosen".encode_utf16().collect::<Vec<_>>()
+        );
+        let plain = Tree::from_units_dom(&Tree::parse_pi_scalar_document("<p>plain</p>"));
+        assert!(plain.query_selector("p").is_some());
     }
 }

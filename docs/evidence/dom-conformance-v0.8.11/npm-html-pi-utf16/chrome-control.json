@@ -1,0 +1,262 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "tag": "div",
+      "source": "<?p?>\ud800",
+      "html": "<?p ?>\ud800",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 3,
+          "name": "#text",
+          "value": "\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "source": "<?p \ud800?>",
+      "html": "<?p \ud800?>",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "source": "<p a=\"\udc00\"><?p?>\ud800</p>",
+      "html": "<p a=\"\udc00\"><?p ?>\ud800</p>",
+      "nodes": [
+        {
+          "type": 1,
+          "name": "P",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [
+            [
+              "a",
+              "\udc00"
+            ]
+          ],
+          "children": [
+            {
+              "type": 7,
+              "name": "p",
+              "value": "",
+              "ns": null,
+              "attrs": [],
+              "children": []
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": "\ud800",
+              "ns": null,
+              "attrs": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "source": "<?p?>😀",
+      "html": "<?p ?>😀",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 3,
+          "name": "#text",
+          "value": "😀",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "textarea",
+      "source": "<?p?>\ud800",
+      "html": "&lt;?p?&gt;\ud800",
+      "nodes": [
+        {
+          "type": 3,
+          "name": "#text",
+          "value": "<?p?>\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "template",
+      "source": "<?p \udc00?><span>\ud800</span>",
+      "html": "<?p \udc00?><span>\ud800</span>",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "\udc00",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "SPAN",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 3,
+              "name": "#text",
+              "value": "\ud800",
+              "ns": null,
+              "attrs": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "svg",
+      "source": "<?p \ud800?><g a=\"\udc00\"/>",
+      "html": "<?p \ud800?><g a=\"\udc00\"></g>",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "g",
+          "value": null,
+          "ns": "http://www.w3.org/2000/svg",
+          "attrs": [
+            [
+              "a",
+              "\udc00"
+            ]
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "math",
+      "source": "<?p \ud800?><mi>\udc00</mi>",
+      "html": "<?p \ud800?><mi>\udc00</mi>",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "mi",
+          "value": null,
+          "ns": "http://www.w3.org/1998/Math/MathML",
+          "attrs": [],
+          "children": [
+            {
+              "type": 3,
+              "name": "#text",
+              "value": "\udc00",
+              "ns": null,
+              "attrs": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "source": "<?p\ud800?>",
+      "html": "<!--?p\ud800?-->",
+      "nodes": [
+        {
+          "type": 8,
+          "name": "#comment",
+          "value": "?p\ud800?",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "source": "<?p?><x-\ud800 a\udc00=\"v\">z</x-\ud800>",
+      "html": "<?p ?><x-\ud800 a\udc00=\"v\">z</x-\ud800>",
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "X-\ud800",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [
+            [
+              "a\udc00",
+              "v"
+            ]
+          ],
+          "children": [
+            {
+              "type": 3,
+              "name": "#text",
+              "value": "z",
+              "ns": null,
+              "attrs": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 (function () {
   const g = globalThis;
-  const ns = __tsNs;
+  const ReadonlyTypeError = g.TypeError;
+  const ns = __tsNs, specMode = ns.domSpecMode;
   const native = g.__documentBasicsNative;
   delete g.__documentBasicsNative;
   const selectorDiagnostic = g.__selectorDiagnostic;
@@ -35,14 +36,14 @@
   // Intrinsics captured at install time: page-replaced builtins never reach the engine's
   // own paths (miaskiewicz/turbo-dom#172).
   const call = (f, receiver, ...rest) => apply(f, receiver, rest);
-  const sliceText = String.prototype.slice, regExec = RegExp.prototype.exec, charCodeAt = String.prototype.charCodeAt, fromCharCode = String.fromCharCode;
+  const sliceText = String.prototype.slice, textIncludes = String.prototype.includes, regExec = RegExp.prototype.exec, charCodeAt = String.prototype.charCodeAt, fromCharCode = String.fromCharCode;
   const localNameOf = Object.getOwnPropertyDescriptor(g.Element.prototype, 'localName').get;
   const local = node => apply(localNameOf, node, []);
   // The ASCII-whitespace-separated tokens of a string (HTML's split on ASCII whitespace).
   const asciiTokens = text => { const out = []; let token = ''; for (let i = 0; i <= text.length; i++) { const c = i < text.length ? apply(charCodeAt, text, [i]) : 32; if (c === 32 || c === 9 || c === 10 || c === 12 || c === 13) { if (token) out[out.length] = token; token = ''; } else token += text[i]; } return out; };
   const focusableTags = { __proto__: null, A: 1, INPUT: 1, BUTTON: 1, SELECT: 1, TEXTAREA: 1, IFRAME: 1, OBJECT: 1, AUDIO: 1, VIDEO: 1 };
   const test = (pattern, text) => { pattern.lastIndex = 0; return apply(regExec, pattern, [text]) !== null; };
-  const asciiUpper = text => { let out = ''; for (let i = 0; i < text.length; i++) { const c = apply(charCodeAt, text, [i]); out += c >= 97 && c <= 122 ? fromCharCode(c - 32) : text[i]; } return out; };
+  const asciiLower = text => { let out = ''; for (let i = 0; i < text.length; i++) { const c = apply(charCodeAt, text, [i]); out += c >= 65 && c <= 90 ? fromCharCode(c + 32) : text[i]; } return out; };
   const firstChild = (node, match) => { const children = call(rawChildren, node); for (let i = 0; i < children.length; i++) { const child = children[i]; if (match(child)) return child; } return null; };
   const documentElementOf = document => firstChild(document, node => call(type, node) === 1);
   // HTML's obsolete Document methods explicitly preserve the document and ignore arguments.
@@ -53,11 +54,43 @@
   }
   // XML Name uses code-point ranges, rather than HTML's permissive attribute names.
   const xmlName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
+  // Chrome's legacy XML name validation admits these ordinal letters in ASCII names.
+  const ordinalName = /^[:A-Z_a-z\u00aa\u00ba][:A-Z_a-z\u00aa\u00ba0-9.\-]*$/u;
+  // Pinned Chrome rejects these seven exact names although XML Name admits them.
+  const piProfileCases=[['😀','pi-emoji-target'],['\u{effff}','pi-upper-plane-target'],['A‿','pi-legacy-connector'],['ʳA','pi-legacy-modifier'],['֑A.B','pi-legacy-hebrew-mark'],['िA','pi-legacy-devanagari-mark'],['⃣A','pi-legacy-enclosing-mark'],['AⅦ','pi-legacy-letter-number'],['豈','pi-legacy-compatibility']];
   method(g.Document.prototype, 'createProcessingInstruction', function (target, data) {
     check(this, [9]);
     if (arguments.length < 2) throw new TypeError('createProcessingInstruction requires 2 arguments');
     target = string(target); data = string(data);
-    if (!test(xmlName, target) || test(/[\ud800-\udfff\ufffd]/u, target) || data.includes('?>')) throw new ns.DOMException('Invalid processing instruction', 'InvalidCharacterError');
+    // DOM-DEVIATION:pi-replacement-character: DOM's XML Name permits U+FFFD,
+    // but Chrome 158.0.8127.88 rejects it for HTML, XML and XHTML documents.
+    // The exact WPT case and direct control are recorded in docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
+    // DOM-DEVIATION:pi-emoji-target: Chrome 158 rejects this valid XML name.
+    // DOM-DEVIATION:pi-upper-plane-target: Chrome 158 rejects this valid XML name.
+    // DOM-DEVIATION:pi-feminine-target: Chrome 158 accepts this non-XML name.
+    // DOM-DEVIATION:pi-feminine-continuation: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-masculine-start: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-masculine-continuation: Chrome accepts this non-XML name.
+    // DOM-DEVIATION:pi-legacy-connector: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-modifier: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-hebrew-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-devanagari-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-enclosing-mark: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-letter-number: Chrome rejects this valid XML name.
+    // DOM-DEVIATION:pi-legacy-compatibility: Chrome rejects this valid XML name.
+    let valid=test(xmlName,target);
+    if(!valid&&test(ordinalName,target)) {
+      valid=true;
+      for(let i=0;i<target.length;i++) {
+        const key=target[i]==='ª'?(i===0?'pi-feminine-target':'pi-feminine-continuation'):target[i]==='º'?(i===0?'pi-masculine-start':'pi-masculine-continuation'):null;
+        if(key&&specMode(this,key))valid=false;
+      }
+    }
+
+    for(let i=0;i<piProfileCases.length;i++)if(target===piProfileCases[i][0]&&!specMode(this,piProfileCases[i][1]))valid=false;
+    if(test(/\ufffd/u,target)&&!specMode(this,'pi-replacement-character'))valid=false;
+    if (!valid||test(/[\ud800-\udfff]/u,target)) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('" + target + "') is not a valid name.", 'InvalidCharacterError');
+    if (call(textIncludes, data, '?>')) throw new ns.DOMException("Failed to execute 'createProcessingInstruction' on 'Document': The data provided ('" + data + "') contains '?>'.", 'InvalidCharacterError');
     return native('createPI', this, target, data);
   }, 2);
   method(g.Document.prototype, 'createCDATASection', function (data) {
@@ -136,7 +169,18 @@
   method(g.CharacterData.prototype, 'appendData', function (value) { const current = character(this); if (!arguments.length) throw new TypeError('appendData requires 1 argument'); native('replaceCharacterData', this, current.length, 0, string(value)); }, 1);
   for (const name of ['xmlEncoding', 'rootElement']) property(g.Document.prototype, name, function () { check(this, [9]); return null; });
   property(g.Document.prototype, 'xmlStandalone', function () { check(this, [9]); return !!state(this).xmlStandalone; }, function (value) { check(this, [9]); state(this).xmlStandalone = !!value; });
-  property(g.Document.prototype, 'xmlVersion', function () { check(this, [9]); return state(this).xmlVersion || null; }, function (value) { check(this, [9]); value = string(value); if (value !== '1.0') throw new ns.DOMException('Only XML version 1.0 is supported', 'NotSupportedError'); state(this).xmlVersion = value; });
+  property(g.Document.prototype, 'xmlVersion', function () { check(this, [9]); return state(this).xmlVersion || native('xmlVersionDefault',this); }, function (value) { check(this, [9]); value = string(value); if (value !== '1.0') throw new ns.DOMException('Only XML version 1.0 is supported', 'NotSupportedError'); state(this).xmlVersion = value; });
+  const legacyPrototype=g.Document.prototype,legacyOwn=Object.getOwnPropertyDescriptor,legacyDefine=Object.defineProperty,legacyRestore=Reflect.defineProperty,legacySetPrototypeOf=Object.setPrototypeOf,legacyDelete=Reflect.deleteProperty;
+  const legacyXmlNames=['xmlEncoding','xmlStandalone','xmlVersion'],legacyXmlDescriptors=[];
+  for(let i=0;i<legacyXmlNames.length;i++)legacyXmlDescriptors[i]=legacySetPrototypeOf(legacyOwn(legacyPrototype,legacyXmlNames[i]),null);
+  function syncLegacyDocumentXmlProperties(standard){
+    // DOM-DEVIATION:legacy-document-xml-properties: Chrome retains the three removed XML fields.
+    for(let i=0;i<legacyXmlNames.length;i++){
+      if(standard)legacyDelete(legacyPrototype,legacyXmlNames[i]);
+      else legacyRestore(legacyPrototype,legacyXmlNames[i],legacyXmlDescriptors[i]);
+    }
+  }
+  legacyDefine(ns,'syncLegacyDocumentXmlProperties',{__proto__:null,value:syncLegacyDocumentXmlProperties,configurable:true});
   const collectionDefine=Object.defineProperty, collectionApply=Reflect.apply;
   const collectionMapGet=Map.prototype.get, collectionMapHas=Map.prototype.has, collectionMapSet=Map.prototype.set;
   const collectionValues=Array.prototype.values, collectionEntries=Array.prototype.entries, collectionKeys=Array.prototype.keys, collectionForEach=Array.prototype.forEach;
@@ -186,12 +230,13 @@
   }
   const collection = collectionInterface('HTMLCollection');
   const nodeList = collectionInterface('NodeList');
-  // An id match anywhere in the collection wins over an earlier name match.
-  const named = (list,name)=>{if(name==='')return null;for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
+  // DOM-DEVIATION:htmlcollection-id-priority: Chrome prefers a matching ID.
+  const named = (list,name)=>{if(name==='')return null;if(list.length&&specMode(list[0],'htmlcollection-id-priority')){for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute,node,'id')===name||(call(namespace,node)===html&&call(getAttribute,node,'name')===name))return node;}return null;}for(let index=0;index<list.length;index++){const node=list[index];if(call(getAttribute, node,'id')===name)return node;}for(let index=0;index<list.length;index++){const node=list[index];if(call(namespace, node)===html&&call(getAttribute, node,'name')===name)return node;}return null;};
   method(collection.proto, 'namedItem', function (name) { if (!arguments.length) throw new TypeError('namedItem requires 1 argument'); return named(collection.record(this)(), string(name)); }, 1);
-  for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues]]) method(nodeList.proto,name,function(){nodeList.record(this);return collectionApply(implementation,this,[]);},0);
-  Object.defineProperty(nodeList.proto, Symbol.iterator, {value: nodeList.proto.values, writable: true, configurable: true});
-  method(nodeList.proto, 'forEach', function (callback, thisArg) { nodeList.record(this); if (typeof callback !== 'function') throw new TypeError('callback must be a function'); collectionApply(collectionForEach,this,[callback,thisArg]); }, 1);
+  // Web IDL iterable methods are the realm's Array methods, including identity.
+  for (const [name,implementation] of [['entries',collectionEntries],['keys',collectionKeys],['values',collectionValues],['forEach',collectionForEach]])
+    collectionDefine(nodeList.proto,name,{value:implementation,writable:true,enumerable:true,configurable:true});
+  collectionDefine(nodeList.proto, Symbol.iterator, {value:collectionValues,writable:true,enumerable:false,configurable:true});
   function live(list, namedProperties, options) {
     const proto = options ? options.prototype : namedProperties ? collection.proto : nodeList.proto;
     const namedLookup = options && options.named || named;
@@ -212,13 +257,19 @@
       return names;
     };
     // A supported index or name: the operation's answer.
-    const supportedAnswer = (operation,indexed,key,rows) => {
+    const rejectReadonlyWrite = throws => {
+      if (throws) throw new ReadonlyTypeError('Cannot write a readonly collection property');
+      return true;
+    };
+    const standardNamedSet = rows => namedProperties && !options && rows.length && specMode(rows[0],'htmlcollection-inherited-name-write');
+    const supportedAnswer = (operation,indexed,key,rows,throws) => {
       const found = indexed && Number(key)<rows.length ? rows[Number(key)] : namedLookup(rows, key);
       if (operation === 'get') return found;
       if (operation === 'has') return true;
       if (operation === 'descriptor') return { value: found, writable: indexed && !!(options&&options.setIndex), enumerable: indexed || !!(options&&options.namedEnumerable), configurable: true };
+      if (operation === 'query') return { value: found, writable: !indexed && !!standardNamedSet(rows), enumerable: indexed, configurable: true };
       if (operation === 'delete') return false;
-      if (writes(operation)) return true;
+      if (writes(operation)) return rejectReadonlyWrite(throws);
       return undefined;
     };
     // Collection-wide lookups (indices, keys) short-circuit the supported-key test.
@@ -228,12 +279,12 @@
       return undefined;
     };
     // An indexed setter (HTMLOptionsCollection) owns every index, supported or not, and runs
-    // BEFORE list(). readonlyIndices runs AFTER list() but still returns true without a lookup.
+    // BEFORE list(). Readonly indices reject writes after list() is read.
     // A define also carries V8's should-throw mode (Object.defineProperty vs Reflect.defineProperty).
     const indexedWriteShortCircuit = (indexed, operation, key, value, throws, phase) => {
-      if (!indexed || !options || !writes(operation)) return undefined;
-      if (phase === 'before' && options.setIndex) return { done: options.setIndex(Number(key), value, operation === 'define', throws === true) };
-      if (phase === 'after' && options.readonlyIndices) return { done: true };
+      if (!indexed || !writes(operation)) return undefined;
+      if (phase === 'before' && options && options.setIndex) return { done: options.setIndex(Number(key), value, operation === 'define', throws === true) };
+      if (phase === 'after' && !(options && options.setIndex)) return { done: rejectReadonlyWrite(throws) };
       return undefined;
     };
     const object = ns.makeNamedObject(proto, function (operation, key, value, throws) {
@@ -247,11 +298,16 @@
       if (operation === 'indices' || operation === 'keys') return wholeCollectionAnswer(operation, rows, hiddenNames);
       const supported = supportedKey(indexed,key,rows,operation,hiddenNames);
       if (!supported) return undefined;
-      return supportedAnswer(operation,indexed,key,rows);
-    }, true);
+      // DOM-DEVIATION:htmlcollection-inherited-name-write: standard named sets use V8's ordinary receiver path; Chrome retains the named interceptor.
+      if (operation==='set' && !indexed && standardNamedSet(rows)) return undefined;
+      return supportedAnswer(operation,indexed,key,rows,throws);
+    }, true, false, namedProperties && !options);
     setRecord(object,{kind:options?options.kind:namedProperties?'HTMLCollection':'NodeList',read:list});
     return object;
   }
+  // WindowProperties consumes these private services during bootstrap.
+  ns.windowNamedLookup = (document, key) => native('windowNamed', document, key);
+  ns.windowNamedCollection = read => live(read, true);
   ns.internalsLiveCollection = live;
   ns.formCollectionFactory={live,getRecord,setIterator:read=>{formIteratorRead=read;}};
   let epoch = null;
@@ -350,8 +406,13 @@
     const valid = owner === 'Document' ? [9] : [1];
     method(g[owner].prototype, 'getElementsByTagName', function (name) {
       check(this, valid); if (!arguments.length) throw new TypeError('getElementsByTagName requires 1 argument');
-      name = string(name); const folded = asciiUpper(name), receiver = this;
-      return cached(receiver, 'tag:' + name, () => descendants(receiver, node => name === '*' || call(tag, node) === (call(namespace, node) === html ? folded : name)));
+      name = string(name); const folded = asciiLower(name), receiver = this, xml = native('isXML', receiver);
+      // Each live list retains the document mode from the time it was requested.
+      return cached(receiver, 'tag:' + (xml ? 'xml:' : 'html:') + name, () => descendants(receiver, node => {
+        if (name === '*') return true;
+        const qualified = native('qualifiedName', node);
+        return qualified === (!xml && call(namespace, node) === html ? folded : name);
+      }));
     }, 1);
     method(g[owner].prototype, 'getElementsByTagNameNS', function (uri, local) {
       check(this, valid); if (arguments.length < 2) throw new TypeError('getElementsByTagNameNS requires 2 arguments');
@@ -381,10 +442,12 @@
   }
   }
   installElementQueries();
+  // DOM element local names allow more than XML Names after an ASCII letter.
+  const elementName = /^(?:[A-Za-z][^\0\t\n\f\r\u0020/>]*|[:_\u0080-\u{10ffff}][A-Za-z0-9.\-:_\u0080-\u{10ffff}]*)$/u;
   const createElement=g.Document.prototype.createElement;
   method(g.Document.prototype,'createElement',function(name){
     check(this,[9]);if(!arguments.length)throw new TypeError('createElement requires 1 argument');
-    name=string(name);if(!test(xmlName, name))throw new ns.DOMException('Invalid element name','InvalidCharacterError');
+    name=string(name);if(!test(elementName, name))throw new ns.DOMException('Invalid element name','InvalidCharacterError');
     return apply(createElement,this,arguments.length>1?[name,arguments[1]]:[name]);
   },1);
   method(g.Document.prototype,'createNSResolver',function(node){
@@ -417,6 +480,7 @@
   Object.defineProperty(documentType, 'prototype', { writable: false });
   Object.defineProperty(g, 'DocumentType', { value: documentType, writable: true, configurable: true });
   for (const [index, name] of ['name', 'publicId', 'systemId'].entries()) property(documentTypeProto, name, function () { return native('doctypeFields', this)[index]; });
+  ns.doctypeFields = function (node) { return native('doctypeFields', node); };
   function installDoctypeChildNode() {
   // ChildNode: DocumentType's own copies brand-check a doctype receiver (turbo-dom#114).
   for (const name of ['before', 'after', 'remove', 'replaceWith']) {

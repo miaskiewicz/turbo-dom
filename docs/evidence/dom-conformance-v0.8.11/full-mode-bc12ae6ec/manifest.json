@@ -1,0 +1,817 @@
+{
+  "kind": "Five exact-source full frozen 401 runs; genuine host controls remain scoped and provisional",
+  "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "sourceTree": "6817aa75399f533f7bbc108d224b77dfbc1a5a0a",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "frozenSelectionSha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191",
+  "runs": {
+    "chrome": {
+      "engine": "chrome",
+      "domConformance": null,
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 401
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46729,
+        "1": 319
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46729,
+        "1": 319
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 46729,
+        "fail": 319,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "1392fbf67a3b2b402bbd138710f4157b81d482fe6c920917eba72ebb73cee7e9",
+      "journalSha256": "ddf694092e8676be05ad5863b59114e8d0a506bff192e7cd96e00dd93441d30c"
+    },
+    "npm-chrome-158": {
+      "engine": "npm",
+      "domConformance": "chrome-158",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 387,
+        "unsupported": 14
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46590,
+        "1": 372
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46590,
+        "1": 372
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 387,
+        "unsupported": 14,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 444,
+        "fail": 3,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 4448,
+        "windowHostFail": 356,
+        "loadHostPass": 154,
+        "loadHostFail": 2,
+        "classicHostPass": 41544,
+        "classicHostFail": 11,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "c2cf5b0a9d1cf2ee26d9d7f7dc90bec9cd9a0cded32449f873764f2df9be522e",
+      "journalSha256": "e00a9becaa4b73f63e4413a54679120f24313d72b85831b31bfae1ae0160cb21"
+    },
+    "browserEnv-chrome-158": {
+      "engine": "browserEnv",
+      "domConformance": "chrome-158",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 401
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46729,
+        "1": 319
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46729,
+        "1": 319
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1844,
+        "fail": 57,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42406,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "6139daf9ae05756c29e6cb3ba220b8220bf2db5af52af86b2a5dc0f814458f4c",
+      "journalSha256": "475029351e9825a46a0ad6e1d1d4d21e94370ec766405aa4d31213f109aa8b51"
+    },
+    "npm-spec": {
+      "engine": "npm",
+      "domConformance": "spec",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 387,
+        "unsupported": 14
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46701,
+        "1": 261
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46701,
+        "1": 261
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 387,
+        "unsupported": 14,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 445,
+        "fail": 2,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 4558,
+        "windowHostFail": 246,
+        "loadHostPass": 154,
+        "loadHostFail": 2,
+        "classicHostPass": 41544,
+        "classicHostFail": 11,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "01a56327ba5a9ac881380438e677946cd4178d89cbec3b1eca4c3c829570ae89",
+      "journalSha256": "d7aaef4614592258c9a266ce0b67d7b8c2f2b16a096a5e16485dadcf6d11822e"
+    },
+    "browserEnv-spec": {
+      "engine": "browserEnv",
+      "domConformance": "spec",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 401
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46840,
+        "1": 208
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46840,
+        "1": 208
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1892,
+        "fail": 9,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42469,
+        "classicHostFail": 190,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "55f9397856ed6ada74ac234daefca9539008a047ffb8d3ef544dcbdfc68f2140",
+      "journalSha256": "f527b2d861927084b9fd13bf9e0a38fa129a4ce45d071df58d9d7f4b88900691"
+    }
+  },
+  "validation": {
+    "kind": "Frozen stock 401 validation; raw named-subtest observations are not full DOM/host certification",
+    "runs": {
+      "chrome": {
+        "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+        "domConformance": null,
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc",
+          "variants": 401
+        },
+        "reportSha256": "1392fbf67a3b2b402bbd138710f4157b81d482fe6c920917eba72ebb73cee7e9",
+        "journalSha256": "ddf694092e8676be05ad5863b59114e8d0a506bff192e7cd96e00dd93441d30c",
+        "journalRecords": 401,
+        "modeControls": 0,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 401
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46729,
+          "1": 319
+        },
+        "diagnostics": []
+      },
+      "npm-chrome-158": {
+        "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+        "domConformance": "chrome-158",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc",
+          "variants": 401
+        },
+        "reportSha256": "c2cf5b0a9d1cf2ee26d9d7f7dc90bec9cd9a0cded32449f873764f2df9be522e",
+        "journalSha256": "e00a9becaa4b73f63e4413a54679120f24313d72b85831b31bfae1ae0160cb21",
+        "journalRecords": 401,
+        "modeControls": 414,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 387,
+          "unsupported": 14
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46590,
+          "1": 372
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/observable/tentative/observable-catch.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-drop.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.window.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-every.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-filter.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-find.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-first.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-last.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-map.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-reduce.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-take.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          }
+        ],
+        "rawPairs": {
+          "pairedVariants": 387,
+          "unpairedVariants": 14,
+          "namedPairs": 46962,
+          "sameStatus": 46897,
+          "differentStatus": 65,
+          "bothWptFail": 313
+        },
+        "qualifiedChromeCounts": {
+          "compared": 372,
+          "partiallyCompared": 0,
+          "excluded": 14,
+          "uncomparable": 15,
+          "pass": 185,
+          "fail": 1,
+          "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+          "chromeFailureUnclassified": 0,
+          "adapterConfoundedHeuristic": 0,
+          "virtualClockNeedsConfirmation": 0,
+          "stagedFrameNeedsConfirmation": 0,
+          "classicHostNeedsConfirmation": 41555,
+          "windowHostNeedsConfirmation": 3344,
+          "loadHostNeedsConfirmation": 156
+        }
+      },
+      "browserEnv-chrome-158": {
+        "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+        "domConformance": "chrome-158",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc",
+          "variants": 401
+        },
+        "reportSha256": "6139daf9ae05756c29e6cb3ba220b8220bf2db5af52af86b2a5dc0f814458f4c",
+        "journalSha256": "475029351e9825a46a0ad6e1d1d4d21e94370ec766405aa4d31213f109aa8b51",
+        "journalRecords": 401,
+        "modeControls": 411,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 401
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46729,
+          "1": 319
+        },
+        "diagnostics": [],
+        "rawPairs": {
+          "pairedVariants": 401,
+          "unpairedVariants": 0,
+          "namedPairs": 47048,
+          "sameStatus": 47048,
+          "differentStatus": 0,
+          "bothWptFail": 319
+        },
+        "qualifiedChromeCounts": {
+          "compared": 386,
+          "partiallyCompared": 0,
+          "excluded": 0,
+          "uncomparable": 15,
+          "pass": 1686,
+          "fail": 0,
+          "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+          "chromeFailureUnclassified": 0,
+          "adapterConfoundedHeuristic": 0,
+          "virtualClockNeedsConfirmation": 95,
+          "stagedFrameNeedsConfirmation": 2,
+          "classicHostNeedsConfirmation": 41588,
+          "windowHostNeedsConfirmation": 1799,
+          "loadHostNeedsConfirmation": 157
+        }
+      },
+      "npm-spec": {
+        "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+        "domConformance": "spec",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc",
+          "variants": 401
+        },
+        "reportSha256": "01a56327ba5a9ac881380438e677946cd4178d89cbec3b1eca4c3c829570ae89",
+        "journalSha256": "d7aaef4614592258c9a266ce0b67d7b8c2f2b16a096a5e16485dadcf6d11822e",
+        "journalRecords": 401,
+        "modeControls": 414,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 387,
+          "unsupported": 14
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46701,
+          "1": 261
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/observable/tentative/observable-catch.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-drop.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.window.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-every.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-filter.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-find.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-first.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-last.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-map.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-reduce.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-take.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          }
+        ],
+        "strictCounts": {
+          "variants": 401,
+          "complete": 387,
+          "unsupported": 14,
+          "harnessError": 0,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46701,
+          "fail": 261,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 46962,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 46701,
+          "fail": 261,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 46962
+        }
+      },
+      "browserEnv-spec": {
+        "sourceCommit": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+        "domConformance": "spec",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc",
+          "variants": 401
+        },
+        "reportSha256": "55f9397856ed6ada74ac234daefca9539008a047ffb8d3ef544dcbdfc68f2140",
+        "journalSha256": "f527b2d861927084b9fd13bf9e0a38fa129a4ce45d071df58d9d7f4b88900691",
+        "journalRecords": 401,
+        "modeControls": 411,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 401
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46840,
+          "1": 208
+        },
+        "diagnostics": [],
+        "strictCounts": {
+          "variants": 401,
+          "complete": 401,
+          "unsupported": 0,
+          "harnessError": 0,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46840,
+          "fail": 208,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 46840,
+          "fail": 208,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048
+        }
+      }
+    }
+  },
+  "rawArchive": {
+    "file": "raw-files.json.gz",
+    "sha256": "f290e3609bc51cf6b9b2b5822f02428b44c909ee7cab95505e39a6e188c5f7d4",
+    "files": {
+      "after-identity.json": {
+        "bytes": 14242,
+        "sha256": "02de47bd4072498f8337bae88b5caf53969da6ef419e5909c07f06c1b3eaa3b7"
+      },
+      "before-identity.json": {
+        "bytes": 7249,
+        "sha256": "4b9326ccb73d836c1a36f79bd83aa8068d824476211ca723295a84c694878997"
+      },
+      "browserEnv-chrome-158-journal.jsonl": {
+        "bytes": 7185037,
+        "sha256": "475029351e9825a46a0ad6e1d1d4d21e94370ec766405aa4d31213f109aa8b51"
+      },
+      "browserEnv-chrome-158-raw-status-pairs.json": {
+        "bytes": 12119107,
+        "sha256": "256c594bc9222d332444ad49ed24a321509845e03fb14af1451afbdaf1caf6be"
+      },
+      "browserEnv-chrome-158-report.json": {
+        "bytes": 10214715,
+        "sha256": "6139daf9ae05756c29e6cb3ba220b8220bf2db5af52af86b2a5dc0f814458f4c"
+      },
+      "browserEnv-chrome-158-vs-chrome.json": {
+        "bytes": 12376065,
+        "sha256": "a7daa9b4901d4e44c8ada7625263e15d6b6fb32bcb15fb3533c5133305604431"
+      },
+      "browserEnv-spec-journal.jsonl": {
+        "bytes": 7168373,
+        "sha256": "f527b2d861927084b9fd13bf9e0a38fa129a4ce45d071df58d9d7f4b88900691"
+      },
+      "browserEnv-spec-nonpass-groups.json": {
+        "bytes": 1569,
+        "sha256": "4ddf5bdf15637e84657b1ffd472aa71f2bb1158b571106141766ca31b5f08e5e"
+      },
+      "browserEnv-spec-report.json": {
+        "bytes": 10198051,
+        "sha256": "55f9397856ed6ada74ac234daefca9539008a047ffb8d3ef544dcbdfc68f2140"
+      },
+      "browserEnv-spec-strict-score.json": {
+        "bytes": 12902335,
+        "sha256": "faa8d1635fd1e56fc914e50df1ff75044b620807c6138b755f9f42e6e277c1bc"
+      },
+      "build-claim.json": {
+        "bytes": 728,
+        "sha256": "06501c117768701d43657685a7dbe70fcef435db6ae54027911b3403edeef0f1"
+      },
+      "build-provenance.json": {
+        "bytes": 13289,
+        "sha256": "67a9183c25dd0caa0b238324d366630341090fb0ae2c394192809cdb9ceae3f7"
+      },
+      "cargo-metadata.json": {
+        "bytes": 1114871,
+        "sha256": "b52c43fff339611884b1fccb44a00853769e6bb3ea155ad7d3f583926718718c"
+      },
+      "chrome-journal.jsonl": {
+        "bytes": 8876237,
+        "sha256": "ddf694092e8676be05ad5863b59114e8d0a506bff192e7cd96e00dd93441d30c"
+      },
+      "chrome-report.json": {
+        "bytes": 12990134,
+        "sha256": "1392fbf67a3b2b402bbd138710f4157b81d482fe6c920917eba72ebb73cee7e9"
+      },
+      "commands.json": {
+        "bytes": 14243,
+        "sha256": "d480e2943d7cc7d708e900515a1c15f3489eb5572b4c27f21e46f27a3d47aaba"
+      },
+      "controller-command.json": {
+        "bytes": 876,
+        "sha256": "0a01bea6c073fd54f13307c82b333c709e32d232f16e1d5e7b73023ef45016af"
+      },
+      "frozen-selection.json": {
+        "bytes": 55833,
+        "sha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191"
+      },
+      "input-closure.json": {
+        "bytes": 65466,
+        "sha256": "5de0bb7392f59beab1d13c2d68d3dd44d310b576e32a6624615b54497c118dc7"
+      },
+      "logs/browserEnv-chrome-158-comparison.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-chrome-158.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-spec-strict-score.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-spec.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/cargo-metadata.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/chrome.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/css-abi.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/css-abi.stdout": {
+        "bytes": 37,
+        "sha256": "df7857b9f47414e935db7cc145923c3009e3b298f80bd25076fc3701dd8d279f"
+      },
+      "logs/css-build.stderr": {
+        "bytes": 388,
+        "sha256": "e2d5ddd118c13ab60ae75435586a932c60be43d8a41ac4f84320b857ed9f3172"
+      },
+      "logs/css-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/native-build.stderr": {
+        "bytes": 553,
+        "sha256": "fa1070e4bb1c9d14ee8132c353ba2a54869da849fc7a31b47e230197585cf87a"
+      },
+      "logs/native-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-chrome-158-comparison.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-chrome-158.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-spec-strict-score.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-spec.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/parser-build.stderr": {
+        "bytes": 276,
+        "sha256": "51504c0201d6db38ca2b78aee286b4771f235673fc2644164e8d15f3f0a444cb"
+      },
+      "logs/parser-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/preflight.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-chrome-158-journal.jsonl": {
+        "bytes": 7074838,
+        "sha256": "e00a9becaa4b73f63e4413a54679120f24313d72b85831b31bfae1ae0160cb21"
+      },
+      "npm-chrome-158-raw-status-pairs.json": {
+        "bytes": 12097745,
+        "sha256": "6d1ac503bce0f876c34146fef368472625f49a5a4ed7d8eb58b106463d6c6011"
+      },
+      "npm-chrome-158-report.json": {
+        "bytes": 10032359,
+        "sha256": "c2cf5b0a9d1cf2ee26d9d7f7dc90bec9cd9a0cded32449f873764f2df9be522e"
+      },
+      "npm-chrome-158-vs-chrome.json": {
+        "bytes": 12399961,
+        "sha256": "3811aa74abbf04574184450a4bf5982d9ac7c7c5f3b14146f33196156414f10f"
+      },
+      "npm-spec-journal.jsonl": {
+        "bytes": 7063038,
+        "sha256": "d7aaef4614592258c9a266ce0b67d7b8c2f2b16a096a5e16485dadcf6d11822e"
+      },
+      "npm-spec-nonpass-groups.json": {
+        "bytes": 5896,
+        "sha256": "9ab4b6d295e683a0a9362bf1a207d665473809d0eef2eea15ca3de5fbb6d3272"
+      },
+      "npm-spec-report.json": {
+        "bytes": 10020559,
+        "sha256": "01a56327ba5a9ac881380438e677946cd4178d89cbec3b1eca4c3c829570ae89"
+      },
+      "npm-spec-strict-score.json": {
+        "bytes": 12881802,
+        "sha256": "236b5fefebd68105ff6706e9db0f1b2d618e04abe5a368187a28af8df4feb9ac"
+      },
+      "preflight-command.json": {
+        "bytes": 403,
+        "sha256": "97b73989dde82afd598711eefa84008d2808ad9aa98eeed858938e6d7208e042"
+      },
+      "preflight.json": {
+        "bytes": 1653943,
+        "sha256": "5217398d4bf72260d0f05c7d50b39d85ae8f365ed1a366c1151a9aaa9ae8e9dc"
+      },
+      "run-validation.json": {
+        "bytes": 12550,
+        "sha256": "5fdb7a89806c34a96be5c200a1dc04d8beaaae8454cd44abaaf42d658def1640"
+      },
+      "summary.json": {
+        "bytes": 6473,
+        "sha256": "c05fa4056cd9bb63b378afeefc14175d0baa2278f791153c5f64b14c94a798c0"
+      },
+      "controller.log": {
+        "bytes": 18302,
+        "sha256": "dc6013476852fe9b9aeb83f1764cd3c6293c85b871755a575f2d7a91190c92ce"
+      },
+      "validation.log": {
+        "bytes": 12550,
+        "sha256": "5fdb7a89806c34a96be5c200a1dc04d8beaaae8454cd44abaaf42d658def1640"
+      }
+    }
+  },
+  "scripts": {
+    "controller.py": "0d504388d665fed9b0a5ae21d279cc4772022ba10ebced331b3853f0adff6ba4",
+    "launcher.py": "719f5777b19aa50473b4945d7d06e98d64cce131d000bee6a5b9bacb04c2917c",
+    "validate.mjs": "e58cff60536313fdc41f2ab24975e43585515f859c9997a683bedf3e5573c1e9"
+  },
+  "frozenArtifacts": {
+    "parity_probe": "afd1a7898cdefce2f2d42db7cb25cdbcd7e613bd496e4867be219d19b9538b4d",
+    "wpt_document_probe": "1decbf5dcfb482efe1d7811397debd90a78cd115eb36f460d0b6bdd5c40d0957",
+    "wpt_async_probe": "ac6582a44db58d3ec470e21ff9dcbb38730fa3cf60be4f71940d8631693bf5e6",
+    "wpt_classic_probe": "c23c970cb3ced00cb74693eb91eed4b10c6d85717691442ab35c2a9f88f226cf",
+    "turbo-dom-parser.darwin-arm64.node": "4fde401f26e1b00eba73623087eb89c8a5a1ab52045112ad12e170bb0754e937",
+    "turbo-dom-css.darwin-arm64.node": "93b399664495458358e2e0f25ad11ac9ff4572e16a0c945a6124bd98c84a0553"
+  },
+  "limits": [
+    "Named WPT subtests do not count internal assert calls. Unsupported/incomplete variants are not passes.",
+    "Adapted/classic/virtual/frame host observations remain provisional; no inventory-wide host certification.",
+    "Spec uses original WPT expectations without Chrome suppression. Only chrome-158 candidates enter the Chrome comparator.",
+    "Local incremental builds/input hashes are retained, not independent/hermetic build attestation.",
+    "Mutation sweep has not run in this baseline. Original WPT assertions were unchanged."
+  ]
+}

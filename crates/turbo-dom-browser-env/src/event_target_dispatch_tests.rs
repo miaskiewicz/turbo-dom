@@ -35,7 +35,7 @@ fn run_chain() -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let source = r#"(() => {
       const request = new EventTarget(), tx = new EventTarget(), db = new EventTarget();
       const levels = [['request', request], ['tx', tx], ['db', db]];
@@ -129,7 +129,7 @@ fn retained_abort_callback_requires_engine_task_scope_for_host_delivery() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let global = context.global(scope);
     bind_method(scope, global, "__engineScope", engine_task_scope_binding);
     let source = v8::String::new(
@@ -214,7 +214,7 @@ fn collect_path_reaches_ancestors_beyond_the_old_100_hop_cap() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     // Build a chain of 150 EventTargets A0 -> A1 -> ... -> A149, attach a bubble
     // listener to the deepest ancestor, dispatch a bubbling Event on A0. Chrome
     // 156 fires the A149 listener; the pre-fix 100-hop cap stops the walk at
@@ -269,7 +269,7 @@ fn per_level_composed_path_is_frozen_per_invocation() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     // A -> B -> C parent chain. Listener on A (AT_TARGET) stashes composedPath into a
     // closure; listener on C (bubble) re-reads the stashed array and its own composedPath
     // and asserts: stashed is frozen, stashed is still [A], attempting to push to either
@@ -356,7 +356,7 @@ fn microtask_may_re_dispatch_the_same_event_without_invalid_state_error() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     // One non-Node EventTarget with one listener. Listener queues a
@@ -456,7 +456,7 @@ fn nested_dispatch_inside_host_listener_defers_microtasks_to_outer_drain() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -525,7 +525,7 @@ fn page_script_dispatch_does_not_checkpoint_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let source = r#"(() => {
       const target = new EventTarget();
       const trace = [];
@@ -590,7 +590,7 @@ fn microtask_re_dispatch_preserves_outer_stop_propagation() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -715,7 +715,7 @@ fn nested_re_dispatch_sees_fresh_stop_propagation_state() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -905,7 +905,7 @@ fn microtask_re_dispatch_preserves_outer_default_prevented() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -997,7 +997,7 @@ fn microtask_re_dispatch_preserves_outer_own_default_prevented() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1078,7 +1078,7 @@ fn trusted_flag_survives_nested_re_dispatch_from_microtask() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1185,7 +1185,7 @@ fn nested_re_dispatch_on_different_target_preserves_outer_event_target() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1265,7 +1265,7 @@ fn collect_path_fires_at_9999_hops_and_throws_at_10001_hops() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     super::crate_surface::run_engine_script(
         scope,
         "globalThis.__testSetParent = __tsNs.setEventTargetParent;",
@@ -1334,7 +1334,7 @@ fn microtask_continuation_sees_post_dispatch_sentinel_fields() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     // turbo-dom#484: outer dispatch via `__hostDispatchTarget` so the per-listener
@@ -1453,7 +1453,7 @@ fn ancestor_capture_stop_propagation_suppresses_target_at_target() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(scope, global, "__hostDispatchTarget", host_dispatch_target);
     super::crate_surface::run_engine_script(
@@ -1583,7 +1583,7 @@ fn engine_task_scope_checkpoints_microtasks_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1665,7 +1665,7 @@ fn engine_task_scope_decrements_on_exit() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1725,7 +1725,7 @@ fn engine_task_scope_decrements_on_throw() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1802,7 +1802,7 @@ fn abort_signal_timeout_polyfill_drains_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1876,7 +1876,7 @@ fn abort_signal_any_polyfill_drains_between_listeners() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install(scope);
+    crate::browser_env::install_checked(scope);
     let global = context.global(scope);
     bind_method(
         scope,
@@ -1946,7 +1946,7 @@ fn abort_signal_timeout_polyfill_installs_through_install_with_html() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     // End-to-end: install a FIFO setTimeout (mirroring surf's wrapped timer
     // runner) that wraps every callback in `__engineTaskScope` on drain, then
     // register two listeners on an `AbortSignal.timeout(0)` signal and assert
@@ -2027,7 +2027,7 @@ fn abort_signal_timeout_polyfill_routes_through_global_set_timeout() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    super::install_with_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
     let source = v8::String::new(
         scope,
         r#"(() => {
@@ -2053,5 +2053,176 @@ fn abort_signal_timeout_polyfill_routes_through_global_set_timeout() {
          polyfill path) — not V8's internal timer. Empty calls means the \
          polyfill did not install. Observed: {result}",
     );
+    reset();
+}
+
+#[test]
+fn abort_any_marks_dependents_before_source_events_and_handles_reentry() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+    let script = v8::String::new(scope, r#"(() => {
+      const a=new AbortController(),b=new AbortController();
+      const d=AbortSignal.any([a.signal,b.signal,a.signal]);
+      const nested=AbortSignal.any([d]),extra=AbortSignal.any([a.signal]),rows=[];
+      a.signal.addEventListener('abort',()=>{rows.push(['source',d.aborted,nested.aborted,d.reason,nested.reason]);b.abort('second');a.abort('again')});
+      b.signal.addEventListener('abort',()=>rows.push(['other',d.reason]));
+      d.addEventListener('abort',()=>rows.push(['dependent',d.reason,nested.aborted]));
+      nested.addEventListener('abort',()=>rows.push(['nested',nested.reason]));
+      extra.addEventListener('abort',()=>rows.push(['extra',extra.reason]));
+      a.abort('first');const already=AbortSignal.any([a.signal]);
+      let invalid=false;try { AbortSignal.any([a.signal,{}]); } catch(e) { invalid=e instanceof TypeError; }
+      return JSON.stringify({rows,already:[already.aborted,already.reason],invalid});
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, script, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        actual,
+        r#"{"rows":[["source",true,true,"first","first"],["other","first"],["dependent","first",true],["nested","first"],["extra","first"]],"already":[true,"first"],"invalid":true}"#
+    );
+    reset();
+}
+
+#[test]
+fn abort_any_retains_only_live_abort_listeners() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(
+        scope,
+        r#"(() => {
+      globalThis.source=new AbortController();globalThis.calls=0;
+      let observed=AbortSignal.any([source.signal]);observed.onabort=()=>calls++;
+      globalThis.live=new WeakRef(observed);
+      let unobserved=AbortSignal.any([source.signal]);globalThis.dead=new WeakRef(unobserved);
+      let removed=AbortSignal.any([source.signal]);const listener=()=>{};
+      removed.addEventListener('abort',listener);removed.removeEventListener('abort',listener);
+      globalThis.removed=new WeakRef(removed);
+      let cleared=AbortSignal.any([source.signal]);cleared.onabort=()=>{};cleared.onabort=null;
+      globalThis.cleared=new WeakRef(cleared);
+      globalThis.otherSource=new AbortController();let once=AbortSignal.any([source.signal,otherSource.signal]);
+      once.addEventListener('abort',()=>{},{once:true});globalThis.once=new WeakRef(once);otherSource.abort();
+      globalThis.target=document.body;globalThis.targetCalls=0;
+      let bound=AbortSignal.any([source.signal]);target.addEventListener('probe',()=>targetCalls++,{signal:bound});
+      globalThis.bound=new WeakRef(bound);
+    })()"#,
+    );
+    for _ in 0..3 {
+        scope.perform_microtask_checkpoint();
+        scope.low_memory_notification();
+    }
+    let script = v8::String::new(
+        scope,
+        "JSON.stringify([!!live.deref(),!!dead.deref(),!!removed.deref(),!!cleared.deref(),!!once.deref(),!!bound.deref()])",
+    )
+    .unwrap();
+    let result = v8::Script::compile(scope, script, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(result, "[true,false,false,false,false,true]");
+    crate::browser_env::run_js_checked(
+        scope,
+        "source.abort();target.dispatchEvent(new Event('probe'));if(calls!==1||targetCalls!==0)throw new Error('lost dependent');",
+    );
+    reset();
+}
+
+#[test]
+fn abort_any_tracks_genuine_cross_realm_sources() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        crate::browser_env::run_js_checked(scope, "globalThis.controller=new AbortController();");
+    }
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    let global = parent.global(scope);
+    let child_global = child.global(scope);
+    set_prop(scope, global, "child", child_global.into());
+    let source = v8::String::new(scope, r#"(() => {
+      const dep=AbortSignal.any([child.controller.signal]),events=[];
+      child.controller.signal.addEventListener('abort',()=>events.push(['source',dep.aborted,dep.reason]));
+      dep.addEventListener('abort',()=>events.push(['dependent',dep.reason]));
+      child.controller.abort('foreign');return JSON.stringify(events);
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        result,
+        r#"[["source",true,"foreign"],["dependent","foreign"]]"#
+    );
+    reset();
+}
+
+#[test]
+fn abort_any_runs_dependent_listener_removal_before_source_events() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(
+        scope,
+        r#"(() => {
+      for(const target of [new EventTarget(),document.body,window]) {
+        const source=new AbortController(),dependent=AbortSignal.any([source.signal]);
+        let calls=0;const listener=()=>calls++;
+        target.addEventListener('probe',listener,{signal:dependent});
+        source.signal.addEventListener('abort',()=>{
+          target.dispatchEvent(new Event('probe'));
+          target.addEventListener('probe',listener);
+          target.dispatchEvent(new Event('probe'));
+        });
+        source.abort();target.dispatchEvent(new Event('probe'));
+        if(calls!==2)throw new Error('dependent abort algorithm order: '+calls);
+        target.removeEventListener('probe',listener);
+      }
+    })()"#,
+    );
+    reset();
+}
+
+#[test]
+fn standalone_target_order_matches_pinned_chrome_control() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+    let code = v8::String::new(scope, r#"JSON.stringify([true,false].flatMap(bubbles=>[false,true].map(captureFirst=>{const target=new EventTarget(),calls=[];const add=capture=>target.addEventListener('probe',e=>calls.push({kind:capture?'capturing':'bubbling',phase:e.eventPhase}),capture);add(captureFirst);add(!captureFirst);target.dispatchEvent(new Event('probe',{bubbles}));return {bubbles,captureFirst,calls}})))"#).unwrap();
+    let result = v8::Script::compile(scope, code, None)
+        .and_then(|code| code.run(scope))
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&result).unwrap();
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/fixtures/published-controls/event-target-order-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(actual, oracle["cases"]);
     reset();
 }

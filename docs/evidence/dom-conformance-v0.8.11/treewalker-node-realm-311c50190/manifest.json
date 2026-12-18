@@ -1,0 +1,105 @@
+{
+  "kind": "exact three-fixture genuine npm TreeWalker Node-main host; provisional",
+  "sourceCommit": "311c50190ef10cb8aa036120972abe12b4667159",
+  "baseCommit": "be6e83673",
+  "sourceFiles": {
+    "harness/dom-wpt/battery-plan.mjs": "c766c90e0c0eea234c9d901aa0f1a640bc847aa44b486dd82bbefecb0c8e7868",
+    "harness/dom-wpt/battery-plan.test.mjs": "3d9f572ff642d81b537cd9d3933dacc212a52067bc8b534ca5f755c7386ee795",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "f750d74469400b36d81c0f82c98b2efde0fb6d52a37630e871bc7cbadcae9f43",
+    "harness/dom-wpt/dispatch.mjs": "f6db87090d3817ad70ac7c10ea60629e1b66c38320b12f2ce19defdf492b8428",
+    "harness/dom-wpt/nodes-npm-authored.test.mjs": "a89f8d0ac088ebc4730dc184a1dc525463aa88e4a27820f3d9a71ea764f6803e",
+    "harness/dom-wpt/npm-authored-host.mjs": "25feea8f6c3a88351a938223af826ad21bd544d6fe37367d837c89e7aca8eb92",
+    "harness/dom-wpt/npm-authored-host.test.mjs": "9ea36aae330c91f0d2301bd43c3923254d4986424426d94a1ea03b4e43c08b7d",
+    "harness/dom-wpt/npm-event-same-realm-worker.mjs": "6ae3cfe8e8a1d812811c25a00dfa49a2f9f9d3c4fb3dc2f9d4f41e6bb584f74f",
+    "harness/dom-wpt/npm-treewalker-same-realm.mjs": "d3be6b4e9a102013705becbf85bea8c5565fb4b9d677a657c9c84d678c573875",
+    "harness/dom-wpt/npm-treewalker-same-realm.test.mjs": "5b461a6b733db2bf0daee4a2d684dda7ffd9bffc30c0b73e0a31d83301b9ed93",
+    "harness/dom-wpt/uncovered-report.mjs": "d08beb588386724c436d72deb266cdc7393902b3111d9d2a56db17cdfe98d19a",
+    "harness/dom-wpt/runtime-event-error-proof.mjs": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "6911bb1aea32fffa73667e953828e7dc934c4ea8d4a0ca7db5a2e6bfbe73fa73",
+    "harness/dom-wpt/npm-event-same-realm.mjs": "3f63fd44944809c9c5d03ecd4fd042a060e16a7230710f477e9ba23fb2033092",
+    "harness/dom-wpt/cohorts/range-classic.mjs": "1bcd3fa6848f6acdd2f472ad7b145b5da518ed5d8286074b33dbf1817c53fbe6"
+  },
+  "artifacts": {
+    "README.md": "aef2ced7b5b6f588a372096f9589c761951085a420f4c4053c46efb4d5a1fbb0",
+    "chrome-158-controls.json.gz": "fe2500ce545c6733d5836f03f107678b8d31cc493b443d36e90e488b22deac81",
+    "chrome-158-focused.log": "902835df2d3ea78e31fa2afaf8aad2408a20043920a917e1bc3a24c68ba63775",
+    "coverage-auditor.cjs": "621e1f746aec6ab1e971caecbca68c6697f7bf14de6805bc81a615f1b055a869",
+    "exact-coverage.json": "498cf8f4b19a6c165191a9c85b021315a4a964cf52db04de03751f6073a47ddd",
+    "harness-suite.log": "d797c7ae6aa199805520a97f7a2e845bf0c5709c1fd253f906d1917dde03e80c",
+    "inventory.json.gz": "e86f9b3d8b114e3617dcf25be7f55dbc54f6c9e2a673076e62427e41337bd9e1",
+    "merged-v8cov.json.gz": "0782f28fbe5b1581b596822e1e4d0c564899a7381eaf9843cf121256cc5a5730",
+    "normal-commit.log.gz": "1402f137f826ee96774d8958be0673d8f9211607a757b729d8bf7d65605c15fb",
+    "spec-controls.json.gz": "63262e8413b15ac436e1409b5ba7666680c61c81f51164df92923a7f204b07a7",
+    "spec-focused.log": "8521ee28b4302c98c02d1a51ba656ba4dc41bf62787ac52429693ba9251c990e"
+  },
+  "focusedPerMode": {
+    "tests": 24,
+    "pass": 24,
+    "fail": 0,
+    "skipped": 0
+  },
+  "actualControlsPerMode": {
+    "chrome-158": {
+      "workerRecords": 25,
+      "oldVmOriginals": 3,
+      "oldVmFailures": 3,
+      "newOriginals": 3,
+      "newOriginalRows": 15,
+      "newOriginalPasses": 15,
+      "mutantsExecuted": 19,
+      "caught": 19,
+      "escaped": 0,
+      "limits": "Current in-flight TreeWalker controls only; not the post-battery all-route mutation sweep."
+    },
+    "spec": {
+      "workerRecords": 25,
+      "oldVmOriginals": 3,
+      "oldVmFailures": 3,
+      "newOriginals": 3,
+      "newOriginalRows": 15,
+      "newOriginalPasses": 15,
+      "mutantsExecuted": 19,
+      "caught": 19,
+      "escaped": 0,
+      "limits": "Current in-flight TreeWalker controls only; not the post-battery all-route mutation sweep."
+    }
+  },
+  "harnessSuite": {
+    "tests": 852,
+    "pass": 575,
+    "fail": 0,
+    "skipped": 277
+  },
+  "normalGate": {
+    "tests": 2328,
+    "pass": 2325,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "coverageTotals": {
+      "totalLineCount": 25911,
+      "totalBranchCount": 19057,
+      "totalFunctionCount": 4409,
+      "coveredLineCount": 25911,
+      "coveredBranchCount": 18576,
+      "coveredFunctionCount": 4409,
+      "coveredLinePercent": 100,
+      "coveredBranchPercent": 97.47599307341135,
+      "coveredFunctionPercent": 100
+    },
+    "exactBranchCheck": {
+      "coveredTimes1000": "18576000",
+      "totalTimes973": "18542461",
+      "passed": true
+    },
+    "profiles": 421,
+    "allMeasuredSourceHashesMatchCommit": true
+  },
+  "limits": [
+    "exact three fixtures; separate Window and Node global remain provisional",
+    "277 full harness integration skips remain unverified here",
+    "reporter resource identity retained, script not executed",
+    "in-flight19faults/mode only; full-route sweep deferred until fullbatteries",
+    "no fresh Chrome, full401 battery or browser-global parity claim"
+  ]
+}

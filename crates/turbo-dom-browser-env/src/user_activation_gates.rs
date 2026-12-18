@@ -100,6 +100,10 @@ pub(super) struct State {
     open_picker: Option<Handle>,
 }
 impl State {
+    pub(super) fn host_has_open_picker(&self) -> bool {
+        self.open_picker.is_some()
+    }
+
     pub(super) fn sweep_storage(&mut self, tree: &Tree) {
         self.fullscreen.retain(|entry| tree.is_live(entry.node));
         self.details.retain(|node, _| tree.is_live(*node));
@@ -210,11 +214,20 @@ fn sync_fullscreen_tree() {
                 .map(|entry| entry.node)
                 .collect();
             dom.tree.set_fullscreen_stack(&nodes);
+            dom.reconcile_top_layer();
         }
     });
 }
 
 fn push_fullscreen(node: Handle, prefixed: bool) -> bool {
+    let moved = state(|state| {
+        state.fullscreen.iter().any(|entry| entry.node == node)
+            && state
+                .fullscreen
+                .last()
+                .is_some_and(|entry| entry.node != node)
+    })
+    .unwrap_or(false);
     let pushed = state(|state| {
         if state
             .fullscreen
@@ -228,6 +241,13 @@ fn push_fullscreen(node: Handle, prefixed: bool) -> bool {
         true
     })
     .unwrap_or(false);
+    if moved {
+        DOM.with(|dom| {
+            if let Some(dom) = dom.borrow_mut().as_mut() {
+                dom.top_layer_order_reliable = false;
+            }
+        });
+    }
     sync_fullscreen_tree();
     pushed
 }
@@ -934,11 +954,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};",
         );

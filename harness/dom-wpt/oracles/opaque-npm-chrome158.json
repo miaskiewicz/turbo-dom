@@ -1,0 +1,1066 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "baseCommit": "566dd75e4",
+  "sourceSha256": {
+    "src/runtime/dom.mjs": "107e2c4797f0ef59d53c6e53a81880cce8048362cebd2813ce347abe89e64273",
+    "src/runtime/window.mjs": "d55a5035a9e31d8611fc7fdf86e614e34edcada21b3ff03156401c08431fd4d7",
+    "src/runtime/dom-rect.mjs": "44dc46d48d36939ee8a986ec864f5b582c631b84aa914bf7420f48e0449a66d5",
+    "src/runtime/opaque-range.mjs": "4e68bfd03f65b43374f35ada1c164f73955438afe3825a9cb8eee100071a3471",
+    "src/runtime/css-default-capture.mjs": "fbbf50c81285b47ed1b2f2c8e8ef9b3120dc4b8ceaee54e931af637eff810f04",
+    "src/runtime/css-construction-fields.mjs": "829a25390a3b351043659a603b0cf1f77c43d628c8d9d1f3cdb94823b88bb116"
+  },
+  "scope": "Nine reviewed synchronous OpaqueRange authored fixtures; no adapter/source substitutions. Direct existing npm and Chrome workers with SHA-256 resource closures.",
+  "totals": {
+    "files": 9,
+    "npmPass": 77,
+    "npmFail": 0,
+    "chromePass": 77,
+    "chromeFail": 0
+  },
+  "limitation": "Connected active OpaqueRange geometry throws NotSupportedError because the npm DOM does not provide value-space layout; disconnected or detached range geometry is supported.",
+  "npm": [
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-basic.html",
+      "results": [
+        {
+          "name": "Tests createValueRange returns OpaqueRange that extends AbstractRange.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange handles createValueRange correctly.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange handles empty value correctly.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-basic.html": "1676406ea0510236e93f544d9923f9271fcfab1b503ab440e53830e935249187",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-disconnect.html",
+      "results": [
+        {
+          "name": "disconnect() resets range state and geometry.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() is idempotent.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() stops live offset updates.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() only affects the target range.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new ranges after a prior range is disconnected.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-disconnect.html": "6cfa52d5bafadb0a9b630ee3253fd20f5f6ff95cec0183209ab18f152621dc44",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+      "results": [
+        {
+          "name": "OpaqueRange disconnected on element removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No error when element removed after manual disconnect (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on element removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No error when element removed after manual disconnect (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"color\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"search\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Input accepts new OpaqueRanges after type changes back to text.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-auto-disconnect.html": "05dd26ea26313953698d83a34c8f3b44725f01c2ab85b76b0b3029ef281db931",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+      "results": [
+        {
+          "name": "Full replace collapses to start (shorter & longer) (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Partial replacement adjusts end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No-op leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Interior deletion shrinks end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Before-range shrink shifts left (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "After-range grow leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Superset replacement collapses to change start (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.start extends end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Surrogate pair expansion grows end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace collapses to start (shorter & longer) (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Partial replacement adjusts end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No-op leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Interior deletion shrinks end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Before-range shrink shifts left (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "After-range grow leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Superset replacement collapses to change start (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.start extends end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Surrogate pair expansion grows end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (textarea)",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-programmatic-updates.html": "bc134d5bdf8e182e71e0ae60359ac92e014fde4b9f45a0d1627cb1eaf4345463",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-range-updates.html",
+      "results": [
+        {
+          "name": "createValueRange creates independent ranges on same element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works on different form controls.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works with disconnected form controls.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange collapses on full .value= replacement.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-range-updates.html": "8eb8ad7327986fb54385b5e026e70d3fb33ac3bc93975b266b53bee2c8c198a3",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-supported-elements.html",
+      "results": [
+        {
+          "name": "createValueRange should work on textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=text].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=search].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=password].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=url].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=tel].",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-supported-elements.html": "65fb8fa8898d7eb31c059ac04ae3382dd14bb9dc6752d3a57b6ec61fe1af0bcb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-validation.html",
+      "results": [
+        {
+          "name": "createValueRange throws IndexSizeError for out-of-bounds offsets.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange handles all range types correctly: forward, backwards, and out-of-bounds.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-validation.html": "32fab3ac37e7e02cdd8a80ffec1b7badd3f89fa687931e99235a90c7d37d89fc",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-offset.html",
+      "results": [
+        {
+          "name": "createValueRange with single character in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with empty control in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange boundary positions in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with Unicode characters in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with single character in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with empty control in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange boundary positions in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with Unicode characters in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange on textarea with whitespace in light DOM.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works correctly with weirdly formed light DOM structure.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange ignores malformed input child nodes.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-offset.html": "09f28467e7aca0fa84a453c17254818cc45b44401c5410ee878f8a5f7dd173c1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+      "results": [
+        {
+          "name": "createValueRange throws NotSupportedError for unsupported input types.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-unsupported-elements.html": "d5d354c2407b127ad18413bec90b2e288a99a2e49d2202ea1dfebd121216eaaf",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "html/resources/common.js": "5099709377292cd60778f3db339a22487c83da37be78d20b0985435ec139047f"
+      }
+    }
+  ],
+  "chrome": [
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-basic.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-basic.html": "1676406ea0510236e93f544d9923f9271fcfab1b503ab440e53830e935249187",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Tests createValueRange returns OpaqueRange that extends AbstractRange.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange handles createValueRange correctly.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange handles empty value correctly.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-disconnect.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-disconnect.html": "6cfa52d5bafadb0a9b630ee3253fd20f5f6ff95cec0183209ab18f152621dc44",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "disconnect() resets range state and geometry.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() is idempotent.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() stops live offset updates.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "disconnect() only affects the target range.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new ranges after a prior range is disconnected.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-auto-disconnect.html": "05dd26ea26313953698d83a34c8f3b44725f01c2ab85b76b0b3029ef281db931",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "OpaqueRange disconnected on element removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No error when element removed after manual disconnect (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on element removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "All OpaqueRanges disconnected on element removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element accepts new OpaqueRanges after re-insertion (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on ancestor removal (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on implicit removal via innerHTML (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No error when element removed after manual disconnect (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected when element adopted into another document (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"color\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange disconnected on input type change to \"search\".",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Input accepts new OpaqueRanges after type changes back to text.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-programmatic-updates.html": "bc134d5bdf8e182e71e0ae60359ac92e014fde4b9f45a0d1627cb1eaf4345463",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Full replace collapses to start (shorter & longer) (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Partial replacement adjusts end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No-op leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Interior deletion shrinks end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Before-range shrink shifts left (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "After-range grow leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Superset replacement collapses to change start (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.start extends end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Surrogate pair expansion grows end (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (input)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace collapses to start (shorter & longer) (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace from whole-old range collapses to 0 (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Full replace (equal length) collapses to 0 (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Partial replacement adjusts end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "No-op leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insertion before range shifts both endpoints (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Interior deletion shrinks end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Before-range shrink shifts left (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "After-range grow leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Superset replacement collapses to change start (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.start extends end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Insert at range.end leaves range unchanged (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Surrogate pair expansion grows end (textarea)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Chained interior edits cumulatively adjust range (textarea)",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-range-updates.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-range-updates.html": "8eb8ad7327986fb54385b5e026e70d3fb33ac3bc93975b266b53bee2c8c198a3",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "createValueRange creates independent ranges on same element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works on different form controls.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works with disconnected form controls.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "OpaqueRange collapses on full .value= replacement.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-supported-elements.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-supported-elements.html": "65fb8fa8898d7eb31c059ac04ae3382dd14bb9dc6752d3a57b6ec61fe1af0bcb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "createValueRange should work on textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=text].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=search].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=password].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=url].",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange should work on input[type=tel].",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-validation.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-validation.html": "32fab3ac37e7e02cdd8a80ffec1b7badd3f89fa687931e99235a90c7d37d89fc",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "createValueRange throws IndexSizeError for out-of-bounds offsets.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange handles all range types correctly: forward, backwards, and out-of-bounds.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-offset.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-offset.html": "09f28467e7aca0fa84a453c17254818cc45b44401c5410ee878f8a5f7dd173c1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "createValueRange with single character in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with empty control in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange boundary positions in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with Unicode characters in textarea.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with single character in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with empty control in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange boundary positions in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange with Unicode characters in input.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange on textarea with whitespace in light DOM.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange works correctly with weirdly formed light DOM structure.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "createValueRange ignores malformed input child nodes.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/tentative/OpaqueRange-unsupported-elements.html": "d5d354c2407b127ad18413bec90b2e288a99a2e49d2202ea1dfebd121216eaaf",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "html/resources/common.js": "5099709377292cd60778f3db339a22487c83da37be78d20b0985435ec139047f"
+      },
+      "results": [
+        {
+          "name": "createValueRange throws NotSupportedError for unsupported input types.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ],
+  "privateBrandFollowup": {
+    "baseCommit": "bf657520c393cb6ced761eb313a8c6be3f7d5f6f",
+    "oracle": "test/fixtures/opaque-brands-chrome158.json",
+    "probe": "test/fixtures/opaque-brands-probe.js",
+    "oracleSha256": "a2c8f26fcf265be63382309ac4ac8d81b0a7e7e10686dd4a92e417ace2c96d74",
+    "scope": "Genuine control private brands; hostile wrapper names, namespaces, ancestor pointers and shadow-host pointers; unrelated mutation isolation."
+  }
+}

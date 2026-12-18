@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "sourceAnchor": "c0dd77e961dba72b8d045bb48c0b71d689fa3d27",
+  "base": "cbee09818",
+  "files": {
+    "source-freeze.json": {
+      "bytes": 63505,
+      "sha256": "ef3e53c6cf6fc66e0272deed841a9065f230ca0ff881c2faff5f982cff6c0f41"
+    },
+    "production-14.json.gz": {
+      "bytes": 8078,
+      "sha256": "c8204a9aa5312ccdefe7af3a033755c179348fc7e1022124f18b631e1517f6d8"
+    },
+    "production-14-runner.mjs": {
+      "bytes": 1505,
+      "sha256": "be02348444daa34dac323dab487de3aba8d0070808c580c241dca0f32c03f70a"
+    },
+    "portable-12.json": {
+      "bytes": 28134,
+      "sha256": "d120a3f7bb57c88b70b3312512c9232df83d1056a71b5da5508cd56ab3d3b29c"
+    },
+    "portable-12-runner.mjs": {
+      "bytes": 2693,
+      "sha256": "dc4aab159ef4b1320ed84c075db7d5aca00d32ef1f8583eb635f1199a31cbcb7"
+    },
+    "installed-package.json": {
+      "bytes": 31402,
+      "sha256": "c08a1e0bfa235380f5d238a9cc8e46ff38b2bb73847f0c5caaa80ea0e40e44eb"
+    },
+    "installed-package-runner.mjs": {
+      "bytes": 8930,
+      "sha256": "645a6a3e5ea11a5bd17b9d0d0835299e6f41c329a75daa7b190cb38c9e7983ec"
+    },
+    "required-gate.log.gz": {
+      "bytes": 68651,
+      "sha256": "03124e7bd697912886f27ea03a063ecd5140452af3f2b8afa53584272776cdb5"
+    },
+    "coverage-audit.json": {
+      "bytes": 107140,
+      "sha256": "ce762e9c3533b978df0c49f4f7b8ff639f18662aa7a712c5b7351ff594b9a74e"
+    },
+    "coverage-collector.cjs": {
+      "bytes": 2960,
+      "sha256": "c258e25a975ef1f87b9fcbfa2c5151c9e14e76f906f8c21fd66f2951d83a013c"
+    },
+    "runtime-v8-coverage.json.gz": {
+      "bytes": 211937,
+      "sha256": "2ce24ca20b102e7d6bc1ced4abf4ef623ed0aa33a9942da7ecb1f309fb300de4"
+    },
+    "noop-when-controls.json": {
+      "bytes": 4212,
+      "sha256": "f6b9077317ca41838ab5eff0164df4d3d017f2931ef931dc37de9eae1b6b614c"
+    },
+    "noop-when-runner.mjs": {
+      "bytes": 1705,
+      "sha256": "467c582e694e222397b6977a3b89b4a60170774caffcde36bea563ea7a8c5124"
+    },
+    "noop-when-preload.mjs": {
+      "bytes": 990,
+      "sha256": "f51c6594da4f92da73460d5f572afed2c1fa54019427c25bdc2e3716163ec60f"
+    },
+    "channel-worker-controls.json": {
+      "bytes": 7548,
+      "sha256": "b553f210fc73ec674d89104adc83cef48e6655d5d0a33bc2d5a744202e37e216"
+    },
+    "channel-worker-runner.mjs": {
+      "bytes": 1084,
+      "sha256": "821ded72abcde068ba93955e02d546408894a5fea6bae7deeaba02602a6190e1"
+    },
+    "channel-worker-preload.mjs": {
+      "bytes": 959,
+      "sha256": "dc89a5d0aa982ecea1e9d4658c801d3299dd31be607e6de62a1ebd9f686c7ea4"
+    },
+    "channel-independent-controls.json": {
+      "bytes": 7548,
+      "sha256": "b553f210fc73ec674d89104adc83cef48e6655d5d0a33bc2d5a744202e37e216"
+    },
+    "handler-xml-independent-controls.json": {
+      "bytes": 1760,
+      "sha256": "87a2a83687ccbe79736c363c6375209c701ca02e4a192416bfb35ea9c2f57113"
+    },
+    "foreign-port-independent-controls.json": {
+      "bytes": 243,
+      "sha256": "06703b181005bb733801148e82bd28f395b031ecf5c53af7a35cad7509f80b75"
+    },
+    "portable-final-12.json": {
+      "bytes": 28107,
+      "sha256": "5c62d8bd83dab99ad865ebb8341f42b8962a3c5813c87569ca68af43fe7ebb53"
+    },
+    "portable-final-12-runner.mjs": {
+      "bytes": 2676,
+      "sha256": "33c4f597b506bff5ec3e798f130d0801616af0787dee9fe8e38fe973d7a6f4fc"
+    },
+    "packed-members.json": {
+      "bytes": 1689,
+      "sha256": "32d0488b0f5749a8f387ed4fa05ba1dcb1553725cca297fe0d955a42b140cfe4"
+    },
+    "final-independent-review.json": {
+      "bytes": 2775,
+      "sha256": "934040ae2a199070b996f17103e079bcaf522c35574b46b96bf0bd870b828d46"
+    },
+    "independent-evidence-audit.mjs": {
+      "bytes": 1782,
+      "sha256": "dee3ad2a2c88f2fca3332d18929ef7112b9472dd5169b02fb556ae625ac8937e"
+    },
+    "rejected-handler-xml-v1.json": {
+      "bytes": 1776,
+      "sha256": "ae07d2907f2904d5dd65b53adb643ebbc0b95747ba654b9d7f2c0d02b739f2c5"
+    },
+    "rejected-foreign-port-v1.json": {
+      "bytes": 241,
+      "sha256": "8d3bf9c710a2f62a7bfb9e1e93d5bf9902b542e26eb295d4b11c07a8514bd418"
+    },
+    "rejected-channel-binding-v1.json": {
+      "bytes": 234,
+      "sha256": "4e7318bc697fa80ef2e64cddcabd060ec662119d5d727c2d4be85b490f15eac6"
+    },
+    "rejected-combined-unit-v1.log.gz": {
+      "bytes": 73628,
+      "sha256": "4df9cd81434b53b56a3a4d36925a9cb2b552632d586b5fbf66d64f35a0e0a913"
+    },
+    "rejected-normal-gate-v1.log.gz": {
+      "bytes": 68786,
+      "sha256": "19cc1df7cb5fcefab6df88154354810ff35969ae4083314be77de1f2394d518e"
+    }
+  },
+  "scope": "Default supported local macOS arm64 Node26 ABI147 host; not all supported package hosts or full401 certification.",
+  "production": {
+    "variantsPerMode": 14,
+    "assertionsPerMode": 86,
+    "modes": [
+      "chrome-158",
+      "spec"
+    ],
+    "options": "observable omitted; original production worker"
+  },
+  "coverage": {
+    "invocation": "post-rebase unchanged npm run test:cov; original source fdd4ea417 passed normal commit hook",
+    "rawProfilesRetainedLocally": 486,
+    "rawProfilesIncluded": false
+  },
+  "historical": {
+    "portable-12.json": "7feb4c45c+combined default WIP; retained capability control, not final-source run",
+    "channel-worker-controls.json": "pre-rebase same channel source, preserved exact negative control",
+    "handler-xml-independent-controls.json": "pre-rebase reviewed WIP; current source equality checked separately",
+    "rejected-handler-xml-v1.json": "Original rejected WIP observation or failed test/gate attempt; retained history, never current positive proof.",
+    "rejected-foreign-port-v1.json": "Original rejected WIP observation or failed test/gate attempt; retained history, never current positive proof.",
+    "rejected-channel-binding-v1.json": "Original rejected WIP observation or failed test/gate attempt; retained history, never current positive proof.",
+    "rejected-combined-unit-v1.log.gz": "Original rejected WIP observation or failed test/gate attempt; retained history, never current positive proof.",
+    "rejected-normal-gate-v1.log.gz": "Original rejected WIP observation or failed test/gate attempt; retained history, never current positive proof."
+  },
+  "limits": [
+    "Node18/22 and default WASM have no Observable; explicit unsupported requests fail",
+    "Foreign optional native builds and complete four-target inventory are unexecuted; full inventory checker rejects local-only assembly",
+    "Known runtime channel serialization/property callback gaps and three scoped shape gaps remain",
+    "No remote CI, push, publication or full401 certification"
+  ],
+  "executionGuards": "Two pre-existing pinned map/passive callback-step guards remain. Their executed source hashes differ from the original fetched script hashes and are recorded separately."
+}

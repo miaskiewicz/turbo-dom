@@ -83,14 +83,14 @@ pub(in super::super) fn run_with_setup(
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__hostDispatch", host_dispatch);
     bind_method(scope, global, "__hostFocused", host_focused);
-    run_js(scope, DRIVER);
+    crate::browser_env::run_js_checked(scope, DRIVER);
     capture_popover_scheduler(scope);
     setup(scope);
     let source = format!(

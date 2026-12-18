@@ -38,8 +38,8 @@ const FILE_HOST: &str = r#"(() => {
 })()"#;
 
 fn setup(scope: &mut v8::PinScope, html: &str) {
-    install_with_html(scope, html);
-    run_js(
+    crate::browser_env::install_with_html_checked(scope, html);
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=cb=>{__tasks.push(cb);return __tasks.length};",
     );
@@ -55,8 +55,8 @@ fn setup(scope: &mut v8::PinScope, html: &str) {
 /// Like [`setup`] but with an independent per-context document (distinct physical-document
 /// id), for the cross-document/realm rejection test.
 fn setup_independent(scope: &mut v8::PinScope, html: &str) {
-    install_independent_html(scope, html);
-    run_js(
+    crate::browser_env::install_independent_html_checked(scope, html);
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=cb=>{__tasks.push(cb);return __tasks.length};",
     );

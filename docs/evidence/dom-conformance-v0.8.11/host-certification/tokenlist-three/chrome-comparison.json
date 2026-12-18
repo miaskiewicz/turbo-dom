@@ -1,0 +1,76 @@
+{
+  "iteration": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "classList",
+        0
+      ],
+      [
+        "classList.keys",
+        0
+      ],
+      [
+        "classList.values",
+        0
+      ],
+      [
+        "classList.entries",
+        0
+      ],
+      [
+        "classList.forEach",
+        0
+      ],
+      [
+        "classList inheritance from Array.prototype",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": false
+    }
+  },
+  "stringifier": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "DOMTokenList stringifier",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "value": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "DOMTokenList value",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "kind": "same frozen source/variant/name comparison; host changes remain provisional",
+  "old": "d3650594c",
+  "new": "58472aa49",
+  "sharedSubtests": 45325,
+  "onlyOld": 0,
+  "onlyNew": 2,
+  "sharedStatusTransitions": {
+    "(0, 0)": 44039,
+    "(0, 1)": 30,
+    "(1, 0)": 776,
+    "(1, 1)": 480
+  },
+  "directOutcomeTransitions": {
+    "('fail', 'fail')": 259,
+    "('fail', 'pass')": 101,
+    "('pass', 'fail')": 1,
+    "('pass', 'pass')": 1137
+  },
+  "outcomeTransitions": {
+    "('adapter-confounded-heuristic', 'window-host-needs-confirmation')": 9,
+    "('classic-host-needs-confirmation', 'classic-host-needs-confirmation')": 41560,
+    "('fail', 'adapter-confounded-heuristic')": 1,
+    "('fail', 'fail')": 259,
+    "('fail', 'pass')": 101,
+    "('fail', 'window-host-needs-confirmation')": 20,
+    "('pass', 'fail')": 1,
+    "('pass', 'pass')": 1137,
+    "('pass', 'window-host-needs-confirmation')": 48,
+    "('synthetic-range-load-needs-confirmation', 'synthetic-range-load-needs-confirmation')": 133,
+    "('virtual-clock-needs-confirmation', 'virtual-clock-needs-confirmation')": 49,
+    "('window-host-needs-confirmation', 'window-host-needs-confirmation')": 2007
+  }
+}

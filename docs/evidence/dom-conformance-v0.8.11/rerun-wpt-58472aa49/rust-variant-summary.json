@@ -1,0 +1,330 @@
+{
+  "kind": "Rust frozen WPT variant summary; not host certification",
+  "source": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "previousSource": "d3650594c14d5a66155baad0c424dccdfdbdbdf6",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "inputSha256": {
+    "../rerun-wpt-d3650594c/browser-env.json.gz": "211a89f8912bf793b14fda62fe8c2ed544c1a4a782b118fe50cd56461dbeb326",
+    "../rerun-wpt-d3650594c/chrome.json.gz": "b3a844ab0c3b2cfca4503d0052a96ac7f51f942f5d8f140737b2014af6c9a514",
+    "browserenv-vs-chrome-d365.json.gz": "b9d69f7a8db9bb36a5485e4f9a2834a78d2eabaca720053228062d3d9e979ae3",
+    "browserenv-report.json.gz": "2fb9cae00fe68a7cf81624f9d8d340661b524001167c65ac6abb343f71ae16d0",
+    "browserenv-vs-chrome.json.gz": "2f3ab47b90796ea51598f9de35368aa67aaef71680fff1ada3b4da6c3fd7d312"
+  },
+  "definitions": {
+    "rawZeroFailure": "Nonempty complete variant with every subtest status 0; not a Chrome parity or host-fidelity claim.",
+    "matchedVariant": "Compared variant with no candidate failures; ordinary and provisional host results are separate.",
+    "previousComparison": "The archived original comparison reports 291 ordinary plus 80 provisional matches. This 371 figure is not a raw zero-failure count."
+  },
+  "raw": {
+    "previous": {
+      "zeroFailure": 374,
+      "failing": 26,
+      "empty": 1,
+      "other": 0
+    },
+    "current": {
+      "zeroFailure": 385,
+      "failing": 16,
+      "empty": 0,
+      "other": 0
+    }
+  },
+  "comparedVariants": {
+    "previousArchived": {
+      "ordinaryMatched": 291,
+      "provisionalMatched": 80,
+      "ordinaryFailure": 5,
+      "provisionalFailure": 8,
+      "partiallyCompared": 0,
+      "uncomparable": 16,
+      "excluded": 1
+    },
+    "current": {
+      "ordinaryMatched": 295,
+      "provisionalMatched": 90,
+      "ordinaryFailure": 0,
+      "provisionalFailure": 1,
+      "partiallyCompared": 1,
+      "uncomparable": 14,
+      "excluded": 0
+    }
+  },
+  "rawRoutes": {
+    "virtual-clock": {
+      "variants": 14,
+      "zeroFailureVariants": 13,
+      "failingVariants": 1,
+      "failedSubtests": 1
+    },
+    "window-host": {
+      "variants": 33,
+      "zeroFailureVariants": 32,
+      "failingVariants": 1,
+      "failedSubtests": 8
+    },
+    "ordinary": {
+      "variants": 307,
+      "zeroFailureVariants": 297,
+      "failingVariants": 10,
+      "failedSubtests": 37
+    },
+    "classic-host": {
+      "variants": 35,
+      "zeroFailureVariants": 31,
+      "failingVariants": 4,
+      "failedSubtests": 253
+    },
+    "precreated-load": {
+      "variants": 12,
+      "zeroFailureVariants": 12,
+      "failingVariants": 0,
+      "failedSubtests": 0
+    }
+  },
+  "failingVariants": [
+    {
+      "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "category": "ordinary",
+      "failedSubtests": 1
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "category": "ordinary",
+      "failedSubtests": 1
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "category": "classic-host",
+      "failedSubtests": 3
+    },
+    {
+      "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "category": "ordinary",
+      "failedSubtests": 2
+    },
+    {
+      "variant": "/dom/historical.html",
+      "category": "ordinary",
+      "failedSubtests": 4
+    },
+    {
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "category": "classic-host",
+      "failedSubtests": 1
+    },
+    {
+      "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+      "category": "ordinary",
+      "failedSubtests": 1
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "category": "ordinary",
+      "failedSubtests": 4
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+      "category": "ordinary",
+      "failedSubtests": 4
+    },
+    {
+      "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+      "category": "window-host",
+      "failedSubtests": 8
+    },
+    {
+      "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "category": "ordinary",
+      "failedSubtests": 3
+    },
+    {
+      "variant": "/dom/nodes/MutationObserver-callback-order.window.html",
+      "category": "virtual-clock",
+      "failedSubtests": 1
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "category": "classic-host",
+      "failedSubtests": 40
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+      "category": "ordinary",
+      "failedSubtests": 16
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "category": "classic-host",
+      "failedSubtests": 209
+    },
+    {
+      "variant": "/dom/nodes/querySelector-mixed-case.html",
+      "category": "ordinary",
+      "failedSubtests": 1
+    }
+  ],
+  "comparatorCounts": {
+    "compared": 386,
+    "partiallyCompared": 1,
+    "excluded": 0,
+    "uncomparable": 14,
+    "pass": 1726,
+    "fail": 0,
+    "chromeMatchSpecDeviationSourceClaimUnverified": 1,
+    "chromeFailureUnclassified": 13,
+    "adapterConfoundedHeuristic": 0,
+    "virtualClockNeedsConfirmation": 95,
+    "stagedFrameNeedsConfirmation": 2,
+    "classicHostNeedsConfirmation": 41588,
+    "windowHostNeedsConfirmation": 1794,
+    "loadHostNeedsConfirmation": 157
+  },
+  "provisionalFailures": [
+    {
+      "variant": "/dom/nodes/MutationObserver-callback-order.window.html",
+      "name": "Mutation observers are notified in the order they were created",
+      "category": "virtual-clock-needs-confirmation",
+      "message": "assert_array_equals: expected property 0 to be \"first\" but got \"second\" (expected array [\"first\", \"second\"] got [\"second\", \"first\"])"
+    }
+  ],
+  "uncomparable": [
+    {
+      "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-click.tentative.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/Event-dispatch-order-at-target.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/historical.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/processing-instruction-attributes.html",
+      "reason": "failing or duplicate Chrome test"
+    },
+    {
+      "variant": "/dom/nodes/querySelector-mixed-case.html",
+      "reason": "failing or duplicate Chrome test"
+    }
+  ],
+  "partiallyCompared": [
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "outcome": "partially-compared",
+      "cases": 49
+    }
+  ],
+  "chromeSpecDeviationSourceClaimUnverified": [
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+      "id": "pi-replacement-character"
+    }
+  ],
+  "chromeFailureUnclassified": [
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+      "candidateStatus": 1
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+      "candidateStatus": 0
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+      "candidateStatus": 1
+    },
+    {
+      "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "name": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+      "candidateStatus": 1
+    }
+  ],
+  "limitations": "Provisional host outcomes remain uncertified; uncomparable and Chrome-failing rows are not promoted. Direct-probe source-to-binary identity remains caller-supplied. The historical comparator does not embed input hashes; its linkage to the prior reports follows the retained run record. Generated build inputs were fingerprinted, not independently regenerated."
+}

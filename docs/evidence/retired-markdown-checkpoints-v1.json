@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "sourceCommit": "77533ad4dedca0bd953779b20f9556ab11b1fb49",
+  "kind": "Retired Markdown checkpoint source snapshots; historical evidence only, not active instructions or current acceptance",
+  "count": 38,
+  "removedMarkdownLines": 2978,
+  "archive": {
+    "path": "docs/evidence/retired-markdown-checkpoints-v1.json.gz",
+    "bytes": 83080,
+    "sha256": "14de750968b865808cfb05a3d0f6f324db440b6ad22edbb1bf3171a05ccad833"
+  },
+  "notes": [
+    {
+      "path": "docs/DOM-CONFORMANCE-v0.8.11.md",
+      "bytes": 3169,
+      "sha256": "0f2bdcc58b1a064225aaf241d6ebe0f2df47f4d5ed5859e492bb4b870c496ae9",
+      "reason": "Initial ten-file measurement superseded as live navigation by final source-bound five-by401 archive; original source/counts preserved as history."
+    },
+    {
+      "path": "docs/PARITY-AUDIT-648.md",
+      "bytes": 10443,
+      "sha256": "8cb09e8a66890da336c2206ef705e6069ed80dacaeaea955b9cf14c98bbaa463",
+      "reason": "Old bounded specimen/backfill audit; current API guides and final acceptance/control records remain, old limitations and measurements retained as history."
+    },
+    {
+      "path": "docs/PARITY-AUDIT-v0.8.10.md",
+      "bytes": 27016,
+      "sha256": "8ef9d1a3b0cec0221fd7596f707aefd8f7e35df0a25d3c32f8ba8629013d77bd",
+      "reason": "Old bounded specimen/backfill audit; current API guides and final acceptance/control records remain, old limitations and measurements retained as history."
+    },
+    {
+      "path": "docs/RELEASE-v0.8.10.md",
+      "bytes": 11349,
+      "sha256": "bdf15e30c337de84037f99ad5b010ff27992a6ae85c9c0aa1d625bc39d9e9d96",
+      "reason": "Superseded versioned release narrative. Changelog/migration retain upgrade history; publication/raw evidence remains; exact old validation prose retained in archival packet."
+    },
+    {
+      "path": "docs/RELEASE-v0.8.8.md",
+      "bytes": 14836,
+      "sha256": "8823cccc1354b334cab01e7de287bf1082d38670a5af2a6a2767af9fc39029a7",
+      "reason": "Superseded versioned release narrative. Changelog/migration retain upgrade history; publication/raw evidence remains; exact old validation prose retained in archival packet."
+    },
+    {
+      "path": "tools/parity/evidence/adversarial-review-088.md",
+      "bytes": 4881,
+      "sha256": "3e30ee7fda163ec4f41a3d9152791184ff3f14877119337f0b6c1ee68b80a33e",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/adversarial-review3-088.md",
+      "bytes": 3471,
+      "sha256": "52aed63626bc0a33e21438bbb122a891760b5d5012cf0cd033fb12b3dff416a7",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/adversarial-review3-integration-088.md",
+      "bytes": 3631,
+      "sha256": "578adcecff5662ad650533bcabbd91b121d5969f93ff6ca7608befe8cd88d521",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/affected-mutations-daa4.md",
+      "bytes": 4643,
+      "sha256": "9354a68d16a7737685ad082408ab2c319893eb7ed8a6c79591bd9dc42077f8e8",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/chrome158-rtdom-core.md",
+      "bytes": 2390,
+      "sha256": "37f0cf5f8a844c5a1223f37bf26c087fb4a9298532428f6a1c56fe044790ac10",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/chrome158-timezone.md",
+      "bytes": 1868,
+      "sha256": "534cd1135bb24726d1f55b6ad981f865e8805485741ee090d5b613dc9890897b",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/chrome158-utf16-parser.md",
+      "bytes": 1292,
+      "sha256": "41a55a1f68e1fbc1cd387fb91e0b88cb15388274efd3f1d6ab873aeec3c78544",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/chrome158-v8-live-mutation.md",
+      "bytes": 4368,
+      "sha256": "fdd7b26ba26ba15a17ae9926c365307fde6f065610127b195039b08bf4bf267d",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/chrome158-v8-syntax.md",
+      "bytes": 1064,
+      "sha256": "a96edeb82bf6bfa19bac3cc069bc3c2b02bec1b32f28bc4fe0b3d2ef60127c6d",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/collection-record-fast-300.md",
+      "bytes": 2390,
+      "sha256": "b34e5420356d6912276dd86a902220de67d2bcdda4ef4ab50b3cd435ed63110b",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/css-assembly-expansion-budget-088.md",
+      "bytes": 2552,
+      "sha256": "6dd1524cd4d6a76214a60242d836fad51f80751d457ef554f321e89d7653ff7c",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/css-assembly-validation-cost-088.md",
+      "bytes": 2066,
+      "sha256": "723c6cb9d73dd4a856a988d4a0885b3716d2a32b65eaaa3edc07084b272e7e55",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/cssom-epoch-fast-300.md",
+      "bytes": 12116,
+      "sha256": "87e0bd1e4153e98e30776b14755a9cc3a836f30142290d2d861c1ca20a93b5d0",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/downstream-network-parity-handoff.md",
+      "bytes": 7612,
+      "sha256": "3542e2e608b2e8120ad54c3781caea61f1d12fec42b7ea2714c6d1628fff8776",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/fast-api-300-feasibility.md",
+      "bytes": 17788,
+      "sha256": "cabca5f7d737b4bf7a0ae376c8f0acd2574694eb39e883bc46da6a169abc0df5",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/focus-mutation-continuations-587.md",
+      "bytes": 6418,
+      "sha256": "df7935bac93ee4d0d29fb8713aa445add53fcafef0469650749ad5581c80311b",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/focus-removal-587-acceptance.md",
+      "bytes": 5947,
+      "sha256": "1373bfc2bcdb3bf493103ad09c04c39ee86fe0ebcecdb81267e92e4c35b12320",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/focus-removal-coverage-controls-red.md",
+      "bytes": 5791,
+      "sha256": "0bd115cfae63219f1e0066b51ec1bc1e0c232c560f7467e5aa0a96cdd9a08c76",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/focus-removal-followup-553.md",
+      "bytes": 4027,
+      "sha256": "33ab2d98c761d3efb189ee76daa15d5f0e3d2eb742b2324ddd7e2fffb4248410",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/focused-old-remove-all-fix.md",
+      "bytes": 4146,
+      "sha256": "0f232948dc16cb0869c7f18723350b623d80e2f53b69b98b68d0a0d09d104eb4",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/get-attribute-fast-300.md",
+      "bytes": 4010,
+      "sha256": "1b27b78a3985679e544b42bf74b588e4f76e2aa16d79f5cedc17a6c5d88903d6",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/iframe-realm-553-followup.md",
+      "bytes": 4758,
+      "sha256": "9c993cb6c94712d4f76bba9a4e2a94815c1c685bd67ad234ea69334049e9dff3",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/interest-lifecycle-553.md",
+      "bytes": 2557,
+      "sha256": "124fe5d5548bc663f9192dfc2a3981f56b024abd992cd14d980456765c703579",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/mutation-158-routing.md",
+      "bytes": 1682,
+      "sha256": "1b80ea888cf317e0bfa976b5111b1db046116cb58a0ef6662275f2872e3185ec",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/pseudo-projection-reentry-553.md",
+      "bytes": 2723,
+      "sha256": "833de17b8d3054d029e7a8af0ddc5a4f8f9d1259f851c24388dcfe1aae45ee8c",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/raster-partial-ci.md",
+      "bytes": 3459,
+      "sha256": "4f7982e2c8171b7b3ad00736f10ce3176a52025821b601145ec0021f586ea58d",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/selector-receivers-553.md",
+      "bytes": 7003,
+      "sha256": "7035965e6117bce762e6f79fbca0ee0c284b742099a838883e07f7d93777ec84",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/selector-reported-error-order.md",
+      "bytes": 3408,
+      "sha256": "3bee7033e53d07a597cec6320f4d93c213de0350e01794a3d5a29afb7dc6f12f",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/selector-shortcut-mutations.md",
+      "bytes": 4169,
+      "sha256": "b5645104c498c46c6703a18eca166c8b0105f6aca7911b510bb784b3ed6dedcf",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/selector-text-fast-300.md",
+      "bytes": 3404,
+      "sha256": "8212f89a84a2298c1db147f64931cceccd5c5c74cfb29b3a1dcdd5c4021919f0",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/tag-name-fast-300.md",
+      "bytes": 2739,
+      "sha256": "d74a49ac5833fca02f7c449c751f9768ce2e2244cfc49e380af8ad8e7e3c5f96",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/turbo-surf-0.7.0-repin-f201429.md",
+      "bytes": 991,
+      "sha256": "475eea812483a5efa80f3c149870b0d0af69e2ee626a400a7895c3f8a8433c05",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    },
+    {
+      "path": "tools/parity/evidence/turbo-surf-0.7.0.md",
+      "bytes": 3078,
+      "sha256": "df4f48e0098a0a8c22baa50123fc1192fa6059e910fa98c4df1a090531d7382e",
+      "reason": "Superseded interim candidate, handoff, diagnostic or review narrative; original scope, local receipts and rejected results retained as history."
+    }
+  ],
+  "scope": "Expanded repository Markdown pruning outside the separate current v0.8.11 proof sweep; source/test/fixture/raw JSON inputs unchanged. Original retired narratives preserved byte-for-byte, not revalidated or rewritten.",
+  "currentIndex": "tools/parity/README.md#historical-checkpoint-notes",
+  "updatedIncomingLinkFiles": [
+    "CHANGELOG.md",
+    "README.md",
+    "crates/turbo-dom-browser-env/tests/oracles/focus-removal-587/README.md",
+    "crates/turbo-dom-v8/CHROME-158-BUILD.md",
+    "crates/turbo-dom-v8/PLATFORM-ACCEPTANCE-158.md",
+    "docs/CHROME-UPDATE-ORACLE.md",
+    "docs/MUTATION-SWEEP-487.md",
+    "docs/PERFORMANCE.md",
+    "tools/parity/evidence/pseudo-projection-588-closeout.md",
+    "tools/parity/render/LIVE-MUTATION.md"
+  ],
+  "preserved": [
+    "Final1b645five-run archive, prior source-bound raw archives and current v0.8.11 proof directories are owned by separate evidence reviewer; untouched by this cut.",
+    "All raw controls, fixtures, generator inputs, licenses, publication receipts, active API/build/protocol docs and migration history remain.",
+    "Twelve final or still-useful older parity/API/performance/raster/network/SDK notes remain live."
+  ],
+  "validation": {
+    "normalHook": "Normal repository commit hook used for this documentation/evidence-only change; runtime tests and builds not rerun.",
+    "sourceArchive": "38 exact UTF8 records, all original Git bytes verified against77533ad4d; no saved instructions executed",
+    "links": "410 baseline Markdown pages /372 after this38page cut; zero local path/heading errors. Conformance_switch owns the separate currentDOMproof-page sweep.",
+    "codeConsumers": "No nonMarkdown/nonJSON consumers of removed filenames found",
+    "preservedInputs": "all existingJSON/gzip/fixtures/nativebinary/generatorinputs untouched",
+    "archiveCorruptionControl": "One-byte corruption rejected by archive hash before parsing; no saved note instructions executed.",
+    "privacy": "No private-key/token pattern hits; archive contains only already-tracked historical Markdown bytes."
+  },
+  "verifierSha256": "7b7624fdde16773e628064a7803344a124b5ff603752c7ecc4a51b897a66d4e3"
+}

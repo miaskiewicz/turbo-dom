@@ -731,3 +731,286 @@ fn an_images_filter_does_not_depend_on_its_box_against_the_canvas() {
         }
     }
 }
+
+#[test]
+fn screenshot_media_preferences_control_pixels() {
+    use turbo_dom_layout::{ColorScheme, MediaEnvironment};
+    use turbo_dom_raster::{screenshot_png_with_options, ScreenshotOptions};
+    let html = "<style>body{margin:0;background:white}@media(prefers-color-scheme:dark){body{background:black}}button{width:30px;height:20px;background:white;border:0}@media(forced-colors:active){button{border:3px solid red}}@media(unknown:foo){body{background:blue}}</style><button></button>";
+    let viewport = Viewport {
+        width: 40,
+        height: 40,
+    };
+    let render = |media| {
+        let mut options = ScreenshotOptions::default();
+        options.media = media;
+        let png =
+            screenshot_png_with_options(html, "", viewport, &ImageAssets::new(), &options).unwrap();
+        tiny_skia::Pixmap::decode_png(&png).unwrap()
+    };
+    let light = render(MediaEnvironment::default());
+    assert_eq!(light.pixel(0, 10).unwrap().red(), 255);
+    assert_eq!(light.pixel(35, 35).unwrap().blue(), 255);
+    let dark = render(MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: true,
+    });
+    let border = dark.pixel(0, 10).unwrap();
+    assert!(border.red() > 200 && border.green() < 30);
+    assert_eq!(dark.pixel(35, 35).unwrap().red(), 0);
+    let light_again = render(MediaEnvironment::default());
+    assert_eq!(light.data(), light_again.data());
+}
+
+#[test]
+fn inline_svg_uses_screenshot_media_preferences() {
+    use turbo_dom_layout::{ColorScheme, MediaEnvironment};
+    use turbo_dom_raster::{screenshot_png_with_options, ScreenshotOptions};
+    let html = "<style>body{margin:0}svg{color:red}@media(prefers-color-scheme:dark){svg{color:blue}}</style><svg width=20 height=20><rect width=20 height=20 fill=currentColor /></svg>";
+    let mut options = ScreenshotOptions::default();
+    options.media = MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: false,
+    };
+    let png = screenshot_png_with_options(
+        html,
+        "",
+        Viewport {
+            width: 30,
+            height: 30,
+        },
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    let pixmap = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let pixel = pixmap.pixel(10, 10).unwrap();
+    assert!(pixel.blue() > 200 && pixel.red() < 30, "{pixel:?}");
+}
+
+#[test]
+fn uppercase_transform_units_paint_at_the_used_position() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ff0000;transform:translate(20PX,10PX)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 80,
+            height: 80,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let inside = pixels.pixel(35, 25).unwrap();
+    let old = pixels.pixel(15, 15).unwrap();
+    assert!(inside.red() > 200 && inside.green() < 80);
+    assert!(old.red() > 200 && old.green() > 200 && old.blue() > 200);
+}
+
+#[test]
+fn calculated_translate_paints_at_the_used_position() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ff0000;transform:translate(calc(10px + 10px),10px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 80,
+            height: 80,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let inside = pixels.pixel(35, 25).unwrap();
+    let old = pixels.pixel(15, 15).unwrap();
+    assert!(inside.red() > 200 && inside.green() < 80);
+    assert!(old.red() > 200 && old.green() > 200 && old.blue() > 200);
+}
+
+#[test]
+fn calculated_translate_after_rotation_paints_in_rotated_axis() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotate(90deg) translate(calc(10px + 10px),0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let expected = pixels.pixel(35, 55).unwrap();
+    let wrong = pixels.pixel(55, 35).unwrap();
+    assert!(
+        expected.red() > 200 && expected.green() < 80,
+        "{expected:?}"
+    );
+    assert!(
+        wrong.red() > 200 && wrong.green() > 200 && wrong.blue() > 200,
+        "{wrong:?}"
+    );
+}
+
+#[test]
+fn calculated_angle_rotates_following_translation() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotate(calc(45deg + 45deg)) translateX(20px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let expected = pixels.pixel(35, 55).unwrap();
+    let wrong = pixels.pixel(55, 35).unwrap();
+    assert!(
+        expected.red() > 200 && expected.green() < 80,
+        "{expected:?}"
+    );
+    assert!(
+        wrong.red() > 200 && wrong.green() > 200 && wrong.blue() > 200,
+        "{wrong:?}"
+    );
+}
+
+#[test]
+fn calculated_scale_paints_at_the_used_size() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:scale(calc(1 + 1))"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 80,
+            height: 80,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let inside = pixels.pixel(25, 25).unwrap();
+    let outside = pixels.pixel(35, 35).unwrap();
+    assert!(inside.red() > 200 && inside.green() < 80);
+    assert!(outside.red() > 200 && outside.green() > 200 && outside.blue() > 200);
+}
+
+#[test]
+fn planar_3d_translation_after_rotation_paints_in_rotated_axis() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotateZ(90deg) translate3d(20px,0px,0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let expected = pixels.pixel(35, 55).unwrap();
+    let wrong = pixels.pixel(55, 35).unwrap();
+    assert!(
+        expected.red() > 200 && expected.green() < 80,
+        "{expected:?}"
+    );
+    assert!(
+        wrong.red() > 200 && wrong.green() > 200 && wrong.blue() > 200,
+        "{wrong:?}"
+    );
+}
+
+#[test]
+fn static_planar_transform_does_not_change_unsafe_3d_paint_path() {
+    let page = r#"<html><body style="margin:0;transform-style:preserve-3d"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotateZ(90deg) translate3d(20px,0px,0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let legacy = pixels.pixel(35, 55).unwrap();
+    assert!(
+        legacy.red() > 200 && legacy.green() > 200 && legacy.blue() > 200,
+        "{legacy:?}"
+    );
+}
+
+#[test]
+fn ordered_author_css_controls_static_screenshot() {
+    let html = "<style>#x{background:red;width:10px;height:10px}</style><div id=x></div>";
+    let css = "#x{background:red;width:10px;height:10px}#x{background:blue;width:20px;height:10px}";
+    let mut options = turbo_dom_raster::ScreenshotOptions::default();
+    options.ordered_author_css = Some(css);
+    let svg = turbo_dom_raster::screenshot_svg_with_options(
+        html,
+        "#x{background:green}",
+        Viewport::DEFAULT,
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    assert!(svg.contains("#0000ff"), "{svg}");
+    assert!(!svg.contains("#ff0000"), "{svg}");
+    assert!(!svg.contains("#008000"), "{svg}");
+    let original = screenshot_svg(html, Viewport::DEFAULT).unwrap();
+    assert!(original.contains("#ff0000"));
+}
+
+#[test]
+fn ordered_author_css_controls_svg_and_element_rects() {
+    let html = "<style>#x{width:10px;height:10px}rect{fill:red}</style><svg id=x xmlns='http://www.w3.org/2000/svg'><rect width='100%' height='100%'/></svg>";
+    let css = "body{margin:0}#x{width:20px;height:20px}rect{fill:blue}";
+    let mut options = turbo_dom_raster::ScreenshotOptions::default();
+    options.ordered_author_css = Some(css);
+    let viewport = Viewport {
+        width: 40,
+        height: 40,
+    };
+    let png = turbo_dom_raster::screenshot_png_with_options(
+        html,
+        "",
+        viewport,
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let pixel = image.pixel(5, 5).unwrap();
+    assert_eq!((pixel.red(), pixel.green(), pixel.blue()), (0, 0, 255));
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let element = tree.query_selector("#x").unwrap();
+    let index = tree
+        .query_selector_all("*")
+        .iter()
+        .position(|&item| item == element)
+        .unwrap();
+    let rects = turbo_dom_raster::screenshot_element_rects(
+        html,
+        "",
+        viewport,
+        &ImageAssets::new(),
+        &options,
+        &[index],
+    )
+    .unwrap();
+    assert_eq!(rects[0].unwrap().width, 20.0);
+}

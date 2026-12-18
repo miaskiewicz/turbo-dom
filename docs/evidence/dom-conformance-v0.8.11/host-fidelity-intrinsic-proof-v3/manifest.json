@@ -1,0 +1,50 @@
+{
+  "kind": "Generated VM intrinsic proof v3; no full401behavior certification",
+  "baseCommit": "5554410a4",
+  "model": "npm-generated-vm-window-v3",
+  "supersedes": {
+    "sourceCommit": "0ef004e9f",
+    "captureManifestSha256": "23fdad47f7a1a290600c4c0e2f0010ecebb0975c1eb4d02172c5a01236b4de4f",
+    "gap": "Joint aliases of global TypeError and engine-prototype constructor were not independently correlated. Canonical getter errors were genuine, but claimed alias refusal was incomplete. v1/v2 receipts now reject."
+  },
+  "sourceFiles": {
+    "harness/dom-wpt/npm-generated-host.mjs": "c20b8bc360f3436ceda45c29cfe41df7dcb5b281dd2a7fea81895c24d085f2ad",
+    "harness/dom-wpt/npm-generated-host.test.mjs": "565af5d0fadd61157c434cf94a3c95c25f0bf7d694ed5877168c7524b4ea9ca8",
+    "harness/dom-wpt/generated-native-controls.test.mjs": "c85c920cc1189625fea9daa9704740d00d100f9aa4db092cc09d75544308b28d",
+    "harness/dom-wpt/host-inventory-audit.mjs": "0fcd819cd1ba068b56a950fd770b09da866bc16f5df697087bf6f4e5878556ea",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "23836785256dd7fb45264c77c89bfbc9d5620dd1d939e4861cea1f5618837c86",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "a2e7e2b9f3e770073f245019f821877dc9d568fa1dff8cd17398d752624d9a02",
+    "harness/dom-wpt/battery-plan.mjs": "e48e9ad614244abe51c822cc8acbfb3031f017c0ae9d8ee234e56c9774a07250",
+    "harness/dom-wpt/adapter-validation.mjs": "e37f858c25e3783b70413b82c7dfff57f9df7751ca6a23281cddcea4d687e156",
+    "harness/dom-wpt/runtime-event-error-proof.mjs": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7"
+  },
+  "sharedHelperSha256": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7",
+  "artifacts": {
+    "chrome-158-npm-generated.json.gz": "b7aa41a8f7ad6aa2feea1f3202d0c9f6ff303490cb3b8edba334e0bdedfa8aa6",
+    "chrome-158-focused.log": "9dac591b190c747e7bf53c084e8d81185d43bed45255fce1f285fced432e4764",
+    "spec-npm-generated.json.gz": "2d43d43d7ac750eb512fbc9bb4f0ae521b406b5a8482af7ce7407f62fcec6b09",
+    "chrome-158-native-controls.json.gz": "8e55894c8118b612b3a5499972eaf4c170fd9f37c01508265a48a5550e2a7efd",
+    "inventory.json.gz": "25be472d2d4c86e0bb912c79aed61fd2a297160d33f34bc232624ce0f54aa202",
+    "spec-focused.log": "46a72d2b15bd1c63eb71504ce4e46e12fb0b044966e7574751c3665199e7063c",
+    "harness-suite.log": "56860290af44374784745ec9eddd5665954ae78c4af925945b1ecd93950f0db9",
+    "spec-native-controls.json.gz": "6f2d30878ca76b0a8107347b8694d8e18202a6fb81d6496082788d98eacb1f96"
+  },
+  "focusedPerMode": {
+    "tests": 13,
+    "pass": 13,
+    "fail": 0,
+    "skipped": 0
+  },
+  "harnessSuite": {
+    "tests": 821,
+    "pass": 562,
+    "fail": 0,
+    "skipped": 259
+  },
+  "normalGate": "Recorded after normal commit in gate follow-up.",
+  "limits": [
+    "Resourceidentity802cells/421paths is not behavior certification",
+    "Nativecontrols retain f5artifact/currenttemplate boundary; no nativebuild",
+    "16virtualroutes remain per-run metadata-only and provisional"
+  ]
+}

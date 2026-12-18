@@ -481,7 +481,13 @@ pub fn style_input(
 
 /// Style a navigator's roots (each detached root inherits the default style).
 pub(crate) fn style_scope(nav: &Navigator, cascade: &Cascade) -> Vec<StyledNode> {
-    style_siblings(nav, nav.roots(), &ComputedStyle::default(), cascade)
+    style_siblings(
+        nav,
+        nav.roots(),
+        &ComputedStyle::default(),
+        cascade,
+        &mut super::StyleCache::default(),
+    )
 }
 
 fn style_siblings(
@@ -489,6 +495,7 @@ fn style_siblings(
     nodes: &[Handle],
     parent: &ComputedStyle,
     cascade: &Cascade,
+    study: &mut super::StyleCache,
 ) -> Vec<StyledNode> {
     let view = nav.view;
     let mut out = Vec::with_capacity(nodes.len());
@@ -500,13 +507,16 @@ fn style_siblings(
             }));
             continue;
         };
-        let style = resolve_style(nav, h, parent, cascade);
+        let mut style = resolve_style(nav, h, parent, cascade, study);
+        if view.tree.namespace_uri(h) == Some("http://www.w3.org/1999/xhtml") {
+            style.certify_html_clip_reference();
+        }
         // The root element's font size is what `rem` means below it.
         let _root_font = nav
             .is_document_root(h)
             .then(|| crate::style::root_font_scope(super::computed_font_px(&style)));
         let children = nav.children(h);
-        let styled_children = style_siblings(nav, &children, &style, cascade);
+        let styled_children = style_siblings(nav, &children, &style, cascade, study);
         out.push(StyledNode::Element(StyledElement {
             tag,
             attrs: view.attrs(h),
@@ -516,4 +526,42 @@ fn style_siblings(
         }));
     }
     out
+}
+
+#[cfg(test)]
+mod clip_namespace_tests {
+    use super::*;
+
+    #[test]
+    fn static_tree_certifies_html_but_not_svg_or_synthetic_styles() {
+        fn find(nodes: &[StyledNode], source: Handle) -> Option<&ComputedStyle> {
+            for node in nodes {
+                if let StyledNode::Element(element) = node {
+                    if element.source == Some(source) {
+                        return Some(&element.style);
+                    }
+                    if let Some(found) = find(&element.children, source) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        let tree = crate::parse_html_tree(
+            "<body><div id=html></div><svg id=svg><rect id=rect></rect></svg></body>",
+        );
+        let html = tree.query_selector("#html").unwrap();
+        let svg = tree.query_selector("#svg").unwrap();
+        let rect = tree.query_selector("#rect").unwrap();
+        let input = StyleInput {
+            view: TreeView::new(&tree),
+            roots: Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "", crate::style::TokenSet::default());
+        let nodes = style_input(&input, &cascade, &StyleOptions::default());
+        assert!(find(&nodes, html).unwrap().has_html_clip_reference());
+        assert!(!find(&nodes, svg).unwrap().has_html_clip_reference());
+        assert!(!find(&nodes, rect).unwrap().has_html_clip_reference());
+        assert!(!ComputedStyle::default().has_html_clip_reference());
+    }
 }

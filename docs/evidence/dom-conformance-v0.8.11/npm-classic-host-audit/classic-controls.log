@@ -1,0 +1,42 @@
+classic-original-result-control {"file":"dom/nodes/Node-contains.html","rows":1482,"failures":0,"resultSha256":"0f461881c4eb7857494f9834108aedc143d26ad6703dfdce64ee1eddc0a9d458","baselineSha256":"0f461881c4eb7857494f9834108aedc143d26ad6703dfdce64ee1eddc0a9d458","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/nodes/Node-properties.html","rows":726,"failures":3,"resultSha256":"cc39108e2e6d386b0e412764fc676f83159a71cfd534f847821ea1551156ecae","baselineSha256":"cc39108e2e6d386b0e412764fc676f83159a71cfd534f847821ea1551156ecae","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/nodes/Node-compareDocumentPosition.html","rows":1444,"failures":0,"resultSha256":"47b9e656263e4afa911719d107c045c786495746816c30dfaaa7ad8a9bb047e5","baselineSha256":"47b9e656263e4afa911719d107c045c786495746816c30dfaaa7ad8a9bb047e5","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/traversal/NodeIterator-removal.html","rows":25,"failures":0,"resultSha256":"7e5b846f82730198bcadd2af9ab8a7dfee99d672dc329e1fe3319ea5f358bad1","baselineSha256":"7e5b846f82730198bcadd2af9ab8a7dfee99d672dc329e1fe3319ea5f358bad1","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/traversal/NodeIterator.html","rows":766,"failures":0,"resultSha256":"6240adc4661276a3fb3b390f193a08c189e499766878cfe4876295042f05a5c9","baselineSha256":"6240adc4661276a3fb3b390f193a08c189e499766878cfe4876295042f05a5c9","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/traversal/TreeWalker.html","rows":761,"failures":6,"resultSha256":"e24bb349ddf23dd77e15b9f7d04f10146d0a0d889612a7ced05311757e57e123","baselineSha256":"e24bb349ddf23dd77e15b9f7d04f10146d0a0d889612a7ced05311757e57e123","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-collapse.html","rows":186,"failures":0,"resultSha256":"d84c6b4b39cd032aa05e8faf544b0ec069d823122690d930973cbfd6cbbd3874","baselineSha256":"d84c6b4b39cd032aa05e8faf544b0ec069d823122690d930973cbfd6cbbd3874","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-cloneRange.html","rows":62,"failures":0,"resultSha256":"d45a7ddaa4e4e9f98312dbe803a6aa251032a830c5397a9b6900bf1143b820e4","baselineSha256":"d45a7ddaa4e4e9f98312dbe803a6aa251032a830c5397a9b6900bf1143b820e4","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-commonAncestorContainer.html","rows":63,"failures":0,"resultSha256":"d939e517dcfd5704b6ec7aa4d81caecac958ec3d1f23adafc4628b32b8d166e2","baselineSha256":"d939e517dcfd5704b6ec7aa4d81caecac958ec3d1f23adafc4628b32b8d166e2","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-compareBoundaryPoints.html","rows":9313,"failures":0,"resultSha256":"8a5cd6950399805661389dc2527552db37b7938e9aee5b2188c72a11cfd4006f","baselineSha256":"8a5cd6950399805661389dc2527552db37b7938e9aee5b2188c72a11cfd4006f","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-comparePoint.html","rows":5580,"failures":0,"resultSha256":"a29a943a7bbe7bf09f595dee0cbd5f253e3a45afb51b30a79a0a8f9d66c663f1","baselineSha256":"a29a943a7bbe7bf09f595dee0cbd5f253e3a45afb51b30a79a0a8f9d66c663f1","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-intersectsNode.html","rows":2356,"failures":0,"resultSha256":"5df5fdac04adfa80794b3f60cfe4f516ae626855ecbc082a531f3ea908977552","baselineSha256":"5df5fdac04adfa80794b3f60cfe4f516ae626855ecbc082a531f3ea908977552","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-isPointInRange.html","rows":5733,"failures":0,"resultSha256":"7dc0402f45c0fc367486d9ae4e8fd0f84090308566e341b44c3aaedadb54e5da","baselineSha256":"7dc0402f45c0fc367486d9ae4e8fd0f84090308566e341b44c3aaedadb54e5da","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-set.html","rows":10920,"failures":0,"resultSha256":"1847fb73788e630faa0ce301ca3e1f84a79abb08c9a10bb1fce922012cbb5168","baselineSha256":"1847fb73788e630faa0ce301ca3e1f84a79abb08c9a10bb1fce922012cbb5168","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-appendData.html","rows":384,"failures":0,"resultSha256":"2702ed38f1845db85150ca50ba10ceb05442c9cfd225a09c112d493f8ce0530c","baselineSha256":"2702ed38f1845db85150ca50ba10ceb05442c9cfd225a09c112d493f8ce0530c","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-deleteData.html","rows":564,"failures":0,"resultSha256":"a01970ed226e5039bcd56c9a80491ccd627fb4f07fbbe6cdb38af28d37a3cfe7","baselineSha256":"a01970ed226e5039bcd56c9a80491ccd627fb4f07fbbe6cdb38af28d37a3cfe7","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-insertData.html","rows":382,"failures":0,"resultSha256":"46b055f1032b6daf8e8b7da0f90a9bc5d139652f73e113854dcecd5cc7d53074","baselineSha256":"46b055f1032b6daf8e8b7da0f90a9bc5d139652f73e113854dcecd5cc7d53074","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-replaceData.html","rows":1146,"failures":0,"resultSha256":"f7ca6655f90bcf89d5d0508c0aa514ff5ce29cbf37b3702d516862c391650889","baselineSha256":"f7ca6655f90bcf89d5d0508c0aa514ff5ce29cbf37b3702d516862c391650889","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-appendChild.html","rows":70,"failures":0,"resultSha256":"c196c36e25fc662f1d990ba17162ab839e83cfcc73f1ba900fe1131bf7e49575","baselineSha256":"c196c36e25fc662f1d990ba17162ab839e83cfcc73f1ba900fe1131bf7e49575","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-insertBefore.html","rows":76,"failures":0,"resultSha256":"7dd59a3cdca6b5434743c9584a00f24ceac7821fb96b0d551747d441d30313c2","baselineSha256":"7dd59a3cdca6b5434743c9584a00f24ceac7821fb96b0d551747d441d30313c2","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-removeChild.html","rows":20,"failures":0,"resultSha256":"e04cc365586e30847ecccfb41d68b765385610c115e1286553a003954d3fc457","baselineSha256":"e04cc365586e30847ecccfb41d68b765385610c115e1286553a003954d3fc457","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-replaceChild.html","rows":60,"failures":0,"resultSha256":"522b44201a00988076e3112c133e1d399ca080be12226bba8521bb4e32d7b8ec","baselineSha256":"522b44201a00988076e3112c133e1d399ca080be12226bba8521bb4e32d7b8ec","complete":{"status":0,"message":null}}
+classic-original-result-control {"file":"dom/ranges/Range-mutations-splitText.html","rows":116,"failures":0,"resultSha256":"94c01a36d01145ce5ddf1f4ddf0ec46da1e666fb0039840f1f9748b3b61f97ee","baselineSha256":"94c01a36d01145ce5ddf1f4ddf0ec46da1e666fb0039840f1f9748b3b61f97ee","complete":{"status":0,"message":null}}
+✔ only all nine captured failure rows are removed (0.7015ms)
+✔ all classic pinned sources keep their original result inventory (9299.015167ms)
+✔ real npm API failures remain visible in authored node and traversal rows (123.161083ms)
+✔ swallowed assertion families fail the actual classic host (77.349667ms)
+✔ classic scripts share global declarations and preserve result IDs (5.187709ms)
+✔ top-level errors retain earlier failures as harness errors (0.848292ms)
+✔ classic plan rejects unreviewed sources and variants (0.194458ms)
+✔ changed classic and mutation helper bytes are rejected (0.178917ms)
+✔ script timeout preserves already observed failures (12.686333ms)
+✔ mutation routes retain their reviewed host status (0.139083ms)
+✔ classic reset clears timers after success and top-level failure (75.658334ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9598.518291

@@ -995,25 +995,1446 @@ fn font_px(style: &ComputedStyle) -> f32 {
 /// The region of a `width` x `height` border box an absolutely positioned box's
 /// `clip: rect()` keeps, from the border box's top-left (`auto` = the edge; empty when an
 /// edge passes its opposite one), `scale`d (a live layout's `zoom`). `None`: no clip.
+#[cfg(test)]
 pub(crate) fn clip_region(
     style: &ComputedStyle,
     width: f32,
     height: f32,
     scale: f32,
 ) -> Option<super::fragment::ClipRect> {
-    let [top, right, bottom, left] = clip_offsets(style)?;
-    let at = |offset: LengthPct, auto: f32| match offset {
-        LengthPct::Px(px) => px * scale,
-        _ => auto,
+    clip_region_with_inset(style, width, height, scale, false)
+}
+
+/// The `allow_inset` flag requires an HTML border-box reference.
+pub(crate) fn clip_region_with_inset(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+    allow_inset: bool,
+) -> Option<super::fragment::ClipRect> {
+    let legacy = clip_offsets(style).map(|[top, right, bottom, left]| {
+        let at = |offset: LengthPct, auto: f32| match offset {
+            LengthPct::Px(px) => px * scale,
+            _ => auto,
+        };
+        let (top, right) = (at(top, 0.0), at(right, width));
+        let (bottom, left) = (at(bottom, height), at(left, 0.0));
+        super::fragment::ClipRect {
+            x: left,
+            y: top,
+            width: (right - left).max(0.0),
+            height: (bottom - top).max(0.0),
+            radii: super::fragment::BorderRadii::ZERO,
+        }
+    });
+    let inset = allow_inset
+        .then(|| {
+            inset_clip_region(style, width, height, scale)
+                .or_else(|| ellipse_clip_region(style, width, height, scale))
+                .or_else(|| rectangular_shape_clip_region(style, width, height, scale))
+                .or_else(|| polygon_clip(style, width, height, scale).map(|polygon| polygon.bounds))
+        })
+        .flatten();
+    match (legacy, inset) {
+        (None, clip) | (clip, None) => clip,
+        (Some(a), Some(b)) => {
+            // A rounded inset intersected with legacy clip needs two independent masks.
+            if b.radii.is_rounded() {
+                return Some(a);
+            }
+            let x = a.x.max(b.x);
+            let y = a.y.max(b.y);
+            Some(super::fragment::ClipRect {
+                x,
+                y,
+                width: ((a.x + a.width).min(b.x + b.width) - x).max(0.0),
+                height: ((a.y + a.height).min(b.y + b.height) - y).max(0.0),
+                radii: super::fragment::BorderRadii::ZERO,
+            })
+        }
+    }
+}
+
+// Split bounded CSS components while preserving whitespace and slash inside
+// nested calculation functions. Only CSS whitespace is accepted.
+fn clip_ascii(ch: char) -> bool {
+    ch.is_ascii() && (!ch.is_ascii_control() || matches!(ch, '\t' | '\n' | '\r' | '\u{c}'))
+}
+
+fn clip_depth(depth: u8, ch: char) -> Option<u8> {
+    match ch {
+        '(' => depth.checked_add(1).filter(|depth| *depth <= 64),
+        ')' => depth.checked_sub(1),
+        _ => Some(depth),
+    }
+}
+
+fn clip_components(value: &str) -> Option<Vec<&str>> {
+    if value.len() > 1024 {
+        return None;
+    }
+    let mut depth = 0u8;
+    let mut start = None;
+    let mut result = Vec::new();
+    for (index, ch) in value.char_indices() {
+        if !clip_ascii(ch) {
+            return None;
+        }
+        if matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{c}') && depth == 0 {
+            if let Some(first) = start.take() {
+                result.push(&value[first..index]);
+            }
+            continue;
+        }
+        start.get_or_insert(index);
+        depth = clip_depth(depth, ch)?;
+    }
+    if depth != 0 {
+        return None;
+    }
+    clip_component_tail(&mut result, value, start);
+    Some(result)
+}
+
+fn clip_component_tail<'a>(result: &mut Vec<&'a str>, value: &'a str, start: Option<usize>) {
+    if let Some(first) = start {
+        result.push(&value[first..]);
+    }
+}
+
+fn clip_length(value: &str, font: f32) -> Option<LengthPct> {
+    if value
+        .get(..5)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc("))
+    {
+        return parse_length_pct(value, font);
+    }
+    let mut input = cssparser::ParserInput::new(value);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let token = parser.next().ok()?.clone();
+    parser.expect_exhausted().ok()?;
+    match token {
+        cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
+        cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
+            parse_length_pct(value, font)
+        }
+        _ => None,
+    }
+}
+
+fn clip_radius_halves(value: &str) -> Option<(&str, &str)> {
+    let mut depth = 0u8;
+    let mut slash = None;
+    for (index, ch) in value.char_indices() {
+        match ch {
+            '(' => {
+                depth = depth.checked_add(1)?;
+                if depth > 64 {
+                    return None;
+                }
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            '/' if depth == 0 && slash.replace(index).is_some() => return None,
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    Some(slash.map_or((value, value), |index| {
+        (&value[..index], &value[index + 1..])
+    }))
+}
+
+fn clip_round_parts(tokens: Vec<&str>) -> Option<(Vec<&str>, Option<String>)> {
+    let mut parts = tokens.into_iter();
+    let mut values = Vec::new();
+    let mut round = None;
+    while let Some(part) = parts.next() {
+        if part.eq_ignore_ascii_case("round") {
+            round = Some(parts.collect::<Vec<_>>().join(" "));
+            break;
+        }
+        if values.len() == 4 {
+            return None;
+        }
+        values.push(part);
+    }
+    Some((values, round))
+}
+
+fn clip_four_edges(offsets: &[LengthPct]) -> Option<[LengthPct; 4]> {
+    Some(match offsets {
+        [a] => [*a, *a, *a, *a],
+        [a, b] => [*a, *b, *a, *b],
+        [a, b, c] => [*a, *b, *c, *b],
+        [a, b, c, d] => [*a, *b, *c, *d],
+        _ => return None,
+    })
+}
+
+fn inset_clip_geometry(
+    edges: [LengthPct; 4],
+    width: f32,
+    height: f32,
+    resolve: impl Fn(LengthPct, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let [top, right, bottom, left] = [
+        resolve(edges[0], height)?,
+        resolve(edges[1], width)?,
+        resolve(edges[2], height)?,
+        resolve(edges[3], width)?,
+    ];
+    let w = (width - left - right).max(0.0);
+    let h = (height - top - bottom).max(0.0);
+    if !w.is_finite() || !h.is_finite() {
+        return None;
+    }
+    Some((left, top, w, h))
+}
+
+fn inset_clip_edges(style: &ComputedStyle) -> Option<([LengthPct; 4], Option<String>)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let inner = value.strip_prefix("inset(")?.strip_suffix(')')?;
+    if inner.len() > 1024 {
+        return None;
+    }
+    let tokens = clip_components(inner)?;
+    let (offset_tokens, round) = clip_round_parts(tokens)?;
+    let parse = |edge: &str| clip_length(edge, font_px(style));
+    let offsets: Vec<_> = offset_tokens
+        .into_iter()
+        .map(parse)
+        .collect::<Option<_>>()?;
+    let edges = clip_four_edges(&offsets)?;
+    Some((edges, round))
+}
+
+// Border-box inset with CSS corner-radius lists. Reference boxes, calc()
+// tokens and other shapes remain unsupported.
+fn inset_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let (edges, round) = inset_clip_edges(style)?;
+    let resolve = |value: LengthPct, basis: f32| {
+        match value {
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+            LengthPct::Auto => None,
+            LengthPct::Px(px) => Some(px * scale),
+            LengthPct::Pct(pct) => Some(pct * basis / 100.0),
+            LengthPct::Calc { pct, px } => Some(pct * basis / 100.0 + px * scale),
+        }
+        .filter(|value| value.is_finite())
     };
-    let (top, right) = (at(top, 0.0), at(right, width));
-    let (bottom, left) = (at(bottom, height), at(left, 0.0));
+    let (left, top, w, h) = inset_clip_geometry(edges, width, height, resolve)?;
+    let radii = rounded_shape_radii(round.as_deref(), style, (width, height), scale, (w, h))?;
     Some(super::fragment::ClipRect {
         x: left,
         y: top,
-        width: (right - left).max(0.0),
-        height: (bottom - top).max(0.0),
-        radii: super::fragment::BorderRadii::ZERO,
+        width: w,
+        height: h,
+        radii,
+    })
+}
+
+fn rounded_shape_radii(
+    round: Option<&str>,
+    style: &ComputedStyle,
+    reference: (f32, f32),
+    scale: f32,
+    used: (f32, f32),
+) -> Option<super::fragment::BorderRadii> {
+    let Some(value) = round else {
+        return Some(super::fragment::BorderRadii::ZERO);
+    };
+    let (horizontal, vertical) = clip_radius_halves(value)?;
+    let list = |value: &str, basis: f32| -> Option<[f32; 4]> {
+        let values: Vec<_> = clip_components(value)?
+            .into_iter()
+            .take(5)
+            .map(|value| {
+                let length = clip_length(value, font_px(style))?;
+                let result = match length {
+                    LengthPct::Px(px) => px * scale,
+                    LengthPct::Pct(pct) => pct * basis / 100.0,
+                    LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                    // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+                    LengthPct::Auto => return None,
+                };
+                (result.is_finite() && result >= 0.0).then_some(result)
+            })
+            .collect::<Option<_>>()?;
+        match values.as_slice() {
+            [a] => Some([*a, *a, *a, *a]),
+            [a, b] => Some([*a, *b, *a, *b]),
+            [a, b, c] => Some([*a, *b, *c, *b]),
+            [a, b, c, d] => Some([*a, *b, *c, *d]),
+            _ => None,
+        }
+    };
+    let horizontal = list(horizontal, reference.0)?;
+    let vertical = list(vertical, reference.1)?;
+    Some(
+        super::fragment::BorderRadii::from_corners(std::array::from_fn(|i| {
+            super::fragment::CornerRadii {
+                h: horizontal[i],
+                v: vertical[i],
+            }
+        }))
+        .fit(used.0, used.1),
+    )
+}
+
+fn xywh_geometry(
+    [a, b, c, d]: [&str; 4],
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let x = length(a, width, 0.0)?;
+    let y = length(b, height, 0.0)?;
+    let w = length(c, width, 0.0)?;
+    let h = length(d, height, 0.0)?;
+    if w < 0.0 || h < 0.0 {
+        return None;
+    }
+    Some((x, y, w, h))
+}
+
+fn rect_edge_geometry(
+    [a, b, c, d]: [&str; 4],
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let top = length(a, height, 0.0)?;
+    let right = length(b, width, width)?;
+    let bottom = length(c, height, height)?;
+    let left = length(d, width, 0.0)?;
+    Some((left, top, (right - left).max(0.0), (bottom - top).max(0.0)))
+}
+
+fn rectangular_shape_geometry(
+    [a, b, c, d]: [&str; 4],
+    xywh: bool,
+    width: f32,
+    height: f32,
+    length: impl Fn(&str, f32, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    if xywh {
+        xywh_geometry([a, b, c, d], width, height, length)
+    } else {
+        rect_edge_geometry([a, b, c, d], width, height, length)
+    }
+}
+
+fn clip_shape_inner<'a>(value: &'a str, first: &str, second: &str) -> Option<(&'a str, bool)> {
+    if let Some(inner) = value.strip_prefix(first).and_then(|v| v.strip_suffix(')')) {
+        Some((inner, true))
+    } else {
+        Some((value.strip_prefix(second)?.strip_suffix(')')?, false))
+    }
+}
+
+fn rectangular_shape_parts(
+    style: &ComputedStyle,
+    scale: f32,
+) -> Option<([&str; 4], bool, Option<String>)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let (inner, xywh) = clip_shape_inner(value, "xywh(", "rect(")?;
+    if inner.len() > 1024 || !scale.is_finite() || scale <= 0.0 {
+        return None;
+    }
+    let tokens = clip_components(inner)?;
+    let (values, rounded) = clip_round_parts(tokens)?;
+    let [a, b, c, d]: [&str; 4] = values.try_into().ok()?;
+    Some(([a, b, c, d], xywh, rounded))
+}
+
+// CSS basic-shape rect()/xywh(), with the same corner resolution as inset().
+// Unsupported calc and position forms remain unrepresented.
+fn rectangular_shape_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let ([a, b, c, d], xywh, rounded) = rectangular_shape_parts(style, scale)?;
+    let length = |value: &str, basis: f32, auto: f32| -> Option<f32> {
+        if !xywh && value.eq_ignore_ascii_case("auto") {
+            return Some(auto);
+        }
+        let value = match clip_length(value, font_px(style))? {
+            LengthPct::Px(px) => px * scale,
+            LengthPct::Pct(pct) => pct * basis / 100.0,
+            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+            LengthPct::Auto => return None,
+        };
+        (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+    };
+    let (left, top, w, h) = rectangular_shape_geometry([a, b, c, d], xywh, width, height, length)?;
+    if !w.is_finite() || !h.is_finite() {
+        return None;
+    }
+    let radii = rounded_shape_radii(rounded.as_deref(), style, (width, height), scale, (w, h))?;
+    Some(super::fragment::ClipRect {
+        x: left,
+        y: top,
+        width: w,
+        height: h,
+        radii,
+    })
+}
+
+/// A bounded CSS polygon, retained without a full computed-style map.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolygonSpec {
+    points: Vec<[LengthPct; 2]>,
+    contour_starts: Vec<usize>,
+    curves: Vec<Option<[[f32; 2]; 2]>>,
+    even_odd: bool,
+    path_zoom: Option<f32>,
+    approximate_arc: bool,
+}
+
+/// A resolved polygon clip in the source border-box coordinate space.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolygonClip {
+    pub points: Vec<[f32; 2]>,
+    /// Inclusive starting vertex of each closed fill contour.
+    pub contour_starts: Vec<usize>,
+    /// Cubic controls aligned with ending vertices.
+    pub curves: Vec<Option<[[f32; 2]; 2]>>,
+    pub even_odd: bool,
+    /// Whether this path contains a bounded arc approximation.
+    pub approximate_arc: bool,
+    pub bounds: super::fragment::ClipRect,
+}
+
+impl PolygonSpec {
+    /// A fail-closed marker for a polygon without a unique reference box.
+    #[must_use]
+    pub fn unavailable() -> Self {
+        Self {
+            points: Vec::new(),
+            contour_starts: Vec::new(),
+            curves: Vec::new(),
+            even_odd: false,
+            path_zoom: None,
+            approximate_arc: false,
+        }
+    }
+
+    /// Whether this polygon alone accounts for the native rectangular clip.
+    #[must_use]
+    pub fn matches_clip_bounds(
+        &self,
+        clip: super::fragment::ClipRect,
+        width: f32,
+        height: f32,
+    ) -> bool {
+        self.resolve(width, height, 1.0)
+            .is_some_and(|polygon| polygon.bounds == clip)
+    }
+
+    /// Number of stored polygon vertices.
+    #[must_use]
+    pub fn point_count(&self) -> usize {
+        self.points.len()
+    }
+
+    /// Whether this shape contains an arc approximation needing paint-scale proof.
+    #[must_use]
+    pub fn has_approximate_arc(&self) -> bool {
+        self.approximate_arc
+    }
+
+    /// Number of retained contour start indices.
+    #[must_use]
+    pub fn contour_count(&self) -> usize {
+        self.contour_starts.len()
+    }
+
+    /// Number of retained curve slots.
+    #[must_use]
+    pub fn curve_slot_count(&self) -> usize {
+        self.curves.len()
+    }
+
+    /// Resolve percentages against the reference box and lengths at `scale`.
+    #[must_use]
+    pub fn resolve(&self, width: f32, height: f32, scale: f32) -> Option<PolygonClip> {
+        if !width.is_finite() || !height.is_finite() || !scale.is_finite() || scale <= 0.0 {
+            return None;
+        }
+        let scale = self.path_zoom.unwrap_or(scale);
+        let resolve = |length: LengthPct, basis: f32| -> Option<f32> {
+            let value = match length {
+                LengthPct::Px(px) => px * scale,
+                LengthPct::Pct(pct) => pct * basis / 100.0,
+                LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                // tarpaulin::unreachable: polygon and path parsers never retain Auto lengths
+                LengthPct::Auto => return None,
+            };
+            (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+        };
+        let (points, [mut left, mut top, mut right, mut bottom]) =
+            polygon_resolved_points(&self.points, width, height, resolve)?;
+        let curves: Option<Vec<_>> = self
+            .curves
+            .iter()
+            .map(|curve| match curve {
+                None => Some(None),
+                Some(pair) => {
+                    let a = [pair[0][0] * scale, pair[0][1] * scale];
+                    let b = [pair[1][0] * scale, pair[1][1] * scale];
+                    a.iter()
+                        .chain(b.iter())
+                        .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
+                        .then_some(Some([a, b]))
+                }
+            })
+            .collect();
+        let curves = curves?;
+        if curves.iter().any(Option::is_some) {
+            [left, top, right, bottom] =
+                polygon_curve_bounds(&points, &curves, &self.contour_starts);
+        }
+        if self.approximate_arc {
+            left = (left - 0.007_812_5).next_down();
+            top = (top - 0.007_812_5).next_down();
+            right = (right + 0.007_812_5).next_up();
+            bottom = (bottom + 0.007_812_5).next_up();
+        }
+        Some(PolygonClip {
+            points,
+            contour_starts: self.contour_starts.clone(),
+            curves,
+            even_odd: self.even_odd,
+            approximate_arc: self.approximate_arc,
+            bounds: super::fragment::ClipRect {
+                x: left,
+                y: top,
+                width: polygon_bound_extent(right - left, self.approximate_arc, &self.curves),
+                height: polygon_bound_extent(bottom - top, self.approximate_arc, &self.curves),
+                radii: super::fragment::BorderRadii::ZERO,
+            },
+        })
+    }
+}
+
+fn polygon_bound_extent(
+    extent: f32,
+    approximate_arc: bool,
+    curves: &[Option<[[f32; 2]; 2]>],
+) -> f32 {
+    if approximate_arc || curves.iter().any(Option::is_some) {
+        extent.next_up()
+    } else {
+        extent
+    }
+}
+
+fn polygon_resolved_points(
+    source: &[[LengthPct; 2]],
+    width: f32,
+    height: f32,
+    resolve: impl Fn(LengthPct, f32) -> Option<f32>,
+) -> Option<(Vec<[f32; 2]>, [f32; 4])> {
+    let mut points = Vec::with_capacity(source.len());
+    let mut left = f32::INFINITY;
+    let mut top = f32::INFINITY;
+    let mut right = f32::NEG_INFINITY;
+    let mut bottom = f32::NEG_INFINITY;
+    for [x, y] in source {
+        let (x, y) = (resolve(*x, width)?, resolve(*y, height)?);
+        left = left.min(x);
+        right = right.max(x);
+        top = top.min(y);
+        bottom = bottom.max(y);
+        points.push([x, y]);
+    }
+    if points.is_empty() {
+        return None;
+    }
+    Some((points, [left, top, right, bottom]))
+}
+
+fn polygon_curve_bounds(
+    points: &[[f32; 2]],
+    curves: &[Option<[[f32; 2]; 2]>],
+    contour_starts: &[usize],
+) -> [f32; 4] {
+    use kurbo::Shape;
+    let mut path = kurbo::BezPath::new();
+    for (contour, &start) in contour_starts.iter().enumerate() {
+        let end = contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(points.len());
+        if end.saturating_sub(start) < 2 {
+            continue;
+        }
+        path.move_to((f64::from(points[start][0]), f64::from(points[start][1])));
+        for i in start + 1..end {
+            let endp = (f64::from(points[i][0]), f64::from(points[i][1]));
+            if let Some([a, b]) = curves[i] {
+                path.curve_to(
+                    (f64::from(a[0]), f64::from(a[1])),
+                    (f64::from(b[0]), f64::from(b[1])),
+                    endp,
+                );
+            } else {
+                path.line_to(endp);
+            }
+        }
+        path.close_path();
+    }
+    let bounds = path.bounding_box();
+    let left = (bounds.x0 as f32).next_down();
+    let top = (bounds.y0 as f32).next_down();
+    let right = (bounds.x1 as f32).next_up();
+    let bottom = (bounds.y1 as f32).next_up();
+    [left, top, right, bottom]
+}
+
+// Fixed polynomial and bisection routines avoid relying on platform libm
+// accuracy in the bounded non-cardinal arc conversion below. Under IEEE-754
+// round-to-nearest, the Taylor remainder on [-pi, pi] is below 3e-21 and
+// accumulated arithmetic error is below 1e-12. For normalized endpoint ratio
+// in [0.01, 0.99], radius 1..64, and integer coordinates within 512, the
+// square-root bisection and center arithmetic bound center error to 3.2e-8
+// per axis. The dot/acos bisection (including both axes and its factor of two)
+// bounds angle error to 7e-7 radians. Independent sample angles avoid drift;
+// one extra chord covers segment-count rounding. Each sample has <0.0001px
+// f64 error per axis. Under the static-paint origin bound, f32 conversion and
+// addition add <0.00025px per axis. Their 2D error plus the 0.00630px maximum
+// sagitta stays below 1/128px. The separate cardinal path still uses platform
+// trigonometry. SVG and unproved transforms/scales remain gated.
+fn arc_sin_cos(mut x: f64) -> (f64, f64) {
+    if x > std::f64::consts::PI {
+        x -= std::f64::consts::TAU;
+    }
+    if x < -std::f64::consts::PI {
+        x += std::f64::consts::TAU;
+    }
+    let x2 = -x * x;
+    let (mut sin, mut cos, mut st, mut ct) = (x, 1.0, x, 1.0);
+    for n in 1..=16 {
+        let n = f64::from(n);
+        st *= x2 / ((2.0 * n) * (2.0 * n + 1.0));
+        ct *= x2 / ((2.0 * n - 1.0) * (2.0 * n));
+        sin += st;
+        cos += ct;
+    }
+    (sin, cos)
+}
+
+fn arc_sqrt(value: f64) -> f64 {
+    let (mut low, mut high) = (0.0, 10.0);
+    for _ in 0..52 {
+        let mid = (low + high) * 0.5;
+        if mid * mid < value {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    (low + high) * 0.5
+}
+
+fn arc_acos(value: f64) -> f64 {
+    let (mut low, mut high) = (0.0, std::f64::consts::PI);
+    for _ in 0..48 {
+        let mid = (low + high) * 0.5;
+        if arc_sin_cos(mid).1 > value {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    (low + high) * 0.5
+}
+
+// Curved commands retain cubic controls. Hit testing remains unavailable.
+fn path_clip_data(inner: &str) -> Option<&str> {
+    let quote = inner.as_bytes().first().copied()?;
+    if !matches!(quote, b'\'' | b'"') || inner.as_bytes().last() != Some(&quote) || inner.len() < 2
+    {
+        return None;
+    }
+    let data = &inner[1..inner.len() - 1];
+    if data.contains('\\') || data.contains(char::from(quote)) {
+        return None;
+    }
+    Some(data)
+}
+
+#[derive(Default)]
+struct PathClipState {
+    points: Vec<[LengthPct; 2]>,
+    contour_starts: Vec<usize>,
+    curves: Vec<Option<[[f32; 2]; 2]>>,
+    current: [f64; 2],
+    origin: [f64; 2],
+    started: bool,
+    closed: bool,
+    approximate_arc: bool,
+    previous_cubic: Option<[f64; 2]>,
+    previous_quadratic: Option<[f64; 2]>,
+}
+
+type PathControls = Option<[[f64; 2]; 2]>;
+type PathEndpoint = ([f64; 2], PathControls, Option<[f64; 2]>, Option<[f64; 2]>);
+
+fn valid_arc_radii(rx: f64, ry: f64, rotation: f64) -> Option<()> {
+    if !rx.is_finite() || !ry.is_finite() || !rotation.is_finite() || rx < 0.0 || ry < 0.0 {
+        return None;
+    }
+    Some(())
+}
+
+fn bounded_arc_radii(rx: f64, ry: f64) -> bool {
+    (1.0..=64.0).contains(&rx)
+        && (1.0..=64.0).contains(&ry)
+        && rx.fract() == 0.0
+        && ry.fract() == 0.0
+}
+
+fn bounded_arc_input(
+    (rx, ry): (f64, f64),
+    (x_axis_rotation, rotation): (f64, f64),
+    zoom: f32,
+    current: [f64; 2],
+    end: [f64; 2],
+) -> Option<()> {
+    if zoom != 1.0
+        || !bounded_arc_radii(rx, ry)
+        || x_axis_rotation.abs() > 360.0
+        || (rotation != 0.0 && rotation != 90.0)
+        || current
+            .iter()
+            .chain(end.iter())
+            .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
+    {
+        return None;
+    }
+    Some(())
+}
+
+fn arc_requires_samples(rx: f64, ry: f64, current: [f64; 2], end: [f64; 2]) -> bool {
+    rx != 0.0 && ry != 0.0 && end != current
+}
+
+#[derive(Clone, Copy)]
+struct PathArc {
+    abs: bool,
+    rx: f64,
+    ry: f64,
+    x_axis_rotation: f64,
+    large_arc: bool,
+    sweep: bool,
+    x: f64,
+    y: f64,
+}
+
+type ArcSampling = ([f64; 2], f64, f64, usize);
+
+impl PathClipState {
+    fn push_segment(&mut self, segment: svgtypes::PathSegment, zoom: f32) -> Option<()> {
+        use svgtypes::PathSegment;
+        if matches!(segment, PathSegment::ClosePath { .. }) {
+            if !self.started {
+                // tarpaulin::unreachable: successful path parser always emits initial MoveTo
+                return None;
+            }
+            self.current = self.origin;
+            self.previous_cubic = None;
+            self.previous_quadratic = None;
+            self.closed = true;
+            return Some(());
+        }
+        let is_move = matches!(segment, PathSegment::MoveTo { .. });
+        if !is_move && !self.started {
+            // tarpaulin::unreachable: PathParser requires first segment MoveTo and self.started never resets
+            return None;
+        }
+        self.restart_contour(is_move)?;
+        let (point, controls, next_cubic, next_quadratic) = self.segment_point(segment, zoom)?;
+        self.push_endpoint(is_move, (point, controls, next_cubic, next_quadratic))
+    }
+
+    fn push_endpoint(
+        &mut self,
+        is_move: bool,
+        (point, controls, next_cubic, next_quadratic): PathEndpoint,
+    ) -> Option<()> {
+        if point
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        if is_move {
+            self.contour_starts.push(self.points.len());
+            self.origin = point;
+            self.started = true;
+        }
+        if controls
+            .iter()
+            .flatten()
+            .flatten()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        self.curves
+            .push(controls.map(|pair| pair.map(|p| p.map(|v| v as f32))));
+        self.current = point;
+        self.previous_cubic = next_cubic;
+        self.previous_quadratic = next_quadratic;
+        self.closed = false;
+        self.points.push([
+            LengthPct::Px(point[0] as f32),
+            LengthPct::Px(point[1] as f32),
+        ]);
+        Some(())
+    }
+
+    fn restart_contour(&mut self, is_move: bool) -> Option<()> {
+        if self.closed && !is_move {
+            self.contour_starts.push(self.points.len());
+            self.points.push([
+                LengthPct::Px(self.current[0] as f32),
+                LengthPct::Px(self.current[1] as f32),
+            ]);
+            self.curves.push(None);
+            if self.points.len() >= 256 {
+                return None;
+            }
+        }
+        Some(())
+    }
+
+    fn segment_point(&mut self, segment: svgtypes::PathSegment, zoom: f32) -> Option<PathEndpoint> {
+        use svgtypes::PathSegment;
+        let mut controls = None;
+        let mut next_cubic = None;
+        let mut next_quadratic = None;
+        let point = match segment {
+            PathSegment::CurveTo {
+                abs,
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [self.current[0] + x, self.current[1] + y]
+                    }
+                };
+                let a = fix(x1, y1);
+                let b = fix(x2, y2);
+                controls = Some([a, b]);
+                next_cubic = Some(b);
+                fix(x, y)
+            }
+            PathSegment::Quadratic { abs, x1, y1, x, y } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [self.current[0] + x, self.current[1] + y]
+                    }
+                };
+                let q = fix(x1, y1);
+                let end = fix(x, y);
+                next_quadratic = Some(q);
+                controls = Some([
+                    [
+                        self.current[0] + (q[0] - self.current[0]) * 2.0 / 3.0,
+                        self.current[1] + (q[1] - self.current[1]) * 2.0 / 3.0,
+                    ],
+                    [
+                        end[0] + (q[0] - end[0]) * 2.0 / 3.0,
+                        end[1] + (q[1] - end[1]) * 2.0 / 3.0,
+                    ],
+                ]);
+                end
+            }
+            PathSegment::SmoothCurveTo { abs, x2, y2, x, y } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [self.current[0] + x, self.current[1] + y]
+                    }
+                };
+                let a = self.previous_cubic.map_or(self.current, |p| {
+                    [2.0 * self.current[0] - p[0], 2.0 * self.current[1] - p[1]]
+                });
+                let b = fix(x2, y2);
+                controls = Some([a, b]);
+                next_cubic = Some(b);
+                fix(x, y)
+            }
+            PathSegment::SmoothQuadratic { abs, x, y } => {
+                let q = self.previous_quadratic.map_or(self.current, |p| {
+                    [2.0 * self.current[0] - p[0], 2.0 * self.current[1] - p[1]]
+                });
+                let end = if abs {
+                    [x, y]
+                } else {
+                    [self.current[0] + x, self.current[1] + y]
+                };
+                controls = Some([
+                    [
+                        self.current[0] + (q[0] - self.current[0]) * 2.0 / 3.0,
+                        self.current[1] + (q[1] - self.current[1]) * 2.0 / 3.0,
+                    ],
+                    [
+                        end[0] + (q[0] - end[0]) * 2.0 / 3.0,
+                        end[1] + (q[1] - end[1]) * 2.0 / 3.0,
+                    ],
+                ]);
+                next_quadratic = Some(q);
+                end
+            }
+            PathSegment::EllipticalArc {
+                abs,
+                rx,
+                ry,
+                x_axis_rotation,
+                large_arc,
+                sweep,
+                x,
+                y,
+            } => self.arc_point(
+                PathArc {
+                    abs,
+                    rx,
+                    ry,
+                    x_axis_rotation,
+                    large_arc,
+                    sweep,
+                    x,
+                    y,
+                },
+                zoom,
+            )?,
+            PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
+                if abs {
+                    [x, y]
+                } else {
+                    [self.current[0] + x, self.current[1] + y]
+                }
+            }
+            PathSegment::HorizontalLineTo { abs, x } => {
+                [if abs { x } else { self.current[0] + x }, self.current[1]]
+            }
+            PathSegment::VerticalLineTo { abs, y } => {
+                [self.current[0], if abs { y } else { self.current[1] + y }]
+            }
+            // tarpaulin::unreachable: ClosePath already continues before this segment match
+            PathSegment::ClosePath { .. } => return None,
+        };
+        Some((point, controls, next_cubic, next_quadratic))
+    }
+
+    fn arc_point(&mut self, arc: PathArc, zoom: f32) -> Option<[f64; 2]> {
+        let PathArc {
+            abs,
+            rx,
+            ry,
+            x_axis_rotation,
+            large_arc,
+            sweep,
+            x,
+            y,
+        } = arc;
+        valid_arc_radii(rx, ry, x_axis_rotation)?;
+        let end = if abs {
+            [x, y]
+        } else {
+            [self.current[0] + x, self.current[1] + y]
+        };
+        let rotation = x_axis_rotation.rem_euclid(180.0);
+        let (rx, ry) = if rotation == 90.0 { (ry, rx) } else { (rx, ry) };
+        if arc_requires_samples(rx, ry, self.current, end) {
+            bounded_arc_input(
+                (rx, ry),
+                (x_axis_rotation, rotation),
+                zoom,
+                self.current,
+                end,
+            )?;
+            let sampling = self.arc_sampling((rx, ry), end, large_arc, sweep)?;
+            self.append_arc_points((rx, ry), sampling)?;
+            self.approximate_arc = true;
+        }
+        Some(end)
+    }
+
+    fn append_arc_points(
+        &mut self,
+        (rx, ry): (f64, f64),
+        (center, angle, sweep_angle, segments): ArcSampling,
+    ) -> Option<()> {
+        // Each chord spans at most pi/112 radians, for a deviation
+        // under 0.00630px. Bounds leave over 0.001px for rounding.
+        for i in 1..segments {
+            if self.points.len() >= 255 {
+                return None;
+            }
+            let theta = sweep_angle * (i as f64) / (segments as f64);
+            let point = if angle.is_nan() {
+                let u = [
+                    (self.current[0] - center[0]) / rx,
+                    (self.current[1] - center[1]) / ry,
+                ];
+                let (sin, cos) = arc_sin_cos(theta);
+                [
+                    center[0] + rx * (u[0] * cos - u[1] * sin),
+                    center[1] + ry * (u[0] * sin + u[1] * cos),
+                ]
+            } else {
+                let theta = angle + theta;
+                [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()]
+            };
+            self.points.push([
+                LengthPct::Px(point[0] as f32),
+                LengthPct::Px(point[1] as f32),
+            ]);
+            self.curves.push(None);
+        }
+        Some(())
+    }
+
+    fn arc_sampling(
+        &self,
+        (rx, ry): (f64, f64),
+        end: [f64; 2],
+        large_arc: bool,
+        sweep: bool,
+    ) -> Option<ArcSampling> {
+        let dx = end[0] - self.current[0];
+        let dy = end[1] - self.current[1];
+        let diameter = (dx.abs() == 2.0 * rx && dy == 0.0) || (dy.abs() == 2.0 * ry && dx == 0.0);
+        let quarter = dx.abs() == rx && dy.abs() == ry;
+        Some(if diameter || quarter {
+            self.cardinal_arc_sampling(end, diameter, large_arc, sweep)
+        } else {
+            self.noncardinal_arc_sampling((rx, ry), end, (dx, dy), large_arc, sweep)?
+        })
+    }
+
+    fn cardinal_arc_sampling(
+        &self,
+        end: [f64; 2],
+        diameter: bool,
+        large_arc: bool,
+        sweep: bool,
+    ) -> ArcSampling {
+        let (center, turns, segments) = if diameter {
+            (
+                [
+                    (self.current[0] + end[0]) / 2.0,
+                    (self.current[1] + end[1]) / 2.0,
+                ],
+                2.0,
+                112,
+            )
+        } else {
+            let first = [self.current[0], end[1]];
+            let cross = (self.current[0] - first[0]) * (end[1] - first[1])
+                - (self.current[1] - first[1]) * (end[0] - first[0]);
+            let center = if (cross > 0.0) == (sweep != large_arc) {
+                first
+            } else {
+                [end[0], self.current[1]]
+            };
+            if large_arc {
+                (center, 3.0, 168)
+            } else {
+                (center, 1.0, 56)
+            }
+        };
+        let angle = (self.current[1] - center[1]).atan2(self.current[0] - center[0]);
+        (
+            center,
+            angle,
+            if sweep { 1.0 } else { -1.0 } * turns * std::f64::consts::FRAC_PI_2,
+            segments,
+        )
+    }
+
+    fn noncardinal_arc_sampling(
+        &self,
+        (rx, ry): (f64, f64),
+        end: [f64; 2],
+        (dx, dy): (f64, f64),
+        large_arc: bool,
+        sweep: bool,
+    ) -> Option<ArcSampling> {
+        // Avoid ill-conditioned center conversion near coincident or
+        // diametrically opposed endpoints; those need a separate proof.
+        let nx = dx / (2.0 * rx);
+        let ny = dy / (2.0 * ry);
+        let ratio = nx * nx + ny * ny;
+        if !(0.01..=0.99).contains(&ratio) {
+            return None;
+        }
+        let sign = if large_arc == sweep { -1.0 } else { 1.0 };
+        let coefficient = sign * arc_sqrt((1.0 - ratio) / ratio);
+        let center = [
+            (self.current[0] + end[0]) * 0.5 - coefficient * rx * dy / (2.0 * ry),
+            (self.current[1] + end[1]) * 0.5 + coefficient * ry * dx / (2.0 * rx),
+        ];
+        let u = [
+            (self.current[0] - center[0]) / rx,
+            (self.current[1] - center[1]) / ry,
+        ];
+        let v = [(end[0] - center[0]) / rx, (end[1] - center[1]) / ry];
+        let minor = arc_acos((u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0));
+        let angle = if large_arc {
+            std::f64::consts::TAU - minor
+        } else {
+            minor
+        };
+        let angle = if sweep { angle } else { -angle };
+        let count = (angle.abs() * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
+        if count > 225 {
+            // tarpaulin::unreachable: bounded sweep gives at most 225 arc sample segments
+            return None;
+        }
+        // Encode the start unit vector without calling atan2.
+        Some((center, f64::NAN, angle, count))
+    }
+
+    fn finish(self, zoom: f32, even_odd: bool) -> Option<PolygonSpec> {
+        (!self.points.is_empty()).then_some(PolygonSpec {
+            points: self.points,
+            contour_starts: self.contour_starts,
+            curves: self.curves,
+            even_odd,
+            path_zoom: Some(zoom),
+            approximate_arc: self.approximate_arc,
+        })
+    }
+}
+
+fn path_clip_rule(inner: &str) -> Option<(&str, bool)> {
+    if inner.len() > 16_384 {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let mut inner = inner.trim_matches(css_space);
+    let mut even_odd = false;
+    if let Some((rule, rest)) = inner.split_once(',') {
+        let rule = rule.trim_matches(css_space);
+        if rule.eq_ignore_ascii_case("evenodd") || rule.eq_ignore_ascii_case("nonzero") {
+            even_odd = rule.eq_ignore_ascii_case("evenodd");
+            inner = rest.trim_matches(css_space);
+        }
+    }
+    Some((inner, even_odd))
+}
+
+fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
+    let (inner, even_odd) = path_clip_rule(inner)?;
+    let data = path_clip_data(inner)?;
+    let mut state = PathClipState::default();
+    for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
+        if count >= 512 || state.points.len() >= 256 {
+            return None;
+        }
+        state.push_segment(segment.ok()?, zoom)?;
+    }
+    state.finish(zoom, even_odd)
+}
+
+/// Whether a style contains a CSS path clip requiring native paint evidence.
+#[must_use]
+pub fn has_path_clip(style: &ComputedStyle) -> bool {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    style
+        .get("clip-path")
+        .map(|v| v.trim_matches(css_space))
+        .is_some_and(|v| {
+            v.get(..5)
+                .is_some_and(|prefix| prefix.eq_ignore_ascii_case("path("))
+        })
+}
+
+/// Whether a style contains a path- or polygon-based clip needing a sidecar.
+#[must_use]
+pub fn has_vector_clip(style: &ComputedStyle) -> bool {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    has_path_clip(style)
+        || style
+            .get("clip-path")
+            .map(|v| v.trim_matches(css_space))
+            .is_some_and(|v| {
+                v.get(..8)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("polygon("))
+            })
+}
+
+/// Whether a vector clip cannot be represented with native paint evidence.
+#[must_use]
+pub fn unsupported_vector_clip(style: &ComputedStyle) -> bool {
+    has_vector_clip(style) && polygon_spec(style).is_none_or(|spec| spec.has_approximate_arc())
+}
+
+/// Whether a path clip cannot be represented with this style's native proof.
+#[must_use]
+pub fn unsupported_path_clip(style: &ComputedStyle) -> bool {
+    has_path_clip(style) && polygon_spec(style).is_none()
+}
+
+fn polygon_points(pieces: Vec<&str>, style: &ComputedStyle) -> Option<Vec<[LengthPct; 2]>> {
+    let mut points = Vec::with_capacity(pieces.len());
+    for piece in pieces {
+        let tokens = clip_components(piece)?;
+        let [x, y]: [&str; 2] = tokens.try_into().ok()?;
+        points.push([
+            clip_length(x, font_px(style))?,
+            clip_length(y, font_px(style))?,
+        ]);
+    }
+    Some(points)
+}
+
+fn polygon_pieces(inner: &str) -> Option<Vec<&str>> {
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let mut depth = 0u8;
+    for (index, ch) in inner.char_indices() {
+        match ch {
+            '(' => {
+                depth = depth.checked_add(1)?;
+                if depth > 64 {
+                    return None;
+                }
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            ',' if depth == 0 => {
+                pieces.push(&inner[start..index]);
+                start = index + 1;
+                if pieces.len() > 256 {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    pieces.push(&inner[start..]);
+    Some(pieces)
+}
+
+/// Parse a bounded HTML polygon or certified linear/Bézier path clip.
+/// Missing zoom proof and unsupported grammar return `None`; this does not
+/// certify complete CSS clip-path coverage.
+#[must_use]
+pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
+    if !style.has_html_clip_reference() {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    if let Some(inner) = value
+        .strip_prefix("path(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        return path_clip_spec(inner, style.native_clip_zoom()?);
+    }
+    polygon_value_spec(value, style)
+}
+
+fn polygon_fill_rule(pieces: &mut Vec<&str>) -> Option<bool> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let first = pieces.first()?.trim_matches(css_space);
+    let even_odd = first.eq_ignore_ascii_case("evenodd");
+    if even_odd || first.eq_ignore_ascii_case("nonzero") {
+        pieces.remove(0);
+    }
+    if pieces.is_empty() || pieces.len() > 256 {
+        return None;
+    }
+    Some(even_odd)
+}
+
+fn polygon_value_spec(value: &str, style: &ComputedStyle) -> Option<PolygonSpec> {
+    let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
+    if inner.len() > 16_384 {
+        return None;
+    }
+    let mut pieces = polygon_pieces(inner)?;
+    let even_odd = polygon_fill_rule(&mut pieces)?;
+    let points = polygon_points(pieces, style)?;
+    let curves = vec![None; points.len()];
+    Some(PolygonSpec {
+        points,
+        contour_starts: vec![0],
+        curves,
+        even_odd,
+        path_zoom: None,
+        approximate_arc: false,
+    })
+}
+
+/// Resolve a bounded HTML `polygon()` clip against its reference box.
+#[must_use]
+pub fn polygon_clip(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<PolygonClip> {
+    polygon_spec(style)?.resolve(width, height, scale)
+}
+
+fn ellipse_geometry(
+    position: Option<&[&str]>,
+    radii: &[&str],
+    circle: bool,
+    width: f32,
+    height: f32,
+    position_value: impl Fn(&str, f32, &str, &str) -> Option<f32>,
+    length: impl Fn(&str, f32) -> Option<f32>,
+) -> Option<(f32, f32, f32, f32)> {
+    let (cx, cy) = match position {
+        None => (width / 2.0, height / 2.0),
+        Some([x, y]) => (
+            position_value(x, width, "left", "right")?,
+            position_value(y, height, "top", "bottom")?,
+        ),
+        _ => return None,
+    };
+    let x_sides = [cx.abs(), (width - cx).abs()];
+    let y_sides = [cy.abs(), (height - cy).abs()];
+    let radius = |value: Option<&&str>, basis: f32, sides: &[f32]| -> Option<f32> {
+        let value = value.copied().unwrap_or("closest-side");
+        let result = if value.eq_ignore_ascii_case("closest-side") {
+            sides.iter().copied().fold(f32::INFINITY, f32::min)
+        } else if value.eq_ignore_ascii_case("farthest-side") {
+            sides.iter().copied().fold(0.0, f32::max)
+        } else {
+            length(value, basis)?
+        };
+        (result.is_finite() && result >= 0.0).then_some(result)
+    };
+    let (rx, ry) = if circle {
+        let basis = (width.hypot(height)) / std::f32::consts::SQRT_2;
+        let r = radius(
+            radii.first(),
+            basis,
+            &[x_sides[0], x_sides[1], y_sides[0], y_sides[1]],
+        )?;
+        (r, r)
+    } else {
+        (
+            radius(radii.first(), width, &x_sides)?,
+            radius(radii.get(1), height, &y_sides)?,
+        )
+    };
+    Some((cx, cy, rx, ry))
+}
+
+fn ellipse_reference_valid(width: f32, height: f32) -> bool {
+    width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0
+}
+
+fn ellipse_parts(style: &ComputedStyle, width: f32, height: f32) -> Option<(Vec<&str>, bool)> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let (inner, circle) = clip_shape_inner(value, "circle(", "ellipse(")?;
+    if inner.len() > 1024 || !ellipse_reference_valid(width, height) {
+        return None;
+    }
+    let parts = clip_components(inner)?;
+    if parts.len() > 5 {
+        return None;
+    }
+    Some((parts, circle))
+}
+
+// Circle/ellipse subset with one or two absolute/percentage radii and an
+// optional two-coordinate position. Other CSS position forms fail closed.
+fn ellipse_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let (parts, circle) = ellipse_parts(style, width, height)?;
+    let at = parts.iter().position(|v| v.eq_ignore_ascii_case("at"));
+    let radii = &parts[..at.unwrap_or(parts.len())];
+    let position = at.map(|index| &parts[index + 1..]);
+    if (circle && radii.len() > 1) || (!circle && !radii.is_empty() && radii.len() != 2) {
+        return None;
+    }
+    let length = |value: &str, basis: f32| -> Option<f32> {
+        let value = match clip_length(value, font_px(style))? {
+            LengthPct::Px(px) => px * scale,
+            LengthPct::Pct(pct) => pct * basis / 100.0,
+            LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+            // tarpaulin::unreachable: clip_length emits only Px Pct or Calc lengths
+            LengthPct::Auto => return None,
+        };
+        (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+    };
+    let position_value = |value: &str, basis: f32, start: &str, end: &str| {
+        if value.eq_ignore_ascii_case("center") {
+            Some(basis / 2.0)
+        } else if value.eq_ignore_ascii_case(start) {
+            Some(0.0)
+        } else if value.eq_ignore_ascii_case(end) {
+            Some(basis)
+        } else {
+            length(value, basis)
+        }
+    };
+    let (cx, cy, rx, ry) = ellipse_geometry(
+        position,
+        radii,
+        circle,
+        width,
+        height,
+        position_value,
+        length,
+    )?;
+    let (x, y, w, h) = (cx - rx, cy - ry, rx * 2.0, ry * 2.0);
+    if ![x, y, w, h].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    Some(super::fragment::ClipRect {
+        x,
+        y,
+        width: w,
+        height: h,
+        radii: super::fragment::BorderRadii::from_corners(
+            [super::fragment::CornerRadii { h: rx, v: ry }; 4],
+        ),
     })
 }
 
@@ -1874,6 +3295,14 @@ fn transform_origin_of(s: &ComputedStyle, fs: f32) -> (LengthPct, LengthPct) {
     (x, y)
 }
 
+fn normalized_transform(value: &str) -> std::borrow::Cow<'_, str> {
+    if value.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        value.to_ascii_lowercase().into()
+    } else {
+        value.into()
+    }
+}
+
 /// Parse a CSS 2D `transform` list into a [`RawTransform`]: the non-translate
 /// functions (`scale`/`rotate`/`matrix`/`skew`) multiply into the linear part, and
 /// a leading `translate*` keeps its `<length-percentage>` offsets for layout to
@@ -1881,8 +3310,8 @@ fn transform_origin_of(s: &ComputedStyle, fs: f32) -> (LengthPct, LengthPct) {
 /// (Exact when the translate leads the list — the dominant real-world form,
 /// `translate(...) scale(...)`; a translate BEHIND a rotate is approximated.)
 fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
-    let value = s.get("transform")?.trim();
-    if is_none_keyword(value) {
+    let value = normalized_transform(s.get("transform")?.trim());
+    if is_none_keyword(&value) {
         return None;
     }
     let mut acc = TransformAcc {
@@ -1891,7 +3320,7 @@ fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
         ty: LengthPct::Px(0.0),
     };
     let mut any = false;
-    for (name, args) in transform_functions(value) {
+    for (name, args) in transform_functions(&value) {
         any |= apply_transform_fn(&mut acc, &name, &args, fs);
     }
     any.then_some(RawTransform {
@@ -1914,7 +3343,14 @@ struct TransformAcc {
 /// Unrecognized functions (`translate3d` z, `perspective`, `matrix3d`, …) are
 /// ignored and return `false`.
 fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32) -> bool {
-    let n = |i: usize| args.get(i).and_then(|a| a.trim().parse::<f32>().ok());
+    let n = |i: usize| {
+        args.get(i).and_then(|a| {
+            a.trim()
+                .parse::<f32>()
+                .ok()
+                .or_else(|| parse_calculated_number(a).map(|value| value as f32))
+        })
+    };
     match name {
         "translatex" => acc.tx = len_or_zero(args.first(), fs),
         "translatey" => acc.ty = len_or_zero(args.first(), fs),
@@ -1936,6 +3372,11 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
                 .sin_cos();
             acc.linear = mul_linear(acc.linear, [c, sn, -sn, c]);
         }
+        "skew" => {
+            let x = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
+            let y = parse_angle(args.get(1)).unwrap_or(0.0).to_radians().tan();
+            acc.linear = mul_linear(acc.linear, [1.0, y, x, 1.0]);
+        }
         "skewx" => {
             let t = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
             acc.linear = mul_linear(acc.linear, [1.0, 0.0, t, 1.0]);
@@ -1945,7 +3386,7 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
             acc.linear = mul_linear(acc.linear, [1.0, t, 0.0, 1.0]);
         }
         "matrix" if args.len() == 6 => {
-            let m: Vec<f32> = args.iter().filter_map(|a| a.trim().parse().ok()).collect();
+            let m: Vec<f32> = (0..args.len()).filter_map(n).collect();
             if m.len() == 6 {
                 acc.linear = mul_linear(acc.linear, [m[0], m[1], m[2], m[3]]);
                 acc.tx = LengthPct::Px(m[4]);
@@ -1986,9 +3427,22 @@ fn len_or_zero(tok: Option<&&str>, fs: f32) -> LengthPct {
     }
 }
 
+/// A calculated dimensionless CSS number.
+pub(crate) fn parse_calculated_number(value: &str) -> Option<f64> {
+    calc::number(value)
+}
+
+/// A calculated CSS angle in degrees.
+pub(crate) fn parse_calculated_angle(value: &str) -> Option<f64> {
+    calc::angle(value)
+}
+
 /// A CSS `<angle>` → degrees (`deg`/`rad`/`grad`/`turn`, bare number = deg).
 fn parse_angle(tok: Option<&&str>) -> Option<f32> {
     let t = tok?.trim();
+    if t.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("calc(")) {
+        return parse_calculated_angle(t).map(|angle| angle.rem_euclid(360.0) as f32);
+    }
     for (unit, factor) in [("deg", 1.0), ("grad", 0.9), ("turn", 360.0)] {
         if let Some(num) = t.strip_suffix(unit) {
             return num.trim().parse::<f32>().ok().map(|v| v * factor);
@@ -2016,7 +3470,16 @@ fn transform_functions(value: &str) -> Vec<(String, Vec<&str>)> {
         let name = value[name_start..i].trim().to_ascii_lowercase();
         i += 1; // past '('
         let args_start = i;
-        i = scan_until(bytes, i, b')');
+        let mut depth = 0usize;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'(' => depth += 1,
+                b')' if depth == 0 => break,
+                b')' => depth -= 1,
+                _ => {}
+            }
+            i += 1;
+        }
         let args: Vec<&str> = value[args_start..i.min(bytes.len())]
             .split(',')
             .map(str::trim)
@@ -3402,11 +4865,388 @@ mod display_tests {
 
 #[cfg(test)]
 mod clip_tests {
-    use super::{clip_keeps_nothing, clip_region, ComputedStyle};
+    use super::{clip_keeps_nothing, clip_region, clip_region_with_inset, ComputedStyle};
     use crate::layout::fragment::ClipRect;
 
     fn style(pairs: &[(&str, &str)]) -> ComputedStyle {
         ComputedStyle::from_pairs(pairs.iter().copied())
+    }
+
+    #[test]
+    fn linear_path_requires_exact_host_clip_context() {
+        let mut original = style(&[("clip-path", "path(\"M 10 10 h100 v80 l-100 -80z\")")]);
+        original.certify_html_clip_reference();
+        assert!(super::polygon_spec(&original).is_none());
+        let rebuilt = style(&[("clip-path", "path(\"M 10 10 h100 v80 l-100 -80z\")")]);
+        for zoom in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert!(super::polygon_spec(
+                &rebuilt
+                    .clone()
+                    .with_native_clip_context_from(&original, zoom)
+            )
+            .is_none());
+        }
+        let untrusted = style(&[]);
+        assert!(super::polygon_spec(
+            &rebuilt
+                .clone()
+                .with_native_clip_context_from(&untrusted, 1.0)
+        )
+        .is_none());
+        let certified = rebuilt.with_native_clip_context_from(&original, 1.5);
+        let mut changed = certified.clone();
+        changed.set("clip-path", "path(\"M0 0 L1 0 L0 1z\")".into());
+        assert!(super::polygon_spec(&changed).is_none());
+        let repeated_close = format!("\"M0 0 {}\"", "Z ".repeat(4_000));
+        assert!(super::path_clip_spec(&repeated_close, 1.0).is_none());
+        let path = super::polygon_spec(&certified).unwrap();
+        let one = path.resolve(300.0, 300.0, 1.0).unwrap();
+        let hit = path.resolve(300.0, 300.0, 1.5).unwrap();
+        assert_eq!(
+            one.points,
+            vec![[15.0, 15.0], [165.0, 15.0], [165.0, 135.0], [15.0, 15.0]]
+        );
+        assert_eq!(one, hit);
+        for invalid in [
+            "\u{a0}\"M0 0L1 0L0 1z\"",
+            "\u{b}\"M0 0L1 0L0 1z\"",
+            "evenodd,\u{a0}\"M0 0L1 0L0 1z\"",
+        ] {
+            assert!(super::path_clip_spec(invalid, 1.0).is_none());
+        }
+        assert!(
+            super::path_clip_spec("evenodd , \"M0 0L1 0L0 1z\"", 1.0)
+                .unwrap()
+                .even_odd
+        );
+        {
+            let invalid = "M0 0 LNaN 2";
+            assert!(
+                super::path_clip_spec(&format!("\"{invalid}\""), 1.0).is_none(),
+                "{invalid}"
+            );
+        }
+    }
+
+    #[test]
+    fn smooth_commands_reflect_only_compatible_predecessors() {
+        let pairs = [
+            (
+                "M0 0 C10 20 30 40 50 50 S80 60 100 50",
+                "M0 0 C10 20 30 40 50 50 C70 60 80 60 100 50",
+            ),
+            ("M0 0 Q20 30 40 40 T80 40", "M0 0 Q20 30 40 40 Q60 50 80 40"),
+            (
+                "M0 0 Q20 30 40 40 S60 50 80 40",
+                "M0 0 Q20 30 40 40 C40 40 60 50 80 40",
+            ),
+            (
+                "M0 0 C10 20 30 40 50 50 T80 40",
+                "M0 0 C10 20 30 40 50 50 Q50 50 80 40",
+            ),
+            (
+                "M10 10 c10 20 30 40 40 40 s30 10 40 0",
+                "M10 10 C20 30 40 50 50 50 C60 50 80 60 90 50",
+            ),
+            (
+                "M0 0 Q20 30 40 40 Z t80 40",
+                "M0 0 Q20 30 40 40 Z Q0 0 80 40",
+            ),
+        ];
+        for (smooth, explicit) in pairs {
+            let a = super::path_clip_spec(&format!("\"{smooth}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            let b = super::path_clip_spec(&format!("\"{explicit}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(a, b, "{smooth}");
+        }
+    }
+
+    #[test]
+    fn degenerate_arcs_match_lines_and_nontrivial_arcs_remain_unsupported() {
+        let pairs = [
+            ("M0 0 A0 20 0 0 1 130 0 L0 100 Z", "M0 0 L130 0 L0 100 Z"),
+            ("M0 0 a20 0 30 1 0 130 0 L0 100 Z", "M0 0 L130 0 L0 100 Z"),
+            (
+                "M0 0 A20 20 0 0 1 0 0 L130 0 L0 100 Z",
+                "M0 0 L0 0 L130 0 L0 100 Z",
+            ),
+        ];
+        for (arc, line) in pairs {
+            let a = super::path_clip_spec(&format!("\"{arc}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            let b = super::path_clip_spec(&format!("\"{line}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(a, b, "{arc}");
+        }
+        assert!(super::path_clip_spec("\"M0 0 A20 20 0 0 1 30 30\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_semicircle_sweeps_and_axes() {
+        for (start, end, sweep, middle) in [
+            ("0 50", "100 50", 1, [50.0, 0.0]),
+            ("0 50", "100 50", 0, [50.0, 100.0]),
+            ("50 0", "50 100", 1, [100.0, 50.0]),
+            ("50 0", "50 100", 0, [0.0, 50.0]),
+            ("100 50", "0 50", 1, [50.0, 100.0]),
+            ("50 100", "50 0", 1, [0.0, 50.0]),
+        ] {
+            let shape =
+                super::path_clip_spec(&format!("\"M{start} A50 50 0 0 {sweep} {end} Z\""), 1.0)
+                    .unwrap()
+                    .resolve(200.0, 200.0, 1.0)
+                    .unwrap();
+            assert!(shape.approximate_arc);
+            assert_eq!(shape.points.len(), 113);
+            assert!((shape.points[56][0] - middle[0]).abs() < 0.0001);
+            assert!((shape.points[56][1] - middle[1]).abs() < 0.0001);
+        }
+        assert!(super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 Z\"", 2.0).is_none());
+        assert!(super::path_clip_spec("\"M0 50 A50 65 0 0 1 100 50 Z\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_quarter_arc_flags_select_the_expected_center() {
+        for (large, sweep, middle, count) in [
+            (0, 1, [35.355_34, 14.644_66], 57),
+            (0, 0, [14.644_66, 35.355_34], 57),
+            (1, 1, [85.355_34, -35.355_34], 169),
+            (1, 0, [-35.355_34, 85.355_34], 169),
+        ] {
+            let shape =
+                super::path_clip_spec(&format!("\"M0 0 A50 50 0 {large} {sweep} 50 50 Z\""), 1.0)
+                    .unwrap()
+                    .resolve(200.0, 200.0, 1.0)
+                    .unwrap();
+            assert_eq!(shape.points.len(), count);
+            let p = shape.points[count / 2];
+            assert!((p[0] - middle[0]).abs() < 0.0001, "{large} {sweep}: {p:?}");
+            assert!((p[1] - middle[1]).abs() < 0.0001, "{large} {sweep}: {p:?}");
+        }
+    }
+
+    #[test]
+    fn bounded_elliptical_arc_uses_both_radii() {
+        for (large, middle, count) in [
+            (0, [35.355_34, 8.786_797], 57),
+            (1, [85.355_34, -21.213_203], 169),
+        ] {
+            let shape = super::path_clip_spec(&format!("\"M0 0 A50 30 0 {large} 1 50 30 Z\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(shape.points.len(), count);
+            let point = shape.points[count / 2];
+            assert!((point[0] - middle[0]).abs() < 0.0001);
+            assert!((point[1] - middle[1]).abs() < 0.0001);
+        }
+        let vertical = super::path_clip_spec("\"M50 0 A50 30 0 0 1 50 60 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert!((vertical.points[56][0] - 100.0).abs() < 0.0001);
+        assert!((vertical.points[56][1] - 30.0).abs() < 0.0001);
+    }
+
+    #[test]
+    fn bounded_ellipse_axis_rotations_swap_radii() {
+        let resolve = |data: &str| {
+            super::path_clip_spec(&format!("\"{data}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap()
+        };
+        let expected = resolve("M0 30 A50 30 0 0 1 100 30 Z");
+        for angle in [90, -90, 270, -270] {
+            assert_eq!(
+                resolve(&format!("M0 30 A30 50 {angle} 0 1 100 30 Z")),
+                expected
+            );
+        }
+        for angle in [180, -180, 360, -360] {
+            assert_eq!(
+                resolve(&format!("M0 30 A50 30 {angle} 0 1 100 30 Z")),
+                expected
+            );
+        }
+        assert!(super::path_clip_spec("\"M0 30 A50 30 45 0 1 100 30 Z\"", 1.0).is_none());
+        assert!(super::path_clip_spec("\"M0 30 A30 50 450 0 1 100 30 Z\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_multiple_arcs_share_the_point_budget() {
+        let two = super::path_clip_spec("\"M0 0 A50 30 0 0 1 50 30 A50 30 0 0 1 100 0 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert_eq!(two.points.len(), 113);
+        assert!(two.approximate_arc);
+        let circle =
+            super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 A50 50 0 0 1 0 50 Z\"", 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+        assert_eq!(circle.points.len(), 225);
+        assert!(super::path_clip_spec(
+            "\"M0 50 A50 50 0 0 1 100 50 A50 50 0 0 1 0 50 A50 50 0 0 1 100 50 Z\"",
+            1.0
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn controlled_arc_math_matches_reference_grid() {
+        for i in -4096..=4096 {
+            let x = std::f64::consts::TAU * f64::from(i) / 4096.0;
+            let (sin, cos) = super::arc_sin_cos(x);
+            assert!((sin - x.sin()).abs() < 1e-12, "sin {x}");
+            assert!((cos - x.cos()).abs() < 1e-12, "cos {x}");
+        }
+        for i in 10..=990 {
+            let q = f64::from(i) / 1000.0;
+            let value = (1.0 - q) / q;
+            assert!(
+                (super::arc_sqrt(value) - value.sqrt()).abs() < 1e-12,
+                "sqrt {q}"
+            );
+            if (0.01..=0.99).contains(&q) {
+                let c = 1.0 - 2.0 * q;
+                assert!((super::arc_acos(c) - c.acos()).abs() < 1e-11, "acos {q}");
+            }
+        }
+    }
+
+    #[test]
+    fn general_arc_samples_match_independent_reference() {
+        for (dx, dy) in [(10, 0), (11, 0), (80, 30), (99, 0), (99, 8), (-80, -30)] {
+            for large in [false, true] {
+                for sweep in [false, true] {
+                    let input = format!(
+                        "\"M0 0 A50 50 0 {} {} {dx} {dy} Z\"",
+                        u8::from(large),
+                        u8::from(sweep)
+                    );
+                    let shape = super::path_clip_spec(&input, 1.0)
+                        .unwrap()
+                        .resolve(200.0, 200.0, 1.0)
+                        .unwrap();
+                    let arc = kurbo::Arc::from_svg_arc(&kurbo::SvgArc {
+                        from: (0.0, 0.0).into(),
+                        to: (f64::from(dx), f64::from(dy)).into(),
+                        radii: (50.0, 50.0).into(),
+                        x_rotation: 0.0,
+                        large_arc: large,
+                        sweep,
+                    })
+                    .unwrap();
+                    let n = shape.points.len() - 1;
+                    for (i, point) in shape.points.iter().enumerate() {
+                        let theta = arc.start_angle + arc.sweep_angle * (i as f64) / (n as f64);
+                        let expected = [
+                            arc.center.x + 50.0 * theta.cos(),
+                            arc.center.y + 50.0 * theta.sin(),
+                        ];
+                        assert!(
+                            (f64::from(point[0]) - expected[0]).abs() < 0.0001,
+                            "{dx},{dy} {large} {sweep} {i}"
+                        );
+                        assert!(
+                            (f64::from(point[1]) - expected[1]).abs() < 0.0001,
+                            "{dx},{dy} {large} {sweep} {i}"
+                        );
+                    }
+                }
+            }
+        }
+        for (rx, ry, dx, dy) in [
+            (1, 64, 0, 13),
+            (1, 64, 0, 127),
+            (64, 1, 13, 0),
+            (64, 1, 127, 0),
+        ] {
+            for large in [false, true] {
+                for sweep in [false, true] {
+                    let input = format!(
+                        "\"M0 0 A{rx} {ry} 0 {} {} {dx} {dy} Z\"",
+                        u8::from(large),
+                        u8::from(sweep)
+                    );
+                    let shape = super::path_clip_spec(&input, 1.0)
+                        .unwrap()
+                        .resolve(200.0, 200.0, 1.0)
+                        .unwrap();
+                    let arc = kurbo::Arc::from_svg_arc(&kurbo::SvgArc {
+                        from: (0.0, 0.0).into(),
+                        to: (f64::from(dx), f64::from(dy)).into(),
+                        radii: (f64::from(rx), f64::from(ry)).into(),
+                        x_rotation: 0.0,
+                        large_arc: large,
+                        sweep,
+                    })
+                    .unwrap();
+                    let n = shape.points.len() - 1;
+                    for (i, point) in shape.points.iter().enumerate() {
+                        let theta = arc.start_angle + arc.sweep_angle * (i as f64) / (n as f64);
+                        let expected = [
+                            arc.center.x + f64::from(rx) * theta.cos(),
+                            arc.center.y + f64::from(ry) * theta.sin(),
+                        ];
+                        assert!((f64::from(point[0]) - expected[0]).abs() < 0.0001);
+                        assert!((f64::from(point[1]) - expected[1]).abs() < 0.0001);
+                    }
+                }
+            }
+        }
+        let base = super::path_clip_spec("\"M0 10 A50 30 0 1 1 80 40 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        let rotated = super::path_clip_spec("\"M0 10 A30 50 90 1 1 80 40 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert_eq!(base, rotated);
+        assert!(super::path_clip_spec("\"M0 0 A50 50 0 0 1 9 0 Z\"", 1.0).is_none());
+        assert!(super::path_clip_spec("\"M0 0 A50 50 0 0 1 99 10 Z\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn curve_bounds_round_outward_at_large_and_small_scales() {
+        use kurbo::Shape;
+        for path in [
+            "\"M0.00001 0 C0.00002 -0.00003 0.00008 -0.00003 0.00009 0 Z\"",
+            "\"M900000 900000 C900010 900090 900090 900090 900100 900000 Z\"",
+        ] {
+            let shape = super::path_clip_spec(path, 1.0)
+                .unwrap()
+                .resolve(100.0, 100.0, 1.0)
+                .unwrap();
+            let [a, b] = shape.curves[1].unwrap();
+            let mut bez = kurbo::BezPath::new();
+            bez.move_to((f64::from(shape.points[0][0]), f64::from(shape.points[0][1])));
+            bez.curve_to(
+                (f64::from(a[0]), f64::from(a[1])),
+                (f64::from(b[0]), f64::from(b[1])),
+                (f64::from(shape.points[1][0]), f64::from(shape.points[1][1])),
+            );
+            bez.close_path();
+            let exact = bez.bounding_box();
+            let clip = shape.bounds;
+            assert!(f64::from(clip.x) <= exact.x0 && f64::from(clip.y) <= exact.y0);
+            assert!(
+                f64::from(clip.x + clip.width) >= exact.x1
+                    && f64::from(clip.y + clip.height) >= exact.y1
+            );
+        }
     }
 
     #[test]
@@ -3469,6 +5309,97 @@ mod clip_tests {
             1.0
         )
         .is_some());
+    }
+
+    #[test]
+    fn rectangular_inset_path_resolves_and_intersects_legacy_clip() {
+        let rect = |x, y, width, height| {
+            Some(ClipRect {
+                x,
+                y,
+                width,
+                height,
+                radii: crate::layout::fragment::BorderRadii::ZERO,
+            })
+        };
+        let region =
+            |value| clip_region_with_inset(&style(&[("clip-path", value)]), 100.0, 80.0, 1.0, true);
+        assert_eq!(region("inset(10px)"), rect(10.0, 10.0, 80.0, 60.0));
+        assert_eq!(region("inset(10% 20%)"), rect(20.0, 8.0, 60.0, 64.0));
+        assert_eq!(
+            region("inset(10px 20px 30px 40px)"),
+            rect(40.0, 10.0, 40.0, 40.0)
+        );
+        assert_eq!(region("inset(90px)"), rect(90.0, 90.0, 0.0, 0.0));
+        assert_eq!(
+            region("inset(10px round 5px)").unwrap().radii.as_uniform(),
+            Some(5.0)
+        );
+        assert!(region("inset(10px round 5%)").is_some());
+        let ellipses = region("inset(10px round 40% 10px / 25% 5px)")
+            .unwrap()
+            .radii
+            .corners();
+        assert_eq!((ellipses[0].h, ellipses[0].v), (40.0, 20.0));
+        assert_eq!((ellipses[1].h, ellipses[1].v), (10.0, 5.0));
+        let calculated =
+            region("inset(calc(10% + 1px) 2px round calc(20px / 2) / calc(10px + 5%))").unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (2.0, 9.0, 96.0, 62.0)
+        );
+        assert_eq!(
+            (calculated.radii.top_left.h, calculated.radii.top_left.v),
+            (10.0, 14.0)
+        );
+        for invalid in [
+            "inset(calc(1px+2px))",
+            "inset(calc(1.px + 2px))",
+            "inset(calc(1px\u{a0}+ 2px))",
+            "inset(calc(1px + 2deg))",
+            "inset(calc(1px / 0))",
+            "inset(calc(1px + 2px)",
+        ] {
+            assert_eq!(region(invalid), None, "{invalid}");
+        }
+        assert_eq!(region("inset(10px round -5px)"), None);
+        assert_eq!(region("inset(10px round 5px / -2%)"), None);
+        assert_eq!(region("inset(10px round 1px 2px 3px 4px 5px)"), None);
+        assert_eq!(region("inset(10px round 1px / 2px / 3px)"), None);
+        let narrow = style(&[("clip-path", "xywh(0.125px 0px 0.125px 1px)")]);
+        let clip = clip_region_with_inset(&narrow, 1_000_000.0, 100.0, 1.0, true).unwrap();
+        assert_eq!(clip.x, 0.125);
+        assert_eq!(clip.width, 0.125);
+        assert_eq!(region("inset(auto)"), None);
+        assert!(!style(&[("clip-path", "inset(5px)")]).has_html_clip_reference());
+        assert_eq!(region("inset(5)"), None);
+        assert_eq!(region("inset(1.px)"), None);
+        assert_eq!(region("inset(1px\u{a0}2px)"), None);
+        assert_eq!(region("inset(1px\u{b}2px)"), None);
+        assert!(region("circle(50%)").is_some());
+        assert_eq!(region("circle(-10px)"), None);
+        assert_eq!(region("circle(1e38px)"), None);
+        assert_eq!(region("ellipse(1px)"), None);
+        assert_eq!(region("circle(20px at 10% 20% 30%)"), None);
+        assert_eq!(
+            clip_region_with_inset(
+                &style(&[
+                    ("position", "absolute"),
+                    ("clip", "rect(20px,80px,60px,10px)"),
+                    ("clip-path", "inset(10px 30px 10px 20px)")
+                ]),
+                100.0,
+                80.0,
+                1.0,
+                true
+            ),
+            rect(20.0, 20.0, 50.0, 40.0)
+        );
     }
 
     #[test]
@@ -3578,3 +5509,512 @@ mod direction_tests {
 #[cfg(test)]
 #[path = "value_text_tests.rs"]
 mod text_run_style_tests;
+
+#[cfg(test)]
+mod clip_boundary_tests {
+    use super::{
+        clip_components, clip_radius_halves, clip_region, clip_region_with_inset,
+        ellipse_clip_region, inset_clip_region, path_clip_spec, polygon_spec,
+        rectangular_shape_clip_region, ComputedStyle, PolygonSpec,
+    };
+
+    fn style(value: &str) -> ComputedStyle {
+        ComputedStyle::from_pairs([("clip-path", value)])
+    }
+
+    fn certified(value: &str) -> ComputedStyle {
+        let mut result = style(value);
+        result.certify_html_clip_reference();
+        result
+    }
+
+    fn region(value: &str) -> Option<super::super::fragment::ClipRect> {
+        clip_region_with_inset(&style(value), 100.0, 80.0, 1.0, true)
+    }
+
+    #[test]
+    fn inset_three_edges_and_corner_lists_keep_css_order() {
+        let clip = region("inset(10px 20px 30px round 1px 2px 3px)").unwrap();
+        assert_eq!(
+            (clip.x, clip.y, clip.width, clip.height),
+            (20.0, 10.0, 60.0, 40.0)
+        );
+        let corners = clip.radii.corners().map(|corner| (corner.h, corner.v));
+        assert_eq!(corners, [(1.0, 1.0), (2.0, 2.0), (3.0, 3.0), (2.0, 2.0)]);
+        assert!(region("inset(0 round)").is_none());
+        assert!(region("inset(0 0 0 0 0)").is_none());
+        assert!(region("inset()").is_none());
+    }
+
+    #[test]
+    fn rounded_inset_does_not_replace_an_independent_legacy_mask() {
+        let style = ComputedStyle::from_pairs([
+            ("position", "absolute"),
+            ("clip", "rect(0,80px,60px,10px)"),
+            ("clip-path", "inset(10px round 5px)"),
+        ]);
+        assert_eq!(
+            clip_region_with_inset(&style, 100.0, 80.0, 1.0, true),
+            clip_region(&style, 100.0, 80.0, 1.0)
+        );
+    }
+
+    #[test]
+    fn clip_tokenizers_bound_bytes_depth_and_nested_radius_slashes() {
+        assert!(clip_components(&"0".repeat(1025)).is_none());
+        let deep = format!("{}0{}", "(".repeat(65), ")".repeat(65));
+        for invalid in [deep.as_str(), "((0", "0)", "0\0", "0\u{7f}", "0é"] {
+            assert!(clip_components(invalid).is_none(), "{invalid:?}");
+        }
+        assert_eq!(
+            clip_components("calc(1px + 2px)\t3px"),
+            Some(vec!["calc(1px + 2px)", "3px"])
+        );
+        assert!(clip_radius_halves(&deep).is_none());
+        assert!(clip_radius_halves("(0").is_none());
+        assert!(clip_radius_halves("0)").is_none());
+        assert_eq!(
+            clip_radius_halves("calc(2px / 2) / 1px"),
+            Some(("calc(2px / 2) ", " 1px"))
+        );
+    }
+
+    #[test]
+    fn basic_shapes_reject_oversized_input_and_nonfinite_geometry() {
+        for name in ["inset", "rect", "xywh", "circle", "ellipse"] {
+            assert!(region(&format!("{name}({})", "0".repeat(1025))).is_none());
+        }
+        for value in [
+            "xywh(0 0 -1px 1px)",
+            "xywh(0 0 1px -1px)",
+            "rect(0 0 0 0 0)",
+        ] {
+            assert!(region(value).is_none(), "{value}");
+        }
+        let rect = style("rect(auto auto auto auto)");
+        let full = rectangular_shape_clip_region(&rect, 100.0, 80.0, 1.0).unwrap();
+        assert_eq!(
+            (full.x, full.y, full.width, full.height),
+            (0.0, 0.0, 100.0, 80.0)
+        );
+        for scale in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert!(rectangular_shape_clip_region(&rect, 100.0, 80.0, scale).is_none());
+        }
+        assert!(inset_clip_region(&style("inset(-3e38px)"), 100.0, 80.0, 1.0).is_none());
+        let calculated =
+            region("rect(calc(10% + 1px) calc(100% - 1px) calc(100% - 2px) calc(5% + 2px))")
+                .unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (7.0, 9.0, 92.0, 69.0)
+        );
+    }
+
+    #[test]
+    fn ellipse_positions_and_side_radii_resolve_or_fail_closed() {
+        let corner = region("ellipse(1px 2px at left top)").unwrap();
+        assert_eq!(
+            (corner.x, corner.y, corner.width, corner.height),
+            (-1.0, -2.0, 2.0, 4.0)
+        );
+        let calculated =
+            region("ellipse(calc(10px + 10%) calc(20px + 25%) at center center)").unwrap();
+        assert_eq!(
+            (
+                calculated.x,
+                calculated.y,
+                calculated.width,
+                calculated.height
+            ),
+            (30.0, 0.0, 40.0, 80.0)
+        );
+        let far = region("circle(farthest-side at right bottom)").unwrap();
+        assert_eq!(
+            (far.x, far.y, far.width, far.height),
+            (0.0, -20.0, 200.0, 200.0)
+        );
+        for value in [
+            "circle(1px 2px at left top)",
+            "circle(1px at center)",
+            "ellipse(1px 2px at)",
+            "ellipse(1px 2px 3px)",
+            "circle(1px at left top extra extra)",
+        ] {
+            assert!(region(value).is_none(), "{value}");
+        }
+        for (width, height) in [
+            (f32::NAN, 80.0),
+            (100.0, f32::INFINITY),
+            (-1.0, 80.0),
+            (100.0, -1.0),
+        ] {
+            assert!(ellipse_clip_region(&style("circle(1px)"), width, height, 1.0).is_none());
+        }
+        assert!(ellipse_clip_region(
+            &style("circle(farthest-side at right bottom)"),
+            f32::MAX,
+            80.0,
+            1.0
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn polygons_enforce_vertex_and_nesting_budgets() {
+        let polygon = |count| format!("polygon({})", vec!["0 0"; count].join(","));
+        assert_eq!(
+            polygon_spec(&certified(&polygon(256)))
+                .unwrap()
+                .point_count(),
+            256
+        );
+        for count in [257, 258] {
+            assert!(polygon_spec(&certified(&polygon(count))).is_none());
+        }
+        for value in [
+            "polygon(evenodd)".to_owned(),
+            "polygon(nonzero)".to_owned(),
+            format!("polygon({})", "0".repeat(16_385)),
+            format!("polygon({}0 0{})", "(".repeat(65), ")".repeat(65)),
+            "polygon((0 0,1px 0,0 1px)".to_owned(),
+            "polygon(0) 0,1px 0,0 1px)".to_owned(),
+        ] {
+            assert!(polygon_spec(&certified(&value)).is_none(), "{value}");
+        }
+    }
+
+    #[test]
+    fn polygon_resolution_rejects_unavailable_or_out_of_range_coordinates() {
+        let unavailable = PolygonSpec::unavailable();
+        assert_eq!(
+            (
+                unavailable.point_count(),
+                unavailable.contour_count(),
+                unavailable.curve_slot_count()
+            ),
+            (0, 0, 0)
+        );
+        assert!(unavailable.resolve(100.0, 80.0, 1.0).is_none());
+        let polygon = polygon_spec(&certified("polygon(0 0,100% 0,0 100%)")).unwrap();
+        for (width, height, scale) in [
+            (f32::NAN, 80.0, 1.0),
+            (100.0, f32::INFINITY, 1.0),
+            (100.0, 80.0, 0.0),
+            (100.0, 80.0, -1.0),
+        ] {
+            assert!(polygon.resolve(width, height, scale).is_none());
+        }
+        let calculated =
+            polygon_spec(&certified("polygon(calc(10% + 1px) 0,100% 0,0 100%)")).unwrap();
+        assert_eq!(
+            calculated.resolve(100.0, 80.0, 2.0).unwrap().points[0],
+            [12.0, 0.0]
+        );
+        let far = polygon_spec(&certified("polygon(1e38px 0,0 0,0 1px)")).unwrap();
+        assert!(far.resolve(100.0, 80.0, 1.0).is_none());
+    }
+
+    #[test]
+    fn paths_bound_commands_flattened_vertices_and_control_coordinates() {
+        assert!(path_clip_spec(&format!("\"{}\"", "M0 0".repeat(4097)), 1.0).is_none());
+        let resumed = format!("\"M0 0{}ZL0 1\"", "L1 0".repeat(254));
+        assert!(path_clip_spec(&resumed, 1.0).is_none());
+        let flattened = format!("\"M0 0{}A50 50 0 0 1 50 50Z\"", "L0 0".repeat(200));
+        assert!(path_clip_spec(&flattened, 1.0).is_none());
+        for path in ["\"M1000001 0L0 0L0 1Z\"", "\"M0 0C1000001 0 0 0 0 0Z\""] {
+            assert!(path_clip_spec(path, 1.0).is_none());
+        }
+    }
+
+    #[test]
+    fn lone_move_contours_do_not_expand_curved_fill_bounds() {
+        let path = path_clip_spec("\"M99 99M0 0C0 1 1 1 1 0Z\"", 1.0).unwrap();
+        let clip = path.resolve(100.0, 80.0, 1.0).unwrap();
+        assert!(clip.bounds.width < 2.0 && clip.bounds.height < 2.0);
+        assert_eq!(path.contour_count(), 2);
+    }
+
+    #[test]
+    fn native_zoom_rejects_curves_whose_controls_exceed_geometry_budget() {
+        let value = "path(\"M0 0C100 0 0 100 0 0Z\")";
+        let original = certified(value);
+        let enlarged = style(value).with_native_clip_context_from(&original, 1_000_000.0);
+        let path = polygon_spec(&enlarged).unwrap();
+        assert!(path.resolve(100.0, 80.0, 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod remaining_clip_boundary_tests {
+    use super::{
+        path_clip_spec, rectangular_shape_clip_region, unsupported_path_clip, ComputedStyle,
+    };
+
+    fn native(value: &str) -> ComputedStyle {
+        let style = ComputedStyle::from_pairs([("clip-path", value)]);
+        let mut original = style.clone();
+        original.certify_html_clip_reference();
+        style.with_native_clip_context_from(&original, 1.0)
+    }
+
+    #[test]
+    fn path_support_requires_both_valid_grammar_and_native_reference_proof() {
+        assert!(!unsupported_path_clip(&ComputedStyle::default()));
+        let valid = "path(\"M0 0L1 0L0 1Z\")";
+        let untrusted = ComputedStyle::from_pairs([("clip-path", valid)]);
+        assert!(unsupported_path_clip(&untrusted));
+        assert!(!unsupported_path_clip(&native(valid)));
+        assert!(unsupported_path_clip(&native("path(\"M0 0Q\")")));
+    }
+
+    #[test]
+    fn relative_curve_controls_resolve_like_the_absolute_paths() {
+        for (relative, absolute) in [
+            ("\"M1 1c2 0 2 2 4 2z\"", "\"M1 1C3 1 3 3 5 3Z\""),
+            ("\"M1 1q2 0 4 2z\"", "\"M1 1Q3 1 5 3Z\""),
+        ] {
+            assert_eq!(
+                path_clip_spec(relative, 1.0).unwrap(),
+                path_clip_spec(absolute, 1.0).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn quoted_paths_reject_escapes_and_negative_arc_radii() {
+        assert!(path_clip_spec("\"M0 0L1 0L0 1Z\"", 1.0).is_some());
+        for invalid in [
+            "\"M0 0\\L1 0Z\"",
+            "\"M0 0\"L1 0Z\"",
+            "\"M0 0A-50 50 0 0 1 50 50Z\"",
+            "\"M0 0A50 -50 0 0 1 50 50Z\"",
+        ] {
+            assert!(path_clip_spec(invalid, 1.0).is_none(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn automatic_rectangle_edges_reject_nonfinite_reference_boxes() {
+        let style = ComputedStyle::from_pairs([("clip-path", "rect(auto auto auto auto)")]);
+        let finite = rectangular_shape_clip_region(&style, 100.0, 80.0, 1.0).unwrap();
+        assert_eq!((finite.width, finite.height), (100.0, 80.0));
+        for (width, height) in [(f32::INFINITY, 80.0), (100.0, f32::INFINITY)] {
+            assert!(rectangular_shape_clip_region(&style, width, height, 1.0).is_none());
+        }
+    }
+}
+
+#[cfg(test)]
+mod final_path_work_budget_tests {
+    use super::path_clip_spec;
+
+    #[test]
+    fn repeated_close_commands_stop_at_the_path_work_budget() {
+        let triangle = "M0 0L10 0L0 10Z";
+        assert!(path_clip_spec(&format!("\"{triangle}{}\"", "Z".repeat(20)), 1.0).is_some());
+        assert!(path_clip_spec(&format!("\"{triangle}{}\"", "Z".repeat(513)), 1.0).is_none());
+    }
+
+    #[test]
+    fn arc_expansion_obeys_the_shared_polygon_vertex_budget() {
+        let path = |lines: usize| format!("\"M1 0{}A50 50 0 0 1 101 0Z\"", "L1 0".repeat(lines));
+        let small = path_clip_spec(&path(100), 1.0).expect("bounded arc remains supported");
+        assert!(small.has_approximate_arc());
+        assert!(small.resolve(200.0, 100.0, 1.0).is_some());
+        assert!(path_clip_spec(&path(200), 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod complexity_stage_regression_tests {
+    use super::*;
+
+    #[test]
+    fn closed_contours_reset_both_smooth_control_histories() {
+        let spec = path_clip_spec("'M0 0 C0 2 2 2 2 0 Z s2 -2 4 0 t4 0'", 1.0).unwrap();
+        assert_eq!(spec.contour_starts, [0, 2]);
+        assert_eq!(
+            spec.points,
+            [
+                [LengthPct::Px(0.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(2.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(0.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(4.0), LengthPct::Px(0.0)],
+                [LengthPct::Px(8.0), LengthPct::Px(0.0)],
+            ]
+        );
+        assert_eq!(spec.curves[2], None);
+        assert_eq!(spec.curves[3].unwrap()[0], [0.0, 0.0]);
+        assert_eq!(spec.curves[4].unwrap()[0], [4.0, 0.0]);
+        assert!(spec.resolve(10.0, 10.0, 1.0).is_some());
+    }
+}
+
+#[cfg(test)]
+mod mapped_branch_controls {
+    use super::*;
+
+    #[test]
+    fn arc_radii_reject_nonfinite_components_before_sampling() {
+        for (rx, ry, rotation) in [
+            (f64::NAN, 1.0, 0.0),
+            (1.0, f64::INFINITY, 0.0),
+            (1.0, 1.0, f64::NEG_INFINITY),
+            (-1.0, 1.0, 0.0),
+            (1.0, -1.0, 0.0),
+        ] {
+            assert_eq!(valid_arc_radii(rx, ry, rotation), None);
+        }
+        assert_eq!(valid_arc_radii(0.0, 0.0, 360.0), Some(()));
+    }
+
+    #[test]
+    fn bounded_arc_radii_require_both_integral_axes() {
+        for (rx, ry) in [(0.0, 1.0), (1.0, 65.0), (1.5, 1.0), (1.0, 1.5)] {
+            assert!(!bounded_arc_radii(rx, ry));
+        }
+        assert!(bounded_arc_radii(1.0, 64.0));
+    }
+
+    #[test]
+    fn bounded_arc_coordinates_reject_nonfinite_fractional_and_oversized_values() {
+        for coordinate in [f64::NAN, 0.5, 513.0] {
+            assert_eq!(
+                bounded_arc_input((10.0, 20.0), (0.0, 0.0), 1.0, [coordinate, 0.0], [1.0, 0.0]),
+                None
+            );
+            assert_eq!(
+                bounded_arc_input((10.0, 20.0), (0.0, 0.0), 1.0, [0.0, 0.0], [1.0, coordinate]),
+                None
+            );
+        }
+        assert_eq!(
+            bounded_arc_input((10.0, 20.0), (90.0, 90.0), 1.0, [-512.0, 0.0], [512.0, 0.0]),
+            Some(())
+        );
+    }
+
+    #[test]
+    fn path_state_rejects_close_and_line_without_initial_move() {
+        let mut state = PathClipState::default();
+        assert_eq!(
+            state.push_segment(svgtypes::PathSegment::ClosePath { abs: true }, 1.0),
+            None
+        );
+        assert_eq!(
+            state.push_segment(
+                svgtypes::PathSegment::LineTo {
+                    abs: true,
+                    x: 1.0,
+                    y: 1.0
+                },
+                1.0
+            ),
+            None
+        );
+        assert!(!state.started);
+        assert!(state.points.is_empty());
+        assert!(state.curves.is_empty());
+    }
+
+    #[test]
+    fn path_endpoints_reject_nonfinite_points_without_appending_geometry() {
+        for point in [[f64::NAN, 0.0], [0.0, f64::INFINITY], [1_000_001.0, 0.0]] {
+            let mut state = PathClipState::default();
+            assert_eq!(state.push_endpoint(true, (point, None, None, None)), None);
+            assert!(!state.started);
+            assert!(state.points.is_empty());
+            assert!(state.curves.is_empty());
+        }
+    }
+
+    #[test]
+    fn path_controls_reject_nonfinite_values_without_appending_geometry() {
+        for coordinate in [f64::NAN, f64::INFINITY, 1_000_001.0] {
+            let mut state = PathClipState {
+                started: true,
+                current: [2.0, 3.0],
+                ..PathClipState::default()
+            };
+            assert_eq!(
+                state.push_endpoint(
+                    false,
+                    (
+                        [4.0, 5.0],
+                        Some([[coordinate, 0.0], [0.0, 0.0]]),
+                        None,
+                        None
+                    )
+                ),
+                None
+            );
+            assert_eq!(state.current, [2.0, 3.0]);
+            assert!(state.points.is_empty());
+            assert!(state.curves.is_empty());
+        }
+    }
+
+    #[test]
+    fn unrecognized_path_fill_rule_does_not_consume_the_prefix() {
+        let invalid = "unexpected, 'M0 0L10 0L0 10Z'";
+        assert_eq!(path_clip_rule(invalid), Some((invalid, false)));
+        assert!(path_clip_spec(invalid, 1.0).is_none());
+        assert!(path_clip_spec("nonzero, 'M0 0L10 0L0 10Z'", 1.0).is_some());
+    }
+
+    #[test]
+    fn path_command_budget_rejects_command_513_without_hitting_the_vertex_budget() {
+        let data = format!("M0 0{}", "Z".repeat(511));
+        let accepted = path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
+        assert_eq!(accepted.points.len(), 1);
+        assert_eq!(accepted.contour_starts.len(), 1);
+        assert!(path_clip_spec(&format!("'{data}Z'"), 1.0).is_none());
+    }
+
+    #[test]
+    fn ellipse_implicit_radii_and_length_overflow_fail_closed() {
+        let style = |value| ComputedStyle::from_pairs([("clip-path", value)]);
+        assert!(ellipse_clip_region(&style("ellipse()"), 100.0, 80.0, 1.0).is_some());
+        assert!(ellipse_clip_region(&style("circle(1px)"), 100.0, 80.0, f32::INFINITY).is_none());
+        assert!(ellipse_clip_region(&style("circle(1000001px)"), 100.0, 80.0, 1.0).is_none());
+        assert!(clip_length("auto", 16.0).is_none());
+        assert!(inset_clip_region(&style("inset(auto)"), 100.0, 80.0, 1.0).is_none());
+        assert!(ellipse_clip_region(&style("ellipse(auto auto)"), 100.0, 80.0, 1.0).is_none());
+    }
+
+    #[test]
+    fn noncardinal_sweep_count_stays_within_the_full_turn_bound() {
+        // acos bisects inside [0, pi]; even its extreme inputs leave a positive minor angle.
+        for dot in [-1.0, 0.0, 1.0] {
+            let minor = arc_acos(dot);
+            assert!(minor > 0.0 && minor < std::f64::consts::PI);
+            let major = std::f64::consts::TAU - minor;
+            let bound = (major * 112.0 / std::f64::consts::PI).ceil() as usize + 1;
+            assert!(bound <= 225);
+        }
+        let state = PathClipState::default();
+        for (large_arc, sweep) in [(false, false), (false, true), (true, false), (true, true)] {
+            let (_, _, angle, count) = state
+                .noncardinal_arc_sampling((10.0, 20.0), [10.0, 5.0], (10.0, 5.0), large_arc, sweep)
+                .unwrap();
+            assert!(angle.abs() <= std::f64::consts::TAU);
+            assert!((1..=225).contains(&count));
+        }
+    }
+}
+
+#[cfg(test)]
+mod mapped_vertex_budget_control {
+    #[test]
+    fn parser_vertex_budget_rejects_vertex_257_before_the_command_budget() {
+        let data = format!("M0 0{}", "L1 0".repeat(255));
+        let accepted = super::path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
+        assert_eq!(accepted.points.len(), 256);
+        assert!(super::path_clip_spec(&format!("'{data}L2 0'"), 1.0).is_none());
+    }
+}

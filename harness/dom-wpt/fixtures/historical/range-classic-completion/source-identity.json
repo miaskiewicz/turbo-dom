@@ -1,0 +1,18 @@
+{
+  "baseCommit": "628a4e54082b14db0164e6ed6b0f954dac4fdee1",
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/examples/wpt_classic_probe.rs": "481ac54dc8c2d438387e536f290d6e97e24094e57860e8c89905fac35b007c54",
+    "harness/dom-wpt/ranges-classic-worker.mjs": "0ae2de1ea93cb380338a23df3827de923d2cfd8d7acfedf82ce2469918bd8fd3",
+    "harness/dom-wpt/cohorts/range-classic.mjs": "de2f15aa52c0018b7e504564df6849ab2942688cb763a9efc0147d78458a6d7a"
+  },
+  "probeSha256": "2897f0495d52fca16572d98cf90d2c434156f0460f0ab5cc9655bc6425032f78",
+  "fiveRunsSha256": "d5c7d47b197fc074aab92a92374005feca74ec437ac62d27f101e09d072583cd",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "v8GeneratedLibSha256": "6fa7c176a41460f38e5ea65247050a18edfa24a63727645e938fd16284c89697",
+  "v8GeneratedBuildSha256": "f93fa13f1652e8b165dbcd1683df216ef199d5fdd81a4f5473b9cdb7c13acc26",
+  "v8ArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+  "v8BindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+  "buildCommand": "cargo --config 'patch.crates-io.turbo-dom-v8.path=\"/private/tmp/turbo-popup-v8\"' build -p turbo-dom-browser-env --example wpt_classic_probe --features host-internals",
+  "profile": "dev (unoptimized + debuginfo)",
+  "scope": "Provisional host evidence; no new Chrome run or 401 certification"
+}

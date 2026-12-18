@@ -1,0 +1,270 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm runtime",
+  "cases": 43,
+  "counts": {
+    "pass": 20,
+    "fail": 21,
+    "adapterConfounded": 2
+  },
+  "results": [
+    {
+      "file": "dom/traversal/NodeFilter-constants.html",
+      "name": "Constants for acceptNode on NodeFilter interface object.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeFilter-constants.html",
+      "name": "Constants for whatToShow on NodeFilter interface object.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing the accepted node during its own filtering retargets the reference and returns the filtered node",
+      "status": "fail",
+      "message": "assert_equals: first nextNode() returns root expected Element node <div><a-el></a-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing an already-visited subtree during filtering does not disrupt forward traversal",
+      "status": "fail",
+      "message": "assert_equals: root expected Element node <div><b-el></b-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "referenceNode during filtering reflects the last accepted node, not the candidate",
+      "status": "fail",
+      "message": "assert_equals: root accepted expected Element node <div><a-el></a-el><b-el></b-el><c-el></c-el></div> but got Element node <a-el></a-el>"
+    },
+    {
+      "file": "dom/traversal/NodeIterator-removal-during-filtering.html",
+      "name": "Removing an ancestor of the in-flight position during filtering, pointer before it, with no following node within root",
+      "status": "fail",
+      "message": "assert_equals: reference advanced to b1 expected Element node <b1-el></b1-el> but got null"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with raw function filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with null filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with undefined filter",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object lacking acceptNode property",
+      "status": "adapter-confounded",
+      "message": "assert_throws_js: function \"function () { walker.firstChild(); }\" threw object \"TypeError: Cannot read properties of undefined (reading 'call')\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with object with non-function acceptNode property",
+      "status": "adapter-confounded",
+      "message": "assert_throws_js: function \"function () { walker.firstChild(); }\" threw object \"TypeError: fn.call is not a function\" (\"TypeError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with function having acceptNode function",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter function that throws",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "rethrows errors when getting `acceptNode`",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "performs `Get` on every traverse",
+      "status": "fail",
+      "message": "assert_equals: expected 2 but got 6"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter object that throws",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with filter object: this value and `node` argument",
+      "status": "fail",
+      "message": "assert_equals: expected \"A1\" but got \"B2\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with raw function filter: this value",
+      "status": "fail",
+      "message": "assert_equals: expected (object) object \"[object Object]\" but got (function) function \"function filter(node) {\n        thisValue = this;\n        return NodeFilter.FILTER_ACCEPT;\n    }\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+      "name": "Testing with strict raw function filter: this value",
+      "status": "fail",
+      "message": "assert_equals: expected (undefined) undefined but got (function) function \"function filter(node) {\n        \"use strict\";\n        thisValue = this;\n        return NodeFilter.FILTER_ACCEPT;\n    }\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root).",
+      "status": "fail",
+      "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root, null, null).",
+      "status": "fail",
+      "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Construct a TreeWalker by document.createTreeWalker(root, undefined, undefined).",
+      "status": "fail",
+      "message": "assert_equals: toString expected \"[object TreeWalker]\" but got \"[object Object]\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Give an invalid root node to document.createTreeWalker().",
+      "status": "fail",
+      "message": "assert_throws_js: function \"function () { document.createTreeWalker(); }\" did not throw"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Walk over nodes.",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-basic.html",
+      "name": "Optional arguments to createTreeWalker should be optional (3 passed, null).",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+      "name": "Test that previousNode properly respects the filter.",
+      "status": "fail",
+      "message": "assert_equals: expected \"B2\" but got \"D1\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+      "name": "Test that previousSibling properly respects the filter.",
+      "status": "fail",
+      "message": "Cannot read properties of null (reading 'nodeType')"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing nextNode",
+      "status": "fail",
+      "message": "assert_equals: expected \"B2\" but got \"C1\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing firstChild",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing nextSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing parentNode",
+      "status": "fail",
+      "message": "assert_equals: expected \"A1\" but got \"B1\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-reject.html",
+      "name": "Testing previousNode",
+      "status": "fail",
+      "message": "assert_equals: expected \"A1\" but got \"C1\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "name": "Testing nextSibling",
+      "status": "fail",
+      "message": "Cannot read properties of null (reading 'nodeType')"
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing nextNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing firstChild",
+      "status": "fail",
+      "message": "assert_equals: expected \"C1\" but got \"B2\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing nextSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing parentNode",
+      "status": "fail",
+      "message": "assert_equals: expected \"A1\" but got \"B1\""
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing previousSibling",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-traversal-skip.html",
+      "name": "Testing previousNode",
+      "status": "pass",
+      "message": null
+    },
+    {
+      "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+      "name": "walking outside a tree",
+      "status": "fail",
+      "message": "assert_equals: failed to handle regrafting correctly expected Element node <title></title> but got null"
+    }
+  ]
+}

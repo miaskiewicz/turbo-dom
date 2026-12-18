@@ -1,0 +1,59 @@
+{
+  "sourceBase": "a4bd7fac0bc566b393eaa9b298dc53421e219196",
+  "scope": "npm genuine six legacy interfaces and clone namespace/private-state repair",
+  "sourceSha256": {
+    "src/runtime/dom.mjs": "02d603c9483b5a440832ba0ef0235d4b59d63d17b008919858cda4b5617369f2",
+    "src/runtime/custom-elements.mjs": "e4445277c6524f1ddece012335f8f3f605adbd98e67a3f29c0629fc7621413c7",
+    "src/runtime/window.mjs": "4cbc61e14073f6214a6fbd5c737b19860cb10efbdd2ac4b4a1973be01176d2b6",
+    "src/runtime/css-default-capture.mjs": "74abe21b2e2015535bcc10b32f6a517e24152583ebbe2821dc11c0abc053823a",
+    "src/runtime/index.mjs": "01c2af947b77bd1ef2b3db72fdf3cf2b6ee09a16d3889d6dc5e51501042f5e4b",
+    "src/runtime/index.d.ts": "66a7fa3b80343127ff07e25c67cbe2cc745a2567e2be93ba65c3e792a05602ef",
+    "test/legacy-clone-node.test.mjs": "b7bafc37002dcfb7f2cc95f5cbec940e8fc84785724fbb1d17997bdf77657fcd",
+    "scripts/legacy-clone-node-probe.js": "14cf336a7c98a826b3bfeb719280f392379359814fad0a660e38be56426b78ff",
+    "scripts/legacy-clone-node-chrome-control.mjs": "0ffe2c4d213872720f221e443d906baf986344e290f363127ee1d9f55fc1bd8a",
+    "test/fixtures/legacy-clone-node-chrome158-v1.json": "73e6b42b056f2b50e28fbeefacac62006a6875d6d1df02bee4a884c61f433d3f",
+    "harness/dom-wpt/deviations.json": "eba02baf315371412d07c0f162ef276be1ef26c96985d9b10d2674fb80d13089"
+  },
+  "parserSha256": "7906cd39c9440fc86a175717dd05702317c6ea6b691c69d2edea44d951c99a49",
+  "cssAddonSha256": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe",
+  "targetedTests": {
+    "total": 26,
+    "pass": 26,
+    "fail": 0
+  },
+  "wpt": {
+    "workers": 4,
+    "rowsPerMode": 139,
+    "passPerMode": 139,
+    "failPerMode": 0,
+    "gainsPerMode": 8,
+    "regressions": 0
+  },
+  "probeSourceReview": {
+    "reviewer": "deviation_signature",
+    "probe": "14cf336a7c98a826b3bfeb719280f392379359814fad0a660e38be56426b78ff",
+    "collector": "0ffe2c4d213872720f221e443d906baf986344e290f363127ee1d9f55fc1bd8a",
+    "scope": "source-safe offline recording; reviewer did not launch Chrome"
+  },
+  "packing": {
+    "wpt/summary.json": "a93d111f06764a3c12dab6a1bd68fbc182ad660ca95aebb56ad62e8fb083c96c",
+    "wpt/chrome-158-Node-cloneNode.html.json": "730ca84b98d588fad40145f0ae1a6c73e79583ee49a9b55778fece58ef2fbc6a",
+    "wpt/chrome-158-Node-cloneNode-svg.html.json": "e454c18f1e75fa730ce02eb4a82e126733bde36ddd77943fb7ea42779f2dd906",
+    "wpt/spec-Node-cloneNode-svg.html.json": "a264c546dda2824fc092f2e07dcac8360679882c7f6e3626920b397dff8697cb",
+    "wpt/spec-Node-cloneNode.html.json": "555cc168772614fc137234dde03d4bf6300fd32a60c199c84565b0354119482b",
+    "logs/legacy-clone-parser-build-v1.log": "f0999d6f53956f81d492d2f1b6e74109867baa24836bf746afbc4b463133d8b5",
+    "logs/legacy-clone-parser-build-v2.log": "5cf6b03e66b75917219c5d5bd829c30cee64eb355a471afea3179de156b5995d",
+    "logs/legacy-clone-focused-v1.log": "d0836a44f33d1361ac3ec30a226ca2453830d4be887c41739c20480494384282",
+    "logs/legacy-clone-focused-v6.log": "fc7ef763bc2d2ad4685d032dab1b222c9296fb2ad56fa88b372fa930373801da",
+    "logs/legacy-clone-wpt-v2.log": "adee4a8827e58ff2a3468ab286dd2d3cf47ca2027a268c1f98d2cb816129f53b",
+    "logs/legacy-clone-node-chrome-record-v1.log": "b3b7885c2d48ce0b538a0e05ae70a20297beeb27a1b8193926f2fd3f0a3c3217"
+  },
+  "packedSha256": "4fcab30cc63f6945a3ad4c41f117ea8b2c1e95dac6e5964789b30d3c4b83a1cc",
+  "limits": [
+    "No new full401 battery",
+    "No full WebIDL or browsing-context claim for legacy interfaces",
+    "The existing Element/HTMLElement parent remains shared; these six interface constructors/prototypes are per-window",
+    "CSS addon reused from prior local feature artifact; fresh parser built normally twice with the reviewed SDK",
+    "XML document base-URL WIP excluded from this feature"
+  ]
+}

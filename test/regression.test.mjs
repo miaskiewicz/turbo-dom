@@ -50,7 +50,7 @@ test('compareDocumentPosition: contains, contained, preceding, following', () =>
   assert.equal(c1.compareDocumentPosition(c2) & 4, 4);  // FOLLOWING
   assert.equal(c2.compareDocumentPosition(c1) & 2, 2);  // PRECEDING
   const detached = document.createElement('q');
-  assert.equal(c1.compareDocumentPosition(detached), 1); // DISCONNECTED-ish
+  assert.ok([35, 37].includes(c1.compareDocumentPosition(detached)));
 });
 
 // ----------------------------------------------------------- attributes ----
@@ -105,7 +105,7 @@ test('live collection is a spec object (typeof + Object.keys)', () => {
   const c = document.getElementsByTagName('i');
   assert.equal(typeof c, 'object');                 // not 'function'
   assert.deepEqual(Object.keys(c), ['0', '1']);     // enumerable indices only
-  assert.deepEqual(Object.getOwnPropertyNames(c).sort(), ['0', '1', 'length']);
+  assert.deepEqual(Object.getOwnPropertyNames(c).sort(), ['0', '1']);
 });
 
 test('input setRangeText splices the value', () => {

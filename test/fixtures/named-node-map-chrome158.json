@@ -1,0 +1,866 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "named-node-map-probe.js",
+  "probeSha256": "cbe85bad724495fc34566f1116e06a6e9d492f3a929682b81699e1b86737edb3",
+  "collector": "named-node-map-chrome-control.mjs",
+  "collectorSha256": "45c09b9c1bdfdb03299e6ab7cb2076c62345121ce1ac5fca33346a789d09c6ad",
+  "capturedAtUtc": "2026-12-15T23:09:29.003Z",
+  "result": [
+    {
+      "type": [
+        true,
+        true,
+        "[object NamedNodeMap]"
+      ],
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "enumerable": [
+        "0",
+        "1"
+      ],
+      "index": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "named": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "length": null,
+      "method": true
+    },
+    {
+      "live": [
+        "0",
+        "1",
+        "b",
+        "c"
+      ],
+      "same": true,
+      "missing": true,
+      "present": true
+    },
+    {
+      "specialKeys": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "a",
+        "b",
+        "item",
+        "length",
+        "tostring",
+        "constructor",
+        "__proto__",
+        "p:x"
+      ],
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "item": true,
+      "length": 9,
+      "toString": "function",
+      "prefixed": true,
+      "upper": true
+    },
+    {
+      "op": "reflectSet",
+      "key": "0",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectSet",
+      "key": "99",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectSet",
+      "key": "a",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectSet",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "write",
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "new",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectSet",
+      "key": "length",
+      "result": {
+        "value": false
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictSet",
+      "key": "0",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictSet",
+      "key": "99",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictSet",
+      "key": "a",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictSet",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "write",
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "new",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictSet",
+      "key": "length",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDefine",
+      "key": "0",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDefine",
+      "key": "99",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDefine",
+      "key": "a",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDefine",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "defined",
+        "writable": false,
+        "enumerable": true,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "new",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDefine",
+      "key": "length",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "defined",
+        "writable": false,
+        "enumerable": true,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "length",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "objectDefine",
+      "key": "0",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "objectDefine",
+      "key": "99",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "objectDefine",
+      "key": "a",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "objectDefine",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "defined",
+        "writable": false,
+        "enumerable": true,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "new",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "objectDefine",
+      "key": "length",
+      "result": {
+        "value": true
+      },
+      "descriptor": {
+        "value": "defined",
+        "writable": false,
+        "enumerable": true,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "length",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDelete",
+      "key": "0",
+      "result": {
+        "value": false
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDelete",
+      "key": "99",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDelete",
+      "key": "a",
+      "result": {
+        "value": false
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDelete",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "reflectDelete",
+      "key": "length",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictDelete",
+      "key": "0",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": true,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictDelete",
+      "key": "99",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictDelete",
+      "key": "a",
+      "result": {
+        "error": "TypeError"
+      },
+      "descriptor": {
+        "value": "a",
+        "writable": false,
+        "enumerable": false,
+        "configurable": true,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictDelete",
+      "key": "new",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "op": "strictDelete",
+      "key": "length",
+      "result": {
+        "value": true
+      },
+      "descriptor": null,
+      "keys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "a": "1"
+    },
+    {
+      "frozenOwn": [
+        3,
+        4
+      ],
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "expando",
+        "Symbol(x)",
+        "a",
+        "b"
+      ],
+      "symbol": {
+        "value": 3,
+        "writable": false,
+        "enumerable": false,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "expando": {
+        "value": 4,
+        "writable": false,
+        "enumerable": false,
+        "configurable": false,
+        "get": "undefined",
+        "set": "undefined"
+      },
+      "prevent": {
+        "value": false
+      },
+      "preventThrow": {
+        "error": "TypeError"
+      },
+      "extensible": true
+    },
+    {
+      "prototypeLength": {
+        "error": "TypeError"
+      },
+      "prototypeIndex": true,
+      "prototypeNamed": true,
+      "receiverWrite": {
+        "value": false
+      },
+      "own": null
+    },
+    {
+      "ownBefore": [
+        7,
+        {
+          "value": 7,
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": "undefined",
+          "set": "undefined"
+        }
+      ],
+      "write": {
+        "value": true
+      },
+      "deleted": {
+        "value": true
+      },
+      "revealed": true
+    },
+    {
+      "nullPrototypeKeys": [
+        "0",
+        "1",
+        "a",
+        "b"
+      ],
+      "get": "1",
+      "length": 2
+    },
+    {
+      "numericNames": [
+        "0",
+        "1",
+        "2",
+        "0",
+        "01",
+        "100"
+      ],
+      "numericLookup": [
+        "0",
+        "01",
+        true
+      ],
+      "desc": null
+    },
+    {
+      "private": [
+        3,
+        "1",
+        "2",
+        true
+      ],
+      "calls": 0
+    },
+    {
+      "brands": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ],
+      "calls": 0
+    },
+    {
+      "missing": [
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        },
+        {
+          "error": "TypeError"
+        }
+      ]
+    }
+  ]
+}

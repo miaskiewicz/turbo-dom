@@ -63,11 +63,11 @@ fn run_probe(probe: &str, prelude: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(scope, HOST);
+    crate::browser_env::run_js_checked(scope, HOST);
     capture_popover_scheduler(scope);
     let global = scope.get_current_context().global(scope);
     let key = v8::String::new(scope, "__viewTransitionHost").unwrap();
@@ -76,7 +76,7 @@ fn run_probe(probe: &str, prelude: &str) -> serde_json::Value {
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
         .unwrap();
     capture_view_transition_host(scope, host);
-    run_js(scope, prelude);
+    crate::browser_env::run_js_checked(scope, prelude);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify)",
         probe.trim().trim_end_matches(';')
@@ -227,15 +227,15 @@ fn view_transitions_complete_without_a_host() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__clock=0;globalThis.__timers=[];globalThis.setTimeout=(callback,delay)=>{__timers.push([__clock+(delay||0),callback]);__timers.sort((a,b)=>a[0]-b[0]);};globalThis.performance={now:()=>__clock};",
     );
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__log=[];const transition=document.startViewTransition(()=>__log.push('callback:'+(document.activeViewTransition===transition)));transition.updateCallbackDone.then(()=>__log.push('ucd'));transition.ready.then(()=>__log.push('ready:'+document.documentElement.matches(':active-view-transition')));transition.finished.then(()=>__log.push('finished:'+(__clock>=250)+':'+document.activeViewTransition));",
     );

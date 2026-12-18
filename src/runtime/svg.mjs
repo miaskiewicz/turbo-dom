@@ -34,8 +34,8 @@ export class SVGAnimatedLength {
 
 export class SVGAnimatedString {
   constructor(host, attr) { this.__host = host; this.__attr = attr; }
-  get baseVal() { return this.__host.getAttribute(this.__attr) || ''; }
-  set baseVal(v) { this.__host.setAttribute(this.__attr, String(v)); }
+  get baseVal() { return (this.__attr === 'class' ? this.__host.getAttributeNS(null, this.__attr) : this.__host.getAttribute(this.__attr)) || ''; }
+  set baseVal(v) { if (this.__attr === 'class') this.__host.setAttributeNS(null, this.__attr, String(v)); else this.__host.setAttribute(this.__attr, String(v)); }
   get animVal() { return this.baseVal; }
 }
 

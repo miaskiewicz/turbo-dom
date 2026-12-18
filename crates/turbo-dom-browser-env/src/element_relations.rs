@@ -21,6 +21,10 @@ pub(super) fn attribute_changed<'s>(
     element: v8::Local<'s, v8::Object>,
     name: &str,
 ) {
+    if name == "selected" {
+        let none = v8::undefined(scope);
+        select_element::move_hook(scope, element, "attribute", none.into());
+    }
     if matches!(name, "href" | "target") {
         if let Some(handle) = handle_of(scope, element) {
             document_base::attribute_changed(handle, name);
@@ -43,6 +47,7 @@ pub(super) fn attribute_changed<'s>(
         selection::type_changed(scope, element);
     }
     if name == "src" {
+        collection_records::image_source_changed(scope, element);
         html_media::attribute_changed(scope, element);
     }
     if !name.starts_with("aria-") && !matches!(name, "popovertarget" | "commandfor" | "interestfor")
@@ -128,6 +133,104 @@ mod tests {
           let third=true;list.forEach((value,index,owner)=>{third=third&&owner===list&&owner[index]===value;});
           const keys=Array.from(list.keys()).join(',')==='0'&&Array.from(list.entries()).map(pair=>pair.join(':')).join(',')==='0:later';
           return JSON.stringify({identity,indices,raw,atomic,empty,whitespace,supports,brand,contains,forced,replace,replaceOrder,assigned,live,part,argumentsValid,third,keys});
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn token_list_for_each_matches_array_prototype_and_live_iteration() {
+        check_contract(
+            r#"(()=>{
+              const el=document.createElement('span');el.className='a b c';const list=el.classList;
+              const descriptor=Object.getOwnPropertyDescriptor(DOMTokenList.prototype,'forEach');
+              const identity=list.forEach===Array.prototype.forEach&&descriptor.writable&&descriptor.enumerable&&descriptor.configurable;
+              const seen=[];list.forEach((v,i)=>{seen.push([v,i]);if(i===0){list.remove('b');list.add('d','e');}});
+              const live=JSON.stringify(seen)==='[["a",0],["c",1],["d",2]]';
+              const values=[];list.forEach.call({0:'x',2:'z',length:3},(v,i)=>values.push([v,i]));
+              const generic=JSON.stringify(values)==='[["x",0],["z",2]]';
+              let bad=false;try{list.forEach(null)}catch(e){bad=e instanceof TypeError;}
+              return JSON.stringify({identity,live,generic,bad});
+            })()"#,
+        );
+    }
+
+    #[test]
+    fn svg_anchor_rel_list_matches_chrome158() {
+        check_contract(
+            r#"(()=>{
+              const n='http://www.w3.org/2000/svg',a=document.createElementNS(n,'a'),g=document.createElementNS(n,'g'),h=document.createElement('a');
+              const d=Object.getOwnPropertyDescriptor(SVGAElement.prototype,'relList'),list=a.relList;
+              const surface=a.constructor.name==='SVGAElement'&&a instanceof SVGGraphicsElement&&Object.prototype.toString.call(list)==='[object DOMTokenList]'&&list===a.relList&&g.relList===undefined&&d.enumerable&&d.configurable&&d.get.length===0&&d.set.length===1;
+              a.relList='noopener noreferrer';const assign=a.getAttribute('rel')==='noopener noreferrer'&&list.length===2;
+              list.add('external');const mutate=a.getAttribute('rel')==='noopener noreferrer external'&&list.supports('noopener')&&!list.supports('external');
+              let brands=true;for(const value of [g,h,{}])try{d.get.call(value);brands=false}catch(e){brands=brands&&e instanceof TypeError;}
+              const borrowed=d.get.call(a)===list;
+              return JSON.stringify({surface,assign,mutate,brands,borrowed});
+            })()"#,
+        );
+    }
+
+    #[test]
+    fn svg_anchor_rel_list_foreign_realm_and_adoption() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html_checked(scope, "<!doctype html><body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html_checked(scope, "<!doctype html><body>");
+        }
+        let key = v8::String::new(scope, "child").unwrap();
+        parent
+            .global(scope)
+            .set(scope, key.into(), child.global(scope).into());
+        run_js_checked(
+            scope,
+            r#"(() => {
+          const n='http://www.w3.org/2000/svg',a=child.document.createElementNS(n,'a');
+          const own=Object.getOwnPropertyDescriptor(SVGAElement.prototype,'relList').get;
+          const foreign=Object.getOwnPropertyDescriptor(child.SVGAElement.prototype,'relList').get;
+          const list=own.call(a);if(list!==foreign.call(a))throw Error('foreign list identity');
+          a.setAttribute('rel','noopener');const clone=a.cloneNode(false);
+          if(own.call(clone).value!=='noopener')throw Error('clone lost rel');
+          document.adoptNode(a);if(own.call(a)!==list||list.value!=='noopener')throw Error('adopt lost rel');
+          Object.defineProperty(Element.prototype,'namespaceURI',{get(){throw Error('poison')}});
+          Object.defineProperty(Element.prototype,'localName',{get(){throw Error('poison')}});
+          if(own.call(a)!==list)throw Error('poisoned receiver check');
+          let rejected=false;try{own.call(document.createElementNS(n,'g'))}catch(e){rejected=e instanceof TypeError}if(!rejected)throw Error('wrong brand');
+        })()"#,
+        );
+        reset();
+    }
+
+    #[test]
+    fn svg_anchor_rel_list_foreign_realm_survives_snapshot() {
+        super::super::tests::init_v8();
+        snapshot_blob().expect("browser environment snapshot");
+        struct Restore(bool);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+            }
+        }
+        let _restore = Restore(SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true)));
+        svg_anchor_rel_list_foreign_realm_and_adoption();
+    }
+
+    #[test]
+    fn token_list_replace_converts_both_arguments_before_validation() {
+        check_contract(
+            r#"(()=>{
+          const list=document.createElement('i').classList;list.value='keep';
+          const cases=[[' ','','SyntaxError'],['',' ','SyntaxError'],[' ','x','InvalidCharacterError'],['x',' ','InvalidCharacterError'],['x','','SyntaxError']];
+          let precedence=true;for(const [a,b,want] of cases){let got;try{list.replace(a,b)}catch(e){got=e.name}if(got!==want)precedence=false;}
+          const calls=[];let error;try{list.replace({toString(){calls.push('old');return ' '}},{toString(){calls.push('new');return ''}})}catch(e){error=e.name}
+          let thrown=false;try{list.replace(' ',{toString(){throw new RangeError('new')}})}catch(e){thrown=e instanceof RangeError}
+          return JSON.stringify({precedence,conversion:calls.join(',')==='old,new'&&error==='SyntaxError',thrown,atomic:list.value==='keep'});
         })()"#,
         );
     }

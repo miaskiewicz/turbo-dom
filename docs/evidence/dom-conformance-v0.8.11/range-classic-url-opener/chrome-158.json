@@ -1,0 +1,72 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "914431a0b8bfb2aab653063ac8a00169d0c3069bd4b6fc5b0cee8ef02aa008e1",
+  "resources": {
+    "/dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+    "/dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+    "/resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "/resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "result": {
+    "before": [
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test",
+      "http://wpt.test/dom/ranges/asset?q=1#x",
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "about:blank",
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "changed": [
+      "http://wpt.test/dom/ranges/Range-set.html?changed=1#h",
+      "http://wpt.test/dom/ranges/Range-set.html?changed=1#h",
+      "http://wpt.test/dom/ranges/Range-set.html?changed=1#h",
+      "http://wpt.test/dom/ranges/Range-set.html?changed=1#h",
+      "http://wpt.test",
+      "http://wpt.test/dom/ranges/asset?q=1#x"
+    ],
+    "withBase": [
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/base/",
+      "http://wpt.test/dom/base/asset?q=1#x"
+    ],
+    "restored": [
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/ranges/Range-set.html",
+      "http://wpt.test/dom/ranges/asset?q=1#x"
+    ],
+    "opener": [
+      [
+        "get opener",
+        "set opener",
+        true,
+        true,
+        "TypeError"
+      ],
+      [
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      [
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ]
+    ]
+  }
+}

@@ -16,13 +16,13 @@ pub(crate) fn native_transform(
     width: f32,
     height: f32,
 ) -> Option<NativeTransform> {
-    let value = style.get("transform")?;
-    if is_none_keyword(value) {
+    let value = normalized_transform(style.get("transform")?);
+    if is_none_keyword(&value) {
         return None;
     }
     let mut matrix = IDENTITY;
     let mut any = false;
-    for (name, args) in transform_functions(value) {
+    for (name, args) in transform_functions(&value) {
         let next = function(&name, &args, bs.font_size, [width, height])?;
         matrix = multiply(matrix, next);
         any = true;
@@ -47,14 +47,19 @@ fn function(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 
         }
         "scale" | "scale3d" | "scalex" | "scaley" => Some(scale(name, args)),
         "rotate" | "rotatez" => Some(rotation(args)),
-        "skewx" | "skewy" => Some(skew(name, args)),
+        "skew" | "skewx" | "skewy" => Some(skew(name, args)),
         "matrix" => matrix(args),
         _ => None,
     }
 }
 fn number(args: &[&str], index: usize, default: f64) -> f64 {
     args.get(index)
-        .and_then(|value| value.parse().ok())
+        .and_then(|value| {
+            value
+                .parse()
+                .ok()
+                .or_else(|| parse_calculated_number(value))
+        })
         .unwrap_or(default)
 }
 fn length(value: Option<&&str>, fs: f32, basis: f32) -> f64 {
@@ -85,14 +90,22 @@ fn scale(name: &str, args: &[&str]) -> [f64; 6] {
     };
     [a, 0.0, 0.0, d, 0.0, 0.0]
 }
-fn angle(args: &[&str]) -> f64 {
+fn angle(args: &[&str], normalize: bool) -> f64 {
     let Some(value) = args.first() else {
         return 0.0;
     };
+    if let Some(degrees) = parse_calculated_angle(value) {
+        return if normalize {
+            degrees.rem_euclid(360.0)
+        } else {
+            degrees
+        }
+        .to_radians();
+    }
     let units = [
         ("deg", std::f64::consts::PI / 180.0),
-        ("rad", 1.0),
         ("grad", std::f64::consts::PI / 200.0),
+        ("rad", 1.0),
         ("turn", std::f64::consts::TAU),
     ];
     for (unit, factor) in units {
@@ -103,20 +116,31 @@ fn angle(args: &[&str]) -> f64 {
     value.parse::<f64>().unwrap_or(0.0).to_radians()
 }
 fn rotation(args: &[&str]) -> [f64; 6] {
-    let (s, c) = angle(args).sin_cos();
+    let (s, c) = angle(args, true).sin_cos();
     [c, s, -s, c, 0.0, 0.0]
 }
 fn skew(name: &str, args: &[&str]) -> [f64; 6] {
     let mut out = IDENTITY;
-    out[if name == "skewx" { 2 } else { 1 }] = angle(args).tan();
+    if name != "skewy" {
+        out[2] = angle(args, false).tan();
+    }
+    if name == "skewy" {
+        out[1] = angle(args, false).tan();
+    } else if name == "skew" && args.len() > 1 {
+        out[1] = angle(&args[1..], false).tan();
+    }
     out
 }
 fn matrix(args: &[&str]) -> Option<[f64; 6]> {
     let values = args
         .iter()
-        .map(|value| value.parse::<f64>())
-        .collect::<Result<Vec<_>, _>>()
-        .ok()?;
+        .map(|value| {
+            value
+                .parse::<f64>()
+                .ok()
+                .or_else(|| parse_calculated_number(value))
+        })
+        .collect::<Option<Vec<_>>>()?;
     values.try_into().ok()
 }
 fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
@@ -194,7 +218,7 @@ mod tests {
         ] {
             assert!(capture(value).is_none(), "{value}");
         }
-        assert_eq!(angle(&[]), 0.0);
+        assert_eq!(angle(&[], true), 0.0);
         let style = ComputedStyle::from_pairs([("font-size", "16px")]);
         let bs = resolve_box_style(
             &style,

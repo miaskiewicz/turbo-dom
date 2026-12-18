@@ -1,0 +1,117 @@
+{
+  "hashes": {
+    "dom/attributes-are-nodes.html": "6477bf99390a853034c8bedbea76734e4aabbcf5cc756093c2079bc6c02eb759",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attrs are subclasses of Nodes",
+            0
+          ],
+          [
+            "appendChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "replaceChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "insertBefore with an attribute as the child should fail",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attrs are subclasses of Nodes",
+            0
+          ],
+          [
+            "appendChild with an attribute as the child should fail",
+            0
+          ],
+          [
+            "replaceChild with an attribute as the child should fail",
+            0
+          ],
+          [
+            "insertBefore with an attribute as the child should fail",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attrs are subclasses of Nodes",
+            1
+          ],
+          [
+            "appendChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "replaceChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "insertBefore with an attribute as the child should fail",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Attrs are subclasses of Nodes",
+            1
+          ],
+          [
+            "appendChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "replaceChild with an attribute as the child should fail",
+            1
+          ],
+          [
+            "insertBefore with an attribute as the child should fail",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

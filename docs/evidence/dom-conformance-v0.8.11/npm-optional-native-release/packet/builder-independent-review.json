@@ -1,0 +1,46 @@
+{
+  "verdict": "source, actual payload and gate clear conditional on committed pipeline inventory dependency",
+  "commit": "ad25efee200e48d3cc45d1a890044538f9547ad5",
+  "sourceHashes": {
+    "native-collections/README.md": "3695d25a37f74e614591948578ccda6583b0828c71e36ed101fb300da41e8c51",
+    "package.json": "a5762d458a099b542e1f984d2e349c5ee61cda3dc68ea78c47b9528bb9c4fab3",
+    "scripts/agent/build-collection-host.mjs": "4eae09b2b0643d0b1ed617e49659446e3154ceaa72ae5a65b1b54a845a1ac6d0",
+    "scripts/agent/collection-host-toolchain.mjs": "28dec6d9c74e5d37dd02d0c64f7d569871e06be8a69760e202dcc1f9215cf828",
+    "test/collection-host-toolchain.test.mjs": "bb3a98995ba3060de23feeeca59eeb5442aeced0749f55c4ca0fd3d721369082"
+  },
+  "dependency": {
+    "path": "native-collections/inventory.json",
+    "status": "absent from commit; exact untracked copy supplied by incoming dual_mode_battery pipeline work",
+    "sha256": "4bd9554cdab90b3978b1bb8f22b0cdf9ffb39821e897fe2339f1b95850f827f2",
+    "mergeRequirement": "merge committed inventory first or atomically with builder; standalone builder/package is not complete"
+  },
+  "actualPayload": {
+    "path": "/private/tmp/optional-native-release-build-v3/collection-host.node-v147.darwin-arm64.node",
+    "sha256": "644e21338807c6b3785ad328378bed2cd93d4cbfbfccec03840115da8e9b71b1",
+    "minos": "13.5",
+    "sdk": "27.2",
+    "machine": "arm64",
+    "apiVersion": 2,
+    "nodeAbi": 147,
+    "actualNativeControls": "immutable exports, genuine wrapper, ordinary rejection independently PASS",
+    "receiptSourceBuilderHelperInventoryHeadersNodeHashesExact": true
+  },
+  "tests": {
+    "independentToolchain": {
+      "pass": 6,
+      "fail": 0,
+      "skip": 0
+    },
+    "normal": {
+      "total": 2539,
+      "pass": 2530,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.39
+    }
+  },
+  "limits": "Only qualified Node26.11/macOSarm64 native payload. Deployment metadata is not execution proof on macOS13.5 or other older OS. CI/release assembly and foreign distribution still open. No build by reviewer."
+}

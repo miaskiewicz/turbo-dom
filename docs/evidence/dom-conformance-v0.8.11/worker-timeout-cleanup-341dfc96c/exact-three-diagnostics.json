@@ -1,0 +1,582 @@
+{
+  "kind": "Separate exact-worker diagnostics; do not replace archived battery timeouts",
+  "rows": [
+    {
+      "engine": "npm",
+      "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/npm-xml-worker.mjs",
+        "pid": 96975,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T10:36:10.220Z",
+        "elapsedMs": 104,
+        "firstOutputMs": 101,
+        "stdoutBytes": 6519,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 96975
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 45,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 87486,
+              "systemCPUTime": 17839,
+              "maxRSS": 69984,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5030,
+              "majorPageFault": 96,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 8,
+              "involuntaryContextSwitches": 183
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            4.45654296875,
+            5.8681640625,
+            6.25634765625
+          ],
+          "freeMemoryBytes": 10159243264
+        },
+        "hostEnd": {
+          "loadAverage": [
+            4.45654296875,
+            5.8681640625,
+            6.25634765625
+          ],
+          "freeMemoryBytes": 10119479296
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        }
+      },
+      "result": {
+        "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "resources": {
+          "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/nodes/Document-createProcessingInstruction.js": "6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65"
+        },
+        "results": [
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\" and data \"?>\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"-A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \".A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"0A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \" A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\tA\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"A B\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"A\\tB\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"·A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"×A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"A×\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"÷A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"A÷\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \";\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \" \" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\ud800\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\ufffe\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\uffff\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"󰀀\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"􏿿\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\\\A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"\\f\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target 0 and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should throw an INVALID_CHARACTER_ERR for target \"0\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"xml:fail\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \":\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"_0\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"A-B\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"A.B\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"A·A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"À\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"a0\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+            "status": 1,
+            "message": "Invalid processing instruction"
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"𐀀\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Document.createProcessingInstruction in XML documents",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "windowHost": {
+          "model": "split-vm-global-real-window",
+          "xmlParser": "saxes-6.0.0-preparsed",
+          "namespaceAttributes": "namespace-aware",
+          "inputEncoding": "not-modeled",
+          "parserSha256": "d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423",
+          "parserDependencies": {
+            "ed5": "ea350479ab6f6553c0c3395c30ec440fb39821f6902081939831ddf1b5e8fd0f",
+            "ed2": "461d5c71cc6076dc16aebbfd2d3c506481df5a74f43631d82372a6ffdc239d69",
+            "xmlns": "ff14ffa3a2cdfdd1b6077c4a8443dc949f53d5bb56de5ed89d4dbc5d9fdf08f7"
+          },
+          "mime": "application/xhtml+xml"
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "engine": "browserEnv",
+      "file": "dom/nodes/Element-removeAttribute.html",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/nodes-document-worker.mjs",
+        "pid": 96976,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T10:36:10.337Z",
+        "elapsedMs": 399,
+        "firstOutputMs": 396,
+        "stdoutBytes": 783,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 96976
+          },
+          {
+            "stage": "probe-start",
+            "elapsedMs": 34,
+            "executable": "/private/tmp/dom-final-9a5-artifacts/wpt_document_probe",
+            "timeoutMs": 12000
+          },
+          {
+            "stage": "probe-end",
+            "elapsedMs": 342,
+            "status": 0,
+            "signal": null,
+            "errorCode": null
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 343,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 76023,
+              "systemCPUTime": 16756,
+              "maxRSS": 70208,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5042,
+              "majorPageFault": 92,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 4,
+              "ipcReceived": 2,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 3,
+              "involuntaryContextSwitches": 149
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            4.45654296875,
+            5.8681640625,
+            6.25634765625
+          ],
+          "freeMemoryBytes": 10075832320
+        },
+        "hostEnd": {
+          "loadAverage": [
+            4.5,
+            5.853515625,
+            6.24853515625
+          ],
+          "freeMemoryBytes": 10059382784
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        }
+      },
+      "result": {
+        "file": "dom/nodes/Element-removeAttribute.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/nodes/Element-removeAttribute.html": "d18a4bb4b146b05f6b298648635c2472529eddf4dd5cd521b5c8d04076aa5678",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "stderr": ""
+    },
+    {
+      "engine": "chrome",
+      "file": "dom/nodes/name-validation.html",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+        "pid": 96978,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T10:36:10.747Z",
+        "elapsedMs": 893,
+        "firstOutputMs": 848,
+        "stdoutBytes": 939,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 96978
+          },
+          {
+            "stage": "child-start",
+            "elapsedMs": 105,
+            "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            "detached": true
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 833,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 190581,
+              "systemCPUTime": 41484,
+              "maxRSS": 128800,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 8716,
+              "majorPageFault": 97,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 77,
+              "ipcReceived": 60,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 1,
+              "involuntaryContextSwitches": 1251
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            4.5,
+            5.853515625,
+            6.24853515625
+          ],
+          "freeMemoryBytes": 10031185920
+        },
+        "hostEnd": {
+          "loadAverage": [
+            4.5,
+            5.853515625,
+            6.24853515625
+          ],
+          "freeMemoryBytes": 10104750080
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 1,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        }
+      },
+      "result": {
+        "file": "dom/nodes/name-validation.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/name-validation.html": "aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Valid and invalid characters in createElement.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Valid and invalid characters in createElementNS and createDocument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Valid and invalid characters in setAttribute, toggleAttribute, and createAttribute.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Valid and invalid characters in setAttributeNS and createAttributeNS.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Valid and invalid characters in createDocumentType.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "stderr": ""
+    }
+  ]
+}

@@ -653,10 +653,16 @@ fn page_processing_instructions_match_chrome156() {
     assert_eq!(control["browser"], "Chrome/156.0.8078.47");
     let describe = format!("JSON.stringify({})", control["describe"].as_str().unwrap());
     let installers: [fn(&mut v8::PinScope, &str); 3] = [
-        install_with_html,
-        install_with_html_source_positions,
+        crate::browser_env::install_with_html_checked,
         |scope, html| {
-            install_with_utf16_source_positions(scope, &html.encode_utf16().collect::<Vec<_>>());
+            crate::browser_env::with_checked_bootstrap(|| {
+                install_with_html_source_positions(scope, html)
+            })
+        },
+        |scope, html| {
+            crate::browser_env::with_checked_bootstrap(|| {
+                install_with_utf16_source_positions(scope, &html.encode_utf16().collect::<Vec<_>>())
+            });
         },
     ];
     crate::browser_env::tests::init_v8();

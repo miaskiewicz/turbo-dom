@@ -325,3 +325,35 @@ fn viewport_declarations_must_name_an_html_svg_element() {
     }
     assert!(capture(&nodes, &ids(&[0, 0]), &[SourceId(2)]).is_ok());
 }
+
+#[test]
+fn initial_svg_dimensions_do_not_revive_presentation_attributes() {
+    for (style, width, height) in [
+        ("width:initial;height:48px", 64.0, 48.0),
+        ("width:unset;height:48px", 64.0, 48.0),
+        ("inline-size:var(--missing);height:48px", 64.0, 48.0),
+        ("width:48px;height:var(--missing)", 48.0, 36.0),
+        ("width:48px;height:initial", 48.0, 36.0),
+        ("width:48px;block-size:unset", 48.0, 36.0),
+        // Invalid specified values leave the presentation attribute in the cascade.
+        ("width:invalid;height:48px", 32.0, 48.0),
+        ("width:48px;height:invalid", 48.0, 24.0),
+    ] {
+        let case = serde_json::json!({"attrs":{"width":"32","height":"24"},"style":style});
+        let snapshot = capture(&graph(&case), &identities(), &[SourceId(2)]).unwrap();
+        let source = snapshot.source(SourceId(2)).unwrap();
+        let used = source
+            .fragment_indices
+            .iter()
+            .map(|&index| &snapshot.fragments()[index])
+            .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .used_box
+            .unwrap();
+        assert_eq!(
+            (used.content_width, used.content_height),
+            (width, height),
+            "{style}"
+        );
+    }
+}

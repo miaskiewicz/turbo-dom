@@ -53,7 +53,7 @@ test('parity corpus: compounds, combinators, attrs, pseudos', () => {
 // ── Chrome 156 grammar (miaskiewicz/turbo-dom#18): no leniency ──────────────
 test('a type selector must come first in its compound (div[id=x]y is a SyntaxError)', () => {
   const { document } = createEnvironment('<!doctype html><body><div id="x">hi</div></body>');
-  assert.throws(() => document.querySelectorAll('div[id=x]y'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('div[id=x]y'), {name:'SyntaxError'});
   for (const bad of ['.foo*', 'div*', '[a]div', ':not(p)x']) assert.throws(() => parseSelectorList(bad), SyntaxError, bad);
   assert.deepEqual(one('*'), cx(cmp({ tag: '*' })));
   assert.deepEqual(one('DIV'), cx(cmp({ tag: 'div' }))); // type lowercased
@@ -85,7 +85,7 @@ test('leading/trailing/repeated whitespace is trimmed; all whitespace kinds work
 
 test('a dangling trailing combinator is a SyntaxError (a >)', () => {
   const { document } = createEnvironment('<!doctype html><body><a>x</a><a>y</a></body>');
-  assert.throws(() => document.querySelectorAll('a >'), SyntaxError);
+  assert.throws(() => document.querySelectorAll('a >'), {name:'SyntaxError'});
   assert.throws(() => parseSelectorList('a ~'), SyntaxError);
   assert.equal(document.querySelectorAll('a').length, 2);
 });

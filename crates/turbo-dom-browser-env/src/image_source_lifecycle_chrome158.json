@@ -1,0 +1,72 @@
+{
+  "about": "Pinned Chrome control for synchronous HTMLImageElement source mutation. Local DOM tests seed host-owned decoded pixels; no local PNG loader is implied.",
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "4d62052f3057605feb2ba613fc51465b44502b65715d84e37384c1fe442e3d16",
+  "result": [
+    [
+      "src",
+      false,
+      2,
+      true,
+      false,
+      true
+    ],
+    [
+      "same",
+      true,
+      2,
+      true,
+      true,
+      true
+    ],
+    [
+      "set",
+      false,
+      2,
+      true,
+      false,
+      true
+    ],
+    [
+      "attr",
+      false,
+      2,
+      true,
+      false,
+      true
+    ],
+    [
+      "node",
+      false,
+      2,
+      true,
+      false,
+      true
+    ],
+    [
+      "ns",
+      true,
+      2,
+      true,
+      true,
+      true
+    ],
+    [
+      "remove",
+      true,
+      0,
+      false,
+      false,
+      true
+    ],
+    [
+      "empty",
+      true,
+      0,
+      false,
+      false,
+      true
+    ]
+  ]
+}

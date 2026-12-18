@@ -14,6 +14,7 @@ pub(crate) fn items(
     config: RetainedRenderConfig,
 ) -> Result<Vec<&Fragment>, RenderError> {
     let mut bytes = admit_images(scene, config.max_resource_bytes)?;
+    admit_polygons(scene, &mut bytes, config.max_resource_bytes)?;
     let mut fonts = std::collections::HashSet::new();
     let mut output = Vec::new();
     let mut stack = vec![(scene.scene.snapshot.galley(), 0usize)];
@@ -42,6 +43,35 @@ pub(crate) fn items(
     Ok(output)
 }
 
+fn admit_polygons(
+    scene: &PreparedScene,
+    bytes: &mut usize,
+    limit: usize,
+) -> Result<(), RenderError> {
+    if let Some(metadata) = scene.scene.snapshot.paint_metadata() {
+        for polygon in metadata.polygon_styles().values() {
+            let payload = polygon
+                .point_count()
+                .checked_mul(std::mem::size_of::<
+                    [turbo_dom_layout::layout::value::LengthPct; 2],
+                >())
+                .ok_or(RenderError::BudgetExceeded)?;
+            add_payload(bytes, payload, limit)?;
+            let contours = polygon
+                .contour_count()
+                .checked_mul(std::mem::size_of::<usize>())
+                .ok_or(RenderError::BudgetExceeded)?;
+            add_payload(bytes, contours, limit)?;
+            let curves = polygon
+                .curve_slot_count()
+                .checked_mul(std::mem::size_of::<Option<[[f32; 2]; 2]>>())
+                .ok_or(RenderError::BudgetExceeded)?;
+            add_payload(bytes, curves, limit)?;
+        }
+    }
+    Ok(())
+}
+
 fn admit_structure(
     f: &Fragment,
     depth: usize,
@@ -62,7 +92,17 @@ pub(crate) fn compare(
     stats: &mut RenderWorkStats,
 ) -> Result<Damage, RenderError> {
     stats.examined_items = (previous.len() + new.len()) as u64;
-    if !images_equal(old, next) || old.layers != next.layers {
+    let old_polygons = old
+        .scene
+        .snapshot
+        .paint_metadata()
+        .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles);
+    let new_polygons = next
+        .scene
+        .snapshot
+        .paint_metadata()
+        .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles);
+    if !images_equal(old, next) || old.layers != next.layers || old_polygons != new_polygons {
         return Ok(Damage::Full(Reason::ResourcesChanged));
     }
     if !same_topology(previous, new) {

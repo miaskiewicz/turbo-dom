@@ -124,3 +124,40 @@ fn rehydrating_a_bare_context_sets_no_slot() {
     rehydrate_context(scope, context);
     assert!(slot_functions(scope, context).is_empty());
 }
+
+#[test]
+fn failed_store_does_not_publish_a_function_slot() {
+    struct FailedCapture(v8::Weak<v8::Function>);
+    impl context_rehydrate::FnSlot for FailedCapture {
+        const NAME: &'static str = "test.failed-capture";
+        fn wrap(function: v8::Weak<v8::Function>) -> Self {
+            Self(function)
+        }
+        fn weak(&self) -> &v8::Weak<v8::Function> {
+            &self.0
+        }
+    }
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    bootstrap_engine(scope);
+    let store = store_object(scope, context).unwrap();
+    assert_eq!(
+        store.set_integrity_level(scope, v8::IntegrityLevel::Frozen),
+        Some(true)
+    );
+    let source = v8::String::new(scope, "(()=>{})").unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let function = v8::Local::<v8::Function>::try_from(value).unwrap();
+    {
+        v8::tc_scope!(let caught, scope);
+        assert!(context_rehydrate::capture::<FailedCapture>(caught, function).is_none());
+    }
+    assert!(context.get_slot::<FailedCapture>().is_none());
+    reset();
+}

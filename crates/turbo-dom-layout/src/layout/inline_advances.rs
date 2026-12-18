@@ -102,14 +102,89 @@ fn prepare_word(word: &mut Word, scale: f32) {
         ));
     }
 }
+type SpaceKey = (*const u8, u32, u32, u32);
+type PairKey = (*const u8, u32, u32, char, char);
+
+#[derive(Default)]
+struct AdvanceCache {
+    last_space: Option<(SpaceKey, f64)>,
+    pairs: std::collections::HashMap<PairKey, Option<[f64; 3]>>,
+}
+
+impl AdvanceCache {
+    fn prepare_word(&mut self, word: &mut Word, scale: f32) {
+        for seg in &mut word.segs {
+            prepare_segment(seg, scale);
+        }
+        let source = word.spaces.first().or(word.advance_space.as_ref());
+        if let Some(s) = source.filter(|_| word.space_after != 0.0) {
+            let key = (
+                s.face.data().as_ptr(),
+                s.face.index(),
+                s.font_size.to_bits(),
+                s.letter_spacing.to_bits(),
+            );
+            let value = match self.last_space {
+                Some((old, value)) if key == old => value,
+                _ => {
+                    let width = native_text_advance::measure(
+                        &s.face,
+                        (s.font_size, scale),
+                        s.letter_spacing,
+                        " ",
+                        false,
+                        None,
+                    );
+                    self.last_space = Some((key, width));
+                    width
+                }
+            };
+            word.native_space = Some((s.node_id, value));
+        }
+    }
+
+    fn kerning(&mut self, word: &Word, next: &Word, scale: f32) -> Option<[f64; 3]> {
+        let (s, b, a) = space_kerning_pair(word, next)?;
+        let key = (
+            s.face.data().as_ptr(),
+            s.face.index(),
+            s.font_size.to_bits(),
+            b,
+            a,
+        );
+        if let Some(hit) = self.pairs.get(&key) {
+            *hit
+        } else {
+            let value = space_kerning(word, next, scale);
+            // Bound scratch memory; uncached pairs still compute the same value.
+            if self.pairs.len() < 128 {
+                self.pairs.insert(key, value);
+            }
+            value
+        }
+    }
+}
+
 pub(super) fn prepare(words: &mut [Word], scale: f32) {
+    // Short paragraphs avoid cache setup.
+    let reuse = words.len() >= 8;
+    let mut cache = AdvanceCache::default();
     for word in words.iter_mut() {
-        prepare_word(word, scale);
+        if reuse {
+            cache.prepare_word(word, scale);
+        } else {
+            prepare_word(word, scale);
+        }
     }
     for index in 1..words.len() {
         let (head, tail) = words.split_at_mut(index);
         let word = &mut head[index - 1];
-        let Some([before, middle, after]) = space_kerning(word, &tail[0], scale) else {
+        let kern = if reuse {
+            cache.kerning(word, &tail[0], scale)
+        } else {
+            space_kerning(word, &tail[0], scale)
+        };
+        let Some([before, middle, after]) = kern else {
             continue;
         };
         if let Some(last) = word.segs.last_mut() {
@@ -150,7 +225,7 @@ fn space_kerning_pair<'a>(word: &'a Word, next: &'a Word) -> Option<(&'a Seg, ch
 fn space_kerning(word: &Word, next: &Word, scale: f32) -> Option<[f64; 3]> {
     let (space, before, after) = space_kerning_pair(word, next)?;
     let advances = |text: &str| {
-        let glyphs = space.face.shape(text);
+        let glyphs = space.face.shape_shared(text);
         native_text_advance::advances(&space.face, (space.font_size, scale), &glyphs, 0.0)
     };
     let joined = advances(&format!("{before} {after}"));
@@ -261,15 +336,15 @@ mod tests {
         .unwrap();
         // This real face decomposes ALEF WITH MADDA ABOVE into a mark and base.
         // The adjustment's one-glyph-per-character premise therefore does not hold.
-        assert!(face.shape("\u{0622}").len() > 1);
+        assert!(face.shape_shared("\u{0622}").len() > 1);
         let decomposed = arabic_words("\u{0622} \u{0627}", &face);
         assert!(super::space_kerning_pair(&decomposed[0], &decomposed[1]).is_some());
         assert!(super::space_kerning(&decomposed[0], &decomposed[1], 1.0).is_none());
 
         // The same source/face with ordinary ALEF on each side is a genuine
         // three-glyph pair and must remain eligible for the adjustment.
-        assert_eq!(face.shape("\u{0627}").len(), 1);
-        assert_eq!(face.shape("\u{0627} \u{0627}").len(), 3);
+        assert_eq!(face.shape_shared("\u{0627}").len(), 1);
+        assert_eq!(face.shape_shared("\u{0627} \u{0627}").len(), 3);
         let ordinary = arabic_words("\u{0627} \u{0627}", &face);
         let deltas = super::space_kerning(&ordinary[0], &ordinary[1], 1.0).unwrap();
         assert!(deltas.iter().all(|value| value.is_finite()));
@@ -312,3 +387,7 @@ mod tests {
         assert_eq!(placed.clusters.len(), 0);
     }
 }
+
+#[cfg(test)]
+#[path = "inline_advance_perf_tests.rs"]
+mod advance_perf_tests;

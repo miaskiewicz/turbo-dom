@@ -52,7 +52,7 @@ fn visits_building(rows: usize) -> usize {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install(scope);
+        crate::browser_env::install_checked(scope);
         reset_work();
         let left = eval(
             scope,
@@ -106,7 +106,7 @@ fn with_page(f: impl FnOnce(&mut v8::PinScope)) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install(scope);
+        crate::browser_env::install_checked(scope);
         let global = context.global(scope);
         bind_method(scope, global, "__gc", gc);
         f(scope);
@@ -429,5 +429,70 @@ fn oversized_variadic_calls_bound_pin_storage_and_keep_attached_data() {
             ),
             "4999"
         );
+    });
+}
+
+#[test]
+fn character_data_values_do_not_rewalk_stable_ownership_components() {
+    with_page(|scope| {
+        eval(scope, "globalThis.keep=[];for(let i=0;i<120;i++){const n=document.createElement('span');n.marker=i;document.body.append(n);keep.push(n)}globalThis.text=document.createTextNode('abc');document.body.append(text);globalThis.range=document.createRange();range.setStart(text,1);range.setEnd(text,2);globalThis.observer=new MutationObserver(()=>{});observer.observe(text,{characterData:true,characterDataOldValue:true});'ready'");
+        host_turn(scope);
+        reset_work();
+        assert_eq!(eval(scope, "for(let i=0;i<200;i++){text.appendData('x');text.deleteData(3,1);text.insertData(0,'y');text.replaceData(0,1,'');text.data='abc';text.textContent='abc';text.nodeValue='abc'}JSON.stringify([text.data,range.startContainer===text,range.startOffset,range.endOffset,observer.takeRecords().length])"), "[\"abc\",true,0,0,1400]");
+        host_turn(scope);
+        assert_eq!(
+            wrappers_visited(),
+            0,
+            "value writes cannot move ownership roots"
+        );
+        assert_eq!(placements(), 0);
+        assert_eq!(
+            eval(
+                scope,
+                "__gc();keep.every((n,i)=>n.marker===i)&&text.data==='abc'"
+            ),
+            "true"
+        );
+    });
+}
+
+#[test]
+fn character_data_values_preserve_pending_structural_work_and_gc() {
+    with_page(|scope| {
+        eval(scope, "globalThis.keep=[];for(let i=0;i<600;i++)keep.push(document.createElement('i'));globalThis.left=document.createElement('div');globalThis.right=document.createElement('div');globalThis.text=document.createTextNode('abc');globalThis.sibling=document.createElement('b');sibling.marker=77;left.append(text,sibling);'ready'");
+        host_turn(scope);
+        reset_work();
+        assert_eq!(eval(scope, "text.appendData({toString(){right.append(sibling,text);globalThis.createdAfterMove=document.createElement('i');return '!'}});__gc();text.parentNode===right&&text.previousSibling===sibling&&sibling.marker===77"), "true");
+        host_turn(scope);
+        assert!(
+            placements() > 0,
+            "coercion's structural mutation must still reconcile"
+        );
+        assert_eq!(eval(scope, "left=null;sibling=null;__gc();text.parentNode===right&&text.previousSibling.marker===77&&text.data==='abc!'"), "true");
+        // Split and element textContent still create/move nodes.
+        reset_work();
+        assert_eq!(eval(scope, "const split=text.splitText(1);split.marker=88;right.textContent='replacement';__gc();split.marker===88&&split.parentNode===null&&right.textContent==='replacement'"), "true");
+        host_turn(scope);
+        assert!(wrappers_visited() > 0);
+    });
+}
+
+#[test]
+fn detached_leaf_factories_place_new_wrappers_without_rewalking_old_ones() {
+    with_page(|scope| {
+        eval(scope, "globalThis.xml=document.implementation.createDocument(null,'root');globalThis.created=[];__gc();'ready'");
+        host_turn(scope);
+        reset_work();
+        assert_eq!(eval(scope, "for(let i=0;i<100;i++){const rows=[document.createElement('p'),document.createElementNS('urn:test','n:p'),document.createTextNode('abc'),document.createComment('x'),document.createDocumentFragment(),document.createAttribute('a'),document.createAttributeNS('urn:test','n:a'),document.implementation.createDocumentType('html','',''),xml.createCDATASection('abc'),xml.createProcessingInstruction('x','abc')];for(const n of rows){n.marker=created.length;created.push(n)}}created.length"), "1000");
+        host_turn(scope);
+        assert_eq!(
+            wrappers_visited(),
+            0,
+            "fresh wrappers are placed by observe_component"
+        );
+        assert_eq!(eval(scope, "__gc();created.every((n,i)=>n.marker===i&&n.parentNode===null&&n.ownerDocument===(n.nodeType===4||n.nodeType===7?xml:document))"), "true");
+        assert_eq!(eval(scope, "(()=>{const n=created[0],a=created[5];n.setAttributeNode(a);document.body.append(n);__gc();return a.ownerElement===n&&a.marker===5&&n.marker===0})()"), "true");
+        host_turn(scope);
+        assert_eq!(eval(scope, "created=null;__gc();document.body.lastChild.marker===0&&document.body.lastChild.getAttributeNode('a').marker===5"), "true");
     });
 }

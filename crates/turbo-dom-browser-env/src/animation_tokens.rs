@@ -223,4 +223,51 @@ mod tests {
             .to_rust_string_lossy(scope);
         assert!(message.contains("RangeError") && message.contains("computation budget"));
     }
+    #[test]
+    fn substitute_rechecks_parent_budget_after_indexed_accessor_changes_value() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let callback = v8::Function::new(scope, substitute).unwrap();
+        let code = v8::String::new(scope, "globalThis.parentReads=0;globalThis.largeParent='x'.repeat(1048577);globalThis.parentTokens=['--x'];Object.defineProperty(parentTokens,1,{get(){return ++parentReads===1?'x':largeParent}});parentTokens").unwrap();
+        let values = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let source = v8::String::new(scope, "var(--x)").unwrap();
+        let receiver = v8::undefined(scope);
+        {
+            v8::tc_scope!(let scope, scope);
+            assert!(callback
+                .call(scope, receiver.into(), &[source.into(), values])
+                .is_none());
+            assert!(scope.has_caught());
+            assert!(!scope.has_terminated());
+            let error = scope.exception().unwrap().to_rust_string_lossy(scope);
+            assert!(
+                error.contains("RangeError") && error.contains("computation budget"),
+                "{error}"
+            );
+            scope.reset();
+            let key = v8::String::new(scope, "parentReads").unwrap();
+            assert_eq!(
+                context
+                    .global(scope)
+                    .get(scope, key.into())
+                    .unwrap()
+                    .int32_value(scope),
+                Some(2)
+            );
+            let name = v8::String::new(scope, "--x").unwrap();
+            let value = v8::String::new(scope, "2px").unwrap();
+            let values = v8::Array::new_with_elements(scope, &[name.into(), value.into()]);
+            let actual = callback
+                .call(scope, receiver.into(), &[source.into(), values.into()])
+                .unwrap();
+            assert_eq!(actual.to_rust_string_lossy(scope), "2px");
+            assert!(!scope.has_caught());
+        }
+    }
 }

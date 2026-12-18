@@ -106,6 +106,34 @@ impl CssEffectSnapshot {
     }
 }
 
+/// Read only the existing native effect index. `Some(true)` does not prove that
+/// unsynchronized declarative CSS cannot create an effect; the caller must prove
+/// that separately. No CSS lifecycle synchronization or guest callback runs.
+pub fn css_effect_index_empty(
+    scope: &mut v8::PinScope,
+    element: v8::Local<v8::Object>,
+) -> Option<bool> {
+    if scope.get_microtasks_policy() != v8::MicrotasksPolicy::Explicit {
+        return None;
+    }
+    let context = element.get_creation_context(scope)?;
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let _owner = DomScope::for_object(scope, element);
+    let handle = super::handle_of(scope, element)?;
+    if !super::with_tree(|tree| tree.node_type_id(handle) == 1)? || !super::is_browsing_context() {
+        return None;
+    }
+    v8::tc_scope!(let scope, scope);
+    let namespace = engine_namespace(scope)?;
+    let name = v8::String::new(scope, "hasNoIndexedCssEffects")?;
+    let function = v8::Local::<v8::Function>::try_from(namespace.get(scope, name.into())?).ok()?;
+    let value = function.call(scope, namespace.into(), &[element.into()])?;
+    if !value.is_boolean() {
+        return None;
+    }
+    Some(value.is_true())
+}
+
 /// Inspect a native element in its creation realm and owning document. `None`
 /// means unavailable (including reentry, invalid/non-element wrappers, foreign
 /// ownership, a retired context, modified standard builtin/shared/promise shapes or an

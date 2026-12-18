@@ -1,0 +1,188 @@
+{
+  "file": "dom/events/Event-dispatch-order-at-target.html",
+  "variant": "/dom/events/Event-dispatch-order-at-target.html",
+  "browserVersion": "158.0.8127.88",
+  "resources": {
+    "dom/events/Event-dispatch-order-at-target.html": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "chromeDelivery": {
+    "schema": 1,
+    "model": "playwright-response-bodies-v1",
+    "route": "chrome-worker.mjs",
+    "fixtureOrigin": "http://127.0.0.1:49450",
+    "resourceRole": "upstream-wpt-sha256",
+    "initScript": {
+      "sha256": "c9b363223ea8502d73a9645a7670b206101204b69900b09ab64faae68f53a877",
+      "bytes": 49
+    },
+    "instrumentation": {
+      "kind": "append-result-observers-v1",
+      "sha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6",
+      "bytes": 227
+    },
+    "generated": {},
+    "instrumented": {
+      "resources/testharness.js": {
+        "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+        "bytes": 198647,
+        "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "prefixBytes": 198420
+      }
+    },
+    "responses": [
+      {
+        "url": "http://127.0.0.1:49450/dom/events/Event-dispatch-order-at-target.html",
+        "path": "/dom/events/Event-dispatch-order-at-target.html",
+        "status": 200,
+        "mainDocument": true,
+        "contentType": "text/html",
+        "sha256": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68",
+        "bytes": 1708,
+        "resource": "dom/events/Event-dispatch-order-at-target.html",
+        "kind": "upstream"
+      },
+      {
+        "url": "http://127.0.0.1:49450/resources/testharnessreport.js",
+        "path": "/resources/testharnessreport.js",
+        "status": 200,
+        "mainDocument": false,
+        "contentType": "text/javascript",
+        "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "bytes": 1231,
+        "resource": "resources/testharnessreport.js",
+        "kind": "upstream"
+      },
+      {
+        "url": "http://127.0.0.1:49450/resources/testharness.js",
+        "path": "/resources/testharness.js",
+        "status": 200,
+        "mainDocument": false,
+        "contentType": "text/javascript",
+        "sha256": "6b36acf25f24ec23ef0b2c2202ab23385dd1be5dbe0ab59220ac00e5ba07f3b0",
+        "bytes": 198647,
+        "resource": "resources/testharness.js",
+        "kind": "instrumented-upstream",
+        "prefixBytes": 198420,
+        "prefixSha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "appendBytes": 227,
+        "appendSha256": "686c7072920dc4fde6a41d8cbb0715f878d3f7da2c9e6275c9db8486cf1b9ae6"
+      }
+    ],
+    "notRequested": [],
+    "ignored": [],
+    "errors": [],
+    "note": "Response body hashes record instrumented delivery, not untouched-WPT or independent execution certification."
+  },
+  "results": [
+    {
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Element",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+      "status": 1,
+      "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+    },
+    {
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Window",
+      "status": 1,
+      "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+    },
+    {
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on MessagePort",
+      "status": 1,
+      "message": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+    },
+    {
+      "name": "Listeners are invoked in correct order (AT_TARGET phase) on Document",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  },
+  "type": "testharness",
+  "outcome": "complete",
+  "domConformance": null,
+  "execution": {
+    "script": "/Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+    "pid": 2746,
+    "timeoutMs": 15000,
+    "startedAt": "2026-12-15T17:34:49.162Z",
+    "finishedAt": "2026-12-15T17:34:49.633Z",
+    "wallElapsedMs": 471,
+    "elapsedMs": 472,
+    "firstOutputMs": 425,
+    "stdoutBytes": 3639,
+    "stderrBytes": 0,
+    "trace": [
+      {
+        "pid": 2746,
+        "stage": "started",
+        "elapsedMs": 0
+      },
+      {
+        "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "detached": true,
+        "stage": "child-start",
+        "elapsedMs": 101
+      },
+      {
+        "code": 0,
+        "usage": {
+          "userCPUTime": 189903,
+          "systemCPUTime": 37115,
+          "maxRSS": 129792,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 8780,
+          "majorPageFault": 99,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 0,
+          "ipcSent": 83,
+          "ipcReceived": 63,
+          "signalsCount": 0,
+          "voluntaryContextSwitches": 0,
+          "involuntaryContextSwitches": 1280
+        },
+        "stage": "exit",
+        "elapsedMs": 416
+      }
+    ],
+    "traceTruncated": false,
+    "hostStart": {
+      "loadAverage": [
+        3.08642578125,
+        1.91162109375,
+        1.759765625
+      ],
+      "freeMemoryBytes": 60526411776
+    },
+    "hostEnd": {
+      "loadAverage": [
+        3.08642578125,
+        1.91162109375,
+        1.759765625
+      ],
+      "freeMemoryBytes": 60635545600
+    },
+    "cleanup": {
+      "scope": "process-group",
+      "graceMs": 100,
+      "pipeCloseLimitMs": 250,
+      "detachedChildrenObserved": 1,
+      "detachedCleanup": "worker-exit-hooks",
+      "errors": []
+    },
+    "status": 0,
+    "signal": null,
+    "errorCode": null
+  }
+}

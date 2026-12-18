@@ -1,0 +1,583 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "e5e2c02f59155ca9edf5e9e3bdc7aa7031e89f4a60675dd1d0efae7d82f7f5f3",
+  "viewport": [
+    300,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "results": [
+    {
+      "name": "rotated-ellipse",
+      "html": "<!doctype html><body style='margin:0'><div id=parent style='position:absolute;left:80px;top:60px;width:100px;height:60px;overflow:hidden;border-radius:30px / 15px;transform:rotate(30deg);transform-origin:0 0'><div id=target style='position:absolute;width:100px;height:60px;z-index:999'></div></div></body>",
+      "points": [
+        [
+          1,
+          1
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          50,
+          30
+        ],
+        [
+          99,
+          1
+        ],
+        [
+          99,
+          30
+        ],
+        [
+          1,
+          59
+        ],
+        [
+          70,
+          58
+        ]
+      ],
+      "result": {
+        "radii": [
+          "30px 15px",
+          "30px 15px",
+          "30px 15px",
+          "30px 15px"
+        ],
+        "matrix": [
+          0.866025,
+          0.5,
+          -0.5,
+          0.866025,
+          0,
+          0
+        ],
+        "origin": [
+          80,
+          60
+        ],
+        "samples": [
+          {
+            "local": [
+              1,
+              1
+            ],
+            "viewport": [
+              80.366025,
+              61.366025
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              20,
+              10
+            ],
+            "viewport": [
+              92.32050000000001,
+              78.66025
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              30
+            ],
+            "viewport": [
+              108.30125000000001,
+              110.98075
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              99,
+              1
+            ],
+            "viewport": [
+              165.23647499999998,
+              110.36602500000001
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              99,
+              30
+            ],
+            "viewport": [
+              150.73647499999998,
+              135.48075
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              1,
+              59
+            ],
+            "viewport": [
+              51.366025,
+              111.595475
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              70,
+              58
+            ],
+            "viewport": [
+              111.62175,
+              145.22944999999999
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "reflected-asymmetric",
+      "html": "<!doctype html><body style='margin:0'><div id=parent style='position:absolute;left:80px;top:60px;width:100px;height:60px;overflow:hidden;border-radius:30px 10px 20px 5px / 15px 20px 10px 5px;transform:matrix(-1,0,0,1,100,0);transform-origin:0 0'><div id=target style='position:absolute;width:100px;height:60px;z-index:999'></div></div></body>",
+      "points": [
+        [
+          1,
+          1
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          50,
+          30
+        ],
+        [
+          99,
+          1
+        ],
+        [
+          99,
+          30
+        ],
+        [
+          1,
+          59
+        ],
+        [
+          99,
+          59
+        ]
+      ],
+      "result": {
+        "radii": [
+          "30px 15px",
+          "10px 20px",
+          "20px 10px",
+          "5px"
+        ],
+        "matrix": [
+          -1,
+          0,
+          0,
+          1,
+          100,
+          0
+        ],
+        "origin": [
+          80,
+          60
+        ],
+        "samples": [
+          {
+            "local": [
+              1,
+              1
+            ],
+            "viewport": [
+              179,
+              61
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              20,
+              10
+            ],
+            "viewport": [
+              160,
+              70
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              30
+            ],
+            "viewport": [
+              130,
+              90
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              99,
+              1
+            ],
+            "viewport": [
+              81,
+              61
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              99,
+              30
+            ],
+            "viewport": [
+              81,
+              90
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              1,
+              59
+            ],
+            "viewport": [
+              179,
+              119
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              99,
+              59
+            ],
+            "viewport": [
+              81,
+              119
+            ],
+            "hits": [
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested-promoted",
+      "html": "<!doctype html><body style='margin:0'><div style='position:absolute;left:80px;top:60px;width:80px;height:60px;overflow:hidden'><div id=parent style='position:relative;width:100px;height:60px;overflow:hidden;border-radius:30px / 15px'><div id=target style='position:absolute;width:100px;height:60px;z-index:999'></div></div></div></body>",
+      "points": [
+        [
+          1,
+          1
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          50,
+          30
+        ],
+        [
+          90,
+          30
+        ],
+        [
+          70,
+          58
+        ]
+      ],
+      "result": {
+        "radii": [
+          "30px 15px",
+          "30px 15px",
+          "30px 15px",
+          "30px 15px"
+        ],
+        "matrix": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          80,
+          60
+        ],
+        "samples": [
+          {
+            "local": [
+              1,
+              1
+            ],
+            "viewport": [
+              81,
+              61
+            ],
+            "hits": [
+              "DIV",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              20,
+              10
+            ],
+            "viewport": [
+              100,
+              70
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "DIV",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              30
+            ],
+            "viewport": [
+              130,
+              90
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "DIV",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              90,
+              30
+            ],
+            "viewport": [
+              170,
+              90
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              70,
+              58
+            ],
+            "viewport": [
+              150,
+              118
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "DIV",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "css-ellipse-input",
+      "html": "<!doctype html><body style='margin:0'><div id=parent style='position:absolute;left:80px;top:60px;width:100px;height:60px;clip-path:ellipse(40% 40% at 50% 50%)'><div id=target style='position:absolute;width:100px;height:60px;z-index:999'></div></div></body>",
+      "points": [
+        [
+          1,
+          1
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          50,
+          30
+        ],
+        [
+          50,
+          10
+        ],
+        [
+          50,
+          55
+        ],
+        [
+          89,
+          30
+        ]
+      ],
+      "result": {
+        "radii": [
+          "0px",
+          "0px",
+          "0px",
+          "0px"
+        ],
+        "matrix": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "origin": [
+          80,
+          60
+        ],
+        "samples": [
+          {
+            "local": [
+              1,
+              1
+            ],
+            "viewport": [
+              81,
+              61
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              20,
+              10
+            ],
+            "viewport": [
+              100,
+              70
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              30
+            ],
+            "viewport": [
+              130,
+              90
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              10
+            ],
+            "viewport": [
+              130,
+              70
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              50,
+              55
+            ],
+            "viewport": [
+              130,
+              115
+            ],
+            "hits": [
+              "HTML"
+            ]
+          },
+          {
+            "local": [
+              89,
+              30
+            ],
+            "viewport": [
+              169,
+              90
+            ],
+            "hits": [
+              "target",
+              "parent",
+              "HTML"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

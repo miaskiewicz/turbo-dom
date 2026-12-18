@@ -1,0 +1,53 @@
+{
+  "chrome": "158.0.8127.88",
+  "binarySha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "78869e9e41d74ea4676e29f6c6647fdb7cba2769f4a3b5c61820e411d1605661",
+  "result": [
+    {
+      "phase": "initial",
+      "owners": [
+        "a",
+        "a",
+        null,
+        null,
+        "b"
+      ]
+    },
+    {
+      "phase": "explicit select owner",
+      "owners": [
+        "b",
+        "a",
+        null,
+        null,
+        "b"
+      ]
+    },
+    {
+      "phase": "external control moved",
+      "owners": [
+        "b",
+        "a",
+        null,
+        null,
+        "a"
+      ]
+    },
+    {
+      "phase": "option detached",
+      "owner": null
+    },
+    {
+      "phase": "new option",
+      "owner": null
+    },
+    {
+      "phase": "label moved",
+      "owner": "b"
+    },
+    {
+      "phase": "explicit target removed",
+      "owner": null
+    }
+  ]
+}

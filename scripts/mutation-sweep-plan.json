@@ -8,12 +8,12 @@
     "paint_png": 18,
     "paint_svg": 6
   },
-  "inventory_reference_commit": "fb00d7c383f253b4050e769a8873eaedecb7bed7",
+  "inventory_reference_commit": "702e2e317521a8671d275641334af4abb0d28c3a",
   "expected_inventory_counts": {
     "event_handlers": 47,
-    "worker_scope": 11,
-    "trusted_types": 98,
-    "paint_png": 1069,
-    "paint_svg": 430
+    "worker_scope": 23,
+    "trusted_types": 107,
+    "paint_png": 1103,
+    "paint_svg": 442
   }
 }

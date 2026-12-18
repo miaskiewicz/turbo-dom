@@ -1,0 +1,189 @@
+{
+  "version": "158.0.8127.88",
+  "result": [
+    {
+      "html": "<p a=\"<?quoted?>\">x</p>",
+      "attached": false,
+      "serialized": "<p a=\"&lt;?quoted?&gt;\">x</p>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<p a=\"<?quoted?>\">x</p>",
+      "attached": true,
+      "serialized": "<p a=\"&lt;?quoted?&gt;\">x</p>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<p a=\"quoted\">x</p>",
+      "attached": false,
+      "serialized": "<p a=\"quoted\">x</p>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<p a=\"quoted\">x</p>",
+      "attached": true,
+      "serialized": "<p a=\"quoted\">x</p>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<!-- <?comment?> --><p>x</p>",
+      "attached": false,
+      "serialized": "<!-- <?comment?> --><p>x</p>",
+      "types": [
+        8,
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<!-- <?comment?> --><p>x</p>",
+      "attached": true,
+      "serialized": "<!-- <?comment?> --><p>x</p>",
+      "types": [
+        8,
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<script>\"<?script?>\"</script>",
+      "attached": false,
+      "serialized": "<script>\"<?script?>\"</script>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<script>\"<?script?>\"</script>",
+      "attached": true,
+      "serialized": "<script>\"<?script?>\"</script>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<style>/*<?style?>*/ p{color:red}</style>",
+      "attached": false,
+      "serialized": "<style>/*<?style?>*/ p{color:red}</style>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<style>/*<?style?>*/ p{color:red}</style>",
+      "attached": true,
+      "serialized": "<style>/*<?style?>*/ p{color:red}</style>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<template><p><?nested?></p></template>",
+      "attached": false,
+      "serialized": "<template><p><?nested ?></p></template>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<template><p><?nested?></p></template>",
+      "attached": true,
+      "serialized": "<template><p><?nested ?></p></template>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<table><tr><td><?x?></td></tr></table>",
+      "attached": false,
+      "serialized": "<table><tbody><tr><td><?x ?></td></tr></tbody></table>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<table><tr><td><?x?></td></tr></table>",
+      "attached": true,
+      "serialized": "<table><tbody><tr><td><?x ?></td></tr></tbody></table>",
+      "types": [
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<table>abc<?x?><tr><td>q</td></tr></table>",
+      "attached": false,
+      "serialized": "abc<table><?x ?><tbody><tr><td>q</td></tr></tbody></table>",
+      "types": [
+        3,
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<table>abc<?x?><tr><td>q</td></tr></table>",
+      "attached": true,
+      "serialized": "abc<table><?x ?><tbody><tr><td>q</td></tr></tbody></table>",
+      "types": [
+        3,
+        1
+      ],
+      "upgraded": null
+    },
+    {
+      "html": "<x-pi a=\"<?x?>\"></x-pi>",
+      "attached": false,
+      "serialized": "<x-pi a=\"&lt;?x?&gt;\" upgraded=\"yes\"></x-pi>",
+      "types": [
+        1
+      ],
+      "upgraded": "yes"
+    },
+    {
+      "html": "<x-pi a=\"<?x?>\"></x-pi>",
+      "attached": true,
+      "serialized": "<x-pi a=\"&lt;?x?&gt;\" upgraded=\"yes\"></x-pi>",
+      "types": [
+        1
+      ],
+      "upgraded": "yes"
+    },
+    {
+      "html": "<button is=\"pi-button\" a=\"<?x?>\">x</button>",
+      "attached": false,
+      "serialized": "<button is=\"pi-button\" a=\"&lt;?x?&gt;\" upgraded=\"yes\">x</button>",
+      "types": [
+        1
+      ],
+      "upgraded": "yes"
+    },
+    {
+      "html": "<button is=\"pi-button\" a=\"<?x?>\">x</button>",
+      "attached": true,
+      "serialized": "<button is=\"pi-button\" a=\"&lt;?x?&gt;\" upgraded=\"yes\">x</button>",
+      "types": [
+        1
+      ],
+      "upgraded": "yes"
+    }
+  ]
+}

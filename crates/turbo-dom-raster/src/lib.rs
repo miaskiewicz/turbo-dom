@@ -52,12 +52,27 @@ mod paint_svg;
 mod prepared;
 mod raster_target;
 mod scene;
+mod scene_occlusion;
+pub use scene_occlusion::{
+    SceneGroupOpaqueOcclusionEvidence, SceneGroupPaintEvent, SceneInnerGroupCover,
+    SceneInnerGroupOcclusionEvidence, SceneInnerGroupOcclusionSample, SceneOpaqueCover,
+    SceneOpaqueOcclusionEvidence, SceneOpaqueOcclusionProfile, SceneOpaqueOcclusionSample,
+    SceneVectorClipInput, SceneVectorOpaqueOcclusionEvidence,
+};
 mod scene_work;
 mod selection;
+/// Decode an image for painting. Pixel data is straight-alpha RGBA8. Some
+/// recognized images produce a size-only result with no pixels, including
+/// unsupported formats and images over the decoder's allocation budget.
+/// Returns `None` when no image or intrinsic size can be recovered.
+pub use image_paint::decode as decode_image;
 pub use image_paint::{
     AssetResolver as PaintImageResolver, DecodedAssets as PaintImages, DecodedImage as PaintImage,
 };
-pub use scene::{PaintSceneResources, PreparedPaintScene};
+pub use scene::{
+    PaintSceneResources, PreparedPaintScene, SceneAlphaCoverage, ScenePixelDifference,
+    ScenePixelDifferenceSummary,
+};
 pub use scene_work::{SceneWork, SceneWorkStats};
 pub use selection::{SceneSelection, SceneSource, SceneSourceError};
 mod region;
@@ -125,6 +140,14 @@ pub fn canvas_ops_png_with_fonts(
     let ops = canvas_ops::parse_ops(ops_json)?;
     #[cfg(feature = "gpu-metal")]
     {
+        if ops.iter().any(|op| {
+            matches!(
+                op,
+                canvas_ops::Op::FillPattern(_) | canvas_ops::Op::StrokePattern(_)
+            )
+        }) {
+            return paint_canvas::replay(w, h, &ops, fonts);
+        }
         match paint_canvas_gpu::replay(w, h, &ops, fonts) {
             Ok(png) => Ok(png),
             Err(_) => paint_canvas::replay(w, h, &ops, fonts),
@@ -371,6 +394,11 @@ pub struct ScreenshotOptions<'a> {
     /// (miaskiewicz/turbo-dom#293, #371; see [`IdlStates`]). `None`: no IDL state is set,
     /// every control paints from its markup alone (today's default).
     pub idl_states: Option<&'a IdlStates>,
+    /// Complete active author CSS in document order, replacing automatic collection
+    /// of inline styles and `external_css`. Inline style attributes still apply.
+    pub ordered_author_css: Option<&'a str>,
+    /// Media preferences used by the screenshot cascade.
+    pub media: turbo_dom_layout::MediaEnvironment,
 }
 
 /// The IDL-state flags a live embedder (turbo-surf) carries into a static screenshot — the
@@ -401,6 +429,8 @@ impl Default for ScreenshotOptions<'_> {
             canvases: None,
             fonts: None,
             idl_states: None,
+            ordered_author_css: None,
+            media: turbo_dom_layout::MediaEnvironment::default(),
         }
     }
 }
@@ -627,7 +657,9 @@ fn prepare_document(
     if let Some(canvases) = options.canvases {
         canvas_content::add_canvases(decoded, &tree, canvases);
     }
-    let inline_svgs = if image_paint::resolve_inline_svg_styles(&mut tree, css, viewport) {
+    let inline_svgs = if turbo_dom_layout::with_media_environment(options.media, || {
+        image_paint::resolve_inline_svg_styles(&mut tree, css, viewport, options.ordered_author_css)
+    }) {
         match replaced {
             Some(replaced) => image_paint::inline_svg_to_img_with(&mut tree, replaced),
             None => image_paint::inline_svg_to_img(&mut tree),
@@ -675,7 +707,12 @@ fn lay_out_with_shadow_layers(
     images: &image_paint::DecodedAssets,
     fonts: &FontRegistry,
     screenshot_options: &ScreenshotOptions,
-) -> (Fragment, shadow_layers::ShadowLayers) {
+) -> (
+    Fragment,
+    shadow_layers::ShadowLayers,
+    shadow_layers::PolygonStyles,
+    bool,
+) {
     #[cfg(test)]
     LAYOUT_PASSES.with(|passes| passes.set(passes.get() + 1));
     let Viewport { width, height } = viewport;
@@ -703,25 +740,54 @@ fn lay_out_with_shadow_layers(
     // IDL state (today: the `indeterminate` checkbox flag) a screenshot has no
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
-    let (galley, sources) = turbo_dom_layout::with_fractional_css_geometry(|| {
-        turbo_dom_layout::layout_html_tree_in_viewport_with_optional_sources(
-            tree,
-            "",
-            (width as f32, height as f32),
-            fonts,
-            &image_ctx,
-            &options,
-            screenshot_options.full_page,
-            |styled: &mut [StyledNode]| {
-                apply_idl_states(styled, screenshot_options.idl_states);
-                shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
-                !layers.is_empty()
-            },
-            &mut diags,
-        )
+    let mut polygon_sources = shadow_layers::SourcePolygons::new();
+    let mut unsupported_paths = false;
+    let (galley, sources) = with_author_css(tree, screenshot_options, |tree| {
+        turbo_dom_layout::with_media_environment(screenshot_options.media, || {
+            turbo_dom_layout::with_fractional_css_geometry(|| {
+                turbo_dom_layout::layout_html_tree_in_viewport_with_optional_sources(
+                    tree,
+                    "",
+                    (width as f32, height as f32),
+                    fonts,
+                    &image_ctx,
+                    &options,
+                    screenshot_options.full_page,
+                    |styled: &mut [StyledNode]| {
+                        apply_idl_states(styled, screenshot_options.idl_states);
+                        shadow_layers::certify_static_paths(styled, tree);
+                        shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
+                        shadow_layers::collect_polygons(
+                            styled,
+                            &mut polygon_sources,
+                            &mut unsupported_paths,
+                        );
+                        !layers.is_empty() || !polygon_sources.is_empty()
+                    },
+                    &mut diags,
+                )
+            })
+        })
     });
     let layers = shadow_layers::remap(sources.as_ref(), &layers, &galley);
-    (galley, layers)
+    let polygons = shadow_layers::remap_polygons(sources.as_ref(), &polygon_sources, &galley);
+    let source_arcs = polygon_sources
+        .values()
+        .filter(|style| style.has_approximate_arc())
+        .count();
+    let mapped_arcs = polygons
+        .values()
+        .filter(|style| style.has_approximate_arc())
+        .count();
+    unsupported_paths |= source_arcs != mapped_arcs;
+    (galley, layers, polygons, unsupported_paths)
+}
+
+fn with_author_css<T>(tree: &Tree, options: &ScreenshotOptions, f: impl FnOnce(&Tree) -> T) -> T {
+    match options.ordered_author_css {
+        Some(css) => turbo_dom_layout::with_document_author_css(tree, css, f),
+        None => f(tree),
+    }
 }
 
 /// Push [`INDETERMINATE_ATTR`] onto each `<input>` whose tree-order index among the

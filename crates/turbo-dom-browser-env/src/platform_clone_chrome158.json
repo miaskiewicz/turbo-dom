@@ -1,0 +1,277 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "2313def31ff88babd6ee6d714670117c68794b21c4747dd093f50d39cdc2214f",
+  "result": [
+    {
+      "name": "URL",
+      "kind": "real",
+      "route": "structuredClone",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "real",
+      "route": "postMessage",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "forged",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "forged",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "changed prototype",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "changed prototype",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "URL",
+      "kind": "real null prototype",
+      "route": "structuredClone",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "URL",
+      "kind": "real null prototype",
+      "route": "postMessage",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "real",
+      "route": "structuredClone",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "real",
+      "route": "postMessage",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "forged",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "forged",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "changed prototype",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "changed prototype",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "real null prototype",
+      "route": "structuredClone",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "URLSearchParams",
+      "kind": "real null prototype",
+      "route": "postMessage",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "real",
+      "route": "structuredClone",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "real",
+      "route": "postMessage",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "forged",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "forged",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "changed prototype",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "changed prototype",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "real null prototype",
+      "route": "structuredClone",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "live URLSearchParams",
+      "kind": "real null prototype",
+      "route": "postMessage",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "real",
+      "route": "structuredClone",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "real",
+      "route": "postMessage",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "forged",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "forged",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "changed prototype",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "changed prototype",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "real null prototype",
+      "route": "structuredClone",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "TextEncoder",
+      "kind": "real null prototype",
+      "route": "postMessage",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "real",
+      "route": "structuredClone",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "real",
+      "route": "postMessage",
+      "result": "DataCloneError",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "forged",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "forged",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "changed prototype",
+      "route": "structuredClone",
+      "result": "plain",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "changed prototype",
+      "route": "postMessage",
+      "result": "sent",
+      "reads": 0
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "real null prototype",
+      "route": "structuredClone",
+      "result": "DataCloneError"
+    },
+    {
+      "name": "TextDecoder",
+      "kind": "real null prototype",
+      "route": "postMessage",
+      "result": "DataCloneError"
+    }
+  ]
+}

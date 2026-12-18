@@ -429,7 +429,7 @@ mod host_projection_tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><input>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><input>");
         let source = v8::String::new(scope, "document").unwrap();
         let document = v8::Script::compile(scope, source, None)
             .unwrap()

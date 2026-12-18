@@ -1,0 +1,181 @@
+{
+  "hashes": {
+    "dom/nodes/attributes-namednodemap.html": "d67b4348a15e34d9818a00847bd5be86444afd374144b8b5f73e240be9414a37",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+            1
+          ],
+          [
+            "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the methods of an `NamedNodeMap` object",
+            0
+          ],
+          [
+            "setting an attribute should not overwrite the methods defined by prototype ancestors of an `NamedNodeMap` object",
+            0
+          ],
+          [
+            "setting an attribute should not overwrite the length property of an `NamedNodeMap` object",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+            0
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+            0
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+            0
+          ],
+          [
+            "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+            0
+          ],
+          [
+            "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+            0
+          ],
+          [
+            "setting an attribute should not overwrite the methods of an `NamedNodeMap` object",
+            0
+          ],
+          [
+            "setting an attribute should not overwrite the methods defined by prototype ancestors of an `NamedNodeMap` object",
+            0
+          ],
+          [
+            "setting an attribute should not overwrite the length property of an `NamedNodeMap` object",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+            1
+          ],
+          [
+            "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the methods of an `NamedNodeMap` object",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the methods defined by prototype ancestors of an `NamedNodeMap` object",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the length property of an `NamedNodeMap` object",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "an attribute set by setAttribute should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should add and remove fields from `attributes`",
+            1
+          ],
+          [
+            "setNamedItem and removeNamedItem on `attributes` should not interfere with existing method names",
+            1
+          ],
+          [
+            "an attribute with a null namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "an attribute with a set namespace should be accessible as a field on the `attributes` field of an Element",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the methods of an `NamedNodeMap` object",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the methods defined by prototype ancestors of an `NamedNodeMap` object",
+            1
+          ],
+          [
+            "setting an attribute should not overwrite the length property of an `NamedNodeMap` object",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

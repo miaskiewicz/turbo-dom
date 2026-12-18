@@ -7,6 +7,7 @@ import {
 	matchesCssProgram,
 	matchesCssFacts,
 } from "./selectors.mjs";
+import { isNativeCssNode, readNativeCssParent, readNativeCssOwner } from "./dom.mjs";
 import { readCssFactsNavigator } from "./css-facts-navigator.mjs";
 
 export class CssMatchFactsLimitError extends Error {
@@ -36,6 +37,9 @@ function id(value, label) {
 	return value;
 }
 function ownData(object, name) {
+  if ((name === "parentNode" || name === "ownerDocument") && isNativeCssNode(object)) {
+    try { return name === "parentNode" ? readNativeCssParent(object) : readNativeCssOwner(object); } catch { throw new CssMatchFactsCapabilityError(`unknown ${name}`); }
+  }
 	const descriptor = ownDescriptor(object, name);
 	if (!descriptor || !("value" in descriptor))
 		throw new CssMatchFactsCapabilityError(`unknown ${name}`);

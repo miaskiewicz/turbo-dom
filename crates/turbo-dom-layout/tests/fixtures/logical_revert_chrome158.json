@@ -1,0 +1,71 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "de70fa619e57ce2a5e90b65e016994cb7413e9fc5f839e6faff2e8bc8253a6be",
+  "cases": [
+    {
+      "id": "revert-direction",
+      "html": "<!doctype html><style>body{margin:0}#p{direction:rtl}#c{position:absolute;direction:revert;inset-inline-start:0;inline-size:52px;block-size:20px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{direction:rtl}#c{position:absolute;direction:revert;inset-inline-start:0;inline-size:52px;block-size:20px}",
+      "rect": [
+        348,
+        0,
+        52,
+        20
+      ],
+      "inlineSize": "52px",
+      "width": "52px"
+    },
+    {
+      "id": "revert-layer-direction",
+      "html": "<!doctype html><style>body{margin:0}#p{direction:rtl}#c{position:absolute;direction:revert-layer;inset-inline-start:0;inline-size:52px;block-size:20px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{direction:rtl}#c{position:absolute;direction:revert-layer;inset-inline-start:0;inline-size:52px;block-size:20px}",
+      "rect": [
+        348,
+        0,
+        52,
+        20
+      ],
+      "inlineSize": "52px",
+      "width": "52px"
+    },
+    {
+      "id": "inline-layer-rollback",
+      "html": "<!doctype html><style>body{margin:0}#p{direction:rtl}#c{position:absolute;direction:ltr;inset-inline-start:0;inline-size:52px;block-size:20px}</style><div id=p><div id=c style='direction:revert-layer'></div></div>",
+      "css": "body{margin:0}#p{direction:rtl}#c{position:absolute;direction:ltr;inset-inline-start:0;inline-size:52px;block-size:20px}",
+      "rect": [
+        0,
+        0,
+        52,
+        20
+      ],
+      "inlineSize": "52px",
+      "width": "52px"
+    },
+    {
+      "id": "inline-size-layer-rollback",
+      "html": "<!doctype html><style>body{margin:0}#c{width:80px;height:20px}</style><div id=c style='inline-size:revert-layer'></div>",
+      "css": "body{margin:0}#c{width:80px;height:20px}",
+      "rect": [
+        0,
+        0,
+        80,
+        20
+      ],
+      "inlineSize": "80px",
+      "width": "80px"
+    },
+    {
+      "id": "inline-inset-layer-rollback",
+      "html": "<!doctype html><style>body{margin:0}#c{position:absolute;left:13px;width:20px;height:20px}</style><div id=c style='inset-inline-start:revert-layer'></div>",
+      "css": "body{margin:0}#c{position:absolute;left:13px;width:20px;height:20px}",
+      "rect": [
+        13,
+        0,
+        20,
+        20
+      ],
+      "inlineSize": "20px",
+      "width": "20px"
+    }
+  ]
+}

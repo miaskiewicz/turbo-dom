@@ -101,9 +101,15 @@ fn snapshot_attributes(
         if *bytes > STRING_LIMIT {
             return Err("XPath attributes exceed the byte budget");
         }
+        let materialized = tree.attribute_node_is_materialized_for_name(
+            node,
+            attribute.namespace.as_deref(),
+            &attribute.local_name,
+        );
         let handle = tree
             .attribute_node(node, attribute.namespace.as_deref(), &attribute.local_name)
             .ok_or("XPath attribute identity is unavailable")?;
+        tree.set_attribute_node_materialized(handle, materialized);
         attrs.push(nodes.len());
         nodes.push(handle);
         rows.push(json!([
@@ -181,6 +187,26 @@ fn dispatch(
     };
     if operation == "value" {
         read_value(scope, &args, node, &mut rv);
+        return;
+    }
+    if operation == "materialize" {
+        let expected = args.get(2).to_rust_string_lossy(scope);
+        let valid = with_tree_mut(|tree| {
+            let stamp = format!("{}:{}", DOM_ID.with(|id| id.get()), tree.version);
+            if stamp != expected || tree.node_type_id(node) != 2 {
+                return false;
+            }
+            tree.set_attribute_node_materialized(node, true);
+            true
+        })
+        .unwrap_or(false);
+        if !valid {
+            throw_dom_error(
+                scope,
+                "InvalidStateError",
+                "XPath document changed during evaluation",
+            );
+        }
         return;
     }
     if operation == "stamp" {
@@ -338,7 +364,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         with_tree_mut(prepare).unwrap();
         let parsed = parse_html_document(scope, "<!doctype html><body><section id=scope><p data-key=one>alpha</p><p data-key=two>beta<b>nested</b></p></section><p>outside</p>", false);
         let global = context.global(scope);
@@ -458,13 +484,16 @@ mod tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><p>child</p>");
-            run_js(scope,"globalThis.expression=document.createExpression('//p');globalThis.result=expression.evaluate(document,7);globalThis.evaluator=new XPathEvaluator();");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><p>child</p>",
+            );
+            crate::browser_env::run_js_checked(scope,"globalThis.expression=document.createExpression('//p');globalThis.result=expression.evaluate(document,7);globalThis.evaluator=new XPathEvaluator();");
         }
         let global = parent.global(scope);
         let child_global = child.global(scope);
@@ -527,7 +556,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let global = context.global(scope);
         bind_method(scope, global, "hostXPathRead", dispatch);
         let source = v8::String::new(scope, r#"(()=>{
@@ -540,6 +569,59 @@ mod tests {
           const own=hostXPathRead('value',foreign,20,hostXPathRead('stamp',foreign));
           return exact[0]==='é'&&exact[1]===2&&small==='NotSupportedError'&&stale==='InvalidStateError'&&owner==='InvalidStateError'&&own[0]==='foreign';
         })()"#).unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
+    #[test]
+    fn xpath_attribute_materialization_rejects_stale_and_foreign_stamps() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        let global = context.global(scope);
+        bind_method(scope, global, "hostXPathRead", dispatch);
+        let source = v8::String::new(scope, r#"(()=>{
+          const run=mode=>{
+            const n='urn:test',d=mode==='foreign'?new DOMParser().parseFromString('<root/>','application/xml'):document;
+            const e=d.createElement('x');e.setAttributeNS(n,'p:x','a');
+            const snap=hostXPathRead('snapshot',e),attr=snap.nodes.find(node=>node.nodeType===2&&node.localName==='x');
+            let stamp=snap.stamp,error='none';
+            if(mode==='stale')e.setAttribute('changed','yes');
+            if(mode==='foreign')stamp=hostXPathRead('stamp',document);
+            try{hostXPathRead('materialize',attr,stamp)}catch(caught){error=caught.name}
+            const r=d.createAttributeNS(n,'q:x');r.value='b';const old=e.setAttributeNodeNS(r);
+            return [error,old.name];
+          };
+          return JSON.stringify([run('stale'),run('foreign'),run('valid')])===JSON.stringify([['InvalidStateError','q:x'],['InvalidStateError','q:x'],['none','p:x']]);
+        })()"#).unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
+    #[test]
+    fn xpath_private_materialization_token_ignores_public_symbol_override() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
+        let source = v8::String::new(scope, "globalThis.symbolReads=0;globalThis.Symbol=function(){symbolReads++;throw Error('public Symbol')} ").unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        super::install(scope);
+        let source = v8::String::new(scope, r#"(()=>{const e=document.createElement('x');e.setAttributeNS('urn:test','p:x','a');document.evaluate('count(@p:x)',e,p=>p==='p'?'urn:test':null,XPathResult.ANY_TYPE,null);const r=document.createAttributeNS('urn:test','q:x');r.value='b';const old=e.setAttributeNodeNS(r);return symbolReads===0&&old.name==='p:x'})()"#).unwrap();
         assert!(v8::Script::compile(scope, source, None)
             .unwrap()
             .run(scope)

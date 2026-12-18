@@ -1,0 +1,16 @@
+{
+  "chromeVariant": "/dom/nodes/Document-createCDATASection.html",
+  "resourcesMatch": true,
+  "comparisons": {
+    "npm": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 1
+    },
+    "native": {
+      "chromeNamesAndOrderMatch": true,
+      "chromeStatusMismatches": 0,
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "version": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/performance-shape-chrome-control.mjs",
+    "sha256": "9f9852e14efdecb78826555aca539650605ae4c68247bedf7ff438c01d0e01d6"
+  },
+  "observed": {
+    "initial": {
+      "get": "get performance",
+      "set": "set performance",
+      "getLength": 0,
+      "setLength": 1,
+      "enumerable": true,
+      "configurable": true
+    },
+    "getUndefined": {
+      "value": true
+    },
+    "getFake": {
+      "error": "TypeError"
+    },
+    "setFake": {
+      "error": "TypeError"
+    },
+    "getForeign": {
+      "value": true
+    },
+    "replaced": {
+      "value": {
+        "clock": "replacement"
+      },
+      "enumerable": true,
+      "configurable": true,
+      "writable": true
+    }
+  }
+}

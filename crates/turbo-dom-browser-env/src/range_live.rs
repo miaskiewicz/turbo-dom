@@ -124,10 +124,34 @@ fn update(
     kind: Change,
     change: impl Fn(Handle, usize, bool) -> Option<(Handle, usize)>,
 ) {
+    update_matching(scope, kind, |_, _| true, change);
+}
+
+fn update_matching(
+    scope: &mut v8::PinScope,
+    kind: Change,
+    matches: impl Fn(Handle, bool) -> bool,
+    change: impl Fn(Handle, usize, bool) -> Option<(Handle, usize)>,
+) {
     let Some(records) = scope.get_slot::<Rc<Records>>().cloned() else {
         return;
     };
     let mut notify = Vec::new();
+    let points = [
+        (
+            "startContainer",
+            "startOffset",
+            v8::String::new(scope, "startContainer").unwrap(),
+            v8::String::new(scope, "startOffset").unwrap(),
+        ),
+        (
+            "endContainer",
+            "endOffset",
+            v8::String::new(scope, "endContainer").unwrap(),
+            v8::String::new(scope, "endOffset").unwrap(),
+        ),
+    ];
+    let current_dom = DOM_ID.with(|id| id.get());
     {
         let mut entries = records.0.borrow_mut();
         entries.retain(|entry| !entry.record.is_empty());
@@ -141,22 +165,25 @@ fn update(
             };
             parser::read_parser_record(scope, record, None);
             let mut moved = false;
-            for (container, offset) in [
-                ("startContainer", "startOffset"),
-                ("endContainer", "endOffset"),
-            ] {
-                let Some(node) = get_prop(scope, record, container)
+            for (container, offset, container_key, offset_key) in points {
+                let Some(node) = record
+                    .get(scope, container_key.into())
                     .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
                 else {
                     continue;
                 };
-                if dom_id_of(scope, node) != DOM_ID.with(|id| id.get()) {
+                let owner = tagged_owner(scope, node);
+                if dom_id_with_owner(scope, node, owner) != current_dom {
                     continue;
                 }
-                let Some(handle) = handle_of(scope, node) else {
+                let Some(handle) = handle_with_owner(scope, node, owner) else {
                     continue;
                 };
-                let position = get_prop(scope, record, offset)
+                if !matches(handle, editor) {
+                    continue;
+                }
+                let position = record
+                    .get(scope, offset_key.into())
                     .and_then(|value| value.uint32_value(scope))
                     .unwrap_or(0) as usize;
                 if let Some((node, position)) = change(handle, position, editor) {
@@ -192,6 +219,14 @@ fn update(
 }
 
 pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
+    removing_inner(scope, node, false);
+}
+
+pub(super) fn removing_preserving_frames(scope: &mut v8::PinScope, node: Handle) {
+    removing_inner(scope, node, true);
+}
+
+fn removing_inner(scope: &mut v8::PinScope, node: Handle, preserve_frames: bool) {
     parser::removing_anchor(scope, node);
     // Adjust any live NodeIterator's reference before the node leaves the tree (the single
     // pre-remove chokepoint; see dom_traversal.rs).
@@ -229,6 +264,9 @@ pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
             None
         }
     });
+    if !preserve_frames {
+        frame_identity::removing(node);
+    }
 }
 
 pub(super) fn inserting(scope: &mut v8::PinScope, parent: Handle, index: usize, count: usize) {
@@ -247,15 +285,20 @@ pub(super) fn replacing_data(
     if let Some(parent) = with_tree(|tree| tree.parent(node)).flatten() {
         selection::textarea_children(scope, parent, false);
     }
-    update(scope, Change::Data, |container, position, _| {
-        if container != node || position <= offset {
-            None
-        } else if position <= offset.saturating_add(count) {
-            Some((container, offset))
-        } else {
-            Some((container, position - count + inserted))
-        }
-    });
+    update_matching(
+        scope,
+        Change::Data,
+        |container, _| container == node,
+        |container, position, _| {
+            if container != node || position <= offset {
+                None
+            } else if position <= offset.saturating_add(count) {
+                Some((container, offset))
+            } else {
+                Some((container, position - count + inserted))
+            }
+        },
+    );
 }
 
 pub(super) fn splitting(scope: &mut v8::PinScope, node: Handle, next: Handle, offset: usize) {
@@ -271,7 +314,13 @@ pub(super) fn splitting(scope: &mut v8::PinScope, node: Handle, next: Handle, of
     // Blink's editor moves only positions inside the split node; parent offsets are insertions.
     update(scope, Change::Split, |container, position, editor| {
         if container == node && position > offset {
-            Some((next, position - offset))
+            // Detached splits do not insert the new node. The data truncation
+            // leaves boundaries at the end of the original node.
+            if parent.is_none() {
+                Some((node, offset))
+            } else {
+                Some((next, position - offset))
+            }
         } else if !editor
             && parent.is_some_and(|(parent, index)| container == parent && position > index)
         {
@@ -313,46 +362,58 @@ pub(super) fn merging_text(scope: &mut v8::PinScope, into: Handle, from: Handle,
 }
 
 pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
-    let mut parents = vec![root];
-    while let Some(parent) = parents.pop() {
-        let mut node = with_tree(|tree| tree.first_child(parent)).flatten();
-        while let Some(current) = node {
+    let mut pending = Vec::new();
+    if let Some(first) = with_tree(|tree| tree.first_child(root)).flatten() {
+        pending.push((root, first));
+    }
+    while let Some((parent, current)) = pending.pop() {
+        if scope.is_execution_terminating() {
+            return;
+        }
+        if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            if let Some(first) = with_tree(|tree| tree.first_child(current)).flatten() {
+                pending.push((current, first));
+            }
+            continue;
+        }
+        let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            .flatten()
+            .unwrap_or_default();
+        if text.is_empty() {
+            if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+                pending.push((parent, next));
+            }
+            removing(scope, current);
+            with_tree_mut(|tree| tree.remove_child(parent, current));
+            continue;
+        }
+        while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
             if scope.is_execution_terminating() {
                 return;
             }
-            if with_tree(|tree| tree.node_type_id(current)) != Some(3) {
-                parents.push(current);
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                continue;
+            if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
+                break;
             }
-            let mut text = with_tree(|tree| tree.node_value_utf16(current))
+            let next_text = with_tree(|tree| tree.node_value_utf16(next))
                 .flatten()
                 .unwrap_or_default();
-            if text.is_empty() {
-                node = with_tree(|tree| tree.next_sibling(current)).flatten();
-                removing(scope, current);
-                with_tree_mut(|tree| tree.remove_child(parent, current));
-                continue;
-            }
-            while let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
-                if scope.is_execution_terminating() {
-                    return;
-                }
-                if with_tree(|tree| tree.node_type_id(next)) != Some(3) {
-                    break;
-                }
-                let length = text.len();
-                text.extend(
-                    with_tree(|tree| tree.node_value_utf16(next))
-                        .flatten()
-                        .unwrap_or_default(),
-                );
-                merging_text(scope, current, next, length);
-                with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            if next_text.is_empty() {
                 removing(scope, next);
                 with_tree_mut(|tree| tree.remove_child(parent, next));
+                continue;
             }
-            node = with_tree(|tree| tree.next_sibling(current)).flatten();
+            let length = text.len();
+            text.extend(next_text);
+            merging_text(scope, current, next, length);
+            with_tree_mut(|tree| tree.set_text_content_utf16(current, &text));
+            removing(scope, next);
+            with_tree_mut(|tree| tree.remove_child(parent, next));
+        }
+        if let Some(next) = with_tree(|tree| tree.next_sibling(current)).flatten() {
+            pending.push((parent, next));
         }
     }
 }
@@ -362,13 +423,83 @@ mod tests {
     use super::*;
 
     #[test]
+    fn normalize_removes_empty_text_before_merging_ranges() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(()=>{
+          const cases=[
+            [['a',''],[[true,'parent',1,'parent',1]],['a'],[['childList',null,1]]],
+            [['a','','b'],[[true,'text',1,'text',1]],['ab'],[['childList',null,1],['characterData','a',0],['childList',null,1]]],
+            [['a','','','b'],[[true,'text',1,'text',1],[true,'text',1,'text',1]],['ab'],[['childList',null,1],['childList',null,1],['characterData','a',0],['childList',null,1]]],
+            [['𝄞',''],[[true,'parent',1,'parent',1]],['𝄞'],[['childList',null,1]]],
+            [['','a',''],[[true,'parent',0,'parent',0],[true,'parent',1,'parent',1]],['a'],[['childList',null,1],['childList',null,1]]]
+          ];
+          for(const [parts,expectedRanges,expectedChildren,expectedRecords] of cases){
+            const div=document.createElement('div');for(const part of parts)div.append(document.createTextNode(part));
+            const ranges=[...div.childNodes].filter(n=>!n.data).map(n=>{const r=document.createRange();r.setStartBefore(n);r.setEnd(n,0);return r});
+            const observer=new MutationObserver(()=>{});observer.observe(div,{childList:true,characterData:true,subtree:true,characterDataOldValue:true});
+            div.normalize();
+            const actual=[ranges.map(r=>[r.collapsed,r.startContainer===div?'parent':'text',r.startOffset,r.endContainer===div?'parent':'text',r.endOffset]),[...div.childNodes].map(n=>n.data),observer.takeRecords().map(r=>[r.type,r.oldValue,r.removedNodes.length])];
+            const expected=[expectedRanges,expectedChildren,expectedRecords];
+            if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({parts,actual,expected}));
+          }
+        })()"#,
+        );
+        reset();
+    }
+
+    #[test]
+    fn detached_split_clamps_ranges_and_attached_split_moves_them() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        let source = v8::String::new(scope, r#"(()=>{
+          for(const attached of [false,true])for(const offset of [1,2,3]){
+            const n=document.createTextNode('A\uD834\uDD1EBC');if(attached)document.body.append(n);
+            const ranges=[[0,5],[offset,offset],[3,5]].map(([a,b])=>{const r=document.createRange();r.setStart(n,a);r.setEnd(n,b);return r});
+            const next=n.splitText(offset);
+            const actual=ranges.map(r=>[r.startContainer===n?'old':r.startContainer===next?'new':'other',r.startOffset,r.endContainer===n?'old':r.endContainer===next?'new':'other',r.endOffset]);
+            const expected=attached?[["old",0,"new",5-offset],["old",offset,"old",offset],[offset===3?"old":"new",offset===3?3:3-offset,"new",5-offset]]:[["old",0,"old",offset],["old",offset,"old",offset],["old",offset,"old",offset]];
+            if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({attached,offset,actual,expected}));
+            if(attached){n.remove();next.remove()}
+          }
+          const n=document.createTextNode('abcd'),r=document.createRange();r.setStart(n,0);r.setEnd(n,4);
+          const next=n.splitText({valueOf(){document.body.append(n);return 2}});
+          if(r.startContainer!==n||r.endContainer!==next||r.endOffset!==2)throw Error('reentrant attachment');
+          const fragment=document.createDocumentFragment(), f=document.createTextNode('abcd'),fr=document.createRange();fragment.append(f);fr.setStart(f,0);fr.setEnd(f,4);const fnext=f.splitText(2);if(fr.endContainer!==fnext||fr.endOffset!==2)throw Error('fragment parent');
+          for(const attach of [false,true]){const n=document.createTextNode('abcd'),r=document.createRange(),other=document.implementation.createHTMLDocument('');r.setStart(n,0);r.setEnd(n,4);const next=n.splitText({valueOf(){other.adoptNode(n);if(attach)other.body.append(n);return 2}});if(n.data!=='ab'||next.data!=='cd'||n.ownerDocument!==other||next.ownerDocument!==other||r.startContainer!==n||r.endContainer!==(attach?next:n)||r.endOffset!==2)throw Error('reentrant adoption '+attach);}
+          return true;
+        })()"#).unwrap();
+        let scope = std::pin::pin!(v8::TryCatch::new(scope));
+        let scope = &mut scope.init();
+        let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+        if !result.is_some_and(|value| value.is_true()) {
+            let error = scope
+                .exception()
+                .map(|value| value.to_rust_string_lossy(scope));
+            panic!("split fixture failed: {error:?}");
+        }
+        reset();
+    }
+
+    #[test]
     fn live_boundaries_match_independent_chrome_mutation_control() {
         super::super::tests::init_v8();
         let isolate = &mut crate::browser_env::tests::new_isolate();
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         let source = format!(
             "JSON.stringify({})",
             include_str!("range_live_probe.js")
@@ -401,7 +532,10 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body><p>abcdef</p></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><p>abcdef</p></body>",
+        );
         let source = v8::String::new(scope, r#"(()=>{
           const node=document.querySelector('p'),text=node.firstChild,range=document.createRange();range.setStart(text,2);range.setEnd(text,5);
           let hooks=0;const poison=()=>{hooks++;throw new Error('guest boundary hook')};
@@ -426,7 +560,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         fn terminate(
             scope: &mut v8::PinScope,
             _: v8::FunctionCallbackArguments,
@@ -436,7 +570,7 @@ mod tests {
         }
         let global = context.global(scope);
         bind_method(scope, global, "__terminateRange", terminate);
-        run_js(scope, "document.open();document.write('<body><p>a</p>');globalThis.heldRange=document.createRange();heldRange.selectNodeContents(document.body);document.write('<p>b');document.close();");
+        crate::browser_env::run_js_checked(scope, "document.open();document.write('<body><p>a</p>');globalThis.heldRange=document.createRange();heldRange.selectNodeContents(document.body);document.write('<p>b');document.close();");
         {
             v8::tc_scope!(let scope, scope);
             let code = v8::String::new(
@@ -452,7 +586,7 @@ mod tests {
             scope.cancel_terminate_execution();
             scope.reset();
         }
-        run_js(scope, "delete globalThis.heldRange;(()=>{const r=document.createRange();r.selectNodeContents(document.body);r.setStart(document.body,1);if(r.startOffset!==1)throw Error('range recovery');})()");
+        crate::browser_env::run_js_checked(scope, "delete globalThis.heldRange;(()=>{const r=document.createRange();r.selectNodeContents(document.body);r.setStart(document.body,1);if(r.startOffset!==1)throw Error('range recovery');})()");
         scope.low_memory_notification();
         scope.low_memory_notification();
         let records = scope.get_slot::<Rc<Records>>().unwrap();
@@ -472,8 +606,8 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
-        run_js(
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        crate::browser_env::run_js_checked(
             scope,
             "(()=>{for(let i=0;i<100;i++)document.createRange();})()",
         );
@@ -503,11 +637,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let main = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, main);
-        install_with_html(scope, "<!doctype html><body><p>main</p></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><p>main</p></body>",
+        );
         let foreign = v8::Context::new(scope, Default::default());
         let foreign_range = {
             let scope = &mut v8::ContextScope::new(scope, foreign);
-            install_independent_html(scope, "<!doctype html><body><p>abcdef</p></body>");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><p>abcdef</p></body>",
+            );
             let source = v8::String::new(scope, "(()=>{const r=document.createRange();r.setStart(document.querySelector('p').firstChild,2);r.setEnd(r.startContainer,5);return r;})()").unwrap();
             let range = v8::Script::compile(scope, source, None)
                 .unwrap()

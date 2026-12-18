@@ -1,0 +1,2 @@
++ exec node /Users/grzegorz/.codex/worktrees/document-xml-properties-control/turbo-dom/scripts/document-xml-setter-sequence-chrome-control.mjs --chrome '/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' --out /private/tmp/document-xml-setter-sequence-chrome158-v1.json
+/private/tmp/document-xml-setter-sequence-chrome158-v1.json

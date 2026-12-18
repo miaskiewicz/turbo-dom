@@ -1,17 +1,27 @@
 # turbo-dom-rav1d
 
+The 0.8.11 DOM-family update retains this derivative's independent published
+version. Later family layout, canvas and raster work does not change this
+package's source/ABI or turn historical SDK/decoder receipts into final-family
+validation. Canvas capture and trusted touch use the existing V8/renderer graph;
+they do not require a new derivative release or a new Fast API. Final family
+checks still need exact source and artifact receipts. See the
+[family release notes](../../docs/RELEASE-v0.8.11.md).
+
 turbo-dom's fork of [rav1d](https://github.com/memorysafety/rav1d) 1.1.0, the BSD-2-Clause
 Rust port of the dav1d AV1 decoder, published to crates.io as `turbo-dom-rav1d`. It is the
 AVIF decoder behind turbo-dom-raster's `avif` feature.
 
-## DOM-family 0.8.10 integration
+## DOM-family 0.8.11 integration
 
 This dependency remains at the already published **1.1.0**; it does not follow
 DOM-family version bumps. The AVIF decoder change first shipped with the
-0.8.5 raster release. No decoder source/ABI change is introduced by 0.8.10.
+0.8.5 raster release. No decoder source/ABI change is introduced by the 0.8.11 family update.
 Its panic-containment contract requires unwinding and the raster caller's
 single-threaded `catch_unwind` boundary. See the [raster history](../turbo-dom-raster/CHANGELOG.md)
-and [release notes](../../docs/RELEASE-v0.8.10.md).
+and [release notes](../../docs/RELEASE-v0.8.11.md). The
+[guarded `1b6451543` DOM measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) does not certify AVIF decoding,
+foreign decoder platforms or end-consumer rendering.
 
 **Generated, not vendored.** No rav1d source is committed here. `scripts/generate.py`
 takes the checksum-pinned upstream `rav1d-1.1.0.crate` (`pins.json`) and applies:

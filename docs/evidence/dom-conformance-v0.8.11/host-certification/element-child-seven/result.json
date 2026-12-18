@@ -1,0 +1,415 @@
+{
+  "childElement-null": {
+    "fixture": "0865c772b1301893ddfad6319c14b5e7bb79f520edab4e1adc9a93aa2f160daf",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Null test",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Null test",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Null test",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Null test",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "childElementCount-dynamic-add": {
+    "fixture": "da3b6a349ae20acb6d1119ff61663850ff139cd13350c49c24ee08387189b8c2",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Adding of Elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Adding of Elements",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Adding of Elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Adding of Elements",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "childElementCount-dynamic-remove": {
+    "fixture": "4676c9a137de0e97c0632481ef6a829209da166f32c3643853b49b33bcf79dd5",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Removal of Elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Removal of Elements",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Removal of Elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Dynamic Removal of Elements",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "childElementCount-nochild": {
+    "fixture": "081d3230cc5535ff08e911e62827c93f6d24ddfa34911d3bc708bfc88fb2a90c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount without Child Element Nodes",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount without Child Element Nodes",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount without Child Element Nodes",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount without Child Element Nodes",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "childElementCount": {
+    "fixture": "3ff4e0d3bb644da5839218cd3878eceefbd75aa6cdd2e713a27b1adef91dc564",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "childElementCount",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "firstElementChild": {
+    "fixture": "acc0518155aa57a89f21f5ef71ac44d40bd185f16483245f5d07406d019355d1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "firstElementChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "firstElementChild",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "firstElementChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "firstElementChild",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "lastElementChild": {
+    "fixture": "dc089bea64bd31319ab147b5edf0390cd2153988432ba0461dde249457e359bb",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "lastElementChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "lastElementChild",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "lastElementChild",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "lastElementChild",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

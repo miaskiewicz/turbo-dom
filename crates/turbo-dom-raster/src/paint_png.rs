@@ -223,6 +223,12 @@ fn paint_scheduled(
         return;
     };
     if let Some(clip) = ancestor.clip {
+        if images.polygon_style(ancestor).is_some() {
+            paint_polygon_mask(pm, ancestor, images, xf, |layer, local| {
+                paint_ancestor_overflow(layer, node, images, local, index);
+            });
+            return;
+        }
         let region = (
             ancestor.x + clip.x,
             ancestor.y + clip.y,
@@ -231,7 +237,9 @@ fn paint_scheduled(
         );
         if let Some(path) = rrect_path(region, &clip.radii) {
             paint_masked(pm, &path, xf, |layer, local| {
-                paint_ancestor_overflow(layer, node, images, local, index);
+                paint_polygon_mask(layer, ancestor, images, local, |layer, local| {
+                    paint_ancestor_overflow(layer, node, images, local, index);
+                });
             });
         }
     } else {
@@ -277,14 +285,16 @@ fn paint_node(
                 return;
             };
             let local = Transform::from_translate(-x0 as f32, -y0 as f32).pre_concat(xf);
+            images.opacity_group_begin(f);
             pm.paint_layer(
                 tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
-                f.opacity,
+                images.opacity_group_alpha(f),
                 tiny_skia::BlendMode::SourceOver,
                 |layer| {
                     paint_opaque_node(layer, node, images, local);
                 },
             );
+            images.opacity_group_composited(f);
         }
         return;
     }
@@ -420,6 +430,12 @@ fn paint_clipped_node(
     xf: Transform,
 ) {
     let f = node.fragment;
+    if images.polygon_style(f).is_some() {
+        paint_polygon_mask(pm, f, images, xf, |layer, local| {
+            paint_subtree_node(layer, node, images, local);
+        });
+        return;
+    }
     let Some(region) = Rect::from_xywh(f.x + clip.x, f.y + clip.y, clip.width, clip.height) else {
         return;
     };
@@ -430,8 +446,69 @@ fn paint_clipped_node(
     )
     .expect("the outline of a valid region");
     paint_masked(pm, &path, xf, |layer, local| {
-        paint_subtree_node(layer, node, images, local);
+        paint_polygon_mask(layer, f, images, local, |layer, local| {
+            paint_subtree_node(layer, node, images, local);
+        });
     });
+}
+
+// Polygon provenance is private snapshot state. A present but unresolvable
+// polygon fails closed instead of painting its bounding rectangle.
+fn paint_polygon_mask<T: RasterTarget>(
+    pm: &mut T,
+    fragment: &Fragment,
+    images: &impl PaintInput,
+    xf: Transform,
+    paint: impl FnOnce(&mut T, Transform),
+) {
+    let Some(style) = images.polygon_style(fragment) else {
+        paint(pm, xf);
+        return;
+    };
+    let Some(polygon) = style.resolve(fragment.width, fragment.height, 1.0) else {
+        return;
+    };
+    let mut builder = tiny_skia::PathBuilder::new();
+    for (contour, &start) in polygon.contour_starts.iter().enumerate() {
+        let end = polygon
+            .contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(polygon.points.len());
+        if end.saturating_sub(start) < 2 {
+            continue;
+        }
+        let [x, y] = polygon.points[start];
+        builder.move_to(fragment.x + x, fragment.y + y);
+        for (&[x, y], &curve) in polygon.points[start..end]
+            .iter()
+            .zip(&polygon.curves[start..end])
+            .skip(1)
+        {
+            if let Some([a, b]) = curve {
+                builder.cubic_to(
+                    fragment.x + a[0],
+                    fragment.y + a[1],
+                    fragment.x + b[0],
+                    fragment.y + b[1],
+                    fragment.x + x,
+                    fragment.y + y,
+                );
+            } else {
+                builder.line_to(fragment.x + x, fragment.y + y);
+            }
+        }
+        builder.close();
+    }
+    let Some(path) = builder.finish() else {
+        return;
+    };
+    let rule = if polygon.even_odd {
+        FillRule::EvenOdd
+    } else {
+        FillRule::Winding
+    };
+    paint_masked_with_rule(pm, &path, rule, xf, paint);
 }
 
 /// Run `paint` into a layer covering `path`'s device bounds (`path` in the space `xf`
@@ -440,6 +517,16 @@ fn paint_clipped_node(
 fn paint_masked<T: RasterTarget>(
     pm: &mut T,
     path: &Path,
+    xf: Transform,
+    paint: impl FnOnce(&mut T, Transform),
+) {
+    paint_masked_with_rule(pm, path, FillRule::Winding, xf, paint);
+}
+
+fn paint_masked_with_rule<T: RasterTarget>(
+    pm: &mut T,
+    path: &Path,
+    rule: FillRule,
     xf: Transform,
     paint: impl FnOnce(&mut T, Transform),
 ) {
@@ -457,7 +544,7 @@ fn paint_masked<T: RasterTarget>(
         tiny_skia::BlendMode::SourceOver,
         |layer| {
             paint(layer, local);
-            layer.apply_path(path, FillRule::Winding, local, false);
+            layer.apply_path(path, rule, local, false);
         },
     );
 }
@@ -556,7 +643,7 @@ fn paint_subtree_node<T: RasterTarget>(
         paint_children(pm, node, images, xf);
         return;
     }
-    images.own_paint();
+    images.own_paint(f);
     paint_own_content(pm, f, images, xf);
     paint_children(pm, node, images, xf);
 }
@@ -1532,6 +1619,8 @@ fn tint_pixmap(src: &Pixmap, tint: Rgba) -> Pixmap {
 fn solid(c: Rgba) -> Paint<'static> {
     let mut paint = Paint::default();
     paint.set_color_rgba8(c.r, c.g, c.b, c.a);
+    // Avoid low-precision SourceOver bias across translucent solid layers.
+    paint.force_hq_pipeline = c.a > 0 && c.a < 255;
     paint.anti_alias = true;
     paint
 }
@@ -2259,6 +2348,108 @@ mod tests {
     use super::*;
 
     #[test]
+    fn cubic_polygon_mask_preserves_contours_and_fragment_offset() {
+        fn certify(
+            nodes: &mut [turbo_dom_layout::StyledNode],
+            path: &mut Vec<usize>,
+            identities: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+        ) {
+            use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+            for (index, node) in nodes.iter_mut().enumerate() {
+                path.push(index);
+                identities.push(SourceIdentity {
+                    id: SourceId(identities.len() as u64 + 1),
+                    path: path.clone(),
+                });
+                if let turbo_dom_layout::StyledNode::Element(element) = node {
+                    element.style = element
+                        .style
+                        .clone()
+                        .with_native_clip_context_from(&element.style, 1.0);
+                    certify(&mut element.children, path, identities);
+                }
+                path.pop();
+            }
+        }
+
+        // Both cubics have linear x(t), so their y boundary is analytic.
+        // A fixed child exercises the ancestor mask without an own-box clip.
+        let html = r#"<style>html,body{margin:0}#a{position:absolute;
+            left:17px;top:23px;width:120px;height:70px;
+            clip-path:path("M0 60 C20 0 40 0 60 60 Z
+                            M80 50 C90 10 100 10 110 50 Z")}
+            #b{position:fixed;left:0;top:0;width:160px;height:110px;
+            background:red;z-index:10}</style><div id=a><div id=b></div></div>"#;
+        let tree = turbo_dom_layout::parse_html_tree(html);
+        let mut styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            160.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        let mut identities = Vec::new();
+        certify(&mut styled, &mut Vec::new(), &mut identities);
+        let fonts = turbo_dom_layout::FontRegistry::new();
+        let decoded = crate::PaintImages::default();
+        let resolver = crate::PaintImageResolver(&decoded);
+        let images = turbo_dom_layout::ImageCtx {
+            resolver: &resolver,
+            body_height: None,
+        };
+        let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+            width: 160.0,
+            height: 110.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let scene = crate::PreparedPaintScene::from_styled(
+            &styled,
+            &identities,
+            &inputs,
+            std::collections::HashMap::default(),
+        )
+        .unwrap();
+        let png = scene
+            .screenshot(160, 110, Rgba::new(0, 255, 255, 255), 1.0)
+            .unwrap()
+            .png()
+            .unwrap();
+        let pixels = Pixmap::decode_png(&png).unwrap();
+        let mut checked = 0;
+        for (start, width, bottom, rise) in [(0.0, 60.0, 60.0, 180.0), (80.0, 30.0, 50.0, 120.0)] {
+            // Avoid antialias edges; these pixels have exact solid colors.
+            for x in (start as u32 + 3)..((start + width) as u32 - 3) {
+                let t = (x as f32 + 0.5 - start) / width;
+                let boundary = bottom - rise * t * (1.0 - t);
+                for y in 3..67 {
+                    let center = y as f32 + 0.5;
+                    if (center - boundary).abs() < 3.0 || (center - bottom).abs() < 3.0 {
+                        continue;
+                    }
+                    let inside = center > boundary && center < bottom;
+                    let pixel = pixels.pixel(x + 17, y + 23).unwrap();
+                    assert_eq!(
+                        [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()],
+                        if inside {
+                            [255, 0, 0, 255]
+                        } else {
+                            [0, 255, 255, 255]
+                        },
+                        "local ({x}, {y}), contour starts at {start}",
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 3000);
+        // The contours must not acquire a bridge when a contour start is lost.
+        for y in 27..80 {
+            let pixel = pixels.pixel(87, y).unwrap();
+            assert_eq!([pixel.red(), pixel.green(), pixel.blue()], [0, 255, 255]);
+        }
+    }
+
+    #[test]
     fn fractional_border_clips_to_the_viewport_and_ignores_empty_boxes() {
         let mut pixmap = Pixmap::new(4, 4).unwrap();
         for x in [-0.5, 3.5] {
@@ -2421,6 +2612,7 @@ mod tests {
         let input = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         let mut actual = Pixmap::new(30, 30).unwrap();
         actual.fill(tiny_skia::Color::WHITE);
@@ -4485,6 +4677,7 @@ mod exact_tests {
         let input = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         let normal = boxed(2.0, 2.0, 4.0, 4.0, 0.0, Some(hard(1, 1, 0)));
         let offscreen = boxed(100.0, 100.0, 4.0, 4.0, 0.0, Some(hard(1, 1, 0)));
@@ -4797,7 +4990,12 @@ mod exact_tests {
 
     #[test]
     fn blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours() {
-        if !rule_probe_child("blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours") {
+        // This finite pixel oracle renders 24 shadows; it is not a timing gate.
+        // Debug runs can exceed three seconds. Keep invalid-input guards at three.
+        if !rule_probe_child_with_timeout(
+            "blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours",
+            std::time::Duration::from_secs(10),
+        ) {
             return;
         }
         for (x, y, width, height) in [(3.0, 7.0, 40.0, 25.0), (-20.0, -10.0, 70.0, 40.0)] {
@@ -5609,6 +5807,10 @@ mod exact_tests {
     // Invalid-size mutations must fail a bounded test, not leave the whole
     // mutation runner waiting on a painter loop in the test process.
     pub(super) fn rule_probe_child(name: &str) -> bool {
+        rule_probe_child_with_timeout(name, std::time::Duration::from_secs(3))
+    }
+
+    fn rule_probe_child_with_timeout(name: &str, timeout: std::time::Duration) -> bool {
         const CHILD: &str = "TURBO_DOM_PNG_INVALID_RULE_CHILD";
         if std::env::var(CHILD).ok().as_deref() == Some(name) {
             return true;
@@ -5624,7 +5826,7 @@ mod exact_tests {
             .stdin(std::process::Stdio::null())
             .spawn()
             .unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        let deadline = std::time::Instant::now() + timeout;
         loop {
             if let Some(status) = child.try_wait().unwrap() {
                 assert!(
@@ -5636,7 +5838,7 @@ mod exact_tests {
             if std::time::Instant::now() >= deadline {
                 let _ = child.kill();
                 child.wait().unwrap();
-                panic!("invalid-rule helper did not finish within three seconds: {name}");
+                panic!("pixel helper did not finish within {timeout:?}: {name}");
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
@@ -6484,3 +6686,167 @@ mod region_shadow_halo_tests {
 #[cfg(test)]
 #[path = "paint_region_coverage_tests.rs"]
 mod region_coverage_tests;
+
+#[cfg(test)]
+mod scheduled_polygon_contracts {
+    use super::*;
+    use crate::shadow_layers::PaintContext;
+    use turbo_dom_layout::NodeId;
+
+    fn polygon(value: &str) -> turbo_dom_layout::layout::value::PolygonSpec {
+        fn find(
+            nodes: &[turbo_dom_layout::StyledNode],
+        ) -> Option<turbo_dom_layout::layout::value::PolygonSpec> {
+            for node in nodes {
+                if let turbo_dom_layout::StyledNode::Element(element) = node {
+                    let style = element
+                        .style
+                        .clone()
+                        .with_native_clip_context_from(&element.style, 1.0);
+                    if let Some(spec) = turbo_dom_layout::layout::value::polygon_spec(&style) {
+                        return Some(spec);
+                    }
+                    if let Some(spec) = find(&element.children) {
+                        return Some(spec);
+                    }
+                }
+            }
+            None
+        }
+        let tree =
+            turbo_dom_layout::parse_html_tree(&format!("<div style='clip-path:{value}'></div>"));
+        let styled = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            10.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        find(&styled).unwrap()
+    }
+
+    #[test]
+    fn promoted_polygon_uses_mask_and_invalid_polygon_paints_nothing() {
+        let plain = |id| {
+            Fragment::new(
+                NodeId(id),
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                FragmentContent::Box {
+                    background: Some(Rgba::BLACK),
+                    border: BorderEdges::default(),
+                    border_radius: BorderRadii::ZERO,
+                    shadow: None,
+                    gradient: None,
+                    transform: None,
+                },
+            )
+        };
+        let mut ancestor = plain(1);
+        ancestor.clip = Some(ClipRect {
+            x: 0.0,
+            y: 0.0,
+            width: 10.0,
+            height: 10.0,
+            radii: BorderRadii::ZERO,
+        });
+        let child = plain(2);
+        let images = DecodedAssets::default();
+        let layers = crate::shadow_layers::ShadowLayers::default();
+        let mut polygons = crate::shadow_layers::PolygonStyles::from([(
+            NodeId(1),
+            polygon("polygon(0 0,10px 0,0 10px)"),
+        )]);
+        let mut node = PaintNode::new(&child);
+        node.clips.push(&ancestor);
+        let paint = |polygons: &crate::shadow_layers::PolygonStyles| {
+            let mut pm = Pixmap::new(10, 10).unwrap();
+            paint_scheduled(
+                &mut pm,
+                &node,
+                &PaintContext {
+                    images: &images,
+                    layers: &layers,
+                    polygons: Some(polygons),
+                },
+                Transform::identity(),
+                0,
+            );
+            pm
+        };
+        let valid = paint(&polygons);
+        assert_eq!(valid.pixel(1, 1).unwrap().alpha(), 255);
+        assert_eq!(valid.pixel(8, 8).unwrap().alpha(), 0);
+        polygons.insert(NodeId(1), polygon("path(\"M0 0 M2 2 L8 2 L2 8 Z\")"));
+        let isolated_move = paint(&polygons);
+        assert_eq!(isolated_move.pixel(3, 3).unwrap().alpha(), 255);
+        assert_eq!(isolated_move.pixel(0, 0).unwrap().alpha(), 0);
+        assert_eq!(isolated_move.pixel(8, 8).unwrap().alpha(), 0);
+        polygons.insert(
+            NodeId(1),
+            turbo_dom_layout::layout::value::PolygonSpec::unavailable(),
+        );
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+        polygons.insert(NodeId(1), polygon("polygon(0 0,0 0,0 0)"));
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+        // Move-only contours enclose nothing, even with nonempty combined bounds.
+        polygons.insert(NodeId(1), polygon("path(\"M0 0 M2 2\")"));
+        assert!(paint(&polygons).data().iter().all(|byte| *byte == 0));
+    }
+}
+
+#[cfg(test)]
+mod png11_solid_precision_contracts {
+    use super::*;
+
+    fn composited(paint: &Paint<'_>, background: [u8; 3]) -> [u8; 4] {
+        let mut pixels = Pixmap::new(1, 1).unwrap();
+        pixels.fill(tiny_skia::Color::from_rgba8(
+            background[0],
+            background[1],
+            background[2],
+            255,
+        ));
+        pixels.fill_rect(
+            tiny_skia::Rect::from_xywh(0.0, 0.0, 1.0, 1.0).unwrap(),
+            paint,
+            Transform::identity(),
+            None,
+        );
+        let pixel = pixels.pixel(0, 0).unwrap();
+        [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()]
+    }
+
+    #[test]
+    fn endpoint_alpha_keeps_automatic_pipeline_and_exact_pixels() {
+        // Endpoint paints need no precision override; partial alpha does.
+        for (alpha, high_precision, pixel) in [
+            (0, false, [71, 29, 143, 255]),
+            (1, true, [71, 29, 143, 255]),
+            (128, true, [62, 65, 170, 255]),
+            (254, true, [53, 101, 197, 255]),
+            (255, false, [53, 101, 197, 255]),
+        ] {
+            let paint = solid(Rgba::new(53, 101, 197, alpha));
+            assert_eq!(
+                paint.force_hq_pipeline, high_precision,
+                "alpha {alpha}: preserve automatic endpoint selection"
+            );
+            assert_eq!(paint.blend_mode, tiny_skia::BlendMode::SourceOver);
+            assert!(paint.anti_alias);
+            assert_eq!(composited(&paint, [71, 29, 143]), pixel, "alpha {alpha}");
+        }
+    }
+
+    #[test]
+    fn partial_alpha_uses_one_precise_source_over_rounding() {
+        let paint = solid(Rgba::new(1, 1, 1, 128));
+        // Round((1*128 + 2*127)/255) = 1 for every RGB channel.
+        assert_eq!(composited(&paint, [2, 2, 2]), [1, 1, 1, 255]);
+        // This negative control exercises the backend's integer fast path.
+        let mut automatic = paint;
+        automatic.force_hq_pipeline = false;
+        assert_eq!(composited(&automatic, [2, 2, 2]), [2, 2, 2, 255]);
+    }
+}

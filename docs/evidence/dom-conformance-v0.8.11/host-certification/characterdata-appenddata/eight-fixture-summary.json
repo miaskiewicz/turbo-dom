@@ -1,0 +1,388 @@
+{
+  "appendChild": {
+    "fixture": "76f97c3df8eef6ea6f31345f9050917376ade95c3a735ef6f8ff37a7fee44b3e",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 9,
+        "new_failures": [
+          "Text.appendChild(Text)",
+          "Text.appendChild(Comment)",
+          "Text.appendChild(ProcessingInstruction)",
+          "Comment.appendChild(Text)",
+          "Comment.appendChild(Comment)",
+          "Comment.appendChild(ProcessingInstruction)",
+          "ProcessingInstruction.appendChild(Text)",
+          "ProcessingInstruction.appendChild(Comment)",
+          "ProcessingInstruction.appendChild(ProcessingInstruction)"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 9,
+        "new_failures": [
+          "Text.appendChild(Text)",
+          "Text.appendChild(Comment)",
+          "Text.appendChild(ProcessingInstruction)",
+          "Comment.appendChild(Text)",
+          "Comment.appendChild(Comment)",
+          "Comment.appendChild(ProcessingInstruction)",
+          "ProcessingInstruction.appendChild(Text)",
+          "ProcessingInstruction.appendChild(Comment)",
+          "ProcessingInstruction.appendChild(ProcessingInstruction)"
+        ]
+      }
+    }
+  },
+  "appendData": {
+    "fixture": "128b9216f18e8a8703b91e9d844c41643b41058e1bb2679909d119e9a86b8447",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 14,
+        "new_failures": [
+          "Text.appendData('bar')",
+          "Text.appendData(non-ASCII)",
+          "Text.appendData(null)",
+          "Text.appendData(undefined)",
+          "Comment.appendData('bar')",
+          "Comment.appendData(non-ASCII)",
+          "Comment.appendData(null)",
+          "Comment.appendData(undefined)"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 14,
+        "new_failures": [
+          "Text.appendData('bar')",
+          "Text.appendData(non-ASCII)",
+          "Text.appendData(null)",
+          "Text.appendData(undefined)",
+          "Text.appendData()",
+          "Comment.appendData('bar')",
+          "Comment.appendData(non-ASCII)",
+          "Comment.appendData(null)",
+          "Comment.appendData(undefined)",
+          "Comment.appendData()"
+        ]
+      }
+    }
+  },
+  "data": {
+    "fixture": "598c6c56e1b33f16d659a7345bfdfece5a2f1a6dc35455a5f3d3a8425aff7d8f",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 16,
+        "new_failures": [
+          "Text.data = null",
+          "Text.data = undefined",
+          "Text.data = 0",
+          "Text.data = ''",
+          "Text.data = '--'",
+          "Text.data = '資料'",
+          "Text.data = '🌠 test 🌠 TEST'",
+          "Comment.data = null",
+          "Comment.data = undefined",
+          "Comment.data = 0",
+          "Comment.data = ''",
+          "Comment.data = '--'",
+          "Comment.data = '資料'",
+          "Comment.data = '🌠 test 🌠 TEST'"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 16,
+        "new_failures": [
+          "Text.data = null",
+          "Text.data = undefined",
+          "Text.data = 0",
+          "Text.data = ''",
+          "Text.data = '--'",
+          "Text.data = '資料'",
+          "Text.data = '🌠 test 🌠 TEST'",
+          "Comment.data = null",
+          "Comment.data = undefined",
+          "Comment.data = 0",
+          "Comment.data = ''",
+          "Comment.data = '--'",
+          "Comment.data = '資料'",
+          "Comment.data = '🌠 test 🌠 TEST'"
+        ]
+      }
+    }
+  },
+  "deleteData": {
+    "fixture": "7c35766072cc207b9803225e54a49444fa7432a442d022bca415cad6afbc2afa",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 18,
+        "new_failures": [
+          "Text.deleteData() out of bounds",
+          "Text.deleteData() at the start",
+          "Text.deleteData() at the end",
+          "Text.deleteData() in the middle",
+          "Text.deleteData() with small negative count",
+          "Text.deleteData() with large negative count",
+          "Text.deleteData() with non-ascii data",
+          "Text.deleteData() with non-BMP data",
+          "Comment.deleteData() out of bounds",
+          "Comment.deleteData() at the start",
+          "Comment.deleteData() at the end",
+          "Comment.deleteData() in the middle",
+          "Comment.deleteData() with small negative count",
+          "Comment.deleteData() with large negative count",
+          "Comment.deleteData() with non-ascii data",
+          "Comment.deleteData() with non-BMP data"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 18,
+        "new_failures": [
+          "Text.deleteData() out of bounds",
+          "Text.deleteData() at the start",
+          "Text.deleteData() at the end",
+          "Text.deleteData() in the middle",
+          "Text.deleteData() with small negative count",
+          "Text.deleteData() with large negative count",
+          "Text.deleteData() with non-ascii data",
+          "Text.deleteData() with non-BMP data",
+          "Comment.deleteData() out of bounds",
+          "Comment.deleteData() at the start",
+          "Comment.deleteData() at the end",
+          "Comment.deleteData() in the middle",
+          "Comment.deleteData() with small negative count",
+          "Comment.deleteData() with large negative count",
+          "Comment.deleteData() with non-ascii data",
+          "Comment.deleteData() with non-BMP data"
+        ]
+      }
+    }
+  },
+  "insertData": {
+    "fixture": "3b156dc229207b7c66ace79d000324745dcc17647519f1fd84f9f5a835d94c9d",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 18,
+        "new_failures": [
+          "Text.insertData() out of bounds",
+          "Text.insertData() negative out of bounds",
+          "Text.insertData() negative in bounds",
+          "Text.insertData() at the start",
+          "Text.insertData() in the middle",
+          "Text.insertData() at the end",
+          "Text.insertData() with non-ascii data",
+          "Text.insertData() with non-BMP data",
+          "Comment.insertData() out of bounds",
+          "Comment.insertData() negative out of bounds",
+          "Comment.insertData() negative in bounds",
+          "Comment.insertData() at the start",
+          "Comment.insertData() in the middle",
+          "Comment.insertData() at the end",
+          "Comment.insertData() with non-ascii data",
+          "Comment.insertData() with non-BMP data"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 18,
+        "new_failures": [
+          "Text.insertData() out of bounds",
+          "Text.insertData() negative out of bounds",
+          "Text.insertData() negative in bounds",
+          "Text.insertData() at the start",
+          "Text.insertData() in the middle",
+          "Text.insertData() at the end",
+          "Text.insertData() with non-ascii data",
+          "Text.insertData() with non-BMP data",
+          "Comment.insertData() out of bounds",
+          "Comment.insertData() negative out of bounds",
+          "Comment.insertData() negative in bounds",
+          "Comment.insertData() at the start",
+          "Comment.insertData() in the middle",
+          "Comment.insertData() at the end",
+          "Comment.insertData() with non-ascii data",
+          "Comment.insertData() with non-BMP data"
+        ]
+      }
+    }
+  },
+  "replaceData": {
+    "fixture": "b1f0218202665f3124ad73827be34d3b07076aa0e78b8bc37bcddde5447f138c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 34,
+        "new_failures": [
+          "Text.replaceData() with invalid offset",
+          "Text.replaceData() with clamped count",
+          "Text.replaceData() with negative clamped count",
+          "Text.replaceData() before the start",
+          "Text.replaceData() at the start (shorter)",
+          "Text.replaceData() at the start (equal length)",
+          "Text.replaceData() at the start (longer)",
+          "Text.replaceData() in the middle (shorter)",
+          "Text.replaceData() in the middle (equal length)",
+          "Text.replaceData() in the middle (longer)",
+          "Text.replaceData() at the end (shorter)",
+          "Text.replaceData() at the end (same length)",
+          "Text.replaceData() at the end (longer)",
+          "Text.replaceData() the whole string",
+          "Text.replaceData() with the empty string",
+          "Text.replaceData() with non-ASCII data",
+          "Text.replaceData() with non-BMP data",
+          "Comment.replaceData() with invalid offset",
+          "Comment.replaceData() with clamped count",
+          "Comment.replaceData() with negative clamped count",
+          "Comment.replaceData() before the start",
+          "Comment.replaceData() at the start (shorter)",
+          "Comment.replaceData() at the start (equal length)",
+          "Comment.replaceData() at the start (longer)",
+          "Comment.replaceData() in the middle (shorter)",
+          "Comment.replaceData() in the middle (equal length)",
+          "Comment.replaceData() in the middle (longer)",
+          "Comment.replaceData() at the end (shorter)",
+          "Comment.replaceData() at the end (same length)",
+          "Comment.replaceData() at the end (longer)",
+          "Comment.replaceData() the whole string",
+          "Comment.replaceData() with the empty string",
+          "Comment.replaceData() with non-ASCII data",
+          "Comment.replaceData() with non-BMP data"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 34,
+        "new_failures": [
+          "Text.replaceData() with invalid offset",
+          "Text.replaceData() with clamped count",
+          "Text.replaceData() with negative clamped count",
+          "Text.replaceData() before the start",
+          "Text.replaceData() at the start (shorter)",
+          "Text.replaceData() at the start (equal length)",
+          "Text.replaceData() at the start (longer)",
+          "Text.replaceData() in the middle (shorter)",
+          "Text.replaceData() in the middle (equal length)",
+          "Text.replaceData() in the middle (longer)",
+          "Text.replaceData() at the end (shorter)",
+          "Text.replaceData() at the end (same length)",
+          "Text.replaceData() at the end (longer)",
+          "Text.replaceData() the whole string",
+          "Text.replaceData() with the empty string",
+          "Text.replaceData() with non-ASCII data",
+          "Text.replaceData() with non-BMP data",
+          "Comment.replaceData() with invalid offset",
+          "Comment.replaceData() with clamped count",
+          "Comment.replaceData() with negative clamped count",
+          "Comment.replaceData() before the start",
+          "Comment.replaceData() at the start (shorter)",
+          "Comment.replaceData() at the start (equal length)",
+          "Comment.replaceData() at the start (longer)",
+          "Comment.replaceData() in the middle (shorter)",
+          "Comment.replaceData() in the middle (equal length)",
+          "Comment.replaceData() in the middle (longer)",
+          "Comment.replaceData() at the end (shorter)",
+          "Comment.replaceData() at the end (same length)",
+          "Comment.replaceData() at the end (longer)",
+          "Comment.replaceData() the whole string",
+          "Comment.replaceData() with the empty string",
+          "Comment.replaceData() with non-ASCII data",
+          "Comment.replaceData() with non-BMP data"
+        ]
+      }
+    }
+  },
+  "substringData": {
+    "fixture": "c24866e8283234ff9069b277cbdd2ab193e2a21b8139e0c21c757605fdfaedaa",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 28,
+        "new_failures": [
+          "Text.substringData() with too many arguments",
+          "Text.substringData() with invalid offset",
+          "Text.substringData() with in-bounds offset",
+          "Text.substringData() with very large offset",
+          "Text.substringData() with negative offset",
+          "Text.substringData() with string offset",
+          "Text.substringData() with in-bounds count",
+          "Text.substringData() with large count",
+          "Text.substringData() with very large count",
+          "Text.substringData() with negative count",
+          "Text.substringData() with non-ASCII data",
+          "Text.substringData() with non-BMP data",
+          "Comment.substringData() with too many arguments",
+          "Comment.substringData() with invalid offset",
+          "Comment.substringData() with in-bounds offset",
+          "Comment.substringData() with very large offset",
+          "Comment.substringData() with negative offset",
+          "Comment.substringData() with string offset",
+          "Comment.substringData() with in-bounds count",
+          "Comment.substringData() with large count",
+          "Comment.substringData() with very large count",
+          "Comment.substringData() with negative count",
+          "Comment.substringData() with non-ASCII data",
+          "Comment.substringData() with non-BMP data"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 28,
+        "new_failures": [
+          "Text.substringData() with too few arguments",
+          "Text.substringData() with too many arguments",
+          "Text.substringData() with invalid offset",
+          "Text.substringData() with in-bounds offset",
+          "Text.substringData() with very large offset",
+          "Text.substringData() with negative offset",
+          "Text.substringData() with string offset",
+          "Text.substringData() with in-bounds count",
+          "Text.substringData() with large count",
+          "Text.substringData() with very large count",
+          "Text.substringData() with negative count",
+          "Text.substringData() with non-ASCII data",
+          "Text.substringData() with non-BMP data",
+          "Comment.substringData() with too few arguments",
+          "Comment.substringData() with too many arguments",
+          "Comment.substringData() with invalid offset",
+          "Comment.substringData() with in-bounds offset",
+          "Comment.substringData() with very large offset",
+          "Comment.substringData() with negative offset",
+          "Comment.substringData() with string offset",
+          "Comment.substringData() with in-bounds count",
+          "Comment.substringData() with large count",
+          "Comment.substringData() with very large count",
+          "Comment.substringData() with negative count",
+          "Comment.substringData() with non-ASCII data",
+          "Comment.substringData() with non-BMP data"
+        ]
+      }
+    }
+  },
+  "surrogates": {
+    "fixture": "d8933b321bfebb1f48c21e3272187d19fa740336252d2b4c4d225a0e4a986443",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 8,
+        "new_failures": [
+          "Text.substringData() splitting surrogate pairs",
+          "Comment.substringData() splitting surrogate pairs"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 8,
+        "new_failures": [
+          "Text.substringData() splitting surrogate pairs",
+          "Comment.substringData() splitting surrogate pairs"
+        ]
+      }
+    }
+  }
+}

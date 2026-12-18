@@ -76,8 +76,10 @@ No claim of isolated Rust CPU attribution is made.
 
 [Historical README measurements](benchmarks/README-HISTORY.md) preserve earlier
 parser, CSS, layout, font and image benchmarks and their original qualifications.
-The [release notes](RELEASE-v0.8.8.md) link incremental CSS reuse/encoding studies
-and retained repaint work controls. Historical Chrome 156 fixtures retain their
+The [CSS prefix-reuse](benchmarks/css-style-prefix-reuse-2026-11-29.json),
+[key-encoding](benchmarks/css-key-encoding-2026-11-30.json) and
+[retained-repaint](../tools/parity/evidence/retained-repaint-585.json) receipts
+keep their original work controls. Historical Chrome 156 fixtures retain their
 identity; they are not relabeled Chrome 158 acceptance.
 
 For paired native layout refs use [the cascade runbook](CASCADE-PERFORMANCE.md).

@@ -1,0 +1,126 @@
+{
+  "32": {
+    "fixture": "bbf092e5821ac492db8bf183142bfe9d0fc8ad940a3d64e95c6368b04f6a6392",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "cannot find the class name",
+          "finds the class name",
+          "finds the same element with multiple class names",
+          "does not get confused by numeric IDs"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "cannot find the class name",
+          "finds the class name",
+          "finds the same element with multiple class names",
+          "does not get confused by numeric IDs"
+        ]
+      }
+    }
+  },
+  "empty-set": {
+    "fixture": "fd9429c7d34316e73f447a0b9b3344dbe367005504320552405aaf094f30b002",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [
+          "Passing an empty string to getElementsByClassName should return an empty HTMLCollection",
+          "Passing a space to getElementsByClassName should return an empty HTMLCollection",
+          "Passing three spaces to getElementsByClassName should return an empty HTMLCollection"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [],
+        "new_failures": [
+          "Passing an empty string to getElementsByClassName should return an empty HTMLCollection",
+          "Passing a space to getElementsByClassName should return an empty HTMLCollection",
+          "Passing three spaces to getElementsByClassName should return an empty HTMLCollection"
+        ]
+      }
+    }
+  },
+  "whitespace-class-names": {
+    "fixture": "43440cfa9e8d15a3b0ac1f59f06a2b539c935212263cb545f77efa98df2817d2",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 26,
+        "normal_failures": [
+          "Passing a LINE TABULATION to getElementsByClassName still finds the span",
+          "Passing a NO-BREAK SPACE to getElementsByClassName still finds the span",
+          "Passing a OGHAM SPACE MARK to getElementsByClassName still finds the span",
+          "Passing a EN QUAD to getElementsByClassName still finds the span",
+          "Passing a EM QUAD to getElementsByClassName still finds the span",
+          "Passing a EN SPACE to getElementsByClassName still finds the span",
+          "Passing a EM SPACE to getElementsByClassName still finds the span",
+          "Passing a THREE-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a FOUR-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a SIX-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a FIGURE SPACE to getElementsByClassName still finds the span",
+          "Passing a PUNCTUATION SPACE to getElementsByClassName still finds the span",
+          "Passing a THIN SPACE to getElementsByClassName still finds the span",
+          "Passing a HAIR SPACE to getElementsByClassName still finds the span",
+          "Passing a LINE SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a PARAGRAPH SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a NARROW NO-BREAK SPACE to getElementsByClassName still finds the span",
+          "Passing a MEDIUM MATHEMATICAL SPACE to getElementsByClassName still finds the span",
+          "Passing a IDEOGRAPHIC SPACE to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH NON-BREAKING SPACE to getElementsByClassName still finds the span"
+        ],
+        "new_failures": [
+          "Passing a NEXT LINE to getElementsByClassName still finds the span",
+          "Passing a MONGOLIAN VOWEL SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH SPACE to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH NON-JOINER to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH JOINER to getElementsByClassName still finds the span",
+          "Passing a WORD JOINER to getElementsByClassName still finds the span"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 26,
+        "normal_failures": [],
+        "new_failures": [
+          "Passing a LINE TABULATION to getElementsByClassName still finds the span",
+          "Passing a NEXT LINE to getElementsByClassName still finds the span",
+          "Passing a NO-BREAK SPACE to getElementsByClassName still finds the span",
+          "Passing a OGHAM SPACE MARK to getElementsByClassName still finds the span",
+          "Passing a EN QUAD to getElementsByClassName still finds the span",
+          "Passing a EM QUAD to getElementsByClassName still finds the span",
+          "Passing a EN SPACE to getElementsByClassName still finds the span",
+          "Passing a EM SPACE to getElementsByClassName still finds the span",
+          "Passing a THREE-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a FOUR-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a SIX-PER-EM SPACE to getElementsByClassName still finds the span",
+          "Passing a FIGURE SPACE to getElementsByClassName still finds the span",
+          "Passing a PUNCTUATION SPACE to getElementsByClassName still finds the span",
+          "Passing a THIN SPACE to getElementsByClassName still finds the span",
+          "Passing a HAIR SPACE to getElementsByClassName still finds the span",
+          "Passing a LINE SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a PARAGRAPH SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a NARROW NO-BREAK SPACE to getElementsByClassName still finds the span",
+          "Passing a MEDIUM MATHEMATICAL SPACE to getElementsByClassName still finds the span",
+          "Passing a IDEOGRAPHIC SPACE to getElementsByClassName still finds the span",
+          "Passing a MONGOLIAN VOWEL SEPARATOR to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH SPACE to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH NON-JOINER to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH JOINER to getElementsByClassName still finds the span",
+          "Passing a WORD JOINER to getElementsByClassName still finds the span",
+          "Passing a ZERO WIDTH NON-BREAKING SPACE to getElementsByClassName still finds the span"
+        ]
+      }
+    }
+  }
+}

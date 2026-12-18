@@ -40,11 +40,11 @@ fn run_in(probe: &str, mode: Option<MediaMode>) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.innerWidth=1024;globalThis.innerHeight=768;\
          globalThis.outerWidth=1024;globalThis.outerHeight=856;\
@@ -207,7 +207,7 @@ fn media_mode_switches_back_and_forth() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><html><head><style>@media (min-width: 1px) { #t { color: rgb(0, 0, 2) } }</style></head><body><div id=t></div></body></html>",
     );
@@ -247,8 +247,11 @@ fn css_transitions_switch_is_independent_of_media_mode() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><html><body></body></html>");
-    run_js(scope, "globalThis.__animate = Element.prototype.animate");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><html><body></body></html>",
+    );
+    crate::browser_env::run_js_checked(scope, "globalThis.__animate = Element.prototype.animate");
     let read = "[typeof Animation, typeof AnimationEvent, typeof CSSTransition, typeof Element.prototype.animate, 'getAnimations' in ShadowRoot.prototype, 'timeline' in document, typeof matchMedia].join()";
     let on = "function,function,function,function,true,true,function";
     let off = "undefined,undefined,undefined,undefined,false,false,function";

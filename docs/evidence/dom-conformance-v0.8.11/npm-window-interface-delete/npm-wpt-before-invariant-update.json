@@ -1,0 +1,188 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/cohorts/interface-objects.mjs\n M harness/dom-wpt/npm-window-event-worker.mjs\n M src/runtime/window.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? docs/evidence/dom-conformance-v0.8.11/npm-window-interface-delete/window-interface-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-window-interface-delete/window-interface-chrome.json\n?? harness/dom-wpt/npm-interface-load.test.mjs\n?? test/npm-window-interface-delete.test.mjs\n",
+    "trackedDiffSha256": "62fc7eeac3dbc77ff0a26de32c3f9956f338dd3f8bf31b7a3ad90556dd8df0f6",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "538236a12f9891c4519a26f8321d0c74bcdfb95781b1b78dd44a0687aefb9b63"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "91ec3561788ef6a80e7d7a616ed69a8b88389295fe5d180cbf755baeb3c2b743"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "f95fee79213b6b793fd593f9b53018fd3b77769c",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 0,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 22,
+    "windowHostFail": 1,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/interface-objects.html",
+      "results": [
+        {
+          "name": "Interface objects properties should not be Enumerable",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Event.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete CustomEvent.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete EventTarget.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete AbortController.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete AbortSignal.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Node.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Document.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete DOMImplementation.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete DocumentFragment.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete ProcessingInstruction.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete DocumentType.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Attr.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete CharacterData.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Text.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete Comment.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete NodeIterator.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete TreeWalker.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete NodeFilter.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete NodeList.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete HTMLCollection.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Should be able to delete DOMTokenList.",
+          "status": 1,
+          "message": "assert_true: Interface should exist. expected true got false"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "windowHost": {
+        "model": "split-vm-global-real-window"
+      },
+      "variant": "/dom/interface-objects.html",
+      "type": "testharness",
+      "resources": {
+        "dom/interface-objects.html": "2b52960303d690575a6ba5c9305cdc1b5344ecd6a5ca4bbc80a8f74e1c26aff8",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "outcome": "complete"
+    }
+  ]
+}

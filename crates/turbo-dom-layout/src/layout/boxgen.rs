@@ -22,11 +22,22 @@ use super::value::{
     ResolvedMetrics, TypedEdges,
 };
 
+/// Native boxgen placement, not browser top-layer membership proof.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NativeTopLayerBox {
+    pub ordinal: usize,
+    pub owner: NodeId,
+    pub backdrop: bool,
+    pub host_rank: Option<usize>,
+    pub ranks_applied: bool,
+}
+
 /// A box in the layout tree.
 #[derive(Debug, Clone)]
 pub struct LayoutBox {
     pub node_id: NodeId,
     source_role: SourceRole,
+    pub(crate) native_top_layer: Option<NativeTopLayerBox>,
     pub style: ComputedStyle,
     /// Source element attributes (e.g. `colspan`, `href`); empty for anonymous
     /// boxes. Layout/emit read HTML attributes that are not CSS properties here.
@@ -806,6 +817,7 @@ impl LayoutBox {
         LayoutBox {
             node_id: self.node_id,
             source_role: self.source_role,
+            native_top_layer: self.native_top_layer,
             style: ComputedStyle::default(),
             attrs: self.attrs.clone(),
             display: self.display,
@@ -1602,6 +1614,7 @@ fn table_kind(el: &StyledElement, ids: &mut Ids) -> BoxKind {
     captions.push(LayoutBox {
         node_id,
         source_role: SourceRole::TableGrid,
+        native_top_layer: None,
         style: grid_style(&el.style),
         attrs: Vec::new(),
         display: Display::Table,
@@ -1631,6 +1644,8 @@ fn grid_style(table: &ComputedStyle) -> ComputedStyle {
     // The wrapper owns the element's presentation context; the anonymous table
     // grid must not introduce a second one around its cells.
     style.clear_stacking_context();
+    style.clear_native_top_layer_order();
+    style.clear_html_clip_reference();
     for property in [
         "margin",
         "margin-top",
@@ -1822,6 +1837,7 @@ fn build_block_box(el: &StyledElement, ids: &mut Ids) -> LayoutBox {
         return LayoutBox {
             node_id,
             source_role: SourceRole::Ordinary,
+            native_top_layer: None,
             style: el.style.clone(),
             attrs: el.attrs.clone(),
             display: Display::Block,
@@ -1870,6 +1886,7 @@ fn build_block_box(el: &StyledElement, ids: &mut Ids) -> LayoutBox {
     LayoutBox {
         node_id,
         source_role: source_role(el, ids),
+        native_top_layer: None,
         style: el.style.clone(),
         attrs: box_attrs(el),
         display,
@@ -2277,6 +2294,7 @@ fn anon_lines_box(
     LayoutBox {
         node_id: ids.alloc(),
         source_role: SourceRole::AnonymousInlineFlow,
+        native_top_layer: None,
         style: parent_style.inherited_only(),
         attrs: Vec::new(),
         display: Display::Block,
@@ -2404,21 +2422,25 @@ pub(crate) fn build_box_tree_with(
 }
 
 /// Geometry uses the identical tree once, with source identities out of band.
-pub(crate) fn build_sourced_tree(
-    styled: &[StyledNode],
-    sources: BuildSources,
-) -> (
+type SourcedTree = (
     LayoutBox,
     std::collections::HashMap<NodeId, SourceRecord>,
     u32,
-) {
+    std::collections::HashSet<NodeId>,
+    std::collections::HashMap<NodeId, f32>,
+);
+
+pub(crate) fn build_sourced_tree(styled: &[StyledNode], sources: BuildSources) -> SourcedTree {
     let mut ids = Ids::new(Some(sources), BuildOptions::default());
     ids.document_roots = html_document_roots(styled);
     let root = build_root(styled, &mut ids);
+    let sources = ids.sources.expect("source mode installed");
     (
         root,
-        ids.sources.expect("source mode installed").records,
+        sources.records,
         ids.next,
+        sources.auto_refinement_nodes,
+        sources.auto_min_nodes,
     )
 }
 
@@ -2457,9 +2479,38 @@ const TOP_LAYER_Z: &str = "2147483647";
 fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
     let mut layer = Vec::new();
     take_top_layer(root, &mut layer);
-    for mut element in layer {
+    // Only host-supplied metadata can reorder top-layer entries. If any
+    // entry lacks a unique rank, retain the original native order.
+    let ranks: Option<Vec<usize>> = layer
+        .iter()
+        .map(|element| element.style.native_top_layer_order())
+        .collect();
+    let ranks_applied = ranks.as_ref().is_some_and(|ranks| {
+        let unique: std::collections::HashSet<_> = ranks.iter().copied().collect();
+        unique.len() == layer.len()
+    });
+    if ranks_applied {
+        layer.sort_by_key(|element| element.style.native_top_layer_order().unwrap_or(usize::MAX));
+    }
+    for (ordinal, mut element) in layer.into_iter().enumerate() {
+        let owner = element.node_id;
+        let host_rank = element.style.native_top_layer_order();
+        element.native_top_layer = Some(NativeTopLayerBox {
+            ordinal,
+            owner,
+            backdrop: false,
+            host_rank,
+            ranks_applied,
+        });
         element.style.set("z-index", TOP_LAYER_Z.to_string());
-        let backdrop = backdrop_box(ids.alloc());
+        let mut backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
+        backdrop.native_top_layer = Some(NativeTopLayerBox {
+            ordinal,
+            owner,
+            backdrop: true,
+            host_rank,
+            ranks_applied,
+        });
         for b in [backdrop, element] {
             // `root` is `build_flow`'s result (`build_root`, the only caller), which is
             // always `Lines` or `Block`.
@@ -2525,7 +2576,12 @@ fn take_top_layer_items(items: &mut Vec<InlineItem>, out: &mut Vec<LayoutBox>) -
 
 /// The fullscreen element's `::backdrop` (Chrome 156: `position: fixed; inset: 0;
 /// background: black`), an anonymous box under it in the top layer.
-fn backdrop_box(node_id: NodeId) -> LayoutBox {
+fn backdrop_box(node_id: NodeId, backdrop: Option<crate::NativeTopLayerBackdrop>) -> LayoutBox {
+    let color = match backdrop {
+        Some(crate::NativeTopLayerBackdrop::Transparent) => "rgba(0, 0, 0, 0)",
+        Some(crate::NativeTopLayerBackdrop::ModalDialog) => "rgba(0, 0, 0, 0.1)",
+        Some(crate::NativeTopLayerBackdrop::Fullscreen) | None => "rgb(0, 0, 0)",
+    };
     let mut style = ComputedStyle::default();
     for (property, value) in [
         ("display", "block"),
@@ -2534,7 +2590,7 @@ fn backdrop_box(node_id: NodeId) -> LayoutBox {
         ("right", "0"),
         ("bottom", "0"),
         ("left", "0"),
-        ("background-color", "rgb(0, 0, 0)"),
+        ("background-color", color),
         ("z-index", TOP_LAYER_Z),
     ] {
         style.set(property, value.to_string());
@@ -2547,6 +2603,7 @@ pub(crate) fn anonymous_box(node_id: NodeId, style: ComputedStyle, kind: BoxKind
     LayoutBox {
         node_id,
         source_role: SourceRole::Ordinary,
+        native_top_layer: None,
         style,
         attrs: Vec::new(),
         display: Display::Block,
@@ -2638,6 +2695,15 @@ mod tests {
             children,
             source: None,
         })
+    }
+
+    #[test]
+    fn anonymous_table_grid_loses_html_clip_certificate() {
+        let mut style = ComputedStyle::from_pairs([("clip-path", "inset(5px)")]);
+        style.certify_html_clip_reference();
+        assert!(style.has_html_clip_reference());
+        assert!(!grid_style(&style).has_html_clip_reference());
+        assert!(!style.inherited_only().has_html_clip_reference());
     }
 
     const FULLSCREEN: &[(&str, &str)] = &[("position", "fixed"), (TOP_LAYER, "fullscreen")];
@@ -2737,6 +2803,162 @@ mod tests {
             assert_eq!(b.style.get("z-index"), Some(TOP_LAYER_Z));
         }
         assert_eq!(top[1].style.get("z-index"), None);
+    }
+
+    #[test]
+    fn native_top_layer_ranks_order_boxes_and_backdrops() {
+        let mut styled = vec![
+            styled_div(&[("position", "fixed")], vec![]),
+            styled_div(&[("position", "fixed")], vec![]),
+        ];
+        for (node, rank) in styled.iter_mut().zip([1, 0]) {
+            let StyledNode::Element(element) = node else {
+                unreachable!()
+            };
+            element.style = element.style.clone().with_native_top_layer_order(rank);
+        }
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(2), NodeId(1)));
+        for ordinal in 0..2 {
+            let backdrop = top[ordinal * 2].native_top_layer.unwrap();
+            let owner = top[ordinal * 2 + 1].native_top_layer.unwrap();
+            assert_eq!(backdrop.ordinal, ordinal);
+            assert_eq!(backdrop.owner, top[ordinal * 2 + 1].node_id);
+            assert!(backdrop.backdrop && !owner.backdrop);
+            assert!(backdrop.ranks_applied && owner.ranks_applied);
+            assert_eq!(backdrop.host_rank, owner.host_rank);
+        }
+        for backdrop in [&top[0], &top[2]] {
+            assert_eq!(backdrop.style.get("position"), Some("fixed"));
+        }
+        let StyledNode::Element(element) = &mut styled[1] else {
+            unreachable!()
+        };
+        element.style = element.style.clone().with_native_top_layer_order(1);
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+        assert!(top
+            .iter()
+            .all(|node| !node.native_top_layer.unwrap().ranks_applied));
+
+        let forged = vec![
+            styled_div(
+                &[
+                    (TOP_LAYER, "fullscreen"),
+                    ("-internal-top-layer-order", "1"),
+                ],
+                vec![],
+            ),
+            styled_div(
+                &[
+                    (TOP_LAYER, "fullscreen"),
+                    ("-internal-top-layer-order", "0"),
+                ],
+                vec![],
+            ),
+        ];
+        let root = build_box_tree(&forged);
+        let top = kids(&root);
+        assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+    }
+
+    #[test]
+    fn native_top_layer_backdrops_use_certified_defaults() {
+        use sha2::Digest;
+        let probe = include_str!("top_layer_backdrop_probe.js");
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("top_layer_backdrop_chrome158.json")).unwrap();
+        assert_eq!(
+            control["probeSha256"],
+            format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
+        );
+        let mut styled = vec![
+            styled_div(&[("position", "fixed")], vec![]),
+            styled_div(&[("position", "fixed")], vec![]),
+        ];
+        for (node, (rank, backdrop)) in styled.iter_mut().zip([
+            (0, crate::NativeTopLayerBackdrop::ModalDialog),
+            (1, crate::NativeTopLayerBackdrop::Transparent),
+        ]) {
+            let StyledNode::Element(element) = node else {
+                unreachable!()
+            };
+            element.style = element
+                .style
+                .clone()
+                .with_native_top_layer_backdrop(rank, backdrop);
+        }
+        if let StyledNode::Element(element) = &styled[0] {
+            assert_eq!(
+                element
+                    .style
+                    .clone()
+                    .with_native_top_layer_order(2)
+                    .native_top_layer_backdrop(),
+                None
+            );
+        }
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!(
+            top[0].style.get("background-color"),
+            control["result"][0].as_str()
+        );
+        assert_eq!(
+            top[2].style.get("background-color"),
+            control["result"][1].as_str()
+        );
+    }
+
+    #[test]
+    fn native_rank_escapes_transformed_clipped_ancestor() {
+        let mut target = styled_div(
+            &[
+                ("position", "fixed"),
+                ("left", "20px"),
+                ("top", "30px"),
+                ("width", "10px"),
+                ("height", "10px"),
+            ],
+            vec![],
+        );
+        let StyledNode::Element(element) = &mut target else {
+            unreachable!()
+        };
+        element.style = element.style.clone().with_native_top_layer_order(0);
+        let styled = vec![styled_div(
+            &[
+                ("transform", "translate(100px, 100px)"),
+                ("overflow", "hidden"),
+                ("width", "5px"),
+                ("height", "5px"),
+            ],
+            vec![target],
+        )];
+        let images = super::super::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let galley = super::super::layout_in_viewport(
+            &styled,
+            (300.0, 200.0),
+            &crate::FontRegistry::new(),
+            &images,
+            &super::super::LayoutOptions::default(),
+            &mut crate::Diagnostics::default(),
+        );
+        let target = galley
+            .children
+            .iter()
+            .find(|fragment| fragment.node_id == NodeId(2))
+            .unwrap();
+        assert_eq!(
+            (target.x, target.y, target.width, target.height),
+            (20.0, 30.0, 10.0, 10.0)
+        );
+        assert_eq!(target.z_index, Some(i32::MAX));
     }
 
     /// A top-layer box in line content (an inline run at the root) moves to the end of
@@ -2877,6 +3099,10 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        auto_min_nodes: std::collections::HashMap::new(),
+                        planar_live_enabled: false,
+                        will_change_owner_enabled: false,
+                        no_generated_content: false,
                         start: Some((100, true, scale)),
                         original_units: None,
                     },
@@ -3022,6 +3248,10 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        auto_min_nodes: std::collections::HashMap::new(),
+                        planar_live_enabled: false,
+                        will_change_owner_enabled: false,
+                        no_generated_content: false,
                         start: Some((100, true, Some(2.0))),
                         original_units: map,
                     },

@@ -39,7 +39,7 @@ const STALE_READS: &str = r"
 ";
 
 fn first_file(scope: &mut v8::PinScope) {
-    install(scope);
+    crate::browser_env::install_checked(scope);
     // Many nodes, so the kept handles lie past the end of the next file's smaller tree; plus
     // the body, whose small handle lies inside it and would alias one of its nodes.
     let made = run(
@@ -62,7 +62,7 @@ fn first_file(scope: &mut v8::PinScope) {
 
 fn next_file(scope: &mut v8::PinScope) {
     reset();
-    install(scope);
+    crate::browser_env::install_checked(scope);
     // The next file's own inert document takes the id the previous file's had.
     let made = run(
         scope,
@@ -139,7 +139,7 @@ fn a_handle_past_the_end_of_its_tree_throws_instead_of_aborting() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install(scope);
+    crate::browser_env::install_checked(scope);
     assert_eq!(
         run(
             scope,

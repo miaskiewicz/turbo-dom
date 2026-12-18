@@ -26,7 +26,7 @@ fn run(probe: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -273,7 +273,7 @@ fn parse_xml_document_units_reports_well_formedness() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -309,4 +309,136 @@ fn parse_xml_document_units_reports_well_formedness() {
         assert_eq!(found, errors, "{source}");
     }
     reset();
+}
+
+#[test]
+fn cdata_split_preserves_type_units_and_mutation_records() {
+    let probe = include_str!("cdata_split_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("cdata_split_chrome158.json")).unwrap();
+    assert_eq!(control["browserVersion"], "158.0.8127.88");
+    assert_eq!(
+        control["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let digest = sha2::Sha256::digest(probe.as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        control["sourceSha256"], hex,
+        "recapture changed Chrome probe"
+    );
+    let collector = include_str!("../tests/fixtures/published-controls/cdata-split-chrome.mjs");
+    let digest = sha2::Sha256::digest(collector.as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        control["collectorSha256"], hex,
+        "recapture changed Chrome collector"
+    );
+    assert_eq!(run(probe), control["result"]);
+}
+
+#[test]
+fn toggle_attribute_uses_owner_document_mode_after_adoption() {
+    let actual = run(r#"(()=>{
+      const xml=__parseXML('<div xmlns="http://www.w3.org/1999/xhtml"/>','application/xml'),x=xml.documentElement,h=document.createElement('div'),out={};
+      out.html=[h.toggleAttribute('HIDDEN'),h.getAttributeNS(null,'hidden'),h.getAttributeNS(null,'HIDDEN')];
+      out.xml=[x.toggleAttribute('HIDDEN'),x.getAttributeNS(null,'HIDDEN'),x.getAttributeNS(null,'hidden')];
+      const xhtml=__parseXML('<div xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml').documentElement;
+      out.xhtml=[xhtml.toggleAttribute('HIDDEN'),xhtml.getAttributeNS(null,'HIDDEN'),xhtml.getAttributeNS(null,'hidden')];
+      document.adoptNode(x);out.adoptHtml=[x.toggleAttribute('UPPER'),x.getAttributeNS(null,'upper'),x.getAttributeNS(null,'UPPER')];
+      xml.adoptNode(x);out.adoptXml=[x.toggleAttribute('MIXED'),x.getAttributeNS(null,'MIXED'),x.getAttributeNS(null,'mixed')];
+      out.surrogate=[x.toggleAttribute('\ud800'),x.getAttributeNS(null,'\ud800'),x.getAttributeNames().at(-1).charCodeAt(0)];
+      return out;
+    })()"#);
+    assert_eq!(
+        actual,
+        serde_json::json!({"html":[true,"",null],"xml":[true,"",null],"xhtml":[true,"",null],"adoptHtml":[true,"",null],"adoptXml":[true,"",null],"surrogate":[true,"",55296]})
+    );
+}
+
+#[test]
+fn toggle_attribute_recaptures_owner_after_name_coercion() {
+    let actual = run(r#"(()=>{
+      const xml=__parseXML('<div xmlns="http://www.w3.org/1999/xhtml"/>','application/xml'),x=xml.documentElement,h=document.createElement('div');
+      const htmlToXml={toString(){xml.adoptNode(h);return 'MIXED'}},xmlToHtml={toString(){document.adoptNode(x);return 'UPPER'}};
+      const a=h.toggleAttribute(htmlToXml),b=x.toggleAttribute(xmlToHtml);
+      return {htmlToXml:[a,h.getAttributeNS(null,'MIXED'),h.getAttributeNS(null,'mixed'),h.ownerDocument===xml],xmlToHtml:[b,x.getAttributeNS(null,'upper'),x.getAttributeNS(null,'UPPER'),x.ownerDocument===document]};
+    })()"#);
+    assert_eq!(
+        actual,
+        serde_json::json!({"htmlToXml":[true,"",null,true],"xmlToHtml":[true,"",null,true]})
+    );
+}
+
+#[test]
+fn xml_toggle_document_mode_matches_pinned_chrome() {
+    let probe = include_str!("xml_toggle_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("xml_toggle_chrome158.json")).unwrap();
+    assert_eq!(control["browserVersion"], "158.0.8127.88");
+    assert_eq!(
+        control["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let digest = sha2::Sha256::digest(probe.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["sourceSha256"], hex);
+    let collector = include_str!("../tests/fixtures/published-controls/xml-toggle-chrome.mjs");
+    let digest = sha2::Sha256::digest(collector.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["collectorSha256"], hex);
+    assert_eq!(run(probe), control["result"]);
+}
+
+#[test]
+fn xml_attribute_lookup_document_mode_matches_pinned_chrome() {
+    let probe = include_str!("xml_attribute_lookup_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("xml_attribute_lookup_chrome158.json")).unwrap();
+    assert_eq!(control["browserVersion"], "158.0.8127.88");
+    assert_eq!(
+        control["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let digest = sha2::Sha256::digest(probe.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["sourceSha256"], hex);
+    let collector =
+        include_str!("../tests/fixtures/published-controls/xml-attribute-lookup-chrome.mjs");
+    let digest = sha2::Sha256::digest(collector.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["collectorSha256"], hex);
+    assert_eq!(run(probe), control["result"]);
+}
+
+#[test]
+fn selector_type_names_follow_document_mode_chrome158() {
+    let result = run(r#"(() => {
+      const xml = __parseXML('<elem><Test><my-tag/></Test><test/></elem>', 'text/xml');
+      const upper = xml.querySelector('Test'), lower = xml.querySelector('test');
+      const xhtml = __parseXML('<html xmlns="http://www.w3.org/1999/xhtml"><Foo/><foo/></html>', 'application/xhtml+xml');
+      const made = document.implementation.createDocument(null, 'Root');
+      const child = made.createElement('Ab'); made.documentElement.append(child);
+      const adoptedSvg = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+      xml.documentElement.append(xml.adoptNode(adoptedSvg));
+      const adoptedXml = xml.createElement('Ab'); document.body.append(document.adoptNode(adoptedXml));
+      const cloned = xml.cloneNode(true);
+      const matches = Element.prototype.matches, query = Document.prototype.querySelector;
+      let openError; try { xml.open(); } catch (e) { openError = e.name; }
+      document.body.innerHTML = '<svg><linearGradient id="g"></linearGradient></svg>';
+      const svg = document.querySelector('#g');
+      return [upper !== null, lower !== null && lower !== upper,
+        xml.querySelector('TEST') === null, xml.querySelector('Test>my-tag') === upper.firstElementChild,
+        upper.matches('Test'), !upper.matches('test'),
+        xhtml.querySelector('Foo') === xhtml.documentElement.firstElementChild,
+        xhtml.querySelector('foo') === xhtml.documentElement.lastElementChild,
+        made.querySelector('Ab') === child, made.querySelector('ab') === null,
+        matches.call(adoptedSvg, 'linearGradient'), !matches.call(adoptedSvg, 'lineargradient'),
+        matches.call(adoptedXml, 'Ab'), matches.call(adoptedXml, 'ab'),
+        query.call(cloned, 'linearGradient') !== null, query.call(cloned, 'lineargradient') === null,
+        openError === 'InvalidStateError',
+        document.querySelector('LINEARGRADIENT') === svg,
+        document.querySelector('linearGradient') === svg];
+    })()"#);
+    assert_eq!(result, serde_json::json!(vec![true; 19]));
 }

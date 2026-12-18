@@ -1,0 +1,20 @@
+✔ worker report keeps timing, nested probe stages and exit usage (141.461208ms)
+✔ outer timeout preserves output and kills a blocked worker and its probe (1210.375167ms)
+✔ successful worker cannot leave an inherited pipe held open by its child (75.85475ms)
+✔ output cap remains a harness error and retains only bounded bytes (75.078625ms)
+✔ timeout runs worker exit hooks for owned detached children (1208.127541ms)
+✔ escaped inherited pipes cannot defeat the deadline (334.187667ms)
+✔ blocked worker reports that detached cleanup could not be verified (1306.339083ms)
+✔ non-object or malformed trace cannot crash the battery (62.727375ms)
+✔ parent SIGTERM keeps its signal result and cleans owned worker/probe (1203.876791ms)
+✔ explicit parent exit synchronously kills its owned worker group (1366.774625ms)
+✔ concurrent parent cancellation lets every worker finish owned exit cleanup (4606.978ms)
+✔ concurrent cleanup preserves a caller signal handler without redelivery (135.536916ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11808.487084

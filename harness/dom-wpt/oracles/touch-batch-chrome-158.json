@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/touch-batch-chrome.cjs",
+    "sha256": "65d03eaae190c7775e3fd8872d4edfa2f353fc92de7f1b23aa3dbd1134e22684"
+  },
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "controls": [
+    {
+      "id": "touch-contact-batch",
+      "test": {
+        "kind": "direct",
+        "id": "touch-contact-batch"
+      },
+      "standardExpected": [
+        [
+          [
+            "touchstart",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchmove",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchend",
+            [
+              1,
+              2
+            ],
+            []
+          ]
+        ],
+        [
+          [
+            "touchstart",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchmove",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchcancel",
+            [
+              1,
+              2
+            ],
+            []
+          ]
+        ]
+      ],
+      "chromeObserved": [
+        [
+          [
+            "touchstart",
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          [
+            "touchstart",
+            [
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchmove",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchend",
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          [
+            "touchend",
+            [
+              2
+            ],
+            []
+          ]
+        ],
+        [
+          [
+            "touchstart",
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          [
+            "touchstart",
+            [
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchmove",
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            "touchcancel",
+            [
+              1,
+              2
+            ],
+            []
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "c5b02d66a3667f230db4a4033a373fd347b45e15644685f798cff34667dfc958",
+  "collectorSha256": "4bf7b11c86dde976b42fc47b6d27ac3eb062cc3011af0c3d2e4b658af1100672",
+  "result": {
+    "html": [
+      "html",
+      true,
+      "html"
+    ],
+    "xmlUpper": [
+      "upper",
+      true,
+      "upper"
+    ],
+    "xmlLower": [
+      "lower",
+      true,
+      "lower"
+    ],
+    "xmlMixed": [
+      null,
+      false,
+      null
+    ],
+    "svg": [
+      "svg",
+      true,
+      "svg"
+    ],
+    "svgMixed": [
+      null,
+      false,
+      null
+    ],
+    "xhtml": [
+      "xhtml",
+      true,
+      "xhtml"
+    ],
+    "xhtmlMixed": [
+      null,
+      false,
+      null
+    ],
+    "surrogate": [
+      "",
+      true,
+      ""
+    ],
+    "htmlToXml": [
+      "v",
+      true,
+      "v"
+    ],
+    "xmlToHtml": [
+      "v",
+      true,
+      "v"
+    ]
+  }
+}

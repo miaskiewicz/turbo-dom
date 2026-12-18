@@ -1,0 +1,77 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "step": "parsed",
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "step": "changed",
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "g",
+          "http://www.w3.org/1998/Math/MathML",
+          true
+        ]
+      ]
+    },
+    {
+      "step": "xhtml",
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    },
+    {
+      "step": "adopted",
+      "html": "<?p ?><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          null,
+          true
+        ],
+        [
+          1,
+          "G",
+          "http://www.w3.org/1999/xhtml",
+          true
+        ]
+      ]
+    }
+  ]
+}

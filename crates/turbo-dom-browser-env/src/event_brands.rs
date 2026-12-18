@@ -203,7 +203,7 @@ mod tests {
         child.set_security_token(parent.get_security_token(scope));
         let foreign = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             set_native_event_target_observer(scope, observe_listener_state);
             let source = v8::String::new(scope, "new EventTarget()").unwrap();
             v8::Script::compile(scope, source, None)
@@ -276,7 +276,7 @@ mod tests {
         child.set_security_token(parent.get_security_token(scope));
         let foreign = {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             let source = v8::String::new(scope, "new Event('foreign')").unwrap();
             v8::Script::compile(scope, source, None)
                 .unwrap()

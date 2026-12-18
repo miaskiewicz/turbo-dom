@@ -27,6 +27,9 @@ mod css_used;
 #[cfg(feature = "wasm-runtime")]
 pub mod spike;
 
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+mod xml_bridge;
+
 // ---------------------------------------------------------------------------
 // napi-rs front-end (native addon)
 // ---------------------------------------------------------------------------
@@ -95,7 +98,7 @@ mod napi_front {
         core::parse_html_document_count(&html)
     }
 
-    use napi::bindgen_prelude::{Uint32Array, Uint8Array};
+    use napi::bindgen_prelude::{Uint16Array, Uint32Array, Uint8Array};
 
     /// `SoA` flat buffer: structure as typed arrays, crossed once. JS inflates node
     /// objects lazily from this — no eager full-tree allocation. The fast path.
@@ -201,10 +204,71 @@ mod napi_front {
         }
     }
 
+    /// Parse XML into flat document records shared with the wasm binding.
+    #[napi(js_name = "parseXml")]
+    pub fn parse_xml(source: String) -> crate::xml_bridge::XmlResult {
+        crate::xml_bridge::parse(&source)
+    }
+
+    /// Parse an HTML fragment with processing-instruction support.
+    #[napi(js_name = "parseHtmlPiFragment")]
+    pub fn parse_html_pi_fragment(
+        source: String,
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> crate::xml_bridge::XmlResult {
+        crate::xml_bridge::parse_html_pi_fragment(
+            &source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        )
+    }
+
+    /// Parse an HTML fragment without converting UTF-16 to Unicode scalars.
+    #[napi(js_name = "parseHtmlPiFragmentUnits")]
+    pub fn parse_html_pi_fragment_units(
+        source: Uint16Array,
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> napi::Result<Uint32Array> {
+        crate::xml_bridge::parse_html_pi_fragment_units(
+            &source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        )
+        .map(Uint32Array::new)
+        .map_err(napi::Error::from_reason)
+    }
+
+    /// Parse an HTML document without converting UTF-16 to Unicode scalars.
+    #[napi(js_name = "parseHtmlPiDocumentUnits")]
+    pub fn parse_html_pi_document_units(source: Uint16Array) -> napi::Result<Uint32Array> {
+        crate::xml_bridge::parse_html_pi_document_units(&source)
+            .map(Uint32Array::new)
+            .map_err(napi::Error::from_reason)
+    }
+
     /// Parse a document into the `SoA` flat buffer (the fast runtime path).
     #[napi(js_name = "parseBuffer")]
     pub fn parse_buffer(html: String) -> JsSoa {
-        core::parse_html_soa(&html).into()
+        if html.contains("<?") {
+            core::parse_html_pi_soa(&html)
+        } else {
+            core::parse_html_soa(&html)
+        }
+        .into()
     }
 
     /// Parse an HTML fragment (innerHTML-style). `context` is the context element:
@@ -231,6 +295,61 @@ mod wasm_front {
     use crate::core;
     use wasm_bindgen::prelude::*;
 
+    /// Parse XML into flat document records shared with the native binding.
+    #[wasm_bindgen(js_name = parseXml)]
+    pub fn parse_xml(source: &str) -> Result<JsValue, JsValue> {
+        serde_wasm_bindgen::to_value(&crate::xml_bridge::parse(source))
+            .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// Parse an HTML fragment with processing-instruction support.
+    #[wasm_bindgen(js_name = parseHtmlPiFragment)]
+    pub fn parse_html_pi_fragment(
+        source: &str,
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> Result<JsValue, JsValue> {
+        serde_wasm_bindgen::to_value(&crate::xml_bridge::parse_html_pi_fragment(
+            source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        ))
+        .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+
+    /// Parse an HTML fragment without converting UTF-16 to Unicode scalars.
+    #[wasm_bindgen(js_name = parseHtmlPiFragmentUnits)]
+    pub fn parse_html_pi_fragment_units(
+        source: &[u16],
+        quirks: bool,
+        form_ancestor: bool,
+        context_name: Option<String>,
+        context_namespace: Option<String>,
+        context_encoding: Option<String>,
+    ) -> Result<Vec<u32>, JsValue> {
+        crate::xml_bridge::parse_html_pi_fragment_units(
+            source,
+            quirks,
+            form_ancestor,
+            context_name.as_deref().unwrap_or("div"),
+            context_namespace.as_deref().unwrap_or(""),
+            context_encoding.as_deref(),
+        )
+        .map_err(JsValue::from_str)
+    }
+
+    /// Parse an HTML document without converting UTF-16 to Unicode scalars.
+    #[wasm_bindgen(js_name = parseHtmlPiDocumentUnits)]
+    pub fn parse_html_pi_document_units(source: &[u16]) -> Result<Vec<u32>, JsValue> {
+        crate::xml_bridge::parse_html_pi_document_units(source).map_err(JsValue::from_str)
+    }
+
     /// Same contract as the native addon, marshaled via serde → JS object.
     #[wasm_bindgen]
     pub fn parse(html: &str) -> Result<JsValue, JsValue> {
@@ -246,7 +365,11 @@ mod wasm_front {
 
     #[wasm_bindgen(js_name = "parseBuffer")]
     pub fn parse_buffer(html: &str) -> Result<JsValue, JsValue> {
-        let soa = core::parse_html_soa(html);
+        let soa = if html.contains("<?") {
+            core::parse_html_pi_soa(html)
+        } else {
+            core::parse_html_soa(html)
+        };
         serde_wasm_bindgen::to_value(&soa).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 

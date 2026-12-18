@@ -1,0 +1,1199 @@
+{
+  "closest-null-selectors": {
+    "fixture": "94ce4923fd9378ecdac776d7aa146cc1918815c6ef42cbee97e8b79d01fdcf82",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.closest('#null') should return null",
+              0
+            ],
+            [
+              "element.closest('.null') should return null",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.closest('#null') should return null",
+              1
+            ],
+            [
+              "element.closest('.null') should return null",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.closest('#null') should return null",
+              0
+            ],
+            [
+              "element.closest('.null') should return null",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.closest('#null') should return null",
+              1
+            ],
+            [
+              "element.closest('.null') should return null",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "closest": {
+    "fixture": "d6b61bbe677484c2beeed58b11b7327f9404498c83b1871cb0ae6e417f7ed91f",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Element.closest with context node 'test12' and selector 'select'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'fieldset'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'body'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[default]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[selected]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector '[selected]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '[name=\"form-a\"]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'form[name=\"form-a\"]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'input[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'select[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div:not(.div1)'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'div.div3'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test1' and selector 'div#test7'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div2'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div1'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'form > input[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector 'fieldset > select[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'input + fieldset'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'form + form'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test5' and selector 'form + form'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test10' and selector ':empty'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':last-child'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector ':first-child'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':invalid'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'select > :scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'div > :scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':has(> :scope)'",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Element.closest with context node 'test12' and selector 'select'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'fieldset'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'body'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[default]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[selected]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector '[selected]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '[name=\"form-a\"]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'form[name=\"form-a\"]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'input[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'select[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div:not(.div1)'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'div.div3'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test1' and selector 'div#test7'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div2'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div1'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'form > input[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector 'fieldset > select[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'input + fieldset'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'form + form'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test5' and selector 'form + form'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test10' and selector ':empty'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':last-child'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector ':first-child'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':invalid'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'select > :scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'div > :scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':has(> :scope)'",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Element.closest with context node 'test12' and selector 'select'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'fieldset'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'body'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[default]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[selected]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector '[selected]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '[name=\"form-a\"]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'form[name=\"form-a\"]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'input[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'select[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div:not(.div1)'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'div.div3'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test1' and selector 'div#test7'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div2'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div1'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'form > input[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector 'fieldset > select[required]'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'input + fieldset'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'form + form'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test5' and selector 'form + form'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test10' and selector ':empty'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':last-child'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test12' and selector ':first-child'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':invalid'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'select > :scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'div > :scope'",
+              0
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':has(> :scope)'",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Element.closest with context node 'test12' and selector 'select'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'fieldset'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'body'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[default]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector '[selected]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector '[selected]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '[name=\"form-a\"]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'form[name=\"form-a\"]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'input[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'select[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test13' and selector 'div:not(.div1)'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'div.div3'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test1' and selector 'div#test7'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div2'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector '.div3 > .div1'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test9' and selector 'form > input[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector 'fieldset > select[required]'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test6' and selector 'input + fieldset'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test3' and selector 'form + form'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test5' and selector 'form + form'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test10' and selector ':empty'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':last-child'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test12' and selector ':first-child'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test11' and selector ':invalid'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'select > :scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector 'div > :scope'",
+              1
+            ],
+            [
+              "Element.closest with context node 'test4' and selector ':has(> :scope)'",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "matches-active-pseudo-class": {
+    "fixture": "918358303ef470a934793a3275771900d6884cc8ca88bd5cf8a946fa98e16bd9",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Regular div should not match :active by default",
+              0
+            ],
+            [
+              "Button should not match :active by default",
+              0
+            ],
+            [
+              "Link should not match :active by default",
+              0
+            ],
+            [
+              "No elements should match :active by default via querySelectorAll",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Regular div should not match :active by default",
+              1
+            ],
+            [
+              "Button should not match :active by default",
+              1
+            ],
+            [
+              "Link should not match :active by default",
+              1
+            ],
+            [
+              "No elements should match :active by default via querySelectorAll",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Regular div should not match :active by default",
+              0
+            ],
+            [
+              "Button should not match :active by default",
+              0
+            ],
+            [
+              "Link should not match :active by default",
+              0
+            ],
+            [
+              "No elements should match :active by default via querySelectorAll",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Regular div should not match :active by default",
+              1
+            ],
+            [
+              "Button should not match :active by default",
+              1
+            ],
+            [
+              "Link should not match :active by default",
+              1
+            ],
+            [
+              "No elements should match :active by default via querySelectorAll",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "matches-complex-nth-last-of-type": {
+    "fixture": "2b4bdfdb2492de36de5987f1397e8997830418b295c65ef096a9b06f65480a75",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.matches() with complex :nth-last-of-type selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.matches() with complex :nth-last-of-type selector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.matches() with complex :nth-last-of-type selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "element.matches() with complex :nth-last-of-type selector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "matches-disabled-pseudo-class": {
+    "fixture": "b731eaf2619c2dc56595041cf97006e48c27df2c67130f0a0b3be0df28c1099c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Input in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Select in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Button in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Textarea in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Disabled fieldset itself should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Input in enabled fieldset should match :enabled pseudo-class",
+              0
+            ],
+            [
+              "querySelectorAll(':disabled') should select all disabled elements in DOM order",
+              0
+            ],
+            [
+              "querySelectorAll(':enabled') should not select elements in disabled fieldset",
+              0
+            ],
+            [
+              "querySelector('input:enabled') should return the first enabled input",
+              0
+            ],
+            [
+              "querySelectorAll('input:disabled') should select inputs with disabled attribute and in disabled fieldset",
+              0
+            ],
+            [
+              "Fieldset with legend should not be considered disabled by default",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Input in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Select in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Button in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Textarea in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Disabled fieldset itself should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Input in enabled fieldset should match :enabled pseudo-class",
+              1
+            ],
+            [
+              "querySelectorAll(':disabled') should select all disabled elements in DOM order",
+              1
+            ],
+            [
+              "querySelectorAll(':enabled') should not select elements in disabled fieldset",
+              1
+            ],
+            [
+              "querySelector('input:enabled') should return the first enabled input",
+              1
+            ],
+            [
+              "querySelectorAll('input:disabled') should select inputs with disabled attribute and in disabled fieldset",
+              1
+            ],
+            [
+              "Fieldset with legend should not be considered disabled by default",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Input in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Select in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Button in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Textarea in disabled fieldset should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Disabled fieldset itself should match :disabled pseudo-class",
+              0
+            ],
+            [
+              "Input in enabled fieldset should match :enabled pseudo-class",
+              0
+            ],
+            [
+              "querySelectorAll(':disabled') should select all disabled elements in DOM order",
+              0
+            ],
+            [
+              "querySelectorAll(':enabled') should not select elements in disabled fieldset",
+              0
+            ],
+            [
+              "querySelector('input:enabled') should return the first enabled input",
+              0
+            ],
+            [
+              "querySelectorAll('input:disabled') should select inputs with disabled attribute and in disabled fieldset",
+              0
+            ],
+            [
+              "Fieldset with legend should not be considered disabled by default",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Input in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Select in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Button in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Textarea in disabled fieldset should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Disabled fieldset itself should match :disabled pseudo-class",
+              1
+            ],
+            [
+              "Input in enabled fieldset should match :enabled pseudo-class",
+              1
+            ],
+            [
+              "querySelectorAll(':disabled') should select all disabled elements in DOM order",
+              1
+            ],
+            [
+              "querySelectorAll(':enabled') should not select elements in disabled fieldset",
+              1
+            ],
+            [
+              "querySelector('input:enabled') should return the first enabled input",
+              1
+            ],
+            [
+              "querySelectorAll('input:disabled') should select inputs with disabled attribute and in disabled fieldset",
+              1
+            ],
+            [
+              "Fieldset with legend should not be considered disabled by default",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "matches-namespaced-elements": {
+    "fixture": "f239c57412bbc6f1bf673ccf4c08cfae4c99805e49d8a3331b883ad9abc2c83b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "empty string namespace, matches",
+              0
+            ],
+            [
+              "has a namespace, matches",
+              0
+            ],
+            [
+              "has a namespace, *|, matches",
+              0
+            ],
+            [
+              "empty string namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, *|, webkitMatchesSelector",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "empty string namespace, matches",
+              1
+            ],
+            [
+              "has a namespace, matches",
+              1
+            ],
+            [
+              "has a namespace, *|, matches",
+              1
+            ],
+            [
+              "empty string namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, *|, webkitMatchesSelector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "empty string namespace, matches",
+              0
+            ],
+            [
+              "has a namespace, matches",
+              0
+            ],
+            [
+              "has a namespace, *|, matches",
+              0
+            ],
+            [
+              "empty string namespace, webkitMatchesSelector",
+              0
+            ],
+            [
+              "has a namespace, webkitMatchesSelector",
+              0
+            ],
+            [
+              "has a namespace, *|, webkitMatchesSelector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "empty string namespace, matches",
+              1
+            ],
+            [
+              "has a namespace, matches",
+              1
+            ],
+            [
+              "has a namespace, *|, matches",
+              1
+            ],
+            [
+              "empty string namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, webkitMatchesSelector",
+              1
+            ],
+            [
+              "has a namespace, *|, webkitMatchesSelector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-context-element": {
+    "fixture": "dfad68e18f20a546fbff4a3e1d8ba08729b3fe19a0949bd4e9525ffe33a4a463",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Query from document",
+              0
+            ],
+            [
+              "Query without root class",
+              0
+            ],
+            [
+              "Query with root class",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Query from document",
+              1
+            ],
+            [
+              "Query without root class",
+              1
+            ],
+            [
+              "Query with root class",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Query from document",
+              0
+            ],
+            [
+              "Query without root class",
+              0
+            ],
+            [
+              "Query with root class",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Query from document",
+              1
+            ],
+            [
+              "Query without root class",
+              1
+            ],
+            [
+              "Query with root class",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

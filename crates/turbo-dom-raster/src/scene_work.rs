@@ -56,6 +56,13 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
     fn paints_own(&self, fragment: &Fragment) -> bool {
         self.input.paints_own(fragment)
     }
+    fn polygon_style(
+        &self,
+        fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.input.polygon_style(fragment)
+    }
+
     fn painted_canvas(&self, width: u32, height: u32) {
         let mut work = self.work.get();
         work.paint_calls += 1;
@@ -67,10 +74,20 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
         work.scheduled_fragment_visits += 1;
         self.work.set(work);
     }
-    fn own_paint(&self) {
+    fn opacity_group_alpha(&self, fragment: &Fragment) -> f32 {
+        self.input.opacity_group_alpha(fragment)
+    }
+    fn opacity_group_begin(&self, fragment: &Fragment) {
+        self.input.opacity_group_begin(fragment);
+    }
+    fn opacity_group_composited(&self, fragment: &Fragment) {
+        self.input.opacity_group_composited(fragment);
+    }
+    fn own_paint(&self, fragment: &Fragment) {
         let mut work = self.work.get();
         work.own_paint_visits += 1;
         self.work.set(work);
+        self.input.own_paint(fragment);
     }
 }
 

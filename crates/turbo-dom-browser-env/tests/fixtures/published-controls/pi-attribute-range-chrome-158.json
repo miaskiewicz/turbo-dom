@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "harness/dom-wpt/oracles/pi-attribute-range-chrome-158.cjs",
+    "sha256": "cb9fc94ddac83ff43792c07052fce01464eef1c126c02ed979b2c0de81a19c6a"
+  },
+  "controls": [
+    {
+      "id": "retained-range",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-range"
+      },
+      "standardExpected": [
+        0,
+        0
+      ],
+      "chromeObserved": [
+        12,
+        17
+      ]
+    }
+  ]
+}

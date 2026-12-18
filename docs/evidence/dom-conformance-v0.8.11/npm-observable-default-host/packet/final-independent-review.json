@@ -1,0 +1,51 @@
+{
+  "status": "bounded-source-gate-package-and-production14-clear; final-closed-docs-packet-pending",
+  "sourceCommit": "c0dd77e961dba72b8d045bb48c0b71d689fa3d27",
+  "sourceFreeze": {
+    "path": "/private/tmp/observable-default-c0dd77e96-source-freeze-v1.json",
+    "sha256": "ef3e53c6cf6fc66e0272deed841a9065f230ca0ff881c2faff5f982cff6c0f41",
+    "sourceCount": 531,
+    "payloadCount": 4
+  },
+  "independentTests": {
+    "path": "/private/tmp/observable-default-final-independent-v1.log",
+    "sha256": "74918eb69fe50140435d9c3a4fb1e78b7e8026e990d6d1b4c3f0f62cef49377d",
+    "total": 56,
+    "pass": 56,
+    "fail": 0,
+    "skip": 0
+  },
+  "production14": {
+    "path": "/private/tmp/npm-observable-default-host-c0dd77e96-v1/reports.json",
+    "sha256": "7a2808742a24d7dfd97309557934deae622222f1f9c72858e8034eddbc919ae5",
+    "workers": 28,
+    "rowsPerMode": 86,
+    "stockAdmissions": 28,
+    "auditScriptSha256": "dee3ad2a2c88f2fca3332d18929ef7112b9472dd5169b02fb556ae625ac8937e",
+    "scope": "All original result arrays and resource hashes exact to prior reviewed immutable mode run. Twelve scripts execute original bytes; two pre-existing pinned callback-step guards add assertion delivery checks. Provisional Node-main Window host, not full Window equivalence."
+  },
+  "requiredGate": {
+    "path": "/private/tmp/observable-default-cbee-normal-gate-v1.log",
+    "sha256": "862f2fced058caa70318ab767b61ade9f8c36507fba2be2dd87e841100d18d34",
+    "total": 2512,
+    "pass": 2509,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "coveredBranches": 19903,
+    "totalBranches": 20437,
+    "rawProfileHashesVerified": 486
+  },
+  "package": {
+    "path": "/private/tmp/observable-default-package-v3.json",
+    "sha256": "c08a1e0bfa235380f5d238a9cc8e46ff38b2bb73847f0c5caaa80ea0e40e44eb",
+    "tarSha256": "6589209594d212bdce32a2d482c80fe9607380d3abb56fa9b26a98874d2f56fc",
+    "sourceHashesVerified": 83,
+    "packedSourceMatches": 82,
+    "packedPayloadMatches": 4,
+    "actualOfflineInstalls": "Node18/22/26 native and WASM, six observations; missing Promise payload fallback tested. Foreign matrix guard correctly rejects incomplete inventory."
+  },
+  "scope": "Auto only actual native parser+supported genuine host+ordinary Window; WASM/false/injected/owned defaults stay off. Explicit unavailable/owned true throws. Real handler/XML/port scope and exact worker constructor binding fixes checked. Module Node/Element/Attr compatibility is private-brand OR existing ordinary instanceof membership, not full realm isolation. Existing MessagePort by-reference/untrusted/null-target property-callback gaps explicit. No native fork/code changes, remote CI, foreign execution, full browser/API/401 parity or distribution approval."
+}

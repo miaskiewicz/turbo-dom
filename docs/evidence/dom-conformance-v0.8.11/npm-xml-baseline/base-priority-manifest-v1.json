@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "baseCommits": [
+    "7f6c0cb9b",
+    "b04beaffe"
+  ],
+  "sources": {
+    "src/runtime/dom.mjs": "4834c2ff34c33451bcb494a9f597320724758183ac093da05cc0a8a6c04c6573",
+    "src/runtime/url-reflection.mjs": "aeb32d35d5cd0cc49cb4dd2904c26bafefcd73fae3e94d5f8cce155a27333d05",
+    "test/xml-document-base.test.mjs": "ea61cd26661774bc007a138cf873110420bb7f759a7cc6c5222a145e9869bd74",
+    "scripts/xml-clone-base-priority-probe.js": "75ebfca193e1ea46d704db17f9a150150c699c0fbbb3ef5f3842425ddfd829bf",
+    "scripts/xml-clone-base-priority-chrome-control.mjs": "40c3bbdf159d852930bb645c75a8b6ace2b2389c0efe3bb76b0071729a167095",
+    "test/fixtures/xml-clone-base-priority-chrome158-v1.json": "a6744f2979763fe61453834f1a241998479e4790f582094e2f52ecbd559acae6"
+  },
+  "archiveSha256": "a9242554b255b50670369f349929cfbe8970c1eafe584bb7e91f1a3756e7aeab",
+  "entries": {
+    "wpt/summary.json": "08c7785fa1e11110f25c0ada9ce962851050681d00174bfa746a0e4efb3d53bd",
+    "wpt/chrome-158-Document-cloneNode-base-url-xml.window.js.json": "1e7a62cce658f58bb13ca392f72a7c9d141c5aa74d9efec2ae6c91b3fb3ddaeb",
+    "wpt/spec-Document-cloneNode-base-url-xml.window.js.json": "43d2350125b33792f5ed8903e37f91ad9424f4d7279ee32669c714fdcf33e3d1",
+    "wpt/spec-Attr-prefix.html.json": "233a2c97913c91219bff532234a8018cb332147cc5bc2eef32315b04aacac29d",
+    "wpt/chrome-158-Attr-prefix.html.json": "99d7eef3f3144fd5d616bda0de37d733e263136719edd3181fc997ac987d1256",
+    "logs/xml-priority-parser-build-v1.log": "3a5f3c75058b27dba6ae0ddbe7285bd9c15117e430312a6eb7704ec56fe7a60d",
+    "logs/xml-base-regressions-v2.log": "4f38f21de5c9e62da2865d78a88489c38cf97f4095b56d9770793cc52dd41da8",
+    "logs/xml-base-priority-chrome-record-v1.log": "3a11727b9e3ca9d60d3ab9799525b7354a3bd312254d3eb5e10497322c43df4b",
+    "independent-before/xml-base-empty-aboutblank-independent.json": "0309d37f463e536f472c2433a45c0493b4ec483c6e918a393659d320e66a5afd",
+    "independent-before/xml-base-empty-aboutblank-independent.mjs": "d3c85920a5ff8b9fc205132c706b2d4c7903b971fbd82246063004fba5ba64cf"
+  },
+  "normalHook": {
+    "sourceCommit": "0259cb8ea",
+    "log": "base-priority-normal-commit-v1.log.gz",
+    "logSha256": "c951571a46a635ae488f07125385657dda42ffdbb6cd0ddad8caf6fd3b769886",
+    "packedSha256": "9edbcefc9162447e6775895b902b0680aa3fda2162ce809412be28194afd30ab",
+    "tests": 2432,
+    "pass": 2429,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "line": 100,
+    "function": 100,
+    "printedBranch": 97.4
+  },
+  "fullBattery": false
+}

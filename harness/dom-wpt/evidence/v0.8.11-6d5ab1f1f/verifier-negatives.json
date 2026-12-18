@@ -1,0 +1,36 @@
+[
+  {
+    "filename": "strict-fixture.json",
+    "exitCode": 1,
+    "rejected": true
+  },
+  {
+    "filename": "manifest.json",
+    "exitCode": 1,
+    "rejected": true
+  },
+  {
+    "filename": "packet.json.gz",
+    "exitCode": 1,
+    "rejected": true
+  },
+  {
+    "filename": "tools/source-before.json",
+    "control": "Rehash outer packet/manifest and update test-only verifier pin; retain original result receipt",
+    "exitCode": 1,
+    "rejected": true,
+    "reason": "result receipt hash mismatch"
+  },
+  {
+    "filename": "tools/source-after.json",
+    "control": "Rehash outer packet/manifest and update test-only verifier pin; retain original result receipt",
+    "exitCode": 1,
+    "rejected": true,
+    "reason": "result receipt hash mismatch"
+  },
+  {
+    "restored": true,
+    "exitCode": 0,
+    "verified": true
+  }
+]

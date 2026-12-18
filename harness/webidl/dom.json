@@ -1,0 +1,65 @@
+{
+  "name": "dom",
+  "tested": [
+    "dom"
+  ],
+  "untested": [
+    "webidl",
+    "html",
+    "hr-time",
+    "trusted-types"
+  ],
+  "objects": {
+    "Event": [
+      "new Event('idl')"
+    ],
+    "CustomEvent": [
+      "new CustomEvent('idl')"
+    ],
+    "EventTarget": [
+      "new EventTarget()"
+    ],
+    "Document": [
+      "new Document()"
+    ],
+    "Element": [
+      "document.implementation.createDocument(null, 'test', null).documentElement"
+    ],
+    "Attr": [
+      "document.createAttribute('idl')"
+    ],
+    "Text": [
+      "document.createTextNode('idl')"
+    ],
+    "Comment": [
+      "document.createComment('idl')"
+    ],
+    "DocumentFragment": [
+      "document.createDocumentFragment()"
+    ],
+    "DOMImplementation": [
+      "document.implementation"
+    ],
+    "NodeList": [
+      "document.querySelectorAll('div')"
+    ],
+    "HTMLCollection": [
+      "document.children"
+    ],
+    "DOMTokenList": [
+      "document.createElement('div').classList"
+    ],
+    "NamedNodeMap": [
+      "document.documentElement.attributes"
+    ],
+    "Range": [
+      "document.createRange()"
+    ],
+    "NodeIterator": [
+      "document.createNodeIterator(document)"
+    ],
+    "TreeWalker": [
+      "document.createTreeWalker(document)"
+    ]
+  }
+}

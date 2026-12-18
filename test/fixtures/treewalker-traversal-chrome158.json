@@ -1,0 +1,392 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "treewalker-traversal-probe.js",
+  "probeSha256": "074866303865a793e0a0b3af045ef5c9a4a06cd1ae371ab1e744aaa12e987907",
+  "collector": "treewalker-traversal-chrome-control.mjs",
+  "collectorSha256": "6850d3db94cfce8976b49131af9100cf5f11fbf12718cb1c0242fd55021be088",
+  "capturedAtUtc": "2026-12-15T20:48:58.284Z",
+  "result": [
+    {
+      "method": "nextNode",
+      "decision": 1,
+      "values": [
+        "a",
+        "b",
+        "c",
+        "i",
+        "d",
+        "e",
+        "f",
+        null
+      ],
+      "calls": [
+        "a",
+        "b",
+        "c",
+        "i",
+        "d",
+        "e",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "nextNode",
+      "decision": 2,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "a",
+        "d",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "nextNode",
+      "decision": 3,
+      "values": [
+        "b",
+        "c",
+        "i",
+        "e",
+        "f",
+        null
+      ],
+      "calls": [
+        "a",
+        "b",
+        "c",
+        "i",
+        "d",
+        "e",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "previousNode",
+      "decision": 1,
+      "values": [
+        "e",
+        "d",
+        "i",
+        "c",
+        "b",
+        "a",
+        "main",
+        null
+      ],
+      "calls": [
+        "d",
+        "e",
+        "d",
+        "a",
+        "c",
+        "i",
+        "c",
+        "b",
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "method": "previousNode",
+      "decision": 2,
+      "values": [
+        "main",
+        null
+      ],
+      "calls": [
+        "d",
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "method": "previousNode",
+      "decision": 3,
+      "values": [
+        "e",
+        "i",
+        "c",
+        "b",
+        "main",
+        null
+      ],
+      "calls": [
+        "d",
+        "e",
+        "d",
+        "a",
+        "c",
+        "i",
+        "c",
+        "b",
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "method": "firstChild",
+      "decision": 1,
+      "values": [
+        "a",
+        "b",
+        null
+      ],
+      "calls": [
+        "a",
+        "b"
+      ],
+      "current": "b"
+    },
+    {
+      "method": "firstChild",
+      "decision": 2,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "a",
+        "d",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "firstChild",
+      "decision": 3,
+      "values": [
+        "b",
+        null
+      ],
+      "calls": [
+        "a",
+        "b"
+      ],
+      "current": "b"
+    },
+    {
+      "method": "lastChild",
+      "decision": 1,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "lastChild",
+      "decision": 2,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "lastChild",
+      "decision": 3,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "nextSibling",
+      "decision": 1,
+      "values": [
+        "d",
+        "f",
+        null
+      ],
+      "calls": [
+        "d",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "nextSibling",
+      "decision": 2,
+      "values": [
+        "f",
+        null
+      ],
+      "calls": [
+        "d",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "nextSibling",
+      "decision": 3,
+      "values": [
+        "e",
+        "f",
+        null
+      ],
+      "calls": [
+        "d",
+        "e",
+        "d",
+        "f"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "previousSibling",
+      "decision": 1,
+      "values": [
+        "d",
+        "a",
+        null
+      ],
+      "calls": [
+        "d",
+        "a"
+      ],
+      "current": "a"
+    },
+    {
+      "method": "previousSibling",
+      "decision": 2,
+      "values": [
+        null
+      ],
+      "calls": [
+        "d",
+        "a"
+      ],
+      "current": "f"
+    },
+    {
+      "method": "previousSibling",
+      "decision": 3,
+      "values": [
+        "e",
+        "c",
+        "b",
+        null
+      ],
+      "calls": [
+        "d",
+        "e",
+        "d",
+        "a",
+        "c",
+        "b",
+        "a"
+      ],
+      "current": "b"
+    },
+    {
+      "method": "parentNode",
+      "decision": 1,
+      "values": [
+        "a",
+        "main",
+        null
+      ],
+      "calls": [
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "method": "parentNode",
+      "decision": 2,
+      "values": [
+        "main",
+        null
+      ],
+      "calls": [
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "method": "parentNode",
+      "decision": 3,
+      "values": [
+        "main",
+        null
+      ],
+      "calls": [
+        "a",
+        "main"
+      ],
+      "current": "main"
+    },
+    {
+      "detached": [
+        "u",
+        "v",
+        null,
+        "v",
+        "u"
+      ]
+    },
+    {
+      "active": "a",
+      "errors": [
+        "InvalidStateError"
+      ]
+    },
+    {
+      "thrown": 7,
+      "current": "main"
+    },
+    {
+      "mutation": "b",
+      "current": "b",
+      "calls": 2
+    },
+    {
+      "private": "a",
+      "next": "b",
+      "calls": 0
+    },
+    {
+      "errors": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "current": "main"
+    }
+  ]
+}

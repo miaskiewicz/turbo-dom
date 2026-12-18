@@ -1,0 +1,4079 @@
+[
+  {
+    "engine": "rust",
+    "mode": "strict",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1466,
+      "fail": 38,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "Event interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation timeout(unsigned long long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createTextNode(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling getElementById(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CDATASection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      }
+    ]
+  },
+  {
+    "engine": "rust",
+    "mode": "chrome",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1466,
+      "fail": 38,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "Event interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation timeout(unsigned long long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createTextNode(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling getElementById(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CDATASection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isEqualNode(Node?) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: calling isSameNode(Node?) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      }
+    ]
+  },
+  {
+    "engine": "npm",
+    "mode": "strict",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1103,
+      "fail": 401,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "Event interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation composedPath()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant NONE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant NONE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant CAPTURING_PHASE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant CAPTURING_PHASE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant AT_TARGET on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant AT_TARGET on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant BUBBLING_PHASE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant BUBBLING_PHASE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation stopPropagation()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation stopImmediatePropagation()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation preventDefault()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation initEvent(DOMString, optional boolean, optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new Event('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"type\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"currentTarget\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"eventPhase\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"bubbles\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"cancelable\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"defaultPrevented\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"composed\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CustomEvent interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CustomEvent interface: operation initCustomEvent(DOMString, optional boolean, optional boolean, optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new CustomEvent('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"type\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"currentTarget\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"eventPhase\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"bubbles\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"cancelable\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"defaultPrevented\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"composed\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation dispatchEvent(Event)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new EventTarget()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: operation abort(optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation abort(optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation timeout(unsigned long long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation throwIfAborted()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeList interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "HTMLCollection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation observe(Node, optional MutationObserverInit)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation disconnect()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation takeRecords()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface object name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation getRootNode(optional GetRootNodeOptions)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation hasChildNodes()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation normalize()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation cloneNode(optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation isEqualNode(Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation compareDocumentPosition(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation contains(Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation lookupPrefix(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation lookupNamespaceURI(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation isDefaultNamespace(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation insertBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation appendChild(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation replaceChild(Node, Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation removeChild(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByTagName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByTagNameNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByClassName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createElement(DOMString, optional (DOMString or ElementCreationOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createElementNS(DOMString?, DOMString, optional (DOMString or ElementCreationOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createDocumentFragment()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createTextNode(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createCDATASection(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createComment(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createProcessingInstruction(DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation importNode(Node, optional (boolean or ImportNodeOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation adoptNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createEvent(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createRange()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createNodeIterator(Node, optional unsigned long, optional NodeFilter?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createTreeWalker(Node, optional unsigned long, optional NodeFilter?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementById(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document must be primary interface of document",
+        "baseline": 1,
+        "candidate": 0
+      },
+      {
+        "name": "Document interface: calling getElementsByTagName(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createElement(DOMString, optional (DOMString or ElementCreationOptions)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createElementNS(DOMString?, DOMString, optional (DOMString or ElementCreationOptions)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createTextNode(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createComment(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createEvent(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: document must inherit property \"customElementRegistry\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XMLDocument interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createDocumentType(DOMString, DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createDocument(DOMString?, DOMString, optional DocumentType?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createHTMLDocument(optional DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation hasFeature()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation getElementById(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createDocumentFragment()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttributes()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNames()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttribute(DOMString, (TrustedType or DOMString))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNS(DOMString?, DOMString, (TrustedType or DOMString))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation toggleAttribute(DOMString, optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNode(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNodeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNode(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNodeNS(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttributeNode(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation attachShadow(ShadowRootInit)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation closest(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation matches(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByTagName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByTagNameNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByClassName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation insertAdjacentElement(DOMString, Element)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation insertAdjacentText(DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element must be primary interface of document.createElement('div')",
+        "baseline": 1,
+        "candidate": 0
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"localName\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"slot\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling removeAttributeNode(Attr) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling attachShadow(ShadowRootInit) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"shadowRoot\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"customElementRegistry\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling getElementsByTagName(DOMString) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NamedNodeMap interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createAttribute('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation substringData(unsigned long, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation appendData(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation insertData(unsigned long, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation deleteData(unsigned long, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation replaceData(unsigned long, unsigned long, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: operation splitText(unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createTextNode('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CDATASection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ProcessingInstruction interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Comment interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createComment('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbstractRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "StaticRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStart(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEnd(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStartBefore(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStartAfter(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEndBefore(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEndAfter(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation collapse(optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation selectNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation selectNodeContents(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation compareBoundaryPoints(unsigned short, Range)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation deleteContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation extractContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation cloneContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation insertNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation surroundContents(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation cloneRange()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation detach()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation isPointInRange(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation comparePoint(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation intersectsNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: stringifier",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling setStart(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling setEnd(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling compareBoundaryPoints(unsigned short, Range) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling isPointInRange(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling comparePoint(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation nextNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation previousNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation detach()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation parentNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation firstChild()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation lastChild()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation previousSibling()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation nextSibling()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation previousNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation nextNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeFilter interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMTokenList interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant NUMBER_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant NUMBER_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant STRING_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant STRING_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant BOOLEAN_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant BOOLEAN_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_ITERATOR_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_ITERATOR_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_ITERATOR_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_ITERATOR_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_SNAPSHOT_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_SNAPSHOT_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_SNAPSHOT_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_SNAPSHOT_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_UNORDERED_NODE_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_UNORDERED_NODE_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant FIRST_ORDERED_NODE_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant FIRST_ORDERED_NODE_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathExpression interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathEvaluator interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute currentTarget",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute eventPhase",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute bubbles",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute cancelable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute returnValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute defaultPrevented",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute composed",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: attribute signal",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute aborted",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute reason",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute onabort",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute target",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute addedNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute removedNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute previousSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute nextSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute attributeName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute attributeNamespace",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute oldValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeType",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute baseURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute isConnected",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute ownerDocument",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute parentNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute parentElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute childNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute firstChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute lastChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute previousSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nextSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute textContent",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute implementation",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute URL",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute documentURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute compatMode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute characterSet",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute charset",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute inputEncoding",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute contentType",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute doctype",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute documentElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute publicId",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute systemId",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute children",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute firstElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute lastElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute childElementCount",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute mode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute delegatesFocus",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute serializable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute slotAssignment",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute clonable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute host",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute onslotchange",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute namespaceURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute prefix",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute localName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute tagName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute id",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute className",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute classList",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute slot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute attributes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute shadowRoot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute children",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute firstElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute lastElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute childElementCount",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute previousElementSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute nextElementSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute assignedSlot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute namespaceURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute prefix",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute localName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute value",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute ownerElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute specified",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: attribute data",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: attribute length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: attribute wholeText",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: attribute assignedSlot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ProcessingInstruction interface: attribute target",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: attribute commonAncestorContainer",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute root",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute referenceNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute pointerBeforeReferenceNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute whatToShow",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute filter",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Window interface: attribute event",
+        "baseline": 0,
+        "candidate": 1
+      }
+    ]
+  },
+  {
+    "engine": "npm",
+    "mode": "chrome",
+    "comparable": true,
+    "summary": {
+      "total": 1504,
+      "pass": 1104,
+      "fail": 400,
+      "other": 0
+    },
+    "different": [
+      {
+        "name": "Event interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation composedPath()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant NONE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant NONE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant CAPTURING_PHASE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant CAPTURING_PHASE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant AT_TARGET on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant AT_TARGET on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant BUBBLING_PHASE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: constant BUBBLING_PHASE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation stopPropagation()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation stopImmediatePropagation()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation preventDefault()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: operation initEvent(DOMString, optional boolean, optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new Event('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"type\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"currentTarget\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"eventPhase\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"bubbles\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"cancelable\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"defaultPrevented\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new Event('idl') must inherit property \"composed\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CustomEvent interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CustomEvent interface: operation initCustomEvent(DOMString, optional boolean, optional boolean, optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new CustomEvent('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"type\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"currentTarget\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"eventPhase\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"bubbles\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"cancelable\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"defaultPrevented\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: new CustomEvent('idl') must inherit property \"composed\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: operation dispatchEvent(Event)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of new EventTarget()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: operation abort(optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation abort(optional any)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation timeout(unsigned long long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: operation throwIfAborted()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeList interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "HTMLCollection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation observe(Node, optional MutationObserverInit)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation disconnect()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationObserver interface: operation takeRecords()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface object name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation getRootNode(optional GetRootNodeOptions)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation hasChildNodes()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation normalize()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation cloneNode(optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation isEqualNode(Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation compareDocumentPosition(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation contains(Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation lookupPrefix(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation lookupNamespaceURI(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation isDefaultNamespace(DOMString?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation insertBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation appendChild(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation replaceChild(Node, Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: operation removeChild(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByTagName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByTagNameNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementsByClassName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createElement(DOMString, optional (DOMString or ElementCreationOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createElementNS(DOMString?, DOMString, optional (DOMString or ElementCreationOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createDocumentFragment()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createTextNode(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createCDATASection(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createComment(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createProcessingInstruction(DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation importNode(Node, optional (boolean or ImportNodeOptions))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation adoptNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createEvent(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createRange()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createNodeIterator(Node, optional unsigned long, optional NodeFilter?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation createTreeWalker(Node, optional unsigned long, optional NodeFilter?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation getElementById(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document must be primary interface of document",
+        "baseline": 1,
+        "candidate": 0
+      },
+      {
+        "name": "Document interface: calling getElementsByTagName(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createElement(DOMString, optional (DOMString or ElementCreationOptions)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createElementNS(DOMString?, DOMString, optional (DOMString or ElementCreationOptions)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createTextNode(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createComment(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: calling createEvent(DOMString) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: document must inherit property \"customElementRegistry\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XMLDocument interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createDocumentType(DOMString, DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createDocument(DOMString?, DOMString, optional DocumentType?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation createHTMLDocument(optional DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMImplementation interface: operation hasFeature()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation getElementById(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createDocumentFragment()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createDocumentFragment() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttributes()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNames()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttribute(DOMString, (TrustedType or DOMString))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNS(DOMString?, DOMString, (TrustedType or DOMString))",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation toggleAttribute(DOMString, optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttribute(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation hasAttributeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNode(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getAttributeNodeNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNode(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation setAttributeNodeNS(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation removeAttributeNode(Attr)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation attachShadow(ShadowRootInit)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation closest(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation matches(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByTagName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByTagNameNS(DOMString?, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation getElementsByClassName(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation insertAdjacentElement(DOMString, Element)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation insertAdjacentText(DOMString, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation prepend((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation append((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation replaceChildren((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation moveBefore(Node, Node?)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation querySelector(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation querySelectorAll(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element must be primary interface of document.createElement('div')",
+        "baseline": 1,
+        "candidate": 0
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"localName\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"slot\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling removeAttributeNode(Attr) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling attachShadow(ShadowRootInit) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"shadowRoot\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: document.createElement('div') must inherit property \"customElementRegistry\" with the proper type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: calling getElementsByTagName(DOMString) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createElement('div') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NamedNodeMap interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createAttribute('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createAttribute('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: existence and properties of interface prototype object's @@unscopables property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation substringData(unsigned long, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation appendData(DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation insertData(unsigned long, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation deleteData(unsigned long, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation replaceData(unsigned long, unsigned long, DOMString)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation before((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation after((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation replaceWith((Node or DOMString)...)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: operation remove()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: operation splitText(unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createTextNode('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createTextNode('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CDATASection interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ProcessingInstruction interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Comment interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Stringification of document.createComment('idl')",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on document.createComment('idl') with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbstractRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "StaticRange interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: existence and properties of interface prototype object's \"constructor\" property",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStart(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEnd(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStartBefore(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setStartAfter(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEndBefore(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation setEndAfter(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation collapse(optional boolean)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation selectNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation selectNodeContents(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation compareBoundaryPoints(unsigned short, Range)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation deleteContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation extractContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation cloneContents()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation insertNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation surroundContents(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation cloneRange()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation detach()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation isPointInRange(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation comparePoint(Node, unsigned long)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: operation intersectsNode(Node)",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: stringifier",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling setStart(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling setEnd(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling compareBoundaryPoints(unsigned short, Range) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling isPointInRange(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: calling comparePoint(Node, unsigned long) on document.createRange() with too few arguments must throw TypeError",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface object length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation nextNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation previousNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: operation detach()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation parentNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation firstChild()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation lastChild()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation previousSibling()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation nextSibling()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation previousNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "TreeWalker interface: operation nextNode()",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeFilter interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DOMTokenList interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant NUMBER_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant NUMBER_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant STRING_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant STRING_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant BOOLEAN_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant BOOLEAN_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_ITERATOR_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_ITERATOR_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_ITERATOR_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_ITERATOR_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_SNAPSHOT_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant UNORDERED_NODE_SNAPSHOT_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_SNAPSHOT_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ORDERED_NODE_SNAPSHOT_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_UNORDERED_NODE_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant ANY_UNORDERED_NODE_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant FIRST_ORDERED_NODE_TYPE on interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathResult interface: constant FIRST_ORDERED_NODE_TYPE on interface prototype object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathExpression interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "XPathEvaluator interface: existence and properties of interface object",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute currentTarget",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute eventPhase",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute bubbles",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute cancelable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute returnValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute defaultPrevented",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Event interface: attribute composed",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortController interface: attribute signal",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute aborted",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute reason",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "AbortSignal interface: attribute onabort",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute type",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute target",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute addedNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute removedNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute previousSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute nextSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute attributeName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute attributeNamespace",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "MutationRecord interface: attribute oldValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeType",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute baseURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute isConnected",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute ownerDocument",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute parentNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute parentElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute childNodes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute firstChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute lastChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute previousSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nextSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute nodeValue",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Node interface: attribute textContent",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute implementation",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute URL",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute documentURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute compatMode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute characterSet",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute charset",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute inputEncoding",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute contentType",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute doctype",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute documentElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Document interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute publicId",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentType interface: attribute systemId",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute children",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute firstElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute lastElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "DocumentFragment interface: attribute childElementCount",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute mode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute delegatesFocus",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute serializable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute slotAssignment",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute clonable",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute host",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute onslotchange",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ShadowRoot interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute namespaceURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute prefix",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute localName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute tagName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute id",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute className",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute classList",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute slot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute attributes",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute shadowRoot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute customElementRegistry",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute children",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute firstElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute lastElementChild",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute childElementCount",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute previousElementSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute nextElementSibling",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Element interface: attribute assignedSlot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute namespaceURI",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute prefix",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute localName",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute name",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute value",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute ownerElement",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Attr interface: attribute specified",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: attribute data",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "CharacterData interface: attribute length",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: attribute wholeText",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Text interface: attribute assignedSlot",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "ProcessingInstruction interface: attribute target",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Range interface: attribute commonAncestorContainer",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute root",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute referenceNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute pointerBeforeReferenceNode",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute whatToShow",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "NodeIterator interface: attribute filter",
+        "baseline": 0,
+        "candidate": 1
+      },
+      {
+        "name": "Window interface: attribute event",
+        "baseline": 0,
+        "candidate": 1
+      }
+    ]
+  }
+]

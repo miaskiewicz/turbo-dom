@@ -86,7 +86,7 @@ test('embedder reports override the state and invalidate caches', () => {
   copyCustomElementState(document.body, plain);
   assert.equal(customElementState(plain), 'uncustomized');
   const detached = document.createElement('x-z');
-  detached.ownerDocument = null;
+  Object.defineProperty(detached, 'ownerDocument', {configurable:true,value:null});
   assert.equal(setCustomElementState(detached, 'custom'), true);
 });
 
@@ -183,7 +183,7 @@ test('constructors: new C(), createElement, customized built-ins, misuse', () =>
   class Old extends fresh.window.HTMLElement {}
   fresh.window.customElements.define('x-old', Old);
   fresh.reset();
-  assert.notEqual(new Old().localName, 'x-old');
+  assert.throws(() => new Old(), TypeError);
   assert.equal(fresh.window.customElements.get('x-old'), undefined);
   // reportError missing: errors are dropped silently
   const { window: w3, document: d3 } = env('');
@@ -337,7 +337,7 @@ test('edge paths: nested upgrades, registries without definitions, fragments, ra
   assert.deepEqual([f.firstElementChild.localName, f.lastElementChild.localName, f.childElementCount], ['a', 'b', 2]);
   // a document that never loaded a buffer (no version yet) still records a state
   const raw = new Document();
-  const el = raw.createElement('x-a');
+  const el = raw.createElementNS('http://www.w3.org/1999/xhtml', 'x-a');
   assert.equal(raw.__version, undefined);
   assert.equal(setCustomElementState(el, 'custom'), true);
   assert.ok(raw.__version > 0); // a fresh value of the process-wide version counter

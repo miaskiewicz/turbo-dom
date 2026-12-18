@@ -28,7 +28,7 @@ fn drag_event_matches_chrome158() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
     let source = v8::String::new(scope, include_str!("drag_event_probe.js")).unwrap();
     let result = v8::Script::compile(scope, source, None)
@@ -87,7 +87,10 @@ fn drag_operation_dispatch_preserves_wrapper_and_mouse_fields() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><body><div id=drop></div></body>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><body><div id=drop></div></body>",
+    );
 
     // A plain construction's dataTransfer is the init default (null) — the host operation is a
     // separate, host-only concern.

@@ -21,8 +21,10 @@ impl SvgViewport {
             width: attribute(element, "width").map(str::to_owned),
             height: attribute(element, "height").map(str::to_owned),
             ratio: viewbox_ratio(element),
-            width_from_attribute: !css_dimension_overrides(element.style.get("width")),
-            height_from_attribute: !css_dimension_overrides(element.style.get("height")),
+            width_from_attribute: !element.style.has_initial_dimension("width")
+                && !css_dimension_overrides(element.style.get("width")),
+            height_from_attribute: !element.style.has_initial_dimension("height")
+                && !css_dimension_overrides(element.style.get("height")),
             turned: false,
         }
     }
@@ -92,8 +94,8 @@ fn css_dimension_overrides(value: Option<&str>) -> bool {
     let Some(value) = value else {
         return false;
     };
-    // The cascade retains an empty winning value after failed var substitution;
-    // it is initial/auto, not a discarded declaration that revives a hint.
+    // A retained empty value after failed var substitution is initial/auto;
+    // it does not revive a presentation attribute.
     if value.is_empty() {
         return true;
     }
@@ -146,4 +148,50 @@ fn dimension_ratio(width: Option<f32>, height: Option<f32>) -> Option<f32> {
 fn viewbox_ratio(element: &StyledElement) -> Option<f32> {
     let values = super::svg_numbers::viewbox(attribute(element, "viewBox")?)?;
     dimension_ratio(Some(values[2]), Some(values[3]))
+}
+
+#[cfg(test)]
+mod empty_dimension_tests {
+    use super::*;
+    use crate::tag::{Attr, Tag};
+    use crate::ComputedStyle;
+
+    #[test]
+    fn supplied_empty_css_width_does_not_restore_svg_presentation_width() {
+        // Hosts can pass computed styles through the public tree API.
+        let element = StyledElement {
+            tag: Tag::Html("svg".into()),
+            attrs: vec![Attr {
+                name: "width".into(),
+                value: "999".into(),
+            }],
+            style: ComputedStyle::from_pairs([("width", "")]),
+            children: Vec::new(),
+            source: None,
+        };
+        let viewport = SvgViewport::from_element(&element, 1.0);
+        let resolved = super::super::value::resolve_box_style(
+            &element.style,
+            super::super::value::ResolveCtx {
+                parent_font_size: 16.0,
+                cb_width: 200.0,
+            },
+        );
+        assert_eq!(viewport.apply_attributes(resolved).width, LengthPct::Auto);
+        let mut absent = element;
+        absent.style = ComputedStyle::default();
+        let resolved = super::super::value::resolve_box_style(
+            &absent.style,
+            super::super::value::ResolveCtx {
+                parent_font_size: 16.0,
+                cb_width: 200.0,
+            },
+        );
+        assert_eq!(
+            SvgViewport::from_element(&absent, 1.0)
+                .apply_attributes(resolved)
+                .width,
+            LengthPct::Px(999.0)
+        );
+    }
 }

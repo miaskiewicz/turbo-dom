@@ -1,0 +1,916 @@
+{
+  "note": "Raw named status alignment is descriptive. No-known-adaptation does not certify host fidelity. Provisional rows remain provisional.",
+  "engines": {
+    "npm": {
+      "groups": {
+        "noKnownAdaptation": {
+          "variants": 256,
+          "fullyStatusMatchingVariants": 193,
+          "pass": 2206,
+          "fail": 518
+        },
+        "provisional": {
+          "variants": 145,
+          "fullyStatusMatchingVariants": 113,
+          "pass": 44195,
+          "fail": 129
+        }
+      },
+      "failuresByFile": [
+        {
+          "file": "dom/attributes-are-nodes.html",
+          "variant": "/dom/attributes-are-nodes.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/collections/HTMLCollection-as-prototype.html",
+          "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1,
+          "passesDespiteChromeFailure": 1
+        },
+        {
+          "file": "dom/collections/HTMLCollection-delete.html",
+          "variant": "/dom/collections/HTMLCollection-delete.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/collections/HTMLCollection-own-props.html",
+          "variant": "/dom/collections/HTMLCollection-own-props.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/collections/HTMLCollection-supported-property-indices.html",
+          "variant": "/dom/collections/HTMLCollection-supported-property-indices.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/collections/HTMLCollection-supported-property-names.html",
+          "variant": "/dom/collections/HTMLCollection-supported-property-names.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/collections/namednodemap-supported-property-names.html",
+          "variant": "/dom/collections/namednodemap-supported-property-names.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/events/AddEventListenerOptions-signal.any.js",
+          "variant": "/dom/events/AddEventListenerOptions-signal.any.html",
+          "group": "provisional",
+          "fail": 8,
+          "failsAgainstPassingChrome": 8
+        },
+        {
+          "file": "dom/events/Event-dispatch-click.tentative.html",
+          "variant": "/dom/events/Event-dispatch-click.tentative.html",
+          "group": "noKnownAdaptation",
+          "passesDespiteChromeFailure": 2
+        },
+        {
+          "file": "dom/events/Event-dispatch-detached-input-and-change.html",
+          "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+          "group": "provisional",
+          "fail": 4,
+          "failsAgainstPassingChrome": 4
+        },
+        {
+          "file": "dom/events/Event-dispatch-order-at-target.html",
+          "variant": "/dom/events/Event-dispatch-order-at-target.html",
+          "group": "provisional",
+          "fail": 3,
+          "alsoFailsChrome": 3
+        },
+        {
+          "file": "dom/events/Event-dispatch-throwing.html",
+          "variant": "/dom/events/Event-dispatch-throwing.html",
+          "group": "provisional",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/events/event-global-set-before-handleEvent-lookup.window.js",
+          "variant": "/dom/events/event-global-set-before-handleEvent-lookup.window.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+          "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+          "group": "provisional",
+          "fail": 2,
+          "alsoFailsChrome": 2
+        },
+        {
+          "file": "dom/historical.html",
+          "variant": "/dom/historical.html",
+          "group": "noKnownAdaptation",
+          "passesDespiteChromeFailure": 4
+        },
+        {
+          "file": "dom/interface-objects.html",
+          "variant": "/dom/interface-objects.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+          "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+          "group": "noKnownAdaptation",
+          "fail": 42,
+          "failsAgainstPassingChrome": 41,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/lists/DOMTokenList-iteration.html",
+          "variant": "/dom/lists/DOMTokenList-iteration.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/adoption.window.js",
+          "variant": "/dom/nodes/adoption.window.html",
+          "group": "noKnownAdaptation",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/nodes/Attr-prefix.html",
+          "variant": "/dom/nodes/Attr-prefix.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/attributes-namednodemap.html",
+          "variant": "/dom/nodes/attributes-namednodemap.html",
+          "group": "noKnownAdaptation",
+          "fail": 5,
+          "failsAgainstPassingChrome": 5
+        },
+        {
+          "file": "dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js",
+          "variant": "/dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+          "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+          "group": "provisional",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-constructor.html",
+          "variant": "/dom/nodes/Document-constructor.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "group": "provisional",
+          "passesDespiteChromeFailure": 13,
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-createProcessingInstruction.html",
+          "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+          "group": "noKnownAdaptation",
+          "passesDespiteChromeFailure": 13,
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-createTreeWalker.html",
+          "variant": "/dom/nodes/Document-createTreeWalker.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-getElementsByTagName.html",
+          "variant": "/dom/nodes/Document-getElementsByTagName.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/DOMImplementation-createDocument.html",
+          "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+          "group": "provisional",
+          "fail": 13,
+          "failsAgainstPassingChrome": 5,
+          "alsoFailsChrome": 8
+        },
+        {
+          "file": "dom/nodes/Element-closest.html",
+          "variant": "/dom/nodes/Element-closest.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Element-getElementsByTagName.html",
+          "variant": "/dom/nodes/Element-getElementsByTagName.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Element-hasAttributes.html",
+          "variant": "/dom/nodes/Element-hasAttributes.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/nodes/Element-removeAttribute.html",
+          "variant": "/dom/nodes/Element-removeAttribute.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/nodes/Element-setAttributeNodeNS.html",
+          "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+          "group": "noKnownAdaptation",
+          "passesDespiteChromeFailure": 3
+        },
+        {
+          "file": "dom/nodes/getElementById-namespaced-id.html",
+          "variant": "/dom/nodes/getElementById-namespaced-id.html",
+          "group": "noKnownAdaptation",
+          "fail": 4,
+          "failsAgainstPassingChrome": 4
+        },
+        {
+          "file": "dom/nodes/getElementsByClassName-14.htm",
+          "variant": "/dom/nodes/getElementsByClassName-14.htm",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/getElementsByClassName-20.htm",
+          "variant": "/dom/nodes/getElementsByClassName-20.htm",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/getElementsByClassName-21.htm",
+          "variant": "/dom/nodes/getElementsByClassName-21.htm",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/getElementsByClassName-22.htm",
+          "variant": "/dom/nodes/getElementsByClassName-22.htm",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/getElementsByClassName-25.htm",
+          "variant": "/dom/nodes/getElementsByClassName-25.htm",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/moveBefore/listed-form-element-reset.html",
+          "variant": "/dom/nodes/moveBefore/listed-form-element-reset.html",
+          "group": "noKnownAdaptation",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/nodes/moveBefore/moveBefore-dir.html",
+          "variant": "/dom/nodes/moveBefore/moveBefore-dir.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/moveBefore/moveBefore-lang.html",
+          "variant": "/dom/nodes/moveBefore/moveBefore-lang.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+          "variant": "/dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "variant": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+          "group": "noKnownAdaptation",
+          "fail": 8,
+          "failsAgainstPassingChrome": 8
+        },
+        {
+          "file": "dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js",
+          "variant": "/dom/nodes/moveBefore/mutation-observer-moved-subtree.window.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/moveBefore/select-option-optgroup.html",
+          "variant": "/dom/nodes/moveBefore/select-option-optgroup.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/nodes/Node-childNodes.html",
+          "variant": "/dom/nodes/Node-childNodes.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Node-cloneNode-svg.html",
+          "variant": "/dom/nodes/Node-cloneNode-svg.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Node-cloneNode.html",
+          "variant": "/dom/nodes/Node-cloneNode.html",
+          "group": "noKnownAdaptation",
+          "fail": 7,
+          "failsAgainstPassingChrome": 7
+        },
+        {
+          "file": "dom/nodes/Node-contains-xml.xml",
+          "variant": "/dom/nodes/Node-contains-xml.xml",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/Node-insertBefore.html",
+          "variant": "/dom/nodes/Node-insertBefore.html",
+          "group": "provisional",
+          "fail": 8,
+          "failsAgainstPassingChrome": 8
+        },
+        {
+          "file": "dom/nodes/Node-isEqualNode.html",
+          "variant": "/dom/nodes/Node-isEqualNode.html",
+          "group": "noKnownAdaptation",
+          "fail": 9,
+          "failsAgainstPassingChrome": 9
+        },
+        {
+          "file": "dom/nodes/Node-properties.html",
+          "variant": "/dom/nodes/Node-properties.html",
+          "group": "provisional",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/nodes/Node-replaceChild.html",
+          "variant": "/dom/nodes/Node-replaceChild.html",
+          "group": "provisional",
+          "fail": 5,
+          "failsAgainstPassingChrome": 5
+        },
+        {
+          "file": "dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+          "variant": "/dom/nodes/NonDocumentTypeChildNode-sibling-element.html",
+          "group": "noKnownAdaptation",
+          "fail": 4,
+          "failsAgainstPassingChrome": 4
+        },
+        {
+          "file": "dom/nodes/ParentNode-properties.html",
+          "variant": "/dom/nodes/ParentNode-properties.html",
+          "group": "noKnownAdaptation",
+          "fail": 4,
+          "failsAgainstPassingChrome": 4
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+          "variant": "/dom/nodes/ParentNode-querySelector-host-pseudo-class.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js",
+          "variant": "/dom/nodes/ParentNode-querySelector-xml-capitalization.window.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+          "variant": "/dom/nodes/ParentNode-querySelectorAll-scope-change.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes-clone-and-range.html",
+          "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+          "group": "noKnownAdaptation",
+          "fail": 40,
+          "alsoFailsChrome": 40
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes-greater-than.html",
+          "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+          "group": "noKnownAdaptation",
+          "fail": 16,
+          "alsoFailsChrome": 16
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes.html",
+          "variant": "/dom/nodes/processing-instruction-attributes.html",
+          "group": "noKnownAdaptation",
+          "fail": 209,
+          "alsoFailsChrome": 209
+        },
+        {
+          "file": "dom/nodes/querySelector-mixed-case.html",
+          "variant": "/dom/nodes/querySelector-mixed-case.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/observable/tentative/observable-catch.any.js",
+          "variant": "/dom/observable/tentative/observable-catch.any.html",
+          "group": "provisional",
+          "fail": 9,
+          "failsAgainstPassingChrome": 9
+        },
+        {
+          "file": "dom/observable/tentative/observable-drop.any.js",
+          "variant": "/dom/observable/tentative/observable-drop.any.html",
+          "group": "noKnownAdaptation",
+          "fail": 7,
+          "failsAgainstPassingChrome": 7
+        },
+        {
+          "file": "dom/observable/tentative/observable-event-target.any.js",
+          "variant": "/dom/observable/tentative/observable-event-target.any.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/observable/tentative/observable-event-target.window.js",
+          "variant": "/dom/observable/tentative/observable-event-target.window.html",
+          "group": "provisional",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/observable/tentative/observable-every.any.js",
+          "variant": "/dom/observable/tentative/observable-every.any.html",
+          "group": "provisional",
+          "fail": 10,
+          "failsAgainstPassingChrome": 10
+        },
+        {
+          "file": "dom/observable/tentative/observable-filter.any.js",
+          "variant": "/dom/observable/tentative/observable-filter.any.html",
+          "group": "noKnownAdaptation",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/observable/tentative/observable-find.any.js",
+          "variant": "/dom/observable/tentative/observable-find.any.html",
+          "group": "provisional",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/observable/tentative/observable-first.any.js",
+          "variant": "/dom/observable/tentative/observable-first.any.html",
+          "group": "provisional",
+          "fail": 5,
+          "failsAgainstPassingChrome": 5
+        },
+        {
+          "file": "dom/observable/tentative/observable-flatMap.any.js",
+          "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+          "group": "noKnownAdaptation",
+          "fail": 7,
+          "failsAgainstPassingChrome": 7
+        },
+        {
+          "file": "dom/observable/tentative/observable-last.any.js",
+          "variant": "/dom/observable/tentative/observable-last.any.html",
+          "group": "provisional",
+          "fail": 5,
+          "failsAgainstPassingChrome": 5
+        },
+        {
+          "file": "dom/observable/tentative/observable-map.any.js",
+          "variant": "/dom/observable/tentative/observable-map.any.html",
+          "group": "provisional",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/observable/tentative/observable-reduce.any.js",
+          "variant": "/dom/observable/tentative/observable-reduce.any.html",
+          "group": "provisional",
+          "fail": 8,
+          "failsAgainstPassingChrome": 8
+        },
+        {
+          "file": "dom/observable/tentative/observable-switchMap.any.js",
+          "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+          "group": "noKnownAdaptation",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/observable/tentative/observable-take.any.js",
+          "variant": "/dom/observable/tentative/observable-take.any.html",
+          "group": "provisional",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+          "variant": "/dom/ranges/Range-cloneContents-around-shadow.tentative.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/ranges/Range-extractContents-around-shadow.tentative.html",
+          "variant": "/dom/ranges/Range-extractContents-around-shadow.tentative.html",
+          "group": "provisional",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+          "group": "noKnownAdaptation",
+          "fail": 17,
+          "failsAgainstPassingChrome": 17
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-basic.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-basic.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-disconnect.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-disconnect.html",
+          "group": "noKnownAdaptation",
+          "fail": 5,
+          "failsAgainstPassingChrome": 5
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-offset.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-offset.html",
+          "group": "noKnownAdaptation",
+          "fail": 11,
+          "failsAgainstPassingChrome": 11
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-programmatic-updates.html",
+          "group": "noKnownAdaptation",
+          "fail": 28,
+          "failsAgainstPassingChrome": 28
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-range-updates.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-range-updates.html",
+          "group": "noKnownAdaptation",
+          "fail": 4,
+          "failsAgainstPassingChrome": 4
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-supported-elements.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-supported-elements.html",
+          "group": "noKnownAdaptation",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/ranges/tentative/OpaqueRange-validation.html",
+          "variant": "/dom/ranges/tentative/OpaqueRange-validation.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/traversal/TreeWalker-acceptNode-filter.html",
+          "variant": "/dom/traversal/TreeWalker-acceptNode-filter.html",
+          "group": "provisional",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/traversal/TreeWalker-basic.html",
+          "variant": "/dom/traversal/TreeWalker-basic.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/traversal/TreeWalker-currentNode.html",
+          "variant": "/dom/traversal/TreeWalker-currentNode.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js",
+          "variant": "/dom/traversal/TreeWalker-nextNode-detached-currentNode.window.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+          "variant": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+          "variant": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/traversal/TreeWalker-traversal-reject.html",
+          "variant": "/dom/traversal/TreeWalker-traversal-reject.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "failsAgainstPassingChrome": 3
+        },
+        {
+          "file": "dom/traversal/TreeWalker-traversal-skip-most.html",
+          "variant": "/dom/traversal/TreeWalker-traversal-skip-most.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/traversal/TreeWalker-traversal-skip.html",
+          "variant": "/dom/traversal/TreeWalker-traversal-skip.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/traversal/TreeWalker-walking-outside-a-tree.html",
+          "variant": "/dom/traversal/TreeWalker-walking-outside-a-tree.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        },
+        {
+          "file": "dom/traversal/TreeWalker.html",
+          "variant": "/dom/traversal/TreeWalker.html",
+          "group": "provisional",
+          "fail": 6,
+          "failsAgainstPassingChrome": 6
+        },
+        {
+          "file": "dom/window-extends-event-target.html",
+          "variant": "/dom/window-extends-event-target.html",
+          "group": "provisional",
+          "fail": 2,
+          "failsAgainstPassingChrome": 2
+        },
+        {
+          "file": "dom/xpath-result-single-node-value-nullable.html",
+          "variant": "/dom/xpath-result-single-node-value-nullable.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "failsAgainstPassingChrome": 1
+        }
+      ],
+      "comparatorVariantGroups": {
+        "compared": {
+          "provisional": 140,
+          "noKnownAdaptation": 246
+        },
+        "comparedAndFullyStatusMatching": {
+          "provisional": 110,
+          "noKnownAdaptation": 189
+        },
+        "allComparatorRowsPass": {
+          "noKnownAdaptation": 189
+        },
+        "uncomparable": {
+          "noKnownAdaptation": 10,
+          "provisional": 5
+        }
+      },
+      "failureClassification": {
+        "fail": 207,
+        "window-host-needs-confirmation": 32,
+        "precreated-load-needs-confirmation": 1,
+        "classic-host-needs-confirmation": 25,
+        "virtual-clock-needs-confirmation": 49,
+        "synthetic-range-load-needs-confirmation": 2,
+        "adapter-confounded-heuristic": 1,
+        "uncomparableVariant": 330
+      }
+    },
+    "browserEnv": {
+      "groups": {
+        "noKnownAdaptation": {
+          "variants": 306,
+          "fullyStatusMatchingVariants": 306,
+          "pass": 1865,
+          "fail": 58
+        },
+        "provisional": {
+          "variants": 95,
+          "fullyStatusMatchingVariants": 95,
+          "pass": 44864,
+          "fail": 261
+        }
+      },
+      "failuresByFile": [
+        {
+          "file": "dom/collections/HTMLCollection-as-prototype.html",
+          "variant": "/dom/collections/HTMLCollection-as-prototype.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/events/Event-dispatch-click.tentative.html",
+          "variant": "/dom/events/Event-dispatch-click.tentative.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "alsoFailsChrome": 2
+        },
+        {
+          "file": "dom/events/Event-dispatch-order-at-target.html",
+          "variant": "/dom/events/Event-dispatch-order-at-target.html",
+          "group": "provisional",
+          "fail": 3,
+          "alsoFailsChrome": 3
+        },
+        {
+          "file": "dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+          "variant": "/dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html",
+          "group": "noKnownAdaptation",
+          "fail": 2,
+          "alsoFailsChrome": 2
+        },
+        {
+          "file": "dom/historical.html",
+          "variant": "/dom/historical.html",
+          "group": "noKnownAdaptation",
+          "fail": 4,
+          "alsoFailsChrome": 4
+        },
+        {
+          "file": "dom/lists/DOMTokenList-coverage-for-attributes.html",
+          "variant": "/dom/lists/DOMTokenList-coverage-for-attributes.html",
+          "group": "provisional",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-cloneNode-base-url-xml.window.js",
+          "variant": "/dom/nodes/Document-cloneNode-base-url-xml.window.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        },
+        {
+          "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+          "group": "noKnownAdaptation",
+          "fail": 14,
+          "alsoFailsChrome": 14
+        },
+        {
+          "file": "dom/nodes/Document-createProcessingInstruction.html",
+          "variant": "/dom/nodes/Document-createProcessingInstruction.html",
+          "group": "noKnownAdaptation",
+          "fail": 14,
+          "alsoFailsChrome": 14
+        },
+        {
+          "file": "dom/nodes/DOMImplementation-createDocument.html",
+          "variant": "/dom/nodes/DOMImplementation-createDocument.html",
+          "group": "provisional",
+          "fail": 8,
+          "alsoFailsChrome": 8
+        },
+        {
+          "file": "dom/nodes/Element-setAttributeNodeNS.html",
+          "variant": "/dom/nodes/Element-setAttributeNodeNS.html",
+          "group": "noKnownAdaptation",
+          "fail": 3,
+          "alsoFailsChrome": 3
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes-clone-and-range.html",
+          "variant": "/dom/nodes/processing-instruction-attributes-clone-and-range.html",
+          "group": "provisional",
+          "fail": 40,
+          "alsoFailsChrome": 40
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes-greater-than.html",
+          "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+          "group": "noKnownAdaptation",
+          "fail": 16,
+          "alsoFailsChrome": 16
+        },
+        {
+          "file": "dom/nodes/processing-instruction-attributes.html",
+          "variant": "/dom/nodes/processing-instruction-attributes.html",
+          "group": "provisional",
+          "fail": 209,
+          "alsoFailsChrome": 209
+        },
+        {
+          "file": "dom/nodes/querySelector-mixed-case.html",
+          "variant": "/dom/nodes/querySelector-mixed-case.html",
+          "group": "noKnownAdaptation",
+          "fail": 1,
+          "alsoFailsChrome": 1
+        }
+      ],
+      "comparatorVariantGroups": {
+        "compared": {
+          "provisional": 90,
+          "noKnownAdaptation": 296
+        },
+        "comparedAndFullyStatusMatching": {
+          "provisional": 90,
+          "noKnownAdaptation": 296
+        },
+        "allComparatorRowsPass": {
+          "noKnownAdaptation": 295
+        },
+        "uncomparable": {
+          "noKnownAdaptation": 10,
+          "provisional": 5
+        }
+      },
+      "failureClassification": {
+        "uncomparableVariant": 319
+      }
+    }
+  },
+  "directDeviationControls": {
+    "controlsMatched": 2,
+    "exactWptClassifications": 0,
+    "piReplacementCharacter": "Pinned WPT resource set and Chrome message match; current candidate message is Chrome-style Failed to execute\u2026 rather than old pinned Invalid processing instruction. Exact signature matcher rejects it.",
+    "standaloneEventTargetOrder": "Resource and messages match, but fixture uses provisional classic host. Comparator intentionally does not classify registered deviations for provisional rows.",
+    "sourceClaim": "Both direct controls used report-matched document probe; source-to-binary claim remains caller-supplied. No source mismatch found."
+  }
+}

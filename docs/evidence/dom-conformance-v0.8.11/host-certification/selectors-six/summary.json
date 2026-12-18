@@ -1,0 +1,151 @@
+{
+  "dupe-id": {
+    "fixture": "49ac2cd5a94488aaa9ba5a6c4c6d4b9084c6f7b8721d6dfac0b7bd578a9a558a",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Sanity: returns a non-null value",
+          "Returns a non-null value for connected cloned node with duplicated ID"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "Sanity: returns a non-null value",
+          "Returns a non-null value for connected cloned node with duplicated ID"
+        ]
+      }
+    }
+  },
+  "empty-attribute-value": {
+    "fixture": "59010a7987adbecae6ea358cb8f0d643805aa6c35b418e709821e9ced5b904c8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "[title=''] matches element with empty title attribute",
+          "Compound [title][title=''] matches element with empty title attribute"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "[title=''] matches element with empty title attribute",
+          "Compound [title][title=''] matches element with empty title attribute"
+        ]
+      }
+    }
+  },
+  "hyphen-prefix": {
+    "fixture": "57aff9b2ad97e9ed319da497cd35dc52cbd674cbeff29e14062dbae7bba27c36",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [
+          "ID selector with hyphen-prefix followed by numbers",
+          "Class selector with hyphen-prefix followed by numbers"
+        ],
+        "new_failures": [
+          "ID selector with hyphen-prefix followed by letters",
+          "Class selector with hyphen-prefix followed by letters"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 4,
+        "normal_failures": [],
+        "new_failures": [
+          "ID selector with hyphen-prefix followed by letters",
+          "Class selector with hyphen-prefix followed by letters",
+          "ID selector with hyphen-prefix followed by numbers",
+          "Class selector with hyphen-prefix followed by numbers"
+        ]
+      }
+    }
+  },
+  "innerHTML": {
+    "fixture": "acc64d2cea2ca26d6b234a4ebe59788f96f76641e68ba12dac644dba6ecabaf0",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector matches nodes inserted by innerHTML"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector matches nodes inserted by innerHTML"
+        ]
+      }
+    }
+  },
+  "invalid-comment-like": {
+    "fixture": "ec870d4bf83dfa527c88d2d4a4d55a45898995710b9878ce0afe60a48bd518ac",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [
+          "querySelector throws SyntaxError for comment-like selector",
+          "querySelectorAll throws SyntaxError for comment-like selector",
+          "matches throws SyntaxError for comment-like selector"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [],
+        "new_failures": [
+          "querySelector throws SyntaxError for comment-like selector",
+          "querySelectorAll throws SyntaxError for comment-like selector",
+          "matches throws SyntaxError for comment-like selector"
+        ]
+      }
+    }
+  },
+  "tag-case": {
+    "fixture": "c70ae16e252fb4ecc3f5de99809338fab3b7cdce46b951d143af8129e55a233e",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 6,
+        "normal_failures": [],
+        "new_failures": [
+          "The same element should be found with both lowercase and uppercase div selectors",
+          "The same paragraph should be found with both lowercase and uppercase p selectors",
+          "Mixed case selectors should work correctly",
+          "Tag name case-insensitivity with child combinator (>) dynamically created",
+          "Case-insensitivity with non-standard tag names"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 6,
+        "normal_failures": [],
+        "new_failures": [
+          "The same element should be found with both lowercase and uppercase div selectors",
+          "The same paragraph should be found with both lowercase and uppercase p selectors",
+          "Mixed case selectors should work correctly",
+          "Tag name case-insensitivity with child combinator (>) dynamically created",
+          "Case-insensitivity with non-standard tag names"
+        ]
+      }
+    }
+  }
+}

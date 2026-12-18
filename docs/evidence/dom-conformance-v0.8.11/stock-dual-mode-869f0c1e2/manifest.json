@@ -1,0 +1,1544 @@
+{
+  "kind": "Immutable stock five-run frozen 401 evidence; no full DOM/host certification",
+  "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+  "sourceTree": "a3a5c4c648c79722389a282c343be3c103ec394c",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "frozenSelectionSha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191",
+  "runs": {
+    "chrome": {
+      "engine": "chrome",
+      "domConformance": null,
+      "returnCode": 2,
+      "outcomes": {
+        "complete": 274,
+        "harness-error": 127
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46729,
+        "1": 319
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 5813,
+        "1": 313
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 274,
+        "unsupported": 0,
+        "harnessError": 127,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 5813,
+        "fail": 313,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "755be8142a433d6b320c92ee6a178aefb29c8de441f1930d29bdeacdaed3bdc4",
+      "journalSha256": "bb6099f43570e33a7dd72f1f245e8b33477c45aab7b1096b27c798beba105579"
+    },
+    "npm-chrome-158": {
+      "engine": "npm",
+      "domConformance": "chrome-158",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 387,
+        "unsupported": 14
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46510,
+        "1": 452
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46510,
+        "1": 452
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 387,
+        "unsupported": 14,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 2302,
+        "fail": 388,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 2519,
+        "windowHostFail": 37,
+        "loadHostPass": 153,
+        "loadHostFail": 3,
+        "classicHostPass": 41536,
+        "classicHostFail": 24,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "95f832a65ec131c6016f34847916da77c5d0dd0763146846fe314b4d4b820628",
+      "journalSha256": "269980b004b45a481b04123cea935fe2557febae7965179e1dd8717c1a798fff"
+    },
+    "browserEnv-chrome-158": {
+      "engine": "browserEnv",
+      "domConformance": "chrome-158",
+      "returnCode": 2,
+      "outcomes": {
+        "complete": 400,
+        "timeout": 1
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46165,
+        "1": 319
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46165,
+        "1": 319
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 400,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 1,
+        "incompleteVariants": 0,
+        "pass": 1844,
+        "fail": 57,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 41842,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "5f9539891f651d7092bc4affaa23e190d68cfa300123073ea0e323ebe78a75cb",
+      "journalSha256": "33d186da230dabb318b8bd587c423bfe4fda297c96a37ffab6ab3fb295764cb9"
+    },
+    "npm-spec": {
+      "engine": "npm",
+      "domConformance": "spec",
+      "returnCode": 0,
+      "outcomes": {
+        "complete": 386,
+        "unsupported": 15
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 46600,
+        "1": 357
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 46600,
+        "1": 357
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 386,
+        "unsupported": 15,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 2380,
+        "fail": 310,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 2531,
+        "windowHostFail": 20,
+        "loadHostPass": 153,
+        "loadHostFail": 3,
+        "classicHostPass": 41536,
+        "classicHostFail": 24,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "ab02348e9a1e5013e3fd2ddab59c1b400933026ed8f8ec1631b0f408b578d87e",
+      "journalSha256": "e87d6d6e9eecd2d6665fc29cb14f14d4d23fab095c0c1611b883ad30bf13271e"
+    },
+    "browserEnv-spec": {
+      "engine": "browserEnv",
+      "domConformance": "spec",
+      "returnCode": 2,
+      "outcomes": {
+        "complete": 396,
+        "timeout": 5
+      },
+      "rawNamedSubtestsByStatus": {
+        "0": 34458,
+        "1": 224
+      },
+      "completeNamedSubtestsByStatus": {
+        "0": 34458,
+        "1": 224
+      },
+      "totals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 396,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 5,
+        "incompleteVariants": 0,
+        "pass": 1892,
+        "fail": 9,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 30087,
+        "classicHostFail": 206,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "reportSha256": "48d93bc7b93a4e2863a682b146295d13f212dbb901128febad83753e15f29c13",
+      "journalSha256": "6c15627ddf60afedcb7a149cd675ef9474e11a098caf7be7ba6f3e39fa544156"
+    }
+  },
+  "validation": {
+    "kind": "Frozen stock 401 validation; raw named-subtest observations are not full DOM/host certification",
+    "runs": {
+      "chrome": {
+        "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "domConformance": null,
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+          "variants": 401
+        },
+        "reportSha256": "755be8142a433d6b320c92ee6a178aefb29c8de441f1930d29bdeacdaed3bdc4",
+        "journalSha256": "bb6099f43570e33a7dd72f1f245e8b33477c45aab7b1096b27c798beba105579",
+        "journalRecords": 401,
+        "modeControls": 0,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 127,
+        "outcomes": {
+          "complete": 274,
+          "harness-error": 127
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46729,
+          "1": 319
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/eventPathRemoved.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/CustomEvent.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-constants.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-defaultPrevented.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-bubble-canceled.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-click.tentative.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-detached-click.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-multiple-cancelBubble.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-multiple-stopPropagation.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-order.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-other-document.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-dispatch-propagation-stopped.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-initEvent.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-propagation.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-type-empty.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/Event-type.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/label-default-action.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/remove-all-listeners.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/events/window-composed-path.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/historical-mutation-events.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/historical.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/interface-objects.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/attributes-namednodemap.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Document-constructor.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Document-contentType/contentType/createDocument.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Document-contentType/contentType/createHTMLDocument.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Document-getElementsByClassName.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/DocumentType-literal.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/DOMImplementation-createHTMLDocument.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Element-children.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Element-getElementsByClassName.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Element-removeAttributeNS.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Element-setAttribute-crbug-1138487.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Element-tagName.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-01.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-02.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-03.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-04.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-05.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-06.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-07.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-08.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-09.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-12.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-13.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-14.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-15.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-16.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-17.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-18.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-19.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-20.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-21.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-22.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-23.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-25.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-26.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-27.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-28.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/getElementsByClassName-29.htm",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/moveBefore/listed-form-element-reset.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/moveBefore/moveBefore-dir.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/moveBefore/moveBefore-lang.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/moveBefore/moveBefore-radio-groups.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/moveBefore/select-option-optgroup.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/name-validation.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-baseURI.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-compareDocumentPosition.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-constants.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-contains.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-insertBefore.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-lookupNamespaceURI.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-nodeName.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-normalize-2.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/Node-parentElement.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/ParentNode-querySelectorAll-removed-elements.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/querySelector-empty-id.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/nodes/querySelector-id-nth-child.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-adopt-test.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-attributes.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-cloneRange.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-collapse.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-commonAncestorContainer-2.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-commonAncestorContainer.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-compareBoundaryPoints.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-comparePoint-2.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-comparePoint.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-constructor.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-detach.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-intersectsNode-2.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-intersectsNode-binding.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-intersectsNode-shadow.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-intersectsNode.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-isPointInRange.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-appendChild.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-appendData.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-deleteData.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-insertBefore.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-insertData.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-normalize.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-removeChild.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-replaceChild.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-splitText.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/Range-set.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/StaticRange-constructor.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-basic.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-disconnect.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-range-updates.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-supported-elements.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-unsupported-elements.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/ranges/tentative/OpaqueRange-validation.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/NodeFilter-constants.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/NodeIterator-removal-during-filtering.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/NodeIterator-removal.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/NodeIterator.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-acceptNode-filter.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-basic.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-currentNode.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-previousNodeLastChildReject.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-previousSiblingLastChildSkip.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-traversal-reject.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-traversal-skip-most.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-traversal-skip.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker-walking-outside-a-tree.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          },
+          {
+            "variant": "/dom/traversal/TreeWalker.html",
+            "outcome": "harness-error",
+            "reason": "missing or invalid Chrome delivery evidence"
+          }
+        ]
+      },
+      "npm-chrome-158": {
+        "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "domConformance": "chrome-158",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+          "variants": 401
+        },
+        "reportSha256": "95f832a65ec131c6016f34847916da77c5d0dd0763146846fe314b4d4b820628",
+        "journalSha256": "269980b004b45a481b04123cea935fe2557febae7965179e1dd8717c1a798fff",
+        "journalRecords": 401,
+        "modeControls": 417,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 387,
+          "unsupported": 14
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46510,
+          "1": 452
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/observable/tentative/observable-catch.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-drop.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.window.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-every.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-filter.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-find.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-first.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-last.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-map.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-reduce.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-take.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          }
+        ],
+        "rawPairs": {
+          "pairedVariants": 260,
+          "unpairedVariants": 141,
+          "namedPairs": 6040,
+          "sameStatus": 5940,
+          "differentStatus": 100,
+          "bothWptFail": 312
+        },
+        "qualifiedChromeCounts": {
+          "compared": 247,
+          "partiallyCompared": 0,
+          "excluded": 141,
+          "uncomparable": 13,
+          "pass": 1128,
+          "fail": 38,
+          "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+          "chromeFailureUnclassified": 0,
+          "adapterConfoundedHeuristic": 0,
+          "virtualClockNeedsConfirmation": 0,
+          "stagedFrameNeedsConfirmation": 0,
+          "classicHostNeedsConfirmation": 1139,
+          "windowHostNeedsConfirmation": 1968,
+          "loadHostNeedsConfirmation": 132
+        }
+      },
+      "browserEnv-chrome-158": {
+        "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "domConformance": "chrome-158",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+          "variants": 401
+        },
+        "reportSha256": "5f9539891f651d7092bc4affaa23e190d68cfa300123073ea0e323ebe78a75cb",
+        "journalSha256": "33d186da230dabb318b8bd587c423bfe4fda297c96a37ffab6ab3fb295764cb9",
+        "journalRecords": 401,
+        "modeControls": 411,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 400,
+          "timeout": 1
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46165,
+          "1": 319
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/ranges/Range-mutations-deleteData.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          }
+        ],
+        "rawPairs": {
+          "pairedVariants": 274,
+          "unpairedVariants": 127,
+          "namedPairs": 6126,
+          "sameStatus": 6126,
+          "differentStatus": 0,
+          "bothWptFail": 313
+        },
+        "qualifiedChromeCounts": {
+          "compared": 261,
+          "partiallyCompared": 0,
+          "excluded": 127,
+          "uncomparable": 13,
+          "pass": 1294,
+          "fail": 0,
+          "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+          "chromeFailureUnclassified": 0,
+          "adapterConfoundedHeuristic": 0,
+          "virtualClockNeedsConfirmation": 95,
+          "stagedFrameNeedsConfirmation": 0,
+          "classicHostNeedsConfirmation": 1211,
+          "windowHostNeedsConfirmation": 1759,
+          "loadHostNeedsConfirmation": 132
+        }
+      },
+      "npm-spec": {
+        "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "domConformance": "spec",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+          "variants": 401
+        },
+        "reportSha256": "ab02348e9a1e5013e3fd2ddab59c1b400933026ed8f8ec1631b0f408b578d87e",
+        "journalSha256": "e87d6d6e9eecd2d6665fc29cb14f14d4d23fab095c0c1611b883ad30bf13271e",
+        "journalRecords": 401,
+        "modeControls": 417,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 386,
+          "unsupported": 15
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 46600,
+          "1": 357
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/events/Event-dispatch-order-at-target.html",
+            "outcome": "unsupported",
+            "reason": "reviewed runtime MessageChannel unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-catch.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-drop.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-event-target.window.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-every.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-filter.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-find.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-first.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-flatMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-last.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-map.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-reduce.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          },
+          {
+            "variant": "/dom/observable/tentative/observable-take.any.html",
+            "outcome": "unsupported",
+            "reason": "Observable runtime provider unavailable"
+          }
+        ],
+        "strictCounts": {
+          "variants": 401,
+          "complete": 386,
+          "unsupported": 15,
+          "harnessError": 0,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46600,
+          "fail": 357,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 46957,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 46600,
+          "fail": 357,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 46957
+        }
+      },
+      "browserEnv-spec": {
+        "sourceCommit": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "domConformance": "spec",
+        "selection": {
+          "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+          "planSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+          "variants": 401
+        },
+        "reportSha256": "48d93bc7b93a4e2863a682b146295d13f212dbb901128febad83753e15f29c13",
+        "journalSha256": "6c15627ddf60afedcb7a149cd675ef9474e11a098caf7be7ba6f3e39fa544156",
+        "journalRecords": 401,
+        "modeControls": 411,
+        "invalidCountableModeControls": 0,
+        "deliveryGuardRejected": 0,
+        "outcomes": {
+          "complete": 396,
+          "timeout": 5
+        },
+        "rawNamedSubtestsByStatus": {
+          "0": 34458,
+          "1": 224
+        },
+        "diagnostics": [
+          {
+            "variant": "/dom/ranges/Range-mutations-appendData.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-deleteData.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-insertData.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          },
+          {
+            "variant": "/dom/ranges/Range-mutations-splitText.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          },
+          {
+            "variant": "/dom/ranges/Range-set.html",
+            "outcome": "timeout",
+            "reason": "native probe timed out"
+          }
+        ],
+        "strictCounts": {
+          "variants": 401,
+          "complete": 396,
+          "unsupported": 0,
+          "harnessError": 0,
+          "incomplete": 5,
+          "timeoutVariants": 5,
+          "pass": 34458,
+          "fail": 224,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 34682,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 34458,
+          "fail": 224,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 34682
+        }
+      }
+    }
+  },
+  "rawArchive": {
+    "file": "raw-files.json.gz",
+    "sha256": "d6325575175d3e268306c1f8dc4428ad9bcc40b2690b55f19edbb1c4a6d3cc75",
+    "files": {
+      "after-identity.json": {
+        "bytes": 14296,
+        "sha256": "2d71df53374ccc72d6c54b4140e41ed737291cd75b0cd582133331f146663fe5"
+      },
+      "artifacts/index.d.ts.before": {
+        "bytes": 3072,
+        "sha256": "7629330d7f5ca81af36f73ade5e9075b3f6e7881287a235e762d1f8a56c318c3"
+      },
+      "artifacts/index.d.ts.generated": {
+        "bytes": 3138,
+        "sha256": "57fc396d72b49773b151ec8f8a8b18ba28439c772e724b6d7358437a625c0be8"
+      },
+      "artifacts/index.js.before": {
+        "bytes": 10187,
+        "sha256": "9c0b2d8a0f16722b87b545a22b54c4030d581a8d5718e7ebba58ca879c8c072f"
+      },
+      "artifacts/index.js.generated": {
+        "bytes": 10187,
+        "sha256": "655061ce3ce5ba2e8dd966ccc424f4d66179eb2d943d670347b18691097c34a9"
+      },
+      "before-identity.json": {
+        "bytes": 6997,
+        "sha256": "6aa264a14e781ba8f2e1efc33265d6531b8deb301d4aeede5aa8746c6e669ac9"
+      },
+      "browserEnv-chrome-158-journal.jsonl": {
+        "bytes": 7046271,
+        "sha256": "33d186da230dabb318b8bd587c423bfe4fda297c96a37ffab6ab3fb295764cb9"
+      },
+      "browserEnv-chrome-158-raw-status-pairs.json": {
+        "bytes": 1457817,
+        "sha256": "faa2ab663c8e7e7f747fee59cd3538e5b82db1457749e91afae60b3994df761f"
+      },
+      "browserEnv-chrome-158-report.json": {
+        "bytes": 10012425,
+        "sha256": "5f9539891f651d7092bc4affaa23e190d68cfa300123073ea0e323ebe78a75cb"
+      },
+      "browserEnv-chrome-158-vs-chrome.json": {
+        "bytes": 1089157,
+        "sha256": "2ff71789c331d5fa56f5732004dbf48e142ed7233040da126ac822f553aa5717"
+      },
+      "browserEnv-spec-journal.jsonl": {
+        "bytes": 5425073,
+        "sha256": "6c15627ddf60afedcb7a149cd675ef9474e11a098caf7be7ba6f3e39fa544156"
+      },
+      "browserEnv-spec-report.json": {
+        "bytes": 7753647,
+        "sha256": "48d93bc7b93a4e2863a682b146295d13f212dbb901128febad83753e15f29c13"
+      },
+      "browserEnv-spec-strict-score.json": {
+        "bytes": 9532784,
+        "sha256": "480491ea76c449452f87552e17d0b359da2f1fd767e248916f4360d1b8983717"
+      },
+      "build-claim.json": {
+        "bytes": 728,
+        "sha256": "55d87047394e230ce3f21a4379b30d0f893893c78189cd3f7c28437259e3577e"
+      },
+      "build-provenance.json": {
+        "bytes": 13343,
+        "sha256": "2328a4395195023d37b09f8dd957b5860eca78edb6530d6b59c742e8adddccab"
+      },
+      "cargo-metadata.json": {
+        "bytes": 1114871,
+        "sha256": "b52c43fff339611884b1fccb44a00853769e6bb3ea155ad7d3f583926718718c"
+      },
+      "chrome-delivery-diagnostics.json": {
+        "bytes": 92390,
+        "sha256": "814631c9116d914e5b317a31503610df17a762dbae0745daf7112d945a4e9da7"
+      },
+      "chrome-journal.jsonl": {
+        "bytes": 7851690,
+        "sha256": "bb6099f43570e33a7dd72f1f245e8b33477c45aab7b1096b27c798beba105579"
+      },
+      "chrome-report.json": {
+        "bytes": 11115061,
+        "sha256": "755be8142a433d6b320c92ee6a178aefb29c8de441f1930d29bdeacdaed3bdc4"
+      },
+      "commands.json": {
+        "bytes": 14613,
+        "sha256": "8d7f595f98d09b1d58b17ccc5726cdba81d313fcef026574cb2f4e6691c77031"
+      },
+      "failed-napi-cli-syntax/before-identity.json": {
+        "bytes": 6997,
+        "sha256": "2918ef63f8136b9192f4144ac47a18cb5c2205c4db908c973327103baf9d7b69"
+      },
+      "failed-napi-cli-syntax/cargo-metadata.json": {
+        "bytes": 1114871,
+        "sha256": "b52c43fff339611884b1fccb44a00853769e6bb3ea155ad7d3f583926718718c"
+      },
+      "failed-napi-cli-syntax/cargo-metadata.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "failed-napi-cli-syntax/commands.json": {
+        "bytes": 1559,
+        "sha256": "dd669fb094d7ef413b60f5fddcf0ef57fff117a316325ab45dbee9f1f525693a"
+      },
+      "failed-napi-cli-syntax/controller-attempt.py": {
+        "bytes": 12604,
+        "sha256": "3c57c03cb23c084b2eed783f9c567d19289dda35d6782918e852a7e324931c4a"
+      },
+      "failed-napi-cli-syntax/controller.log": {
+        "bytes": 1538,
+        "sha256": "98baa0bb4944330bbc2f58c68a4c7d24ddaecf6ce8c904848aa52bc7e53482ca"
+      },
+      "failed-napi-cli-syntax/index.d.ts.before": {
+        "bytes": 3072,
+        "sha256": "7629330d7f5ca81af36f73ade5e9075b3f6e7881287a235e762d1f8a56c318c3"
+      },
+      "failed-napi-cli-syntax/index.js.before": {
+        "bytes": 10187,
+        "sha256": "9c0b2d8a0f16722b87b545a22b54c4030d581a8d5718e7ebba58ca879c8c072f"
+      },
+      "failed-napi-cli-syntax/parser-build.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "failed-napi-cli-syntax/parser-build.stdout": {
+        "bytes": 432,
+        "sha256": "1d208199d797db201035c1355f6e129aabc03aaddd9063b4b6425dda778b08e5"
+      },
+      "frozen-selection.json": {
+        "bytes": 55833,
+        "sha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191"
+      },
+      "input-closure.json": {
+        "bytes": 65466,
+        "sha256": "5de0bb7392f59beab1d13c2d68d3dd44d310b576e32a6624615b54497c118dc7"
+      },
+      "logs/browserEnv-chrome-158-comparison.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-chrome-158.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-spec-strict-score.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/browserEnv-spec.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/cargo-metadata.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/chrome.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/css-abi.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/css-abi.stdout": {
+        "bytes": 37,
+        "sha256": "df7857b9f47414e935db7cc145923c3009e3b298f80bd25076fc3701dd8d279f"
+      },
+      "logs/css-build.stderr": {
+        "bytes": 388,
+        "sha256": "79eb98c26d8540957242342f2d7676cd0068bda8c9b1df45c3b6246cb35834c7"
+      },
+      "logs/css-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/native-build.stderr": {
+        "bytes": 72,
+        "sha256": "fecede7c2157efe2f16c8c8b9dce94b0fb4dd384dca8207046c8bf7636eb0ffe"
+      },
+      "logs/native-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-chrome-158-comparison.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-chrome-158.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-spec-strict-score.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/npm-spec.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/parser-build.stderr": {
+        "bytes": 276,
+        "sha256": "1ec5974990a42170d09cf588884fa12290c77012f370d7d8e779661b01dfb024"
+      },
+      "logs/parser-build.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logs/preflight.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "npm-chrome-158-journal.jsonl": {
+        "bytes": 6960855,
+        "sha256": "269980b004b45a481b04123cea935fe2557febae7965179e1dd8717c1a798fff"
+      },
+      "npm-chrome-158-raw-status-pairs.json": {
+        "bytes": 1436491,
+        "sha256": "6d23581b71f10937b540fadc9b2118e2dd47338e9466ce49cea064050dc991d6"
+      },
+      "npm-chrome-158-report.json": {
+        "bytes": 9878326,
+        "sha256": "95f832a65ec131c6016f34847916da77c5d0dd0763146846fe314b4d4b820628"
+      },
+      "npm-chrome-158-vs-chrome.json": {
+        "bytes": 1075873,
+        "sha256": "0173a6bf26ecf63c1d7f02525e527a5a706ea8416f04f627e978b06598bc12a7"
+      },
+      "npm-spec-journal.jsonl": {
+        "bytes": 6947044,
+        "sha256": "e87d6d6e9eecd2d6665fc29cb14f14d4d23fab095c0c1611b883ad30bf13271e"
+      },
+      "npm-spec-report.json": {
+        "bytes": 9864184,
+        "sha256": "ab02348e9a1e5013e3fd2ddab59c1b400933026ed8f8ec1631b0f408b578d87e"
+      },
+      "npm-spec-strict-score.json": {
+        "bytes": 12840892,
+        "sha256": "9b491718187c0fd87f719e97a6182832fe28110a3d0eb89dc84d2e8743c9886b"
+      },
+      "preflight.json": {
+        "bytes": 1641114,
+        "sha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe"
+      },
+      "run-validation.json": {
+        "bytes": 38116,
+        "sha256": "5fd1d04816ecad3e6427b882866ce9361fb30d969627147732ac22f671f942a0"
+      },
+      "strict-failures.json": {
+        "bytes": 225592,
+        "sha256": "1c1c59cca61812b79ed4b9ae36dbea89a89d15e580a6320f09cee315c675dc9a"
+      },
+      "summary.json": {
+        "bytes": 6518,
+        "sha256": "70600eb455111ee6fb7e627ef3031d84cdbadfa91ed83c802a126cff597dcb6f"
+      },
+      "controller.log": {
+        "bytes": 20852,
+        "sha256": "60e387c7bbb5938ff57d7b499dbf4a671219fc2c64ffa6ea9d3bfe1cc75520cc"
+      },
+      "validation.log": {
+        "bytes": 38116,
+        "sha256": "5fd1d04816ecad3e6427b882866ce9361fb30d969627147732ac22f671f942a0"
+      }
+    }
+  },
+  "scripts": {
+    "controller.py": "85b9d7055beffc46a5f1aaa0b1a5b3659d8b28c4641dec495ea37af68c09602d",
+    "validate.mjs": "e58cff60536313fdc41f2ab24975e43585515f859c9997a683bedf3e5573c1e9",
+    "delivery-diagnostics.mjs": "5dc48ca4be0c74d358d28bd22733302fbea208c84b834c8968a1612291c15f3a"
+  },
+  "frozenArtifacts": {
+    "parity_probe": "7e85c6a0a5ad2111d3b1749c0ad2c95c2aa1f96d8eba0a96eb57fac368cd3486",
+    "wpt_document_probe": "9aed880fa8a6432f6217cadef2f03a713903795c1bc3766d3489c9fb0d955a9c",
+    "wpt_async_probe": "7da76d16f07df0e15c8bfbff376db3f998b8eb0281a187c7b15423c92e933cab",
+    "wpt_classic_probe": "e9484d8db1e83d416a3483343d58541edf2e2e06eca5716a09ac1d40f80f2497",
+    "turbo-dom-parser.darwin-arm64.node": "702c867ab2f7ed78a02eee93810d22ce78224006f667a509760b24fef9d6f928",
+    "turbo-dom-css.darwin-arm64.node": "5d4d7dfee93f4e76bdfd43135789363b59b3fdb7dd1b0da8e48bef774363ecbe"
+  },
+  "limits": [
+    "127 stock Chrome delivery receipts remain rejected; 126 have exact decoded Windows-1252 hash matches, one requests undeclared foo.jpg.",
+    "Npm has 14 held Observable routes unsupported; spec has one additional MessageChannel identity-guard omission.",
+    "Rust Chrome has one Range timeout; Rust spec has five. No named timeout/not-run results were fabricated when a process returned no subtests.",
+    "Named results include provisional/adapted hosts, not full WPT host or DOM certification.",
+    "Local incremental builds/input hashes are retained, not independent/hermetic build attestation."
+  ]
+}

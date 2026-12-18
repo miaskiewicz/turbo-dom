@@ -1,0 +1,224 @@
+{
+  "kind": "same-cohort exact-name status transitions; provisional categories remain provisional",
+  "selectionSha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+  "oldSource": "d3650594c14d5a66155baad0c424dccdfdbdbdf6",
+  "newSource": "58472aa49693b454fe9426f339bc5ae14bae9c8f",
+  "exclusions": "Only unique exact subtest names present in both comparisons with unchanged resource maps and Chrome passing in both runs. Uncomparable, newly compared, changed category and duplicate rows excluded.",
+  "resourceMismatchVariants": [],
+  "counts": {
+    "classic-host-needs-confirmation": {
+      "pass_to_pass": 41578,
+      "fail_to_pass": 10
+    },
+    "precreated-load-needs-confirmation": {
+      "pass_to_pass": 22,
+      "fail_to_pass": 1
+    },
+    "staged-frame-needs-confirmation": {
+      "pass_to_pass": 2
+    },
+    "synthetic-dom-content-loaded-needs-confirmation": {
+      "pass_to_pass": 1
+    },
+    "synthetic-range-load-needs-confirmation": {
+      "pass_to_pass": 133
+    },
+    "verified": {
+      "pass_to_pass": 1687,
+      "fail_to_pass": 4
+    },
+    "virtual-clock-needs-confirmation": {
+      "pass_to_pass": 94,
+      "fail_to_fail": 1
+    },
+    "window-host-needs-confirmation": {
+      "pass_to_pass": 1778,
+      "fail_to_pass": 10
+    }
+  },
+  "changes": {
+    "window-host-needs-confirmation": [
+      {
+        "variant": "/dom/nodes/Element-classlist.html",
+        "name": "classList.replace(\" \", \"\") with attribute value null (foo node)",
+        "change": "fail_to_pass",
+        "before": "assert_throws_dom: function \"function() {\n        var list = e.classList;\n        var res = list[funcName].apply(list, args);\n      }\" threw object \"InvalidCharacterError: The token contains ASCII whitespace\" that is not a DOMException SyntaxError: property \"code\" is equal to 5, expected 12",
+        "after": null
+      },
+      {
+        "variant": "/dom/lists/DOMTokenList-iteration.html",
+        "name": "classList inheritance from Array.prototype",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .forEach expected function \"function forEach() { [native code] }\" but got function \"function forEach() { [native code] }\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+        "name": "detached checkbox should not emit input or change events on click().",
+        "change": "fail_to_pass",
+        "before": "assert_false: expected false got true",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Element-classlist.html",
+        "name": "classList.replace(\" \", \"\") with attribute value null (MathML node)",
+        "change": "fail_to_pass",
+        "before": "assert_throws_dom: function \"function() {\n        var list = e.classList;\n        var res = list[funcName].apply(list, args);\n      }\" threw object \"InvalidCharacterError: The token contains ASCII whitespace\" that is not a DOMException SyntaxError: property \"code\" is equal to 5, expected 12",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Element-classlist.html",
+        "name": "classList.replace(\" \", \"\") with attribute value null (XML node with null namespace)",
+        "change": "fail_to_pass",
+        "before": "assert_throws_dom: function \"function() {\n        var list = e.classList;\n        var res = list[funcName].apply(list, args);\n      }\" threw object \"InvalidCharacterError: The token contains ASCII whitespace\" that is not a DOMException SyntaxError: property \"code\" is equal to 5, expected 12",
+        "after": null
+      },
+      {
+        "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+        "name": "detached checkbox should not emit input or change events on dispatchEvent(new MouseEvent('click')).",
+        "change": "fail_to_pass",
+        "before": "assert_false: expected false got true",
+        "after": null
+      },
+      {
+        "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+        "name": "detached radio should not emit input or change events on dispatchEvent(new MouseEvent('click')).",
+        "change": "fail_to_pass",
+        "before": "assert_false: expected false got true",
+        "after": null
+      },
+      {
+        "variant": "/dom/events/Event-dispatch-detached-input-and-change.html",
+        "name": "detached radio should not emit input or change events on click().",
+        "change": "fail_to_pass",
+        "before": "assert_false: expected false got true",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Element-classlist.html",
+        "name": "classList.replace(\" \", \"\") with attribute value null (HTML node)",
+        "change": "fail_to_pass",
+        "before": "assert_throws_dom: function \"function() {\n        var list = e.classList;\n        var res = list[funcName].apply(list, args);\n      }\" threw object \"InvalidCharacterError: The token contains ASCII whitespace\" that is not a DOMException SyntaxError: property \"code\" is equal to 5, expected 12",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Element-classlist.html",
+        "name": "classList.replace(\" \", \"\") with attribute value null (XHTML node)",
+        "change": "fail_to_pass",
+        "before": "assert_throws_dom: function \"function() {\n        var list = e.classList;\n        var res = list[funcName].apply(list, args);\n      }\" threw object \"InvalidCharacterError: The token contains ASCII whitespace\" that is not a DOMException SyntaxError: property \"code\" is equal to 5, expected 12",
+        "after": null
+      }
+    ],
+    "classic-host-needs-confirmation": [
+      {
+        "variant": "/dom/nodes/Node-properties.html",
+        "name": "document.documentURI",
+        "change": "fail_to_pass",
+        "before": "assert_equals: expected \"http://localhost/\" but got \"about:blank\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/traversal/TreeWalker.html",
+        "name": "document.createTreeWalker(xmlDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .firstChild() expected Comment node <!--I maliciously created a comment that will break incautiou...--> but got Text node \"do re mi fa so la ti\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Node-properties.html",
+        "name": "document.URL",
+        "change": "fail_to_pass",
+        "before": "assert_equals: expected \"http://localhost/\" but got \"about:blank\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/traversal/TreeWalker.html",
+        "name": "document.createTreeWalker(detachedDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .firstChild() expected null but got Text node \"Opqrstuv\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Node-cloneNode.html",
+        "name": "Node with custom prototype",
+        "change": "fail_to_pass",
+        "before": "assert_false: expected false got true",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Node-cloneNode.html",
+        "name": "createElement(font)",
+        "change": "fail_to_pass",
+        "before": "assert_true: HTMLFontElement is not supported expected true got false",
+        "after": null
+      },
+      {
+        "variant": "/dom/traversal/TreeWalker.html",
+        "name": "document.createTreeWalker(foreignDoc, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .firstChild() expected Comment node <!--\"Commenter\" and \"commentator\" mean different things.  I'v...--> but got Text node \"\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/traversal/TreeWalker.html",
+        "name": "document.createTreeWalker(document, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .firstChild() expected null but got Text node \"TreeWalker tests\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/traversal/TreeWalker.html",
+        "name": "document.createTreeWalker(testDiv, 0xFFFFFFFF, (function(node) { return node.nodeName[0] == '#' }))",
+        "change": "fail_to_pass",
+        "before": "assert_equals: .firstChild() expected Comment node <!--Alphabet soup?--> but got Text node \"A\u0308b\u0308c\u0308d\u0308e\u0308f\u0308g\u0308h\u0308\n\"",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/Node-cloneNode.html",
+        "name": "createElement(dir)",
+        "change": "fail_to_pass",
+        "before": "assert_true: HTMLDirectoryElement is not supported expected true got false",
+        "after": null
+      }
+    ],
+    "verified": [
+      {
+        "variant": "/dom/ranges/tentative/OpaqueRange-auto-disconnect.html",
+        "name": "OpaqueRange disconnected on input type change to \"search\".",
+        "change": "fail_to_pass",
+        "before": "assert_equals: type changed to search: startOffset resets to 0 expected 0 but got 1",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/name-validation.html",
+        "name": "Valid and invalid characters in createElement.",
+        "change": "fail_to_pass",
+        "before": "assert_unreached: document.createElement should not have thrown an error for: code points: [65,1], string: \"A\u0001\" InvalidCharacterError: Invalid element name Reached unreachable code",
+        "after": null
+      },
+      {
+        "variant": "/dom/nodes/moveBefore/select-option-optgroup.html",
+        "name": "Option selectedness is updated on option and optgroup DOM moves",
+        "change": "fail_to_pass",
+        "before": "assert_true: A STILL selected after it is moved out expected true got false",
+        "after": null
+      },
+      {
+        "variant": "/dom/ranges/Range-mutations-normalize.html",
+        "name": "normalize() collapses a range at a trailing empty text node to a position in the parent",
+        "change": "fail_to_pass",
+        "before": "assert_equals: expected Element node <div>a</div> but got Text node \"a\"",
+        "after": null
+      }
+    ],
+    "precreated-load-needs-confirmation": [
+      {
+        "variant": "/dom/interface-objects.html",
+        "name": "Interface objects properties should not be Enumerable",
+        "change": "fail_to_pass",
+        "before": "assert_not_equals: got disallowed value \"Event\"",
+        "after": null
+      }
+    ]
+  }
+}

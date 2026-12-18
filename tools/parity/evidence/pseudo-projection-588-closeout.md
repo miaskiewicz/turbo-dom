@@ -37,7 +37,7 @@ attempt, a strong per-attempt V8 root preserves and throws the exact already
 reported value once instead of replaying it until exhaustion. A newer reporting
 exception or termination takes priority. This is an explicitly chosen abnormal
 host-hook contract, not Chrome behavior inferred from private hooks. See
-[reported-error evidence](selector-reported-error-order.md).
+[reported-error evidence](../README.md#historical-checkpoint-notes).
 
 ## Reachability and independent controls
 

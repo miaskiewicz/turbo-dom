@@ -1,0 +1,97 @@
+{
+  "kind": "Archive-time validation of separate timeout diagnostics; not a new battery or host certification",
+  "historicalCause": "unknown",
+  "originalBatteriesReplaced": false,
+  "candidateBaseCommit": "834fbda0d",
+  "laterFixCommit": "341dfc96c274a6bf2f37ada38c42700117e5772f",
+  "sourceLimit": "Runs used a dirty feature candidate. Exact dirty file bytes were not hashed at execution. finishedAt and wallElapsedMs were added after these runs, before the final fix commit.",
+  "inputIdentityLimit": "These hashes were checked at archival time. The diagnostic script did not hash binaries before and after execution. Earlier build provenance is caller-supplied; binary-to-source identity is not independently proved.",
+  "inputIdentityAtArchiveTime": [
+    {
+      "name": "parserAddon",
+      "path": "/private/tmp/dom-final-9a5-artifacts/turbo-dom-parser.darwin-arm64.node",
+      "sha256": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f",
+      "matchesEarlierArchivedPin": true
+    },
+    {
+      "name": "cssAddon",
+      "path": "/private/tmp/dom-final-9a5-artifacts/turbo-dom-css.darwin-arm64.node",
+      "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be",
+      "matchesEarlierArchivedPin": true
+    },
+    {
+      "name": "documentProbe",
+      "path": "/private/tmp/dom-final-9a5-artifacts/wpt_document_probe",
+      "sha256": "ce06bc460df2a1ddf872c08bf51e7caab0c83f3b7720466dc172a93a42b2fd83",
+      "matchesEarlierArchivedPin": true
+    },
+    {
+      "name": "chrome",
+      "path": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+      "matchesEarlierArchivedPin": true
+    }
+  ],
+  "exactRetries": [
+    {
+      "engine": "npm",
+      "file": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+      "originalOutcome": "timeout",
+      "workerExit": 0,
+      "completeStatus": 0,
+      "elapsedMs": 104,
+      "budgetMs": 15000,
+      "subtestStatuses": {
+        "0": 48,
+        "1": 1
+      },
+      "resourcesMatchArchivedTimeout": true,
+      "rawSha256": "03a9cb5ba00859286a2cd288b27c86ce606682c517f87cc91ecb16649edb2cae"
+    },
+    {
+      "engine": "browserEnv",
+      "file": "dom/nodes/Element-removeAttribute.html",
+      "originalOutcome": "timeout",
+      "workerExit": 0,
+      "completeStatus": 0,
+      "elapsedMs": 399,
+      "budgetMs": 15000,
+      "subtestStatuses": {
+        "0": 2
+      },
+      "resourcesMatchArchivedTimeout": true,
+      "rawSha256": "03a9cb5ba00859286a2cd288b27c86ce606682c517f87cc91ecb16649edb2cae"
+    },
+    {
+      "engine": "chrome",
+      "file": "dom/nodes/name-validation.html",
+      "originalOutcome": "timeout",
+      "workerExit": 0,
+      "completeStatus": 0,
+      "elapsedMs": 893,
+      "budgetMs": 15000,
+      "subtestStatuses": {
+        "0": 5
+      },
+      "resourcesMatchArchivedTimeout": true,
+      "rawSha256": "03a9cb5ba00859286a2cd288b27c86ce606682c517f87cc91ecb16649edb2cae"
+    }
+  ],
+  "realPlaywrightCleanup": {
+    "observedGroupMembersBefore": 5,
+    "observedGroupMembersAfter": 0,
+    "errorCode": "ETIMEDOUT",
+    "workerExit": 143,
+    "budgetMs": 4000,
+    "elapsedMs": 4033,
+    "snapshotError": null,
+    "cleanupErrors": []
+  },
+  "limits": [
+    "Historical resource contention, suspension and budget causes are unproved.",
+    "A worker blocked in JavaScript may miss SIGTERM exit hooks and leave detached children.",
+    "Windows cleanup targets only the worker.",
+    "The Chrome check covers the observed process group in one cooperative Playwright launchServer run, not all browser descendants or launch paths.",
+    "Passing adapted npm or browser-env rows do not certify host fidelity."
+  ]
+}

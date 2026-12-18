@@ -25,6 +25,15 @@ pub(super) struct State {
     scheduler: Option<v8::Weak<v8::Function>>,
     next_task: u64,
 }
+impl State {
+    pub(super) fn host_ready(&self) -> bool {
+        self.active
+    }
+    pub(super) fn host_open_nodes(&self) -> impl ExactSizeIterator<Item = Handle> + '_ {
+        self.open.iter().map(|entry| entry.node)
+    }
+}
+
 fn mode(tree: &Tree, node: Handle) -> Option<String> {
     let value = tree
         .get_attribute_ns(node, None, "popover")?
@@ -307,13 +316,10 @@ fn hide_from<'s>(
         return;
     }
     DOM.with(|dom| {
-        dom.borrow_mut()
-            .as_mut()
-            // invariant: natives run under the DomScope of an installed DOM
-            .unwrap()
-            .popover
-            .open
-            .retain(|entry| entry.node != node)
+        let mut dom = dom.borrow_mut();
+        let dom = dom.as_mut().unwrap();
+        dom.popover.open.retain(|entry| entry.node != node);
+        dom.reconcile_top_layer();
     });
     bump_style_state();
     user_activation_gates::popover_hidden(node);
@@ -396,10 +402,13 @@ fn show_steps<'s>(
     }
     DOM.with(|dom| {
         // invariant: natives run under the DomScope of an installed DOM
-        dom.borrow_mut().as_mut().unwrap().popover.open.push(Entry {
+        let mut dom = dom.borrow_mut();
+        let dom = dom.as_mut().unwrap();
+        dom.popover.open.push(Entry {
             node,
             mode: mode.clone(),
-        })
+        });
+        dom.reconcile_top_layer();
     });
     bump_style_state();
     if mode != "manual" {
@@ -642,6 +651,14 @@ pub(super) fn hide_until(scope: &mut v8::PinScope, endpoint: Option<Handle>) {
         hide(scope, node, true);
     }
 }
+pub(super) fn has_scheduler() -> bool {
+    DOM.with(|dom| {
+        dom.borrow()
+            .as_ref()
+            .is_some_and(|state| state.popover.scheduler.is_some())
+    })
+}
+
 /// Queue `callback` as a task on this document's private, host-captured scheduler.
 pub(super) fn schedule(scope: &mut v8::PinScope, callback: v8::Local<v8::Function>) {
     schedule_after(scope, callback, 0);
@@ -884,18 +901,24 @@ mod tests {
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, "<!doctype html><body><div id=popup popover=manual>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><div id=popup popover=manual>",
+        );
         let timers = "globalThis.tasks=[];globalThis.events=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};document.body.replaceChildren();const popup=document.createElement('div');popup.id='popup';popup.popover='manual';document.body.append(popup);popup.ontoggle=event=>events.push([event.oldState,event.newState,event.isTrusted]);";
-        run_js(scope, timers);
+        crate::browser_env::run_js_checked(scope, timers);
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><div id=popup popover=manual>");
-            run_js(scope, timers);
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><div id=popup popover=manual>",
+            );
+            crate::browser_env::run_js_checked(scope, timers);
             capture_popover_scheduler(scope);
-            run_js(scope, "globalThis.setTimeout=()=>{throw new Error('guest timer replacement')};document.getElementById('popup').showPopover();");
+            crate::browser_env::run_js_checked(scope, "globalThis.setTimeout=()=>{throw new Error('guest timer replacement')};document.getElementById('popup').showPopover();");
         }
         let global = parent.global(scope);
         let scope = &mut v8::ContextScope::new(scope, parent);
@@ -936,17 +959,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let doc_a = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, doc_a);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let timers = "globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};";
-        run_js(scope, timers);
+        crate::browser_env::run_js_checked(scope, timers);
         capture_popover_scheduler(scope);
         let doc_a_id = doc_a.get_slot::<DomContextId>().map_or(0, |id| id.0);
         let doc_b = v8::Context::new(scope, Default::default());
         doc_b.set_security_token(doc_a.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, doc_b);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, timers);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, timers);
             capture_popover_scheduler(scope);
             let src = v8::String::new(scope, "(function noop(){})").unwrap();
             let fn_value = v8::Script::compile(scope, src, None)
@@ -984,11 +1007,11 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};globalThis.drain=()=>{let limit=100;while(tasks.length&&limit--)tasks.shift()();if(tasks.length)throw new Error('non-quiescent lifecycle queue')};");
+        crate::browser_env::run_js_checked(scope,"globalThis.tasks=[];globalThis.setTimeout=callback=>{tasks.push(callback);return tasks.length};globalThis.drain=()=>{let limit=100;while(tasks.length&&limit--)tasks.shift()();if(tasks.length)throw new Error('non-quiescent lifecycle queue')};");
         capture_popover_scheduler(scope);
         let target = parse_html_document(
             scope,
@@ -1134,5 +1157,110 @@ mod tests {
           return true;
         })()"#,
         );
+    }
+    #[test]
+    fn public_foreign_popover_sources_preserve_event_identity_without_changing_owner() {
+        fixture(
+            r#"(()=>{
+          const source=targetDocument.createElement('button');targetDocument.body.append(source);
+          const popup=document.createElement('div');popup.popover='auto';document.body.append(popup);
+          const rows=[];for(const type of ['beforetoggle','toggle'])popup.addEventListener(type,event=>rows.push([type,event.source===(event.newState==='open'?source:null)]));
+          popup.showPopover({source});drain();
+          if(!popup.matches(':popover-open')||popup.ownerDocument!==document||source.ownerDocument!==targetDocument)throw Error('ownership');
+          popup.hidePopover();drain();
+          if(JSON.stringify(rows)!=='[["beforetoggle",true],["toggle",true],["beforetoggle",true],["toggle",true]]')throw Error(JSON.stringify(rows));
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn public_invoker_ignores_targets_that_have_no_popover_state() {
+        fixture(
+            r#"(()=>{
+          const button=document.createElement('button'),popup=document.createElement('div');document.body.append(button,popup);
+          button.popoverTargetElement=popup;button.popoverTargetAction='show';
+          let changes=0;popup.addEventListener('beforetoggle',()=>changes++);
+          button.click();if(changes!==0||popup.matches(':popover-open'))throw Error('non-popover target');
+          popup.popover='manual';button.click();drain();
+          if(changes!==1||!popup.matches(':popover-open'))throw Error('enabled target');
+          popup.hidePopover();drain();
+          popup.addEventListener('beforetoggle',()=>popup.removeAttribute('popover'),{once:true});
+          button.click();drain();if(popup.matches(':popover-open'))throw Error('stale invocation');
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn stale_host_timer_callback_cannot_consume_a_newer_toggle_task() {
+        fixture(
+            r#"(() => {
+          const popup=document.createElement('div');popup.popover='manual';document.body.append(popup);
+          const rows=[];popup.ontoggle=event=>rows.push([event.oldState,event.newState]);
+          popup.showPopover();const first=tasks.shift();first();
+          popup.hidePopover();const second=tasks.shift();first();
+          if(rows.length!==1||popup.matches(':popover-open'))throw Error('stale task consumed newer state');
+          second();second();
+          return JSON.stringify(rows)==='[["closed","open"],["open","closed"]]'&&tasks.length===0;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn trusted_light_dismiss_keeps_the_higher_clicked_popover_over_its_invoker_target() {
+        fn trusted_pointer(
+            scope: &mut v8::PinScope,
+            args: v8::FunctionCallbackArguments,
+            _: v8::ReturnValue,
+        ) {
+            let event = v8::Local::<v8::Object>::try_from(args.get(0)).unwrap();
+            let target = v8::Local::<v8::Object>::try_from(args.get(1)).unwrap();
+            dispatch_host_event(scope, event, target);
+            light_dismiss(scope, event, false);
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let global = context.global(scope);
+        bind_method(scope, global, "trustedPointer", trusted_pointer);
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(() => {
+          const outer=document.createElement('div'),inner=document.createElement('div'),button=document.createElement('button');
+          outer.popover=inner.popover='auto';document.body.append(outer);outer.append(inner);inner.append(button);
+          button.popoverTargetElement=outer;outer.showPopover();inner.showPopover();
+          const pointer=target=>{for(const type of ['pointerdown','pointerup'])trustedPointer(new PointerEvent(type,{bubbles:true,composed:true}),target)};
+          pointer(button);
+          if(!outer.matches(':popover-open')||!inner.matches(':popover-open'))throw Error('lower invoker target dismissed clicked popover');
+          pointer(document.body);
+          if(outer.matches(':popover-open')||inner.matches(':popover-open'))throw Error('outside pointer did not dismiss');
+        })()"#,
+        );
+        reset();
+    }
+    #[test]
+    fn selector_transform_defends_its_identity_and_invalid_syntax_boundaries() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        let root = with_tree(Tree::root).unwrap();
+        assert_eq!(selector(scope, root, "div"), Some("div".into()));
+        {
+            v8::tc_scope!(let scope, scope);
+            assert!(selector(scope, root, ":popover-open@").is_none());
+            assert!(scope.has_caught());
+            let error = scope.exception().unwrap().to_rust_string_lossy(scope);
+            assert!(error.contains("SyntaxError"), "{error}");
+            scope.reset();
+            assert!(selector(scope, root, ":popover-open").is_some());
+            assert!(!scope.has_caught());
+        }
+        reset();
     }
 }

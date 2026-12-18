@@ -1,0 +1,15 @@
+{
+  "baseline": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "wpt": "e4262470e942d456c363f674c6b5eec749845aca",
+  "files": {
+    "chrome-158-DOMImplementation-createDocument.html.json": "db298fb6a3b35035eeaa7c60ec197296905eea82c4d17b03684c5a73e9c7e218",
+    "chrome-158-Document-cloneNode-base-url-xml.window.js.json": "ae6bcc80740196cbe7749eb55f94939170e998f07b672625e90b2ab3a108421a",
+    "identity.json": "e2a811dc55f78fa174d11d332a8bcbdff8b4436a790c130e6593aeee8143fc63",
+    "spec-DOMImplementation-createDocument.html.json": "e25adf7c5e830fc387471e6017c2c5536a1ec66b464dec68173cdcda3ab5f2b0",
+    "spec-Document-cloneNode-base-url-xml.window.js.json": "531dbf1e39406808230c2af630a0351089c865d148100c0920490ae23f7d349b",
+    "summary.json": "bbff87cfec1e336d700b936740d1979929e6f0248d4b31cddbc54ecf065e0727",
+    "build-v1.log": "f2cdc42deb4679ac77145a417fb7f60313deca449a24f2a29b194e061c9b55cf",
+    "build-v2.log": "aaa876a06798f751e407fbd2a486f36f345588f7a7108392f8552ad4b2c9bef8"
+  },
+  "rawSha256": "38e3871fd6297225270a7753589d513844d95cafbec1e3b57ca76219f7145710"
+}

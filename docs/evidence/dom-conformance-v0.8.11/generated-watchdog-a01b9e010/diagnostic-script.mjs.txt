@@ -1,0 +1,32 @@
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,cpSync,symlinkSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {runWorker} from '/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom/harness/dom-wpt/worker-process.mjs';
+const repo='/Users/grzegorz/.codex/worktrees/worker-timeout-cleanup/turbo-dom';
+const root='/private/tmp/wpt-e4262470';
+const file='dom/nodes/ParentNode-querySelector-xml-capitalization.window.js';
+const resources=Object.fromEntries([file,'resources/testharness.js','resources/testharnessreport.js'].map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+const temp=mkdtempSync('/private/tmp/generated-watchdog-old-');
+const digest=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+try {
+ mkdirSync(join(temp,'harness'));
+ cpSync(join(repo,'harness/dom-wpt'),join(temp,'harness/dom-wpt'),{recursive:true});
+ symlinkSync(join(repo,'src'),join(temp,'src'));
+ const old=join(temp,'harness/dom-wpt/nodes-generated-worker.mjs');
+ writeFileSync(old,execFileSync('git',['show','HEAD:harness/dom-wpt/nodes-generated-worker.mjs'],{cwd:repo}));
+ const current=join(repo,'harness/dom-wpt/nodes-generated-worker.mjs');
+ const binary=join(repo,'turbo-dom-parser.darwin-arm64.node');
+ const binaryBefore=digest(binary);
+ const rows=[];
+ for(const [version,worker] of [['old',old],['new',current]]) {
+  const run=await runWorker(worker,[root,file,'/'+file.replace(/\.js$/,'.html'),JSON.stringify(resources)],{timeout:15000});
+  rows.push({version,workerSha256:digest(worker),status:run.status,signal:run.signal,error:run.error?{code:run.error.code,message:run.error.message}:null,execution:run.execution,stdout:run.stdout,stderr:run.stderr});
+ }
+ assert.equal(rows[0].stdout,rows[1].stdout);
+ for(const row of rows){assert.equal(row.error,null);assert.equal(row.status,0);assert.equal(JSON.parse(row.stdout).complete.status,0)}
+ const output={scope:'Separate one-fixture watchdog diagnostic; no archived battery outcome replaced; historical timeout cause unknown',sourceBase:execFileSync('git',['rev-parse','HEAD'],{cwd:repo,encoding:'utf8'}).trim(),wptRevision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),file,resources,fixtureBudgetMs:15000,binary:{path:binary,sha256Before:binaryBefore,sha256After:digest(binary)},node:process.version,rows};
+ writeFileSync('/private/tmp/generated-watchdog-comparison.json',JSON.stringify(output,null,2)+'\n');
+ console.log(JSON.stringify(rows.map(({version,status,error,execution})=>({version,status,error,firstOutputMs:execution.firstOutputMs,elapsedMs:execution.elapsedMs,trace:execution.trace.map(({stage,elapsedMs})=>({stage,elapsedMs}))})),null,2));
+} finally {rmSync(temp,{recursive:true,force:true})}

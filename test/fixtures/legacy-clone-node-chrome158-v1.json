@@ -1,0 +1,576 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "legacy-clone-node-probe.js",
+  "probeSha256": "14cf336a7c98a826b3bfeb719280f392379359814fad0a660e38be56426b78ff",
+  "collector": "legacy-clone-node-chrome-control.mjs",
+  "collectorSha256": "0ffe2c4d213872720f221e443d906baf986344e290f363127ee1d9f55fc1bd8a",
+  "capturedAtUtc": "2026-12-15T23:02:17.282Z",
+  "result": {
+    "matrix": [
+      {
+        "tag": "dir",
+        "name": "HTMLDirectoryElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLDirectoryElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      },
+      {
+        "tag": "font",
+        "name": "HTMLFontElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLFontElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      },
+      {
+        "tag": "frame",
+        "name": "HTMLFrameElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLFrameElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      },
+      {
+        "tag": "frameset",
+        "name": "HTMLFrameSetElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLFrameSetElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      },
+      {
+        "tag": "param",
+        "name": "HTMLParamElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLParamElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      },
+      {
+        "tag": "unknown",
+        "name": "HTMLUnknownElement",
+        "constructor": true,
+        "prototype": true,
+        "tagName": "[object HTMLUnknownElement]",
+        "parent": true,
+        "ownHasInstance": false,
+        "distinct": true,
+        "otherBrand": false,
+        "length": 0,
+        "prototypeDescriptor": [
+          false,
+          false,
+          false
+        ],
+        "call": "TypeError",
+        "construct": "TypeError",
+        "clone": [
+          [
+            true,
+            true,
+            true
+          ],
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        "adopt": [
+          true,
+          true,
+          false
+        ],
+        "import": [
+          true,
+          false
+        ]
+      }
+    ],
+    "kinds": [
+      [
+        "div",
+        false,
+        true
+      ],
+      [
+        "bgsound",
+        true,
+        true
+      ],
+      [
+        "isindex",
+        true,
+        true
+      ],
+      [
+        "spacer",
+        true,
+        true
+      ],
+      [
+        "applet",
+        true,
+        true
+      ],
+      [
+        "blink",
+        true,
+        true
+      ],
+      [
+        "keygen",
+        true,
+        true
+      ],
+      [
+        "multicol",
+        true,
+        true
+      ],
+      [
+        "nextid",
+        true,
+        true
+      ],
+      [
+        "foo",
+        true,
+        true
+      ],
+      [
+        "foo-bar",
+        false,
+        true
+      ],
+      [
+        "foo-BAR",
+        true,
+        true
+      ],
+      [
+        "font-face",
+        true,
+        true
+      ],
+      [
+        "annotation-xml",
+        true,
+        true
+      ]
+    ],
+    "namespaces": [
+      [
+        null,
+        "dir",
+        false
+      ],
+      [
+        null,
+        "font",
+        false
+      ],
+      [
+        null,
+        "frame",
+        false
+      ],
+      [
+        null,
+        "frameset",
+        false
+      ],
+      [
+        null,
+        "param",
+        false
+      ],
+      [
+        null,
+        "unknown",
+        false
+      ],
+      [
+        "urn:other",
+        "dir",
+        false
+      ],
+      [
+        "urn:other",
+        "font",
+        false
+      ],
+      [
+        "urn:other",
+        "frame",
+        false
+      ],
+      [
+        "urn:other",
+        "frameset",
+        false
+      ],
+      [
+        "urn:other",
+        "param",
+        false
+      ],
+      [
+        "urn:other",
+        "unknown",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "dir",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "font",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "frame",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "frameset",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "param",
+        false
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "unknown",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "dir",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "font",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "frame",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "frameset",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "param",
+        false
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "unknown",
+        false
+      ]
+    ],
+    "custom": [
+      [
+        false,
+        true
+      ],
+      [
+        false,
+        true
+      ]
+    ],
+    "hostile": [
+      null,
+      0,
+      true
+    ],
+    "xml": [
+      [
+        "dir",
+        true
+      ],
+      [
+        "font",
+        true
+      ],
+      [
+        "unknown",
+        true
+      ]
+    ],
+    "namespacesCloned": [
+      [
+        [
+          "xmlns",
+          null,
+          "xmlns",
+          "http://www.w3.org/2000/xmlns/",
+          "http://www.w3.org/2000/svg"
+        ],
+        [
+          "xmlns:xlink",
+          "xmlns",
+          "xlink",
+          "http://www.w3.org/2000/xmlns/",
+          "http://www.w3.org/1999/xlink"
+        ],
+        [
+          "xml:lang",
+          "xml",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "en"
+        ]
+      ],
+      [
+        [
+          "xmlns",
+          null,
+          "xmlns",
+          "http://www.w3.org/2000/xmlns/",
+          "http://www.w3.org/2000/svg"
+        ],
+        [
+          "xmlns:xlink",
+          "xmlns",
+          "xlink",
+          "http://www.w3.org/2000/xmlns/",
+          "http://www.w3.org/1999/xlink"
+        ],
+        [
+          "xml:lang",
+          "xml",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "en"
+        ]
+      ],
+      [
+        [
+          "xlink:href",
+          "xlink",
+          "href",
+          "http://www.w3.org/1999/xlink",
+          "#test"
+        ]
+      ],
+      [
+        [
+          "xlink:href",
+          "xlink",
+          "href",
+          "http://www.w3.org/1999/xlink",
+          "#test"
+        ]
+      ],
+      [
+        [
+          "xml:lang",
+          "xml",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "en"
+        ]
+      ],
+      [
+        [
+          "xml:lang",
+          "xml",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "en"
+        ]
+      ]
+    ],
+    "customDir": [
+      "dir",
+      true,
+      true
+    ]
+  }
+}

@@ -5,6 +5,7 @@
 //! live-DOM input is [`crate::live`]).
 
 mod cascade;
+mod layer_order;
 mod parser;
 mod quad_shorthand;
 
@@ -20,13 +21,16 @@ mod token;
 
 pub use cascade::{
     cascade_matched_tokens, ordered_matched_declarations, presentational_declarations,
-    resolve_matched_style, style_input, Cascade, CascadeOrigin, ComputedStyle, LeveledRule,
-    MatchedDeclaration, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions, StyledElement,
-    StyledNode, StyledText, TreeView,
+    resolve_layered_matched_style, resolve_matched_style, style_input, Cascade, CascadeOrigin,
+    ComputedStyle, LayeredMatchedDeclaration, LeveledRule, MatchedDeclaration,
+    NativeTopLayerBackdrop, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions,
+    StyledElement, StyledNode, StyledText, TreeView,
 };
 pub(crate) use cascade::{
-    presentational_declarations_of, resolve_matched_paragraph_style, AUTHOR_BORDER,
+    has_variable_failure, presentational_declarations_of, resolve_layered_paragraph_style,
+    resolve_matched_paragraph_style, AUTHOR_BORDER,
 };
+pub use layer_order::{LayerId, LayerOrder};
 pub use parser::{
     parse_declarations, parse_stylesheet, AtRule, Declaration, Rule, RuleSelectors, Stylesheet,
 };
@@ -429,6 +433,7 @@ impl Cascade {
             rules.push(LeveledRule { order, ..r.clone() });
             order += 1;
         }
+        finalize_layer_order(&mut rules);
         Cascade {
             rules,
             tokens: self.tokens.clone(),
@@ -476,6 +481,42 @@ pub fn user_agent_stylesheet() -> Stylesheet {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn screenshot_media_pixel_ranges_have_exact_boundaries() {
+        let env = MediaEnvironment::default();
+        let matches = |query: &str| screenshot_media_matches(query, 40.0, 60.0, env);
+        assert!(matches("screen and (width >= 30px)"));
+        assert!(matches("(width = 40px)"));
+        assert!(!matches("(width > 40px)"));
+        assert!(matches("(height <= 60px)"));
+        assert!(!matches("(height < 60px)"));
+        assert!(matches("(width >= 0)"));
+        assert!(!matches("(width >= 30px\u{a0})"));
+        assert!(!matches("(width >= 30px\u{b})"));
+        assert!(matches("(width >= 30px\u{a0}), screen"));
+        assert!(!screenshot_media_matches(
+            "(width >= 0)",
+            f32::NAN,
+            60.0,
+            env
+        ));
+        assert!(!screenshot_media_matches(
+            "not (width >= 0)",
+            -1.0,
+            60.0,
+            env
+        ));
+        for invalid in [
+            "(width >= 30)",
+            "(width >= 30.px)",
+            "(width >= -1px)",
+            "(width >= 1e99px)",
+        ] {
+            assert!(!matches(invalid), "{invalid}");
+            assert!(!matches(&format!("not {invalid}")), "{invalid}");
+        }
+    }
 
     /// Review R2 layout H1: every HTML tag whose Chrome 156 `html.css` default
     /// is NOT `inline` must have a fallback in [`html_default_display`]. Each
@@ -716,39 +757,237 @@ pub fn computed_document_user_agent_css() -> &'static str {
 /// whose condition holds contributes its rules (recursively, so nested blocks too)
 /// at the block's own source position, as Chrome orders every style rule by where
 /// it appears whether or not it is nested (miaskiewicz/turbo-dom#24): a conditional
-/// rule before a plain rule of equal specificity loses to it. Non-matching /
-/// non-`screen` blocks and every other at-rule are dropped.
+/// rule before a plain rule of equal specificity loses to it. Layer declarations
+/// retain their order; unsupported conditional groups register layer names but
+/// do not contribute their style rules.
 fn add_leveled(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, sheet: Stylesheet) {
-    let positions: Vec<usize> = (0..sheet.at_rules.len())
-        .map(|i| sheet.at_rule_position(i))
+    add_layered_sheet(rules, order, level, sheet, &[], false);
+}
+
+fn add_layered_sheet(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    sheet: Stylesheet,
+    path: &[layer_order::LayerComponent],
+    registration_only: bool,
+) {
+    let positions: Vec<_> = (0..sheet.at_rules.len())
+        .map(|i| (sheet.at_rule_position(i), sheet.at_rule_is_statement(i)))
         .collect();
     let mut at_rules = sheet.at_rules.into_iter().zip(positions).peekable();
-    for (index, rule) in sheet.rules.into_iter().enumerate() {
-        while let Some((at, _)) = at_rules.next_if(|(_, position)| *position <= index) {
-            add_conditional(rules, order, level, &at);
+    for (index, mut rule) in sheet.rules.into_iter().enumerate() {
+        while let Some((at, (_, statement))) =
+            at_rules.next_if(|(_, (position, _))| *position <= index)
+        {
+            add_group(rules, order, level, &at, statement, path, registration_only);
         }
-        rules.push(LeveledRule {
-            level,
-            order: *order,
-            rule,
-        });
-        *order += 1;
+        if !registration_only {
+            rule.selectors.layer_path = path.to_vec();
+            rules.push(LeveledRule {
+                level,
+                order: *order,
+                rule,
+            });
+            *order += 1;
+        }
     }
-    for (at, _) in at_rules {
-        add_conditional(rules, order, level, &at);
+    for (at, (_, statement)) in at_rules {
+        add_group(rules, order, level, &at, statement, path, registration_only);
     }
 }
 
-/// Add a conditional group rule's contents when its condition holds (see
-/// [`add_leveled`]).
-fn add_conditional(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, at: &AtRule) {
+/// Parse a comma-separated list of dotted CSS layer names into decoded identifiers.
+#[must_use]
+pub fn parse_layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
+    use cssparser::{Parser, ParserInput, Token};
+    let mut input = ParserInput::new(prelude);
+    let mut parser = Parser::new(&mut input);
+    let mut result = Vec::new();
+    let mut path = Vec::new();
+    let mut need_name = true;
+    let mut whitespace = false;
+    while let Ok(token) = parser.next_including_whitespace_and_comments() {
+        match token {
+            Token::WhiteSpace(_) => whitespace = true,
+            Token::Comment(_) => {}
+            Token::Ident(name)
+                if need_name
+                    && (path.is_empty() || !whitespace)
+                    && !matches!(
+                        name.to_ascii_lowercase().as_str(),
+                        "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                    ) =>
+            {
+                path.push(name.to_string());
+                need_name = false;
+                whitespace = false;
+            }
+            Token::Delim('.') if !need_name && !whitespace => {
+                need_name = true;
+                whitespace = false;
+            }
+            Token::Comma if !need_name => {
+                result.push(std::mem::take(&mut path));
+                need_name = true;
+                whitespace = false;
+            }
+            _ => return None,
+        }
+    }
+    if need_name {
+        return None;
+    }
+    result.push(path);
+    Some(result)
+}
+
+fn layer_marker(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    path: Vec<layer_order::LayerComponent>,
+) {
+    let mut selectors = RuleSelectors::parse("");
+    selectors.layer_path = path;
+    rules.push(LeveledRule {
+        level,
+        order: *order,
+        rule: Rule {
+            selectors,
+            declarations: Vec::new(),
+        },
+    });
+    *order += 1;
+}
+
+fn group_layer_names(
+    at: &AtRule,
+    statement: bool,
+) -> Option<Vec<Vec<layer_order::LayerComponent>>> {
+    use layer_order::LayerComponent;
+    let names = if at.prelude.trim().is_empty() && !statement {
+        static NEXT_ANONYMOUS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        vec![vec![LayerComponent::Anonymous(
+            NEXT_ANONYMOUS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        )]]
+    } else {
+        let names = parse_layer_names(&at.prelude)?;
+        if !statement && names.len() != 1 {
+            return None;
+        }
+        names
+            .into_iter()
+            .map(|name| name.into_iter().map(LayerComponent::Named).collect())
+            .collect()
+    };
+    Some(names)
+}
+
+fn add_named_layers(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    at: &AtRule,
+    statement: bool,
+    path: &[layer_order::LayerComponent],
+    registration_only: bool,
+) {
+    let Some(names) = group_layer_names(at, statement) else {
+        return;
+    };
+    for name in names {
+        if path.len().saturating_add(name.len()) > 256 {
+            continue;
+        }
+        let mut nested = path.to_vec();
+        nested.extend(name);
+        layer_marker(rules, order, level, nested.clone());
+        if !statement {
+            add_layered_sheet(
+                rules,
+                order,
+                level,
+                parse_stylesheet(&at.body),
+                &nested,
+                registration_only,
+            );
+        }
+    }
+}
+
+fn add_group(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    at: &AtRule,
+    statement: bool,
+    path: &[layer_order::LayerComponent],
+    registration_only: bool,
+) {
+    if at.name == "layer" {
+        add_named_layers(rules, order, level, at, statement, path, registration_only);
+        return;
+    }
+    if matches!(at.name.as_str(), "container" | "scope" | "starting-style") && !statement {
+        add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), path, true);
+        return;
+    }
     let apply = match at.name.as_str() {
         "media" => media_matches(&at.prelude, VIEWPORT_WIDTH.get(), VIEWPORT_HEIGHT.get()),
         "supports" => supports_matches(&at.prelude),
         _ => false,
     };
-    if apply {
-        add_leveled(rules, order, level, parse_stylesheet(&at.body));
+    if apply && !statement {
+        add_layered_sheet(
+            rules,
+            order,
+            level,
+            parse_stylesheet(&at.body),
+            path,
+            registration_only,
+        );
+    }
+}
+
+/// Rebuild layer order after joining document and caller sheets.
+fn finalize_layer_order(rules: &mut [LeveledRule]) {
+    use layer_order::{LayerComponent, LayerId, LayerOrder};
+    use std::collections::HashMap;
+    let mut trees: HashMap<u8, LayerOrder> = HashMap::new();
+    let mut paths: HashMap<(u8, Vec<LayerComponent>), LayerId> = HashMap::new();
+    for rule in rules.iter() {
+        let tree = trees.entry(rule.level).or_default();
+        let mut path = Vec::new();
+        let mut parent = None;
+        for component in &rule.rule.selectors.layer_path {
+            path.push(component.clone());
+            let key = (rule.level, path.clone());
+            parent = Some(if let Some(&id) = paths.get(&key) {
+                id
+            } else {
+                let id = match component {
+                    LayerComponent::Named(name) => {
+                        tree.named(parent, &[name]).expect("nonempty parsed layer")
+                    }
+                    LayerComponent::Anonymous(_) => {
+                        tree.anonymous(parent).expect("valid layer parent")
+                    }
+                };
+                paths.insert(key, id);
+                id
+            });
+        }
+    }
+    let positions: HashMap<_, _> = trees
+        .iter()
+        .map(|(&level, tree)| (level, tree.positions()))
+        .collect();
+    for rule in rules.iter_mut() {
+        if !rule.rule.selectors.layer_path.is_empty() {
+            let key = (rule.level, rule.rule.selectors.layer_path.clone());
+            rule.rule.selectors.layer_position = paths[&key].position(&positions[&rule.level]);
+        }
     }
 }
 
@@ -929,49 +1168,231 @@ pub fn document_root_font_px(styled: &[StyledNode]) -> f32 {
 }
 static VIEWPORT_HEIGHT: viewport::ViewportHeight = viewport::ViewportHeight;
 
-/// Whether a `@media` query's condition matches `width` (px). Supports a comma
-/// list (any clause matches), the `screen`/`all` types (`print` never matches;
-/// no/other type is treated as applicable), and `min-width`/`max-width` features
-/// in `px`/`em`/`rem` (`em`/`rem` against a 16px root). Other features are ignored
-/// (a clause with only unknown features still matches if its type does).
-fn media_matches(query: &str, width: f32, height: f32) -> bool {
-    let q = query.to_ascii_lowercase();
-    q.split(',')
-        .any(|clause| clause_matches(clause.trim(), width, height))
+/// Color preference supplied by the embedding renderer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColorScheme {
+    /// The default light appearance.
+    #[default]
+    Light,
+    /// A dark appearance.
+    Dark,
 }
 
-fn clause_matches(clause: &str, width: f32, height: f32) -> bool {
-    if clause.contains("print") {
-        return false;
+/// Media preferences supplied by the embedding renderer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MediaEnvironment {
+    /// Preferred color scheme.
+    pub color_scheme: ColorScheme,
+    /// Whether forced colors are active.
+    pub forced_colors: bool,
+}
+
+thread_local! {
+    static MEDIA_ENVIRONMENT: std::cell::Cell<MediaEnvironment> = const { std::cell::Cell::new(MediaEnvironment {
+        color_scheme: ColorScheme::Light,
+        forced_colors: false,
+    }) };
+}
+
+/// Run a cascade with these media preferences, restoring the previous preferences
+/// even when the closure unwinds. Nested renders may choose different settings.
+pub fn with_media_environment<T>(environment: MediaEnvironment, f: impl FnOnce() -> T) -> T {
+    struct Restore(MediaEnvironment);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            MEDIA_ENVIRONMENT.with(|current| current.set(self.0));
+        }
     }
-    // A clause matches unless one of its `and`-joined length features excludes the
-    // viewport. Height features (Google hides its tall search box below
-    // `max-height:575px`) matter as much as width — evaluate both.
-    !clause
-        .split("and")
-        .any(|feat| feature_excludes(feat.trim(), width, height))
+    let _restore = Restore(MEDIA_ENVIRONMENT.with(|current| current.replace(environment)));
+    f()
 }
 
-/// Whether a single media feature's `(min|max)-(width|height)` bound excludes the
-/// viewport (so its clause must NOT match). Unknown features never exclude.
-fn feature_excludes(feat: &str, width: f32, height: f32) -> bool {
-    // (feature name, is-min bound, is-width axis).
-    const CHECKS: [(&str, bool, bool); 4] = [
-        ("min-width", true, true),
-        ("max-width", false, true),
-        ("min-height", true, false),
-        ("max-height", false, false),
-    ];
-    CHECKS.iter().any(|&(name, is_min, is_width)| {
-        feature_len(feat, name).is_some_and(|bound| {
-            let v = if is_width { width } else { height };
-            if is_min {
-                v < bound
-            } else {
-                v > bound
-            }
+/// Evaluate static screenshot media using the renderer's explicit environment.
+#[must_use]
+pub fn screenshot_media_matches(
+    query: &str,
+    width: f32,
+    height: f32,
+    environment: MediaEnvironment,
+) -> bool {
+    with_media_environment(environment, || media_matches(query, width, height))
+}
+
+/// Evaluate a static screenshot supports condition using the renderer's CSS support.
+#[must_use]
+pub fn screenshot_supports_matches(condition: &str) -> bool {
+    supports_matches(condition)
+}
+
+/// Unknown features yield unknown, including under negation.
+fn media_matches(query: &str, width: f32, height: f32) -> bool {
+    let query = query.to_ascii_lowercase();
+    MEDIA_ENVIRONMENT.with(|environment| {
+        split_media(&query, ",").iter().any(|part| {
+            let non_css_whitespace = part
+                .chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}'));
+            !non_css_whitespace
+                && media_clause(part.trim(), width, height, environment.get()) == Some(true)
         })
     })
+}
+
+fn split_media<'a>(input: &'a str, separator: &str) -> Vec<&'a str> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0;
+    for (i, ch) in input.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && i >= start && input[i..].starts_with(separator) {
+            parts.push(&input[start..i]);
+            start = i + separator.len();
+        }
+    }
+    parts.push(&input[start..]);
+    parts
+}
+
+fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> Option<bool> {
+    let input = input.trim();
+    // The modifier on a media type negates the entire clause.
+    if let Some(rest) = input.strip_prefix("not ") {
+        return media_clause(rest, width, height, env).map(|value| !value);
+    }
+    let input = input.strip_prefix("only ").unwrap_or(input);
+    let alternatives = split_media(input, " or ");
+    if alternatives.len() > 1 {
+        let values: Vec<_> = alternatives
+            .iter()
+            .map(|part| media_clause(part, width, height, env))
+            .collect();
+        return if values.contains(&Some(true)) {
+            Some(true)
+        } else if values.contains(&None) {
+            None
+        } else {
+            Some(false)
+        };
+    }
+    let terms = split_media(input, " and ");
+    if terms.len() > 1 {
+        let values: Vec<_> = terms
+            .iter()
+            .map(|part| media_clause(part, width, height, env))
+            .collect();
+        return if values.contains(&Some(false)) {
+            Some(false)
+        } else if values.contains(&None) {
+            None
+        } else {
+            Some(true)
+        };
+    }
+    media_feature(input, width, height, env)
+}
+
+fn media_feature(input: &str, width: f32, height: f32, env: MediaEnvironment) -> Option<bool> {
+    match input {
+        "all" | "screen" => return Some(true),
+        "print" => return Some(false),
+        _ => {}
+    }
+    let inner = input.strip_prefix('(')?.strip_suffix(')')?.trim();
+    let parts = split_media(inner, ":");
+    let [name, value] = parts.as_slice() else {
+        return match inner {
+            "forced-colors" => Some(env.forced_colors),
+            "prefers-color-scheme" => Some(true),
+            _ => media_range(inner, width, height)
+                .or_else(|| media_clause(inner, width, height, env)),
+        };
+    };
+    let (name, value) = (name.trim(), value.trim());
+    match name {
+        "prefers-color-scheme" => match value {
+            "light" => Some(env.color_scheme == ColorScheme::Light),
+            "dark" => Some(env.color_scheme == ColorScheme::Dark),
+            _ => None,
+        },
+        "forced-colors" => match value {
+            "active" => Some(env.forced_colors),
+            "none" => Some(!env.forced_colors),
+            _ => None,
+        },
+        "min-width" | "max-width" | "min-height" | "max-height" => {
+            media_dimension(input, name, width, height)
+        }
+        _ => None,
+    }
+}
+
+fn media_dimension(input: &str, name: &str, width: f32, height: f32) -> Option<bool> {
+    let bound = feature_len(input, name)?;
+    let axis = if name.ends_with("width") {
+        width
+    } else {
+        height
+    };
+    Some(if name.starts_with("min-") {
+        axis >= bound
+    } else {
+        axis <= bound
+    })
+}
+
+// Support the finite pixel range form emitted when CSS media queries are
+// serialized, leaving other range syntax unknown.
+fn media_range(input: &str, width: f32, height: f32) -> Option<bool> {
+    let (axis, rest) = if let Some(rest) = input.strip_prefix("width") {
+        (width, rest)
+    } else {
+        (height, input.strip_prefix("height")?)
+    };
+    if !axis.is_finite() || axis < 0.0 {
+        return None;
+    }
+    let rest = rest.trim();
+    let (operator, value) = [">=", "<=", ">", "<", "="]
+        .into_iter()
+        .find_map(|op| rest.strip_prefix(op).map(|value| (op, value.trim())))?;
+    let bound = media_range_bound(value)?;
+    Some(match operator {
+        ">=" => axis >= bound,
+        "<=" => axis <= bound,
+        ">" => axis > bound,
+        "<" => axis < bound,
+        "=" => axis == bound,
+        _ => return None,
+    })
+}
+
+fn validate_media_number(number: &str) -> Option<()> {
+    if number.is_empty()
+        || !number.as_bytes().last()?.is_ascii_digit()
+        || number.bytes().filter(|&b| b == b'.').count() > 1
+        || !number.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+    {
+        return None;
+    }
+    Some(())
+}
+
+fn media_range_bound(value: &str) -> Option<f32> {
+    let number = if value == "0" {
+        value
+    } else {
+        value.strip_suffix("px")?
+    };
+    validate_media_number(number)?;
+    let bound = number.parse::<f32>().ok()?;
+    if !bound.is_finite() {
+        return None;
+    }
+    Some(bound)
 }
 
 /// The px value of a `(min-width: …)` / `(max-width: …)` feature in `clause`.
@@ -1028,6 +1449,7 @@ pub fn build_cascade(author_css: &str, node_style_css: &str, tokens: TokenSet) -
     add_leveled(&mut rules, &mut order, 0, UA_SHEET.clone());
     add_leveled(&mut rules, &mut order, 1, parse_stylesheet(author_css));
     add_leveled(&mut rules, &mut order, 3, parse_stylesheet(node_style_css));
+    finalize_layer_order(&mut rules);
     Cascade { rules, tokens }
 }
 
@@ -1071,5 +1493,102 @@ pub fn set_media_viewport_width(viewport_width: f32) {
 pub fn set_media_viewport_height(viewport_height: f32) {
     if viewport_height > 0.0 {
         VIEWPORT_HEIGHT.set(viewport_height);
+    }
+}
+
+#[cfg(test)]
+mod coverage_boundary_tests {
+    use super::{
+        add_leveled, parse_layer_names, parse_stylesheet, screenshot_media_matches,
+        screenshot_supports_matches, MediaEnvironment,
+    };
+
+    #[test]
+    fn layer_comments_preserve_paths_but_incomplete_and_reserved_names_fail() {
+        assert_eq!(
+            parse_layer_names("a/**/.b,c"),
+            Some(vec![vec!["a".into(), "b".into()], vec!["c".into()]])
+        );
+        for invalid in [
+            "",
+            "a.",
+            "a,",
+            "a. b",
+            "initial",
+            "inherit",
+            "unset",
+            "revert",
+            "revert-layer",
+            "default",
+        ] {
+            assert!(parse_layer_names(invalid).is_none(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn invalid_layer_blocks_cannot_publish_declarations_and_paths_are_bounded() {
+        let contributes = |css: &str| {
+            let mut rules = Vec::new();
+            add_leveled(&mut rules, &mut 0, 1, parse_stylesheet(css));
+            rules
+                .iter()
+                .any(|entry| !entry.rule.declarations.is_empty())
+        };
+        assert!(contributes("@layer good { div { color:red } }"));
+        for invalid in [
+            "@layer .bad { div { color:red } }",
+            "@layer a,b { div { color:red } }",
+        ] {
+            assert!(!contributes(invalid), "{invalid}");
+        }
+        let layer = |depth| {
+            format!(
+                "@layer {} {{ div {{ color:red }} }}",
+                vec!["a"; depth].join(".")
+            )
+        };
+        assert!(contributes(&layer(256)));
+        assert!(!contributes(&layer(257)));
+    }
+
+    #[test]
+    fn screenshot_conditions_preserve_supported_and_unknown_outcomes() {
+        assert!(screenshot_supports_matches("(display:grid)"));
+        assert!(!screenshot_supports_matches("not (display:grid)"));
+        let env = MediaEnvironment::default();
+        assert!(screenshot_media_matches(
+            "(max-height:80px)",
+            100.0,
+            80.0,
+            env
+        ));
+        for unknown in [
+            "(unknown-feature:1) or print",
+            "screen and (unknown-feature:1)",
+            "(prefers-color-scheme:sepia)",
+            "(forced-colors:yes)",
+        ] {
+            assert!(
+                !screenshot_media_matches(unknown, 100.0, 80.0, env),
+                "{unknown}"
+            );
+            assert!(
+                !screenshot_media_matches(&format!("not ({unknown})"), 100.0, 80.0, env),
+                "{unknown}"
+            );
+        }
+    }
+
+    #[test]
+    fn screenshot_range_overflow_stays_unknown_under_negation() {
+        let query = format!("(width >= {}px)", "9".repeat(60));
+        let env = MediaEnvironment::default();
+        assert!(!screenshot_media_matches(&query, 100.0, 80.0, env));
+        assert!(!screenshot_media_matches(
+            &format!("not {query}"),
+            100.0,
+            80.0,
+            env
+        ));
     }
 }

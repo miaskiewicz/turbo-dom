@@ -1,0 +1,239 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "kind": "svg",
+      "tag": "svg",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "g",
+          null,
+          "http://www.w3.org/2000/svg"
+        ]
+      ]
+    },
+    {
+      "kind": "svg",
+      "tag": "g",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "g",
+          null,
+          "http://www.w3.org/2000/svg"
+        ]
+      ]
+    },
+    {
+      "kind": "svg",
+      "tag": "foreignObject",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "G",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    },
+    {
+      "kind": "svg",
+      "tag": "title",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "G",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "math",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "g",
+          null,
+          "http://www.w3.org/1998/Math/MathML"
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "mtext",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "G",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "annotation-xml",
+      "encoding": null,
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "g",
+          null,
+          "http://www.w3.org/1998/Math/MathML"
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "annotation-xml",
+      "encoding": "text/html",
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "G",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    },
+    {
+      "kind": "math",
+      "tag": "annotation-xml",
+      "encoding": "application/xml",
+      "html": "<?p a=\"b\"?><b>x</b><g></g>",
+      "nodes": [
+        [
+          7,
+          "p",
+          "a=\"b\"",
+          null
+        ],
+        [
+          1,
+          "B",
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          1,
+          "g",
+          null,
+          "http://www.w3.org/1998/Math/MathML"
+        ]
+      ]
+    }
+  ]
+}

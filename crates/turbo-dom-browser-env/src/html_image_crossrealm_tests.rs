@@ -44,7 +44,7 @@ fn with_realms(run: impl FnOnce(&mut v8::PinScope)) {
     child.set_security_token(token.into());
     for context in [root, child] {
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     }
     let scope = &mut v8::ContextScope::new(scope, root);
     let root_host = host(scope, root);
@@ -129,12 +129,15 @@ fn shared_image_decode_records_do_not_root_released_native_realms() {
     v8::scope!(let scope, isolate);
     let root = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, root);
-    install_independent_html(scope, "<!doctype html><body><p>healthy</p>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><p>healthy</p>",
+    );
     let (context_weak, document_weak, image_weak) = {
         v8::scope!(let inner, scope);
         let child = v8::Context::new(inner, Default::default());
         let inner = &mut v8::ContextScope::new(inner, child);
-        install_independent_html(inner, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>");
         let image_host = host(inner, child);
         let key = v8::String::new(inner, "imageHostForTest").unwrap();
         child.global(inner).set(inner, key.into(), image_host);
@@ -176,7 +179,7 @@ fn image_retained_after_adoption_does_not_retain_the_publishing_realm() {
     v8::scope!(let scope, isolate);
     let child = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, child);
-    install_independent_html(scope, "<!doctype html><body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
     let image = eval(
         scope,
         "globalThis.retainedImage=document.createElement('img');retainedImage",
@@ -187,7 +190,7 @@ fn image_retained_after_adoption_does_not_retain_the_publishing_realm() {
         let root = v8::Context::new(inner, Default::default());
         root.set_security_token(token);
         let inner = &mut v8::ContextScope::new(inner, root);
-        install_independent_html(inner, "<!doctype html><body>");
+        crate::browser_env::install_independent_html_checked(inner, "<!doctype html><body>");
         let root_host = host(inner, root);
         let global = root.global(inner);
         for (name, value) in [

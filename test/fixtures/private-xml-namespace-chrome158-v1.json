@@ -1,0 +1,64 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "private-xml-namespace-probe.js",
+  "probeSha256": "34db198f1974ce0ae96e20faee650f3aadfbd5608812cdb601d8b2dd7afc3392",
+  "collector": "private-xml-namespace-chrome-control.mjs",
+  "collectorSha256": "146abeaacb2b9faee33636d067531b1b3afcb0b6de34f2f18894e10737e5ded5",
+  "capturedAtUtc": "2026-12-15T14:31:04.870Z",
+  "result": [
+    [
+      "unbound",
+      "<p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "p:x"
+    ],
+    [
+      "explicit-conflict",
+      "<ns1:host xmlns:ns1=\"urn:element\" xmlns:p=\"urn:declared\" xmlns:ns2=\"urn:attr\" ns2:x=\"A\"/>",
+      "<root><ns1:host xmlns:ns1=\"urn:element\" xmlns:p=\"urn:declared\" xmlns:ns2=\"urn:attr\" ns2:x=\"A\"/></root>",
+      "<root><ns1:host xmlns:ns1=\"urn:element\" xmlns:p=\"urn:declared\" xmlns:ns2=\"urn:attr\" ns2:x=\"A\"/></root>",
+      "p:x"
+    ],
+    [
+      "explicit-match",
+      "<p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "p:x"
+    ],
+    [
+      "inherited",
+      "<p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/>",
+      "<root xmlns:p=\"urn:element\"><p:host xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "<root xmlns:p=\"urn:element\"><p:host xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "p:x"
+    ],
+    [
+      "default",
+      "<host xmlns=\"urn:element\" xmlns:p=\"urn:attr\" p:x=\"A\"/>",
+      "<root><host xmlns=\"urn:element\" xmlns:p=\"urn:attr\" p:x=\"A\"/></root>",
+      "<root><host xmlns=\"urn:element\" xmlns:p=\"urn:attr\" p:x=\"A\"/></root>",
+      "p:x"
+    ],
+    [
+      "no-prefix",
+      "<p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "<root><p:host xmlns:p=\"urn:element\" xmlns:ns1=\"urn:attr\" ns1:x=\"A\"/></root>",
+      "x"
+    ]
+  ]
+}

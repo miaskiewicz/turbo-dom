@@ -1,0 +1,32 @@
+{
+  "checkpoint": true,
+  "resources": {
+    "dom/nodes/MutationObserver-takeRecords.html": "733978c79b301a107f371895345d6dffe4785976799b8fcb8fd0b374dc205f40",
+    "dom/nodes/mutationobservers.js": "b6ef8b6ca6262cbc2ad8562fdabbf91ec723f30e2b19cf95b159e038e8052e48",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "broken": {
+    "results": [
+      {
+        "name": "All records present",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "No more records present",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "unreachabled test",
+        "status": 1,
+        "message": "assert_unreached: the observer callback should not fire Reached unreachable code"
+      }
+    ],
+    "complete": {
+      "status": 0,
+      "message": null
+    }
+  }
+}

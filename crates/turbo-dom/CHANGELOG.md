@@ -2,6 +2,25 @@
 
 Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
+## [0.8.11] - Unreleased
+
+Final coverage remains pending under the corrected LLVM mapper. Configured floors
+and historical reports do not certify the final candidate; see the [coverage
+closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
+The final family scope and later canvas/touch/npm binding changes are summarized
+in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
+validation claims do not extend this crate's documented rendering or DOM contract.
+
+
+- Preserve source-bound DOM conformance evidence as later layout, canvas and host work lands; the runtime measurement does not validate those subsystems.
+
+- Correct document-mode attribute reads and toggles, processing-instruction values, adjacent insertion and other DOM mutation paths against targeted controls.
+- Add per-Tree standard/recorded-Chrome policy, namespace-aware selector/attribute behavior, owner-mode PI parsing and bounded document clone/adoption fixes. Keep recorded Chrome differences explicit; pending WPT PI draft expectations are not adopted as current standards.
+- Expand DOM WPT measurement and node/collection regressions. The sealed `1b6451543` five-run measurement completes all 401 variants through runtime bindings; provisional host, broader mutation, platform and consumer validation remain open.
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
+
 ## 0.8.10 — 2026-12-09
 
 - Make deep parser cloning/counting iterative; widen `core::Soa.attr_count` from `Vec<u16>` to `Vec<u32>` so large attribute lists do not wrap. Rust code naming that field's type must adapt; packed parser consumers must update together.

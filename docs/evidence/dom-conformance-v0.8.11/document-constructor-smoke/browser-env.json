@@ -1,0 +1,86 @@
+{
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "browserEnv",
+  "implementation": "a9447c4a1271668f7f2b8465596de34b9e91f5fc",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "probe": "331490b987a8680d4027fe29d545df9c0376e844a68e4a3e390f1953abfbc885",
+    "documentProbe": "d8d94ec00e8e89827178356f5cf19ca8c2f92f23e7621b46f74e81dda3b41f47"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 4,
+    "fail": 1,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/Document-constructor.html",
+      "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+      "results": [
+        {
+          "name": "new Document(): interfaces",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "new Document(): children",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "new Document(): metadata",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (undefined) undefined"
+        },
+        {
+          "name": "new Document(): characterSet aliases",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "new Document(): URL parsing",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/Document-constructor.html",
+      "type": "testharness",
+      "resources": {
+        "dom/nodes/Document-constructor.html": "01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "outcome": "complete"
+    }
+  ]
+}

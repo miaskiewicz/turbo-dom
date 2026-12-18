@@ -47,7 +47,7 @@ function cssProducerTrusted(html,binding,fn,original){
 }
 function selectCombinedNative(preferCombinedNative) {
   if (preferCombinedNative && !_parser && !globalThis.__TURBO_DOM_PARSER__ && resolveMode() === 'native') {
-    _parser = loadCombinedNative();
+    _parser = loadCombinedNative();_parserKind='native';
   }
 }
 export function parseBufferForRuntime(html, preferCombinedNative = false) {
@@ -63,6 +63,7 @@ export function parseBufferForRuntime(html, preferCombinedNative = false) {
 }
 let _parser = null;
 let _revision = 0;
+let _parserKind = null;
 let _mode = null; // 'wasm' | 'native' | 'auto' | null (consult env/global)
 
 function req(spec) {
@@ -77,9 +78,17 @@ function req(spec) {
 function loadCssBuiltin(spec,wasm=false) {
   const before=parserDecoderSafe()&&(!wasm||originalWasmAvailability()===true);
   const binding=req(spec);
+  _parserKind=wasm?'wasm':'native';
   return rememberCssBuiltin(binding,before&&parserDecoderSafe()&&(!wasm||originalWasmAvailability()===true));
 }
 const cssDefine = Object.defineProperty;
+function copyOptionalParserMethods(binding,facade) {
+  const names=['parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
+  for(let index=0;index<names.length;index++) {
+    const name=names[index],field=cssDescriptor(binding,name);
+    if(field&&cssOwn(field,'value')&&typeof field.value==='function') cssDefine(facade,name,{__proto__:null,value:field.value,writable:true,enumerable:true,configurable:true});
+  }
+}
 function parserFacade(binding) {
   const facade = {};
   const names = ['parse', 'parseRaw', 'parseBuffer', 'parseFragment'];
@@ -90,6 +99,7 @@ function parserFacade(binding) {
       throw new TypeError(`turbo-dom: combined native parser missing ${name}`);
     cssDefine(facade, name, {__proto__:null, value:field.value, writable:true, enumerable:true, configurable:true});
   }
+  copyOptionalParserMethods(binding,facade);
   return facade;
 }
 function loadCombinedNative() {
@@ -107,7 +117,7 @@ const loadWasm = () => loadCssBuiltin('../../pkg/turbo_dom_parser.js',true);
 
 // Inject a ready parser binding ({parse, parseBuffer, parseFragment}). Pass null to
 // clear it (next getParser re-resolves). The node-free seam for embedders.
-export function setParser(binding) { cssBuiltin = null; _parser = binding || null; _revision++; }
+export function setParser(binding) { _parserKind=binding?'injected':null; cssBuiltin = null; _parser = binding || null; _revision++; }
 
 // Force a parser mode: 'wasm' | 'native' | 'auto' (or null to consult env/global).
 // Resets the resolved parser so the next parse honors the new mode.
@@ -116,6 +126,7 @@ export function setParserMode(mode) {
   _revision++;
   _mode = mode || null;
   _parser = null;
+  _parserKind=null;
 }
 
 function resolveMode() {
@@ -130,7 +141,7 @@ function resolveMode() {
 // freely without caching it themselves.
 export function getParser() {
   if (_parser) return _parser;
-  if (globalThis.__TURBO_DOM_PARSER__) { cssBuiltin = null; return (_parser = globalThis.__TURBO_DOM_PARSER__); }
+  if (globalThis.__TURBO_DOM_PARSER__) { _parserKind='injected';cssBuiltin = null; return (_parser = globalThis.__TURBO_DOM_PARSER__); }
   const mode = resolveMode();
   if (mode === 'wasm') return (_parser = loadWasm());
   if (mode === 'native') return (_parser = loadNative());
@@ -149,4 +160,10 @@ export function getParserSelection() {
 // Internal optional loader capability; preserves the existing guarded Node import.
 export function createParserRequire() {
   return _createRequire ? _createRequire(import.meta.url) : null;
+}
+
+// The native collection default never turns a WASM/injected parser path into a native host.
+export function parserAllowsOptionalNativeHost() {
+  if(_parserKind===null){try{getParser();}catch{return false;}}
+  return _parserKind==='native';
 }

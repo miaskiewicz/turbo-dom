@@ -1,0 +1,30 @@
+{
+  "file": "dom/observable/tentative/observable-event-target.window.js",
+  "variant": "/dom/observable/tentative/observable-event-target.window.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+  "resources": {
+    "dom/observable/tentative/observable-event-target.window.js": "db71a89e90d40a3fe2f2b3910c453c3fc31e74cef098fe80bc5e0ccff358adaf",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "EventTarget Observables can listen for events in the capturing or bubbling phase",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "EventTarget Observables can be 'passive'",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  },
+  "windowHost": {
+    "model": "observable-passive-guard",
+    "assertion": "subscriber-step-and-count-v1"
+  }
+}

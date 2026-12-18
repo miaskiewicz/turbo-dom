@@ -1,0 +1,235 @@
+{
+  "sourceCommit": "9382a6c83b6ec097861ae988b26073066ec17789",
+  "sourceCommits": [
+    "16db9f0f25a373ff1e182dcd090163ee237b4613",
+    "9382a6c83b6ec097861ae988b26073066ec17789"
+  ],
+  "earlierCloneStack": "final-overlay-manifest-v1.json belongs to175a343f4; unchanged historical evidence, not final constructor identity",
+  "sourceSha256": {
+    "src/runtime/dom.mjs": "a6d25aa357d9c03fc3e9e660e895f6a9b4f064d119215d8edbb1516cba86aee5",
+    "src/runtime/custom-elements.mjs": "07e65e80051f9b50ca69d1feb367f6cc5dc6f9282c36c22a3018f918fa03e3d8",
+    "src/runtime/conformance.mjs": "c3a0a11173d124d8c92378c91a2705f95b99270edd6bb8438472b1c89737a097",
+    "scripts/legacy-element-constructor-probe.js": "29138142d3dd59512c31b520c62136584cdf71277961ae57d9fa882e1e1dc4e4",
+    "scripts/legacy-element-constructor-chrome-control.mjs": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219",
+    "test/fixtures/legacy-element-constructor-chrome158-v1.json": "dbeca686f8f6d2d169905cec80ba302b6a7ce970eb6db61b6c21fb57fce5628f",
+    "test/fixtures/legacy-element-constructor-chrome158-v2.json": "b81657111f9f285f8b6ed1b23e15a649c76ba252268eee90040909e85a3cf994",
+    "test/legacy-html-constructor.test.mjs": "f023bbd95077559295cae745279b7660e49001231b1738c634fdbfa1613ef911",
+    "harness/dom-wpt/deviations.json": "b6ac8edc194ee89a2414e736d1eae179cbfe0e1dd7be7d6609d0c183a014017b",
+    "harness/dom-wpt/oracles/legacy-htmlconstructor-chrome-158.json": "c990ebd146ab9e1a2f539143477a4140a6d0795bb6aa8ffc0670c459e13370c9",
+    "docs/DOM-CONFORMANCE-MODES.md": "f7800e505c7cb7cc060a49d0af78b67e574a03fce706b48612abdab8a83d6496"
+  },
+  "controls": {
+    "browser": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "currentProbeSha256": "29138142d3dd59512c31b520c62136584cdf71277961ae57d9fa882e1e1dc4e4",
+    "collectorSha256": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219",
+    "sourceReviewer": "npm_event_signal",
+    "v1Scope": "matched/wrong/base/autonomous,foreign/shared/nestedregistry,wrongproxycounter",
+    "v2Delta": "matched proxy counter only; underlying nonproxy target used for instanceof so no measurement getter",
+    "specPrototypeCounts": [
+      0,
+      1
+    ],
+    "chromePrototypeCounts": [
+      1,
+      2
+    ]
+  },
+  "normalGates": [
+    {
+      "sourceCommit": "16db9f0f25a373ff1e182dcd090163ee237b4613",
+      "tests": 2383,
+      "pass": 2380,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.54
+    },
+    {
+      "sourceCommit": "9382a6c83b6ec097861ae988b26073066ec17789",
+      "tests": 2383,
+      "pass": 2380,
+      "fail": 0,
+      "skip": 1,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "printedBranches": 97.53
+    }
+  ],
+  "initialRejectedGate": "normal-v1 failed one exact documentation-link contract; fixed docs, no assertion/source/threshold relaxation",
+  "focused": {
+    "coreRelated": 62,
+    "coreRelatedPass": 62,
+    "extraCeProfiles": 43,
+    "extraCeProfilesPass": 43,
+    "finalDirectAndRegistry": 38,
+    "finalDirectAndRegistryPass": 38
+  },
+  "wpt": [
+    {
+      "mode": "chrome-158",
+      "file": "dom/nodes/Node-cloneNode.html",
+      "total": 135,
+      "pass": 135,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "createElement(dir)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(font)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frame)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frameset)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(param)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(unknown)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "Node with custom prototype",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "chrome-158",
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "spec",
+      "file": "dom/nodes/Node-cloneNode.html",
+      "total": 135,
+      "pass": 135,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "createElement(dir)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(font)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frame)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(frameset)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(param)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "createElement(unknown)",
+          "before": 1,
+          "after": 0
+        },
+        {
+          "name": "Node with custom prototype",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode.html": "0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    },
+    {
+      "mode": "spec",
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "changes": [
+        {
+          "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "resources": {
+        "dom/nodes/Node-cloneNode-svg.html": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      }
+    }
+  ],
+  "freshParserSha256": "add904a7ee7b200bb8963308cd989f656b367b85a89cfecd223781f8a979882a",
+  "requiredPromiseHost": {
+    "sha256": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e",
+    "required": true,
+    "receiptOutsideCheckout": true
+  },
+  "sourceChanges": "No native SDK/V8 derivative changes; old unrelated constructor callers keep their previous path",
+  "packedFiles": {
+    "wpt/summary.json": "a93d111f06764a3c12dab6a1bd68fbc182ad660ca95aebb56ad62e8fb083c96c",
+    "wpt/chrome-158-Node-cloneNode.html.json": "72104d6d22551511b3ff6b52f09383b468dac993cb0118f26210c1f19e8f6151",
+    "wpt/chrome-158-Node-cloneNode-svg.html.json": "49a294e7d8330371ed9f3fb03b472da51236919d07c05cb23188c2e946032417",
+    "wpt/spec-Node-cloneNode-svg.html.json": "aaf7c1dc1e7e1556985e3334e76ba8eea9a92db9769c601442066f0a457aab8c",
+    "wpt/spec-Node-cloneNode.html.json": "275f1c268d7648fe9b4b5df14f9c38db2f7bac5c6fe5756fb44fcef91dfebfbb",
+    "logs/legacy-html-constructor-normal-commit-v1.log": "45baf931c0fd7ad235c4ddf244d628e171a8c9997237b471bdba37b6fe6b5b28",
+    "logs/legacy-html-constructor-normal-commit-v2.log": "aecba1cec3b453984b424783c9298e7d30488602f1fffc7f5adb25c0ecefcbdd",
+    "logs/legacy-html-constructor-normal-commit-v3.log": "acd3eda5e09597a5d4137c50f3b62f31f36480d39606e99267cf00796a1d6142",
+    "logs/legacy-html-constructor-parser-build-v1.log": "eca4aaf656be7ef4ae75406bb2b8576fbff7c2f66c6ce379fb68c94c3b831767",
+    "logs/legacy-html-constructor-parser-build-v2.log": "2914ea2cdb5a4f9f8cc0b87d1c410100f630de29195293caa73b09bc710af804",
+    "logs/legacy-html-constructor-final-focused-v1.log": "aa517911227926751b1552883dfc73e767104cef3438ac136f8a43ad2915933e",
+    "logs/legacy-html-constructor-focused-v4.log": "e5e4de8aba1cec6ada6afd53b5fdedb4e245a0a41ecf9b2c787552564affd725",
+    "logs/legacy-html-constructor-positive-proxy-v2.log": "8382688feae4fcaf80c3b4bb5d7ff0446f33b4fc45be293b9111d6bdb0b4419c",
+    "logs/legacy-element-constructor-chrome-record-v1.log": "1c4b317a57a1c6f22f95c95accc088fd7fbbc76b7413b7628ef6269e26a16778",
+    "logs/legacy-element-constructor-chrome-record-v2.log": "f8ae329790ec2a51b9df35da71ca10a7ca4f831dbfff9a8bda12c753f90fb267"
+  },
+  "packedSha256": "daf0e95355f9bd9e2b4de1c23447620e08615de31d59546cf2442da50aabdca8",
+  "noFullBattery": true
+}

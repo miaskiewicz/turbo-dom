@@ -1,0 +1,353 @@
+{
+  "kind": "Five exact-source full frozen DOM WPT runs with fresh raw-wire Chrome oracle",
+  "sourceCommit": "d506f1124c95281714e84d369eeb69b34ba09590",
+  "runs": {
+    "chrome": {
+      "reportSha256": "af0bf70b63efb21b31b69469ebea6980e4c5789ad1506311bbfb7fd202cd77e7",
+      "journalSha256": "8bf07548938389f4c9a8b611b59f2e441d66a53aade133ef2fb89baa32407f6f",
+      "outcomes": {
+        "complete": 401
+      },
+      "observedNamedStatuses": {
+        "0": 46729,
+        "1": 319
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 46729,
+        "fail": 319,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 0,
+        "windowHostFail": 0,
+        "loadHostPass": 0,
+        "loadHostFail": 0,
+        "classicHostPass": 0,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      }
+    },
+    "npm-chrome-158": {
+      "reportSha256": "16d8883b308304029aeca0dce8797bb78867d233c936d56184a90a8a492af9fb",
+      "journalSha256": "c0065cfd6bf937f1880e5491248b9a3f835cd2d13ca4b8869bfdcc7f8e340a83",
+      "outcomes": {
+        "complete": 401
+      },
+      "observedNamedStatuses": {
+        "0": 46729,
+        "1": 319
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 440,
+        "fail": 7,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 4653,
+        "windowHostFail": 312,
+        "loadHostPass": 156,
+        "loadHostFail": 0,
+        "classicHostPass": 41480,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "comparatorQualifiedCounts": {
+        "compared": 386,
+        "partiallyCompared": 0,
+        "excluded": 0,
+        "uncomparable": 15,
+        "pass": 186,
+        "fail": 0,
+        "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+        "chromeFailureUnclassified": 0,
+        "adapterConfoundedHeuristic": 0,
+        "virtualClockNeedsConfirmation": 0,
+        "stagedFrameNeedsConfirmation": 0,
+        "classicHostNeedsConfirmation": 41480,
+        "windowHostNeedsConfirmation": 3505,
+        "loadHostNeedsConfirmation": 156
+      },
+      "rawStatusPairs": {
+        "kind": "raw original named-subtest status pairing; not qualified browser parity",
+        "sourceCommit": "d506f1124c95281714e84d369eeb69b34ba09590",
+        "candidateReportSha256": "16d8883b308304029aeca0dce8797bb78867d233c936d56184a90a8a492af9fb",
+        "oracleReportSha256": "af0bf70b63efb21b31b69469ebea6980e4c5789ad1506311bbfb7fd202cd77e7",
+        "paired": 47048,
+        "matched": 47048,
+        "differ": 0,
+        "candidateOnly": 0,
+        "oracleOnly": 0,
+        "matchedStatusCounts": {
+          "0": 46729,
+          "1": 319
+        },
+        "differences": [],
+        "candidateOnlyNames": [],
+        "oracleOnlyNames": [],
+        "pairingKey": [
+          "variant",
+          "name",
+          "same-name occurrence index"
+        ],
+        "limits": "Equal names/statuses include shared WPT failures and provisional/adapted hosts; qualifications remain separate."
+      }
+    },
+    "browserEnv-chrome-158": {
+      "reportSha256": "2305ec7c10744aa5cbbc0b2a714cae986b1770fa508f1b04afa8f35f91e14ae6",
+      "journalSha256": "e86002469fad90d1a72f6735b07e5e4de5d0cf77746111d02672c9dc8a60ed08",
+      "outcomes": {
+        "complete": 401
+      },
+      "observedNamedStatuses": {
+        "0": 46729,
+        "1": 319
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1844,
+        "fail": 57,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2227,
+        "windowHostFail": 9,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42406,
+        "classicHostFail": 253,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "comparatorQualifiedCounts": {
+        "compared": 386,
+        "partiallyCompared": 0,
+        "excluded": 0,
+        "uncomparable": 15,
+        "pass": 1686,
+        "fail": 0,
+        "chromeMatchSpecDeviationSourceClaimUnverified": 0,
+        "chromeFailureUnclassified": 0,
+        "adapterConfoundedHeuristic": 0,
+        "virtualClockNeedsConfirmation": 95,
+        "stagedFrameNeedsConfirmation": 2,
+        "classicHostNeedsConfirmation": 41588,
+        "windowHostNeedsConfirmation": 1799,
+        "loadHostNeedsConfirmation": 157
+      },
+      "rawStatusPairs": {
+        "kind": "raw original named-subtest status pairing; not qualified browser parity",
+        "sourceCommit": "d506f1124c95281714e84d369eeb69b34ba09590",
+        "candidateReportSha256": "2305ec7c10744aa5cbbc0b2a714cae986b1770fa508f1b04afa8f35f91e14ae6",
+        "oracleReportSha256": "af0bf70b63efb21b31b69469ebea6980e4c5789ad1506311bbfb7fd202cd77e7",
+        "paired": 47048,
+        "matched": 47048,
+        "differ": 0,
+        "candidateOnly": 0,
+        "oracleOnly": 0,
+        "matchedStatusCounts": {
+          "0": 46729,
+          "1": 319
+        },
+        "differences": [],
+        "candidateOnlyNames": [],
+        "oracleOnlyNames": [],
+        "pairingKey": [
+          "variant",
+          "name",
+          "same-name occurrence index"
+        ],
+        "limits": "Equal names/statuses include shared WPT failures and provisional/adapted hosts; qualifications remain separate."
+      }
+    },
+    "npm-spec": {
+      "reportSha256": "8c4d5299fcda99d5b56a60d7d088904c425609cbc06b7dee8d17e8e95877a9e1",
+      "journalSha256": "9d39a893f6c522d05bf2584bd755ee83ef41c1294f0871f2468d9d26c56fe778",
+      "outcomes": {
+        "complete": 401
+      },
+      "observedNamedStatuses": {
+        "0": 46856,
+        "1": 192
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 444,
+        "fail": 3,
+        "virtualClockPass": 0,
+        "virtualClockFail": 0,
+        "windowHostPass": 4776,
+        "windowHostFail": 189,
+        "loadHostPass": 156,
+        "loadHostFail": 0,
+        "classicHostPass": 41480,
+        "classicHostFail": 0,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "strict": {
+        "counts": {
+          "variants": 401,
+          "complete": 401,
+          "unsupported": 0,
+          "harnessError": 0,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46856,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 46856,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048
+        },
+        "expectationCounts": {
+          "rawFail": 192,
+          "expectedFailures": 192,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "expectedCases": 192,
+          "unverifiedCases": 0,
+          "otherNonPass": 0
+        },
+        "accepted": true
+      }
+    },
+    "browserEnv-spec": {
+      "reportSha256": "d9e81669d21d1c2f4c65c715e1dd07a80f24d54c856e5efa1d94d96b179deeda",
+      "journalSha256": "18334f6522cfa8f65750e9ca3abaf5f4730467ca30df99facbe787311ba03e4a",
+      "outcomes": {
+        "complete": 401
+      },
+      "observedNamedStatuses": {
+        "0": 46856,
+        "1": 192
+      },
+      "producerTotals": {
+        "variants": 401,
+        "testharnessVariants": 401,
+        "otherVariants": 0,
+        "complete": 401,
+        "unsupported": 0,
+        "harnessError": 0,
+        "timeout": 0,
+        "incompleteVariants": 0,
+        "pass": 1899,
+        "fail": 2,
+        "virtualClockPass": 95,
+        "virtualClockFail": 0,
+        "windowHostPass": 2236,
+        "windowHostFail": 0,
+        "loadHostPass": 157,
+        "loadHostFail": 0,
+        "classicHostPass": 42469,
+        "classicHostFail": 190,
+        "timeoutSubtests": 0,
+        "notRunSubtests": 0,
+        "preconditionSkipped": 0,
+        "unknownSubtests": 0
+      },
+      "strict": {
+        "counts": {
+          "variants": 401,
+          "complete": 401,
+          "unsupported": 0,
+          "harnessError": 0,
+          "incomplete": 0,
+          "timeoutVariants": 0,
+          "pass": 46856,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048,
+          "unscoredSubtests": 0
+        },
+        "observedCounts": {
+          "pass": 46856,
+          "fail": 192,
+          "timeout": 0,
+          "notRun": 0,
+          "preconditionFailed": 0,
+          "unknown": 0,
+          "subtests": 47048
+        },
+        "expectationCounts": {
+          "rawFail": 192,
+          "expectedFailures": 192,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "expectedCases": 192,
+          "unverifiedCases": 0,
+          "otherNonPass": 0
+        },
+        "accepted": true
+      }
+    }
+  },
+  "finalGuards": {
+    "sourceClean": true,
+    "freshCppReceiptsAdmittedByCurrentCheckers": true,
+    "actualCollectionMachOMinimum": "13.5",
+    "promisePointerCompression": 0,
+    "promiseSandbox": 0,
+    "buildSourceFilesUnchanged": 6,
+    "all8ArtifactsUnchanged": true,
+    "allInstalled4AddonsUnchanged": true,
+    "frozenPreflightResources": 455
+  },
+  "limits": [
+    "Raw same-name/status matches include shared WPT failures and provisional/adapted hosts. Qualified comparisons remain separate.",
+    "Assertion and host proof is scoped and sampled/final-state; not exhaustive sandbox or continuous whole-body integrity proof.",
+    "Binary bytes excluded from portable packet; exact build commands, receipts, hashes and source/dependency closure retained.",
+    "All reports use original frozen WPT assertions; no repaired future-source results pooled into this freeze.",
+    "Process-scoped caffeinate -i used; no persistent power changes."
+  ]
+}

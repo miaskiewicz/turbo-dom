@@ -35,6 +35,38 @@ pub struct PreparedPaintScene {
     composed_hosts: Vec<SourceId>,
 }
 
+/// One native premultiplied output pixel and its counterfactual without the
+/// selected subtree's own paint. This is not a visibility or ownership claim.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScenePixelDifference {
+    pub device_xy: [u32; 2],
+    pub full: [u8; 4],
+    pub without_selected: [u8; 4],
+}
+
+/// Whole-canvas native counterfactual difference; not visibility or ownership proof.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScenePixelDifferenceSummary {
+    pub device_size: [u32; 2],
+    pub changed_pixels: u64,
+    /// Tight half-open device-pixel bounds of differing premultiplied RGBA pixels.
+    pub changed_bounds: Option<crate::DevicePixelRect>,
+}
+
+/// Selected native paint on a transparent page canvas, including retained
+/// ancestor clips and group opacity. Unrelated paint is omitted. These are
+/// raster alpha counts, not geometric area, full-scene visibility or occlusion.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneAlphaCoverage {
+    pub device_size: [u32; 2],
+    pub nonzero_pixels: u64,
+    pub opaque_pixels: u64,
+    /// Sum of native 8-bit alpha samples, with no area normalization.
+    pub alpha_sum: u64,
+    /// Tight half-open bounds of nonzero alpha samples.
+    pub nonzero_bounds: Option<crate::DevicePixelRect>,
+}
+
 impl PreparedPaintScene {
     /// Import an already computed snapshot. The constructor performs no capture
     /// or layout; the receipt does not guess how its caller produced the input.
@@ -271,7 +303,11 @@ impl PreparedPaintScene {
         }
         let mut decoded = crate::image_paint::decode_all(images);
         crate::capture_resources::add_metadata(&mut decoded, options.image_metadata);
-        crate::image_paint::add_data_uri_images(&mut decoded, css, html);
+        crate::image_paint::add_data_uri_images(
+            &mut decoded,
+            options.ordered_author_css.unwrap_or(css),
+            html,
+        );
         let tree = crate::parse_document(html, css, viewport, &mut decoded, options);
         #[cfg(test)]
         tests::observe_image_storage(&decoded);
@@ -281,9 +317,13 @@ impl PreparedPaintScene {
             uncapped_images: true,
             ..Default::default()
         };
-        let mut styled =
-            turbo_dom_layout::style_html_tree(&tree, "", viewport.width as f32, &html_options);
+        let mut styled = crate::with_author_css(&tree, options, |tree| {
+            turbo_dom_layout::with_media_environment(options.media, || {
+                turbo_dom_layout::style_html_tree(tree, "", viewport.width as f32, &html_options)
+            })
+        });
         crate::apply_idl_states(&mut styled, options.idl_states);
+        crate::shadow_layers::certify_static_paths(&mut styled, &tree);
         let mut identities = Vec::new();
         capture_identities(&styled, &mut Vec::new(), &mut identities);
         let snapshot = options
@@ -382,6 +422,209 @@ impl PreparedPaintScene {
         .map_err(SceneSourceError::Paint)
     }
 
+    /// Measure selected paint alpha on a bounded transparent page canvas.
+    /// At most 4,096 fragments and 262,144 device pixels are accepted. Selection
+    /// provenance and native paint support use the same fail-closed checks as
+    /// component paint. No detached relayout, live reads or geometry estimate.
+    pub fn component_alpha_coverage(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<SceneAlphaCoverage, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if self.snapshot.fragments().len() > 4096 || u64::from(width) * u64::from(height) > 262_144
+        {
+            return Err(SceneSourceError::Paint(
+                "alpha coverage exceeds bounds".into(),
+            ));
+        }
+        let pixels = self.component_pixmap(selection, page, scale)?;
+        let mut output = SceneAlphaCoverage {
+            device_size: [width, height],
+            nonzero_pixels: 0,
+            opaque_pixels: 0,
+            alpha_sum: 0,
+            nonzero_bounds: None,
+        };
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
+        for (index, pixel) in pixels.pixels().iter().enumerate() {
+            let alpha = pixel.alpha();
+            output.alpha_sum += u64::from(alpha);
+            output.opaque_pixels += u64::from(alpha == 255);
+            if alpha != 0 {
+                output.nonzero_pixels += 1;
+                let x = index as u32 % width;
+                let y = index as u32 / width;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x + 1);
+                max_y = max_y.max(y + 1);
+            }
+        }
+        output.nonzero_bounds = (output.nonzero_pixels != 0).then_some(crate::DevicePixelRect {
+            x: min_x,
+            y: min_y,
+            width: max_x.saturating_sub(min_x),
+            height: max_y.saturating_sub(min_y),
+        });
+        Ok(output)
+    }
+
+    /// Compare sampled native output with and without a selected subtree's own
+    /// paint. Pixels are premultiplied RGBA on transparent canvas. A changed
+    /// sample proves a native output difference, not browser pixel parity;
+    /// an unchanged sample does not prove invisibility or occlusion.
+    /// At most 1,024 samples, 4,096 fragments and 262,144 device pixels are
+    /// accepted. Complex unsupported paint metadata fails closed.
+    pub fn component_pixel_differences(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<Vec<ScenePixelDifference>, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if points.len() > 1024
+            || self.snapshot.fragments().len() > 4096
+            || u64::from(width) * u64::from(height) > 262_144
+            || points.iter().any(|[x, y]| *x >= width || *y >= height)
+        {
+            return Err(SceneSourceError::Paint(
+                "pixel comparison exceeds bounds".into(),
+            ));
+        }
+        if points.is_empty() {
+            return Ok(Vec::new());
+        }
+        let (full, without) = self.component_pixel_pair(selection, page, scale)?;
+        Ok(points
+            .iter()
+            .map(|&[x, y]| {
+                let rgba = |pixels: &tiny_skia::Pixmap| {
+                    let color = pixels.pixel(x, y).expect("validated pixel bounds");
+                    [color.red(), color.green(), color.blue(), color.alpha()]
+                };
+                ScenePixelDifference {
+                    device_xy: [x, y],
+                    full: rgba(&full),
+                    without_selected: rgba(&without),
+                }
+            })
+            .collect())
+    }
+
+    /// Compare every device pixel in a bounded canvas against the same scene
+    /// without the selected subtree's own paint. Byte comparison uses native
+    /// premultiplied RGBA. A difference proves changed native output; zero does
+    /// not prove invisibility, occlusion, ownership or browser parity.
+    pub fn component_pixel_difference_summary(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<ScenePixelDifferenceSummary, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if self.snapshot.fragments().len() > 4096 || u64::from(width) * u64::from(height) > 262_144
+        {
+            return Err(SceneSourceError::Paint(
+                "pixel comparison exceeds bounds".into(),
+            ));
+        }
+        let (full, without) = self.component_pixel_pair(selection, page, scale)?;
+        validate_pixel_pair(
+            (full.width(), full.height(), full.data().len()),
+            (without.width(), without.height(), without.data().len()),
+            width,
+            height,
+        )?;
+        let mut changed_pixels = 0u64;
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
+        for (index, (a, b)) in full
+            .data()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(without.data().as_chunks::<4>().0.iter())
+            .enumerate()
+        {
+            if a != b {
+                changed_pixels += 1;
+                let x = (index as u32) % width;
+                let y = (index as u32) / width;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x + 1);
+                max_y = max_y.max(y + 1);
+            }
+        }
+        let changed_bounds = (changed_pixels != 0).then(|| crate::DevicePixelRect {
+            x: min_x,
+            y: min_y,
+            width: max_x - min_x,
+            height: max_y - min_y,
+        });
+        Ok(ScenePixelDifferenceSummary {
+            device_size: [width, height],
+            changed_pixels,
+            changed_bounds,
+        })
+    }
+
+    // Caller has validated the selection and comparison resource limits.
+    fn component_pixel_pair(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<(tiny_skia::Pixmap, tiny_skia::Pixmap), SceneSourceError> {
+        let layers = self
+            .snapshot
+            .paint_metadata()
+            .expect("validated paint metadata")
+            .shadow_layers();
+        let full = self.paint_context(
+            &crate::shadow_layers::PaintContext {
+                images: &self.resources.images,
+                layers,
+                polygons: self
+                    .snapshot
+                    .paint_metadata()
+                    .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles),
+            },
+            page,
+            scale,
+        )?;
+        let mut own = std::collections::HashSet::new();
+        crate::selection::fragment_addresses(
+            self.snapshot.galley(),
+            &selection.own_fragments,
+            &mut 0,
+            &mut own,
+        );
+        let without = self.paint_context(
+            &crate::selection::ExcludedPaint {
+                selected: crate::selection::SelectedPaint {
+                    resources: &self.resources,
+                    layers,
+                    polygons: self.snapshot.paint_metadata().map(
+                        turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles,
+                    ),
+                    own,
+                },
+            },
+            page,
+            scale,
+        )?;
+        Ok((full, without))
+    }
+
     /// Explicit component-anchor rectangle in page coordinates. Neighbors are
     /// suppressed before this crop. Returned bounds retain the page origin.
     pub fn component_region(
@@ -404,7 +647,10 @@ impl PreparedPaintScene {
         Ok(Some(crate::ScreenshotRegion { bounds, image }))
     }
 
-    fn validate_component(&self, selection: &SceneSelection) -> Result<(), SceneSourceError> {
+    pub(crate) fn validate_component(
+        &self,
+        selection: &SceneSelection,
+    ) -> Result<(), SceneSourceError> {
         self.validate(&selection.source)?;
         if let Some(source) = self.snapshot.sources().iter().find(|source| {
             self.snapshot
@@ -422,7 +668,7 @@ impl PreparedPaintScene {
         Ok(())
     }
 
-    fn component_pixmap(
+    pub(crate) fn component_pixmap(
         &self,
         selection: &SceneSelection,
         page: crate::Viewport,
@@ -453,6 +699,10 @@ impl PreparedPaintScene {
                 .paint_metadata()
                 .expect("validated paint metadata")
                 .shadow_layers(),
+            polygons: self
+                .snapshot
+                .paint_metadata()
+                .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles),
             own,
         };
         match work {
@@ -468,7 +718,7 @@ impl PreparedPaintScene {
         }
     }
 
-    fn paint_context(
+    pub(crate) fn paint_context(
         &self,
         context: &impl crate::shadow_layers::PaintInput,
         page: crate::Viewport,
@@ -523,6 +773,25 @@ fn capture_identities(
         }
         path.pop();
     }
+}
+
+fn validate_pixel_pair(
+    full: (u32, u32, usize),
+    without: (u32, u32, usize),
+    width: u32,
+    height: u32,
+) -> Result<(), SceneSourceError> {
+    if full.0 != width
+        || full.1 != height
+        || without.0 != width
+        || without.1 != height
+        || full.2 != without.2
+    {
+        return Err(SceneSourceError::Paint(
+            "pixel comparison dimensions differ".into(),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -612,6 +881,163 @@ mod tests {
                 "fresh HTML scene duplicated {} decoded image bytes",
                 storage.bytes
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod empty_sample_contracts {
+    use super::*;
+
+    #[test]
+    fn fragmented_polygon_reference_refuses_retained_and_vector_paint() {
+        let page = crate::Viewport {
+            width: 100,
+            height: 100,
+        };
+        let scene = PreparedPaintScene::from_html(
+            "<body style='margin:0'><div style='column-count:2;column-gap:20px;width:100px;height:40px'><div style='height:100px;background:red;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)'></div></div></body>",
+            "", page, &crate::ImageAssets::new(), &crate::ScreenshotOptions::default(),
+        ).unwrap();
+        let polygons = scene.snapshot.paint_metadata().unwrap().polygon_styles();
+        assert!(!polygons.is_empty());
+        assert!(polygons.values().all(|polygon| polygon.point_count() == 0));
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0, 0]).unwrap())
+            .unwrap();
+        assert!(matches!(
+            scene.component_vector_opaque_occlusion_samples(&selected, page, 1.0, &[[1, 1]]),
+            Err(SceneSourceError::Paint(message))
+                if message == "opaque overwrite profile is unsupported or exceeds bounds"
+        ));
+        let error = crate::PreparedScene::new(
+            &crate::SceneOwner::new(),
+            std::rc::Rc::new(scene),
+            crate::CanvasDescriptor {
+                width: 100,
+                height: 100,
+                scale: 1.0,
+                background: Rgba::new(0, 0, 0, 0),
+            },
+        )
+        .err()
+        .expect("fragmented polygon must refuse retained paint");
+        assert!(matches!(error, crate::RenderError::Paint(message)
+            if message == "polygon clip reference unavailable"));
+    }
+
+    #[test]
+    fn excluding_one_source_keeps_neighbor_image_pixels_and_resources() {
+        let page = crate::Viewport {
+            width: 20,
+            height: 10,
+        };
+        let png = crate::DecodedScreenshot::new(1, 1, vec![0, 0, 255, 255])
+            .unwrap()
+            .png()
+            .unwrap();
+        let assets = crate::ImageAssets::from([("neighbor.png".into(), png)]);
+        let scene = PreparedPaintScene::from_html(
+            "<body style='margin:0'><div style='position:absolute;left:0;top:0;width:10px;height:10px;background:red'></div><img src='neighbor.png' style='position:absolute;left:10px;top:0;width:10px;height:10px'></body>",
+            "", page, &assets, &crate::ScreenshotOptions::default(),
+        ).unwrap();
+        let selected = scene
+            .select(&scene.source_at_path(&[0, 1, 0]).unwrap())
+            .unwrap();
+        let samples = scene
+            .component_pixel_differences(&selected, page, 1.0, &[[1, 1], [11, 1]])
+            .unwrap();
+        assert_eq!(samples[0].full, [255, 0, 0, 255]);
+        assert_eq!(samples[0].without_selected, [0, 0, 0, 0]);
+        assert_eq!(samples[1].full, [0, 0, 255, 255]);
+        assert_eq!(samples[1].without_selected, [0, 0, 255, 255]);
+    }
+
+    #[test]
+    fn empty_difference_query_still_validates_selection_and_viewport() {
+        let page = crate::Viewport {
+            width: 10,
+            height: 10,
+        };
+        let make = || {
+            PreparedPaintScene::from_html(
+                "<div style='width:10px;height:10px;background:red'></div>",
+                "",
+                page,
+                &crate::ImageAssets::new(),
+                &crate::ScreenshotOptions::default(),
+            )
+            .unwrap()
+        };
+        let scene = make();
+        let source = scene.source_at_path(&[0, 1, 0]).unwrap();
+        let selection = scene.select(&source).unwrap();
+        assert_eq!(
+            scene
+                .component_pixel_differences(&selection, page, 1.0, &[])
+                .unwrap(),
+            Vec::new()
+        );
+        assert!(scene
+            .component_pixel_differences(&selection, page, f64::NAN, &[])
+            .is_err());
+        let foreign = make();
+        assert_eq!(
+            foreign.component_pixel_differences(&selection, page, 1.0, &[]),
+            Err(SceneSourceError::ForeignScene)
+        );
+    }
+}
+
+#[cfg(test)]
+mod pixel_pair_guard_tests {
+    use super::*;
+    #[test]
+    fn comparison_rejects_each_mismatched_dimension_and_byte_count() {
+        let valid = (2, 3, 24);
+        assert!(validate_pixel_pair(valid, valid, 2, 3).is_ok());
+        for (full, without) in [
+            ((1, 3, 24), valid),
+            ((2, 1, 24), valid),
+            (valid, (1, 3, 24)),
+            (valid, (2, 1, 24)),
+            (valid, (2, 3, 20)),
+        ] {
+            assert!(matches!(
+                validate_pixel_pair(full, without, 2, 3),
+                Err(SceneSourceError::Paint(_))
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod difference_summary_unit_controls {
+    use super::*;
+    #[test]
+    fn native_difference_summary_counts_changed_and_unchanged_pixels() {
+        let page = crate::Viewport {
+            width: 20,
+            height: 20,
+        };
+        for (background, count) in [("red", 100), ("transparent", 0)] {
+            let scene=PreparedPaintScene::from_html(&format!("<body style='margin:0'><div style='width:10px;height:10px;background:{background}'></div></body>"),
+                "",page,&crate::ImageAssets::new(),&crate::ScreenshotOptions::default()).unwrap();
+            let selected = scene
+                .select(&scene.source_at_path(&[0, 1, 0]).unwrap())
+                .unwrap();
+            let summary = scene
+                .component_pixel_difference_summary(&selected, page, 1.0)
+                .unwrap();
+            assert_eq!(summary.device_size, [20, 20]);
+            assert_eq!(summary.changed_pixels, count);
+            let expected = (count > 0).then_some(crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: 10,
+                height: 10,
+            });
+            assert_eq!(summary.changed_bounds, expected);
         }
     }
 }

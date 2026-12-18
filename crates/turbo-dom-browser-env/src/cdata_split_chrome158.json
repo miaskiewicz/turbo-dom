@@ -1,0 +1,50 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "31769aeafbb8c8063f679592b3912d825fd3a10ce2d29985aef64f91cb726384",
+  "collectorSha256": "a819409517068e083acc2fbe64e4782ec5e0be3c47d163b8ea60a8d2ed7e5102",
+  "result": {
+    "types": [
+      4,
+      4,
+      4
+    ],
+    "brands": [
+      true,
+      true
+    ],
+    "head": [
+      65,
+      55357
+    ],
+    "tail": [
+      56832,
+      66
+    ],
+    "detached": [
+      55296,
+      66
+    ],
+    "parents": [
+      true,
+      true
+    ],
+    "records": [
+      {
+        "type": "characterData",
+        "old": [
+          65,
+          55357,
+          56832,
+          66
+        ],
+        "added": 0
+      },
+      {
+        "type": "childList",
+        "old": null,
+        "added": 1
+      }
+    ]
+  }
+}

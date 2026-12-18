@@ -168,3 +168,26 @@ fn overridden_custom_property_does_not_copy_the_parents_large_value() {
         "overriding one value allocated {bytes} bytes"
     );
 }
+
+#[test]
+fn custom_property_overrides_keep_keyword_inheritance() {
+    let parent = ComputedStyle::from_pairs([("--theme", "blue")]);
+    for value in [
+        "inherit",
+        "UNSET",
+        "/* keep */inherit",
+        r"\69nherit",
+        "var(--missing, inherit)",
+    ] {
+        let declarations = [MatchedDeclaration {
+            declaration: parse_declarations(&format!("--theme: {value}")).remove(0),
+            origin: CascadeOrigin::Author,
+            scope_depth: 0,
+            inline: false,
+            specificity: (0, 0, 1),
+            order: 0,
+        }];
+        let actual = resolve_matched_style(&parent, &declarations);
+        assert_eq!(actual.get("--theme"), Some("blue"), "{value}");
+    }
+}

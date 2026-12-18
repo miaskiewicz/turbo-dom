@@ -72,7 +72,7 @@ test('pseudo-class arity, arguments and nesting', () => {
   assert.deepEqual(one(':nth-child(2n+1 of .a, .b)').pseudos[0].parsed.of.length, 2);
   assert.equal(one(':has(> a, + b, ~ c, d)').pseudos[0].parsed.rel.map((r) => r.combinator).join(''), '>+~ ');
   assert.equal(one(':state(on)').pseudos[0].parsed.v, 'on');
-  assert.equal(one(':host(.x)').pseudos[0].parsed.never, true);
+  assert.equal(one(':host(.x)').pseudos[0].parsed.host, true);
   assert.equal(one('::cue(b)').pe.name, 'cue');
   assert.equal(one('::-webkit-foo').pe.name, '-webkit-foo');
 });

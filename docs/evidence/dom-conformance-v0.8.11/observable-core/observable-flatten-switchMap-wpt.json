@@ -1,0 +1,46 @@
+{
+  "file": "dom/observable/tentative/observable-switchMap.any.js",
+  "variant": "/dom/observable/tentative/observable-switchMap.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+  "resources": {
+    "dom/observable/tentative/observable-switchMap.any.js": "03464103135e24a42cacb5f38689443081f42faa3c86cf301e8d2531080eb88b",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "switchMap(): result subscribes to one inner observable at a time, unsubscribing from the previous active one when a new one replaces it",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "switchMap(): result does not complete when the source observable completes, if the inner observable is still active",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "switchMap(): result emits an error if Mapper callback throws an error",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "switchMap(): result emits an error if the source observable emits an error",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "switchMap(): result emits an error if the inner observable emits an error",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "switchMap(): should unsubscribe in the correct order when user aborts the subscription",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

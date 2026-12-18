@@ -5,9 +5,9 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.10**. Package availability and platform validation are tracked by
+Release **0.8.11** (unreleased). Package availability and platform validation are tracked by
 the release workflow.
-See [what's new in 0.8.10](docs/RELEASE-v0.8.10.md) and the [changelog](CHANGELOG.md).
+See [0.8.11 release notes](docs/RELEASE-v0.8.11.md) and the [changelog](CHANGELOG.md). Release validation is still in progress.
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
 [turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf) and
@@ -56,8 +56,10 @@ env.reset();
 
 For parse-only use, the package exports `parse`, `parseBuffer` and
 `parseFragment`. Parser selection is independent of the DOM/CSS backends.
-Native addons cover Linux x64 glibc/musl, Linux arm64, macOS arm64 and Windows
-x64; other platforms can use WASM. See [npm options and limits](docs/NPM-USAGE.md)
+Release packaging targets native parser/CSS addons for Linux x64 glibc/musl,
+Linux arm64, macOS arm64 and Windows x64, with a WASM path for other hosts.
+The 0.8.11 exact-source platform and distribution matrix is still pending; a
+local macOS build does not verify the other targets. See [npm options and limits](docs/NPM-USAGE.md)
 for explicit parser selection and browser/bare-V8 setup.
 
 ## DOM and CSS backends
@@ -65,11 +67,13 @@ for explicit parser selection and browser/bare-V8 setup.
 <a id="dom-backend-selection"></a>
 <a id="experimental-css-backend-selection-v088-development"></a>
 
-**JavaScript is the npm DOM and CSS default.** The native parser does not imply
+**The npm DOM uses JavaScript wrappers and defaults to JavaScript CSS.** A
+qualified optional native HTMLCollection host can supply real platform-object
+wrappers; it does not select the Rust DOM. The native parser does not imply
 a native DOM. `domBackend: 'rust'` has no Node host port and fails at setup.
 The native V8 DOM used by embedders is the separate browser-env crate.
 
-v0.8.10 offers Rust computed style while retaining the npm JS DOM:
+Since v0.8.10, Rust computed style is available while retaining the npm JS DOM:
 
 ```js
 const env = createEnvironment(html, { cssBackend: 'rust' });
@@ -103,12 +107,43 @@ let dom = Dom::parse("<main><p class=card>Hello</p></main>");
 let cards = dom.tree.query_selector_all("p.card");
 ```
 
-The v0.8.10 native graph uses Chrome 158/V8 15.8.62.31 with matching explicit
+The v0.8.11 native graph retains Chrome 158/V8 15.8.62.31 with matching explicit
 SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and source
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
 
-## New in v0.8.10
+## New in v0.8.11
+
+The release adds explicit standard/recorded-Chrome DOM policy, genuine bounded
+npm collections and private tree state, logical CSS sizing, source-proven fixed-owner
+flex/grid profiles and native layer/text/frame/clip evidence. Raster receipts cover
+selected alpha and sampled opaque overwrites under explicit profiles.
+
+Canvas paths link offscreen placeholders and produce paint-driven capture frames;
+trusted native touch input has a host-owned device API. Both require the documented
+host integration. Worker canvas transfer, initial touch hits inside shadow trees,
+unproved image providers and general media rendering remain unsupported. npm select
+state, Attr ordering and range decimal rounding receive targeted parity fixes.
+See the [release notes](docs/RELEASE-v0.8.11.md),
+[migration guide](docs/MIGRATION-v0.8.11.md), [canvas contract](docs/dom-conformance/canvas-capture.md)
+and [native touch contract](crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+
+`collectionBackend: 'auto'` and default Observable require their admitted native
+parser and genuine host payloads; other hosts retain the documented fallbacks.
+See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts) and
+[release inventories](PUBLISHING.md#optional-native-host-release-inventories).
+Rust CSS remains opt-in. The recorded DOM policy is not full browser parity.
+
+The [latest 451-variant packet](harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+records exact source `6d5ab1f1f`: all five lanes complete, both default runtimes
+match Chrome's named statuses/resources, and both strict runtimes retain 192
+exact expected failures. Host limits and the later oracle-only `78b62a586`
+byte audit stay separate. Earlier packets retain their original sources.
+These checks do not certify full host fidelity, coverage, foreign platforms or
+final package bytes. Other release gates remain open.
+Use the [evidence index](docs/DOM-CONFORMANCE-EVIDENCE.md) for proof scope.
+
+## Earlier v0.8.10 changes
 
 - **Chrome 158 surface add-on (#618):** an opt-in browser-env profile exposing
   the DOM/canvas members new in Chrome 158, ordered by a key-order profile
@@ -135,7 +170,7 @@ fallback; hosts retain their real layout and frame providers. Traversal callback
 now preserve Chrome's receiver and conversion-reentry rules (#655).
 
 The [changelog](CHANGELOG.md) records the detailed fixes; the
-[release notes](docs/RELEASE-v0.8.10.md) separate merged work from final gates,
+[archived release record](tools/parity/README.md#historical-checkpoint-notes) retains its original validation notes,
 and the [migration note](docs/MIGRATION-v0.8.10.md) covers packed-parser and Rust field-type changes and
 the behaviors now matched to Chrome.
 

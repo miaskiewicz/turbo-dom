@@ -1,0 +1,57 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-13",
+  "errors": [],
+  "probeSha256": "8eb342fda904ec9c42b5f3d008f6342d411faf06ca170c1246f18da2d0c7ada8",
+  "result": {
+    "own": [],
+    "createIdentity": true,
+    "constructor": {
+      "error": "TypeError"
+    },
+    "badGet": {
+      "error": "TypeError"
+    },
+    "missing": {
+      "error": "TypeError"
+    },
+    "badMul": {
+      "error": "TypeError"
+    },
+    "zeroVector": {
+      "error": "InvalidAccessError"
+    },
+    "nan": {
+      "error": "TypeError"
+    },
+    "inf": {
+      "error": "TypeError"
+    },
+    "singular": {
+      "error": "InvalidStateError"
+    },
+    "angle": {
+      "error": "InvalidAccessError"
+    }
+  }
+}

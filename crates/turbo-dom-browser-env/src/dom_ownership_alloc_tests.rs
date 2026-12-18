@@ -52,7 +52,7 @@ fn pinning_call_owners_does_not_allocate_and_pins_each_owner_document_once() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body><div id=a><b></b></div>");
+        crate::browser_env::install_with_html_checked(scope, "<body><div id=a><b></b></div>");
         let receiver = object(scope, "document.getElementById('a')");
         let child = object(scope, "document.querySelector('b')");
         let foreign = object(

@@ -1,0 +1,10 @@
+const {chromium}=require('/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.argv[2],headless:true});try{const page=await browser.newPage();console.log(JSON.stringify(await page.evaluate(async()=>{
+const out={};const describe=async p=>{try{return ['ok',await p]}catch(e){return ['error',e?.name||null,String(e?.message??e)]}};const log=[];
+const input={get [Symbol.asyncIterator](){log.push('get async');return undefined},get [Symbol.iterator](){log.push('get sync');return function(){log.push('call sync');return{next(){log.push('next');return {done:true}}}}},get then(){log.push('get then');return undefined}};const s=Observable.from(input);log.push('made');out.priority=await s.toArray();out.priorityLog=log;
+const th=[];const thenable={get [Symbol.asyncIterator](){th.push('get async');return undefined},get [Symbol.iterator](){th.push('get sync');return undefined},get then(){th.push('get then');return resolve=>{th.push('call then');resolve(6)}}};try{let p=Observable.from(thenable);th.push('made');out.thenable=await p.toArray()}catch(e){out.thenable=['threw',e.name]}out.thenableLog=th;
+for(const [name,v] of [['noIterator',{}],['badAsync',{[Symbol.asyncIterator]:1}],['badSync',{[Symbol.iterator]:1}],['badThen',{then:1}]])try{const x=Observable.from(v);out[name]=['returned',await describe(x.toArray())]}catch(e){out[name]=['threw',e.name]}
+const bad=[];let x=Observable.from({[Symbol.iterator](){return{next(){bad.push('next');return 2},return(){bad.push('return');return {done:true}}}}});out.badResult=await describe(x.toArray());out.badResultLog=bad;
+const thrown=[];let y=Observable.from({[Symbol.iterator](){return{next(){thrown.push('next');throw Error('next')},return(){thrown.push('return');return {done:true}}}}});out.nextThrow=await describe(y.toArray());out.nextThrowLog=thrown;
+return out;
+})));}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

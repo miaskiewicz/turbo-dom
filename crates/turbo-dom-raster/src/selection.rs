@@ -99,6 +99,7 @@ pub(crate) struct SelectedPaint<'a> {
     pub resources: &'a crate::PaintSceneResources,
     pub layers:
         &'a std::collections::HashMap<turbo_dom_layout::NodeId, Vec<turbo_dom_layout::BoxShadow>>,
+    pub polygons: Option<&'a crate::shadow_layers::PolygonStyles>,
     pub own: std::collections::HashSet<usize>,
 }
 impl crate::shadow_layers::PaintInput for SelectedPaint<'_> {
@@ -108,8 +109,42 @@ impl crate::shadow_layers::PaintInput for SelectedPaint<'_> {
     fn layers(&self) -> Option<&crate::shadow_layers::ShadowLayers> {
         Some(self.layers)
     }
+    fn polygon_style(
+        &self,
+        fragment: &turbo_dom_layout::Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.polygons
+            .and_then(|styles| styles.get(&fragment.node_id))
+    }
     fn paints_own(&self, fragment: &turbo_dom_layout::Fragment) -> bool {
         self.own.contains(&(std::ptr::from_ref(fragment) as usize))
+    }
+}
+
+/// The same full-scene schedule with one source subtree's own paint suppressed.
+pub(crate) struct ExcludedPaint<'a> {
+    pub selected: SelectedPaint<'a>,
+}
+impl crate::shadow_layers::PaintInput for ExcludedPaint<'_> {
+    fn images(&self) -> &crate::PaintImages {
+        &self.selected.resources.images
+    }
+    fn layers(&self) -> Option<&crate::shadow_layers::ShadowLayers> {
+        Some(self.selected.layers)
+    }
+    fn polygon_style(
+        &self,
+        fragment: &turbo_dom_layout::Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.selected
+            .polygons
+            .and_then(|styles| styles.get(&fragment.node_id))
+    }
+    fn paints_own(&self, fragment: &turbo_dom_layout::Fragment) -> bool {
+        !self
+            .selected
+            .own
+            .contains(&(std::ptr::from_ref(fragment) as usize))
     }
 }
 

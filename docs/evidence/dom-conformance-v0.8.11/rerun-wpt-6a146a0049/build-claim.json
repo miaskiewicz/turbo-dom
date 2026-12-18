@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "commands": {
+    "parser": "CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true ./node_modules/.bin/napi build --platform; tracked index.js and index.d.ts restored from byte-for-byte before copies",
+    "css": "CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true cargo build --offline --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; copy resulting dylib to native-css/turbo-dom-css.darwin-arm64.node",
+    "native": "Pinned SDK env recorded in before-identity.json; CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true cargo build --offline --locked --config patch.crates-io.turbo-dom-v8.path=\"/private/tmp/turbo-popup-v8\" -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe; immutable copied probes in artifacts/"
+  }
+}

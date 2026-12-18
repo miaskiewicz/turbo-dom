@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/rust-document-strict-chrome-control.mjs",
+    "sha256": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8"
+  },
+  "rawControl": {
+    "path": "test/fixtures/rust-document-strict-chrome158.json",
+    "sha256": "a9717076044a5cd5720f56c2e1a9b80888d975512fb18e44f14a485978729c92"
+  },
+  "controls": [
+    {
+      "id": "create-document-qualified-name",
+      "test": {
+        "kind": "direct",
+        "id": "create-document-first-colon-remainder"
+      },
+      "standardExpected": [
+        "urn:x",
+        "f:o:o",
+        "urn:x",
+        "f",
+        "o:o",
+        "f:o:o"
+      ],
+      "chromeObserved": [
+        "urn:x",
+        "f:o:o",
+        "urn:x",
+        "f",
+        "o",
+        "f:o"
+      ]
+    },
+    {
+      "id": "xml-document-clone-base",
+      "test": {
+        "kind": "direct",
+        "id": "xml-document-shallow-clone-base"
+      },
+      "standardExpected": [
+        "application/xhtml+xml",
+        "clone",
+        true,
+        true,
+        true,
+        true
+      ],
+      "chromeObserved": [
+        "application/xhtml+xml",
+        "clone",
+        false,
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

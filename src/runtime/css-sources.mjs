@@ -1,18 +1,31 @@
 // Mechanical source/use capture. CSS grammar and applicability belong to Rust.
-import { Node, Element, Text } from './dom.mjs';
+import { Node, Element, Text, isNativeCssNode, isRuntimeElement, readNativeCssParent } from './dom.mjs';
 import { cssFocusTarget } from './css-invalidation.mjs';
 import { cssSheetSnapshot } from './cssom.mjs';
 
 const children = Node.prototype.__children;
 const attribute = Element.prototype.getAttribute;
 const namespace = Object.getOwnPropertyDescriptor(Element.prototype, 'namespaceURI').get;
+const localName = Object.getOwnPropertyDescriptor(Element.prototype, 'localName').get;
 const descriptor = Object.getOwnPropertyDescriptor;
 const identity = (value) => value;
 const UNKNOWN = Symbol('unknown CSS source provenance');
 
+function descriptorValue(value) {
+  if (value === undefined) return undefined;
+  return 'value' in value ? value.value : UNKNOWN;
+}
+function elementLocalName(node, key) {
+  return descriptor(node,key) ? UNKNOWN : localName.call(node);
+}
 function own(node, key) {
+  if(key==='localName' && isRuntimeElement(node))return elementLocalName(node,key);
+  if (key === 'parentNode' && isNativeCssNode(node)) {
+    try { return readNativeCssParent(node); } catch { return UNKNOWN; }
+  }
   const value = descriptor(node, key);
-  return value === undefined ? undefined : 'value' in value ? value.value : UNKNOWN;
+  if (key === '_data' && value && value.writable !== true) return UNKNOWN;
+  return descriptorValue(value);
 }
 function rawMedia(value) {
   if (typeof value === 'string') return value;
@@ -145,7 +158,7 @@ function walk(state, node, root) {
     return;
   }
   state.nodes.add(node);
-  if (node instanceof Element) {
+  if (isRuntimeElement(node)) {
     if (own(node, 'localName') === 'style') ownerStyle(state, node, root);
     const shadow = own(node, '__shadow');
     if (shadow === UNKNOWN) state.unsupported = true;

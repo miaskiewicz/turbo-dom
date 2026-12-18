@@ -9,7 +9,7 @@ fn run_probe(page: &str, probe: &str) -> serde_json::Value {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, page);
+    crate::browser_env::install_with_html_checked(scope, page);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify)",
         probe.trim().trim_end_matches(';')
@@ -151,7 +151,7 @@ fn parser_scripts_follow_parse_order_through_declarative_roots() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><head><script id=a></script></head><body><div><script id=b></script><template shadowrootmode=open><script id=c></script><p><template shadowrootmode=closed><script id=d></script></template></p></template><script id=e></script></div><template><script id=inert></script></template><svg><script id=f></script></svg><script id=g></script>",
     );

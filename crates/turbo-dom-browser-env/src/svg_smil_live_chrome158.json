@@ -1,0 +1,36 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "4ae099193505118a08e490b99e22ed6f69ee2a98f2ff448e6d035d4f035c4f16",
+  "result": {
+    "cloned": true,
+    "declarative": true,
+    "shadowAdoption": [
+      [
+        1,
+        60
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        60
+      ]
+    ],
+    "nestedDetached": true,
+    "shadowModes": [
+      true,
+      true
+    ],
+    "unattached": true,
+    "advanced": true,
+    "paused": true,
+    "sought": true,
+    "resumed": true,
+    "detached": true,
+    "reattached": true,
+    "reactivated": true
+  }
+}

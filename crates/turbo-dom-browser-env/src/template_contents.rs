@@ -5,6 +5,12 @@ pub(super) struct State {
     pub associated: bool,
     pub enabled: bool,
 }
+#[derive(Clone, Copy)]
+enum ContentKey {
+    Content,
+    Host,
+    AssociatedDocument,
+}
 struct Keys {
     content: v8::Global<v8::Private>,
     host: v8::Global<v8::Private>,
@@ -33,23 +39,25 @@ fn capture_keys(scope: &mut v8::PinScope) -> Option<()> {
     }));
     Some(())
 }
-fn key<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> Option<v8::Local<'s, v8::Private>> {
+fn key<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    name: ContentKey,
+) -> Option<v8::Local<'s, v8::Private>> {
     if scope.is_execution_terminating() {
         return None;
     }
     let keys = scope.get_slot::<std::rc::Rc<Keys>>()?.clone();
     let field = match name {
-        "turbo.template.content" => &keys.content,
-        "turbo.template.host" => &keys.host,
-        "turbo.template.associated-document" => &keys.associated_document,
-        _ => return None,
+        ContentKey::Content => &keys.content,
+        ContentKey::Host => &keys.host,
+        ContentKey::AssociatedDocument => &keys.associated_document,
     };
     Some(v8::Local::new(scope, field))
 }
 fn edge<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     object: v8::Local<v8::Object>,
-    name: &str,
+    name: ContentKey,
 ) -> Option<v8::Local<'s, v8::Object>> {
     let private = key(scope, name)?;
     object
@@ -59,7 +67,7 @@ fn edge<'s>(
 fn put(
     scope: &mut v8::PinScope,
     object: v8::Local<v8::Object>,
-    name: &str,
+    name: ContentKey,
     value: v8::Local<v8::Object>,
 ) -> Option<()> {
     let private = key(scope, name)?;
@@ -68,7 +76,7 @@ fn put(
 /// Drop `document`'s associated template-contents document (a startup snapshot keeps no
 /// inert document: its native tree does not outlive the build; turbo-dom#249).
 pub(super) fn forget_associated(scope: &mut v8::PinScope, document: v8::Local<v8::Object>) {
-    if let Some(private) = key(scope, "turbo.template.associated-document") {
+    if let Some(private) = key(scope, ContentKey::AssociatedDocument) {
         document.delete_private(scope, private);
     }
 }
@@ -107,7 +115,7 @@ fn associated<'s>(
     if is_associated {
         return Some(owner);
     }
-    if let Some(document) = edge(scope, owner, "turbo.template.associated-document") {
+    if let Some(document) = edge(scope, owner, ContentKey::AssociatedDocument) {
         return Some(document);
     }
     let context = owner.get_creation_context(scope)?;
@@ -129,7 +137,7 @@ fn associated<'s>(
         });
     }
     dom_implementation::initialize(scope, document, "text/html")?;
-    put(scope, owner, "turbo.template.associated-document", document)?;
+    put(scope, owner, ContentKey::AssociatedDocument, document)?;
     Some(document)
 }
 pub(super) fn ensure<'s>(
@@ -139,7 +147,7 @@ pub(super) fn ensure<'s>(
     if scope.is_execution_terminating() || !template(scope, host) {
         return None;
     }
-    if let Some(content) = edge(scope, host, "turbo.template.content") {
+    if let Some(content) = edge(scope, host, ContentKey::Content) {
         return Some(content);
     }
     let fragment = {
@@ -162,8 +170,8 @@ pub(super) fn ensure<'s>(
     let owner = document(scope, host)?;
     let target = associated(scope, owner)?;
     // Publish both private edges before migration can wrap a nested template.
-    put(scope, host, "turbo.template.content", fragment)?;
-    put(scope, fragment, "turbo.template.host", host)?;
+    put(scope, host, ContentKey::Content, fragment)?;
+    put(scope, fragment, ContentKey::Host, host)?;
     document_basics::adopt(scope, target, fragment).ok()?;
     Some(fragment)
 }
@@ -190,7 +198,7 @@ pub(super) fn parser_policy_nodes<'s>(
             break;
         }
         let mut descendants = children(scope, node);
-        if let Some(content) = edge(scope, node, "turbo.template.content") {
+        if let Some(content) = edge(scope, node, ContentKey::Content) {
             descendants.extend(children(scope, content));
         }
         pending.extend(descendants.into_iter().rev());
@@ -219,6 +227,29 @@ pub(super) fn realize<'s>(scope: &mut v8::PinScope<'s, '_>, root: v8::Local<'s, 
         ensure(scope, node);
     }
 }
+/// XML parsing leaves XHTML template children in the tree. Move them into the
+/// same associated fragment used for HTML parser templates before scripts run.
+pub(super) fn realize_xml<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: v8::Local<'s, v8::Object>,
+) -> Option<()> {
+    for node in parser_policy_nodes(scope, root).into_iter().rev() {
+        if !template(scope, node) {
+            continue;
+        }
+        let incoming = children(scope, node)
+            .into_iter()
+            .map(dom_mutations::Incoming::Node)
+            .collect::<Vec<_>>();
+        let content = ensure(scope, node)?;
+        let _owner = DomScope::for_object(scope, content);
+        let target = handle_of(scope, content)?;
+        if !dom_mutations::replace_inputs(scope, target, &incoming, &[]) {
+            return None;
+        }
+    }
+    Some(())
+}
 pub(super) fn mark_parsed<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     root: v8::Local<'s, v8::Object>,
@@ -229,7 +260,7 @@ pub(super) fn mark_parsed<'s>(
         if scope.is_execution_terminating() {
             return;
         }
-        if let Some(content) = edge(scope, node, "turbo.template.content") {
+        if let Some(content) = edge(scope, node, ContentKey::Content) {
             pending.push(content)
         }
         pending.extend(children(scope, node));
@@ -366,7 +397,7 @@ pub(super) fn relocate<'s>(scope: &mut v8::PinScope<'s, '_>, root: v8::Local<'s,
         let Some(host) = weak.to_local(scope) else {
             continue;
         };
-        let Some(content) = edge(scope, host, "turbo.template.content") else {
+        let Some(content) = edge(scope, host, ContentKey::Content) else {
             continue;
         };
         let Some(owner) = document(scope, host) else {
@@ -443,7 +474,7 @@ pub(super) fn host_ancestor<'s>(
                 .flatten()
                 .map(|parent| wrap(scope, parent))
         };
-        current = parent.or_else(|| edge(scope, node, "turbo.template.host"));
+        current = parent.or_else(|| edge(scope, node, ContentKey::Host));
     }
     false
 }
@@ -694,7 +725,10 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body><template id=t></template>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body><template id=t></template>",
+        );
         let html = eval(
             scope,
             "const t=document.getElementById('t');for(const n of ['basefont','bgsound','frame','keygen','br'])t.content.appendChild(document.createElement(n));const d=document.createElement('div');d.attachShadow({mode:'open'}).appendChild(document.createElement('frame'));t.innerHTML+'|'+d.shadowRoot.innerHTML",
@@ -732,10 +766,10 @@ mod tests {
         scope.terminate_execution();
         let _ = script.run(scope);
         assert!(scope.has_terminated() || scope.is_execution_terminating());
-        assert!(key(scope, "turbo.template.content").is_none());
+        assert!(key(scope, ContentKey::Content).is_none());
         scope.cancel_terminate_execution();
         scope.reset();
-        assert!(key(scope, "turbo.template.content").is_some());
+        assert!(key(scope, ContentKey::Content).is_some());
     }
     #[test]
     fn associated_template_document_uses_new_owner_realm_after_foreign_adoption() {
@@ -747,7 +781,7 @@ mod tests {
         let scope = &mut v8::ContextScope::new(scope, main);
         let host = {
             let scope = &mut v8::ContextScope::new(scope, main);
-            install_independent_html(scope,"<!doctype html><body><template id=host><button onclick='return 5'>five</button></template>");
+            crate::browser_env::install_independent_html_checked(scope,"<!doctype html><body><template id=host><button onclick='return 5'>five</button></template>");
             eval(scope, "document.getElementById('host')")
                 .to_object(scope)
                 .unwrap()
@@ -755,7 +789,7 @@ mod tests {
         let initial = ensure(scope, host).unwrap();
         let foreign_document = {
             let scope = &mut v8::ContextScope::new(scope, foreign);
-            install_independent_html(scope, "<!doctype html><body>");
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
             eval(scope, "document").to_object(scope).unwrap()
         };
         {
@@ -785,7 +819,7 @@ mod tests {
             v8::scope!(let scope,&mut isolate);
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
-            install_with_html(scope,"<!doctype html><body><template id=host><b id=inside>keep</b><i>sibling</i></template>");
+            crate::browser_env::install_with_html_checked(scope,"<!doctype html><body><template id=host><b id=inside>keep</b><i>sibling</i></template>");
             let host = eval(scope, "document.getElementById('host')")
                 .to_object(scope)
                 .unwrap();
@@ -876,7 +910,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let source = include_str!("template_lifecycle_probe.js");
         let source = source[..source.find("  const scriptRuns=").unwrap()].to_string()
             + "t.remove();button.remove();return {rows,observer,unreadHandler,parse};})()";
@@ -903,7 +937,7 @@ mod tests {
         v8::scope!(let scope,isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body>");
         let source = format!(
             "JSON.stringify({})",
             include_str!("template_ownership_probe.js")

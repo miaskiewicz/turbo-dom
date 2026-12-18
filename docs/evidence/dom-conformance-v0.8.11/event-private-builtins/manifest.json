@@ -1,0 +1,529 @@
+{
+  "schema": 1,
+  "runtimeCommit": "86b316c569e05b9df0141e7afbc5a2adc8626807",
+  "baseCommit": "66a03fb087c9b0433dfa4752968c568173d3a910",
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "-p",
+    "turbo-dom-browser-env",
+    "--features",
+    "host-internals,test-support",
+    "--no-fail-fast"
+  ],
+  "logs": {
+    "original-mutation-baseline": {
+      "file": "original-mutation-baseline.log.gz",
+      "sha256": "0ad6ce3fb98114d192043a57d086103d73fa7843c96912dfb38a2fb02c18bbfc",
+      "uncompressedSha256": "c8e96a78031f3a98f75ced35ecd22e1da8564f6dd9534adfe6d929d89e06e86b",
+      "resultSets": [
+        [
+          1760,
+          1,
+          10
+        ]
+      ]
+    },
+    "initial-focused": {
+      "file": "initial-focused.log.gz",
+      "sha256": "368ba9097d66404dabd45af2c195d33a41450a2cfe48915cfeb750872feb3286",
+      "uncompressedSha256": "753236028e5a0fe018339f0b28caecd9a1c0cd9ad30cfe0e046751d2b235d046",
+      "resultSets": [
+        [
+          33,
+          0,
+          0
+        ]
+      ]
+    },
+    "initial-package": {
+      "file": "initial-package.log.gz",
+      "sha256": "6f87371dc4cefb4211c287684d2bc258f1717d72be0595eaed46c97092d9d8e2",
+      "uncompressedSha256": "c25af1f6c9e5c6a807b5a82b58e76fedc095eef8b196cb0a374536f8c71654e0",
+      "resultSets": [
+        [
+          1767,
+          0,
+          10
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          28,
+          0,
+          0
+        ],
+        [
+          14,
+          0,
+          0
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          11,
+          1,
+          0
+        ]
+      ]
+    },
+    "parent-clock-regression": {
+      "file": "parent-clock-regression.log.gz",
+      "sha256": "c171b430cee58b3096f8247374455c49e59a250f1dd807f36816aba5d8cb21ed",
+      "uncompressedSha256": "017e0eb4cebcc860d3fc12ba4b183f7eac0a40effaee903691615fabb6fda42a",
+      "resultSets": [
+        [
+          0,
+          1,
+          0
+        ]
+      ]
+    },
+    "all-external-before": {
+      "file": "all-external-before.log.gz",
+      "sha256": "c415b697097a896820e6ff04c6a8fe0ac19d706ab6c38e659c5805d95f69e095",
+      "uncompressedSha256": "9daae3a26f0c2b9106cd6835f6c8e9e9ff15d4c6e64fe7f76e98d8e348879fb0",
+      "resultSets": [
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          28,
+          0,
+          0
+        ],
+        [
+          14,
+          0,
+          0
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          11,
+          1,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          100,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ]
+    },
+    "final-focused": {
+      "file": "final-focused.log.gz",
+      "sha256": "a72f1b561ba2233dbc62262bc63b1247b6134b6a54065aa3f1965cad99df169d",
+      "uncompressedSha256": "4de86f4b292cb95baeb6eca52bd2b1db9795409d2f34d562f6243fca7c207ebd",
+      "resultSets": [
+        [
+          34,
+          0,
+          0
+        ]
+      ]
+    },
+    "fixed-external-focused": {
+      "file": "fixed-external-focused.log.gz",
+      "sha256": "4460a54fb9c38c5fda7429a54608cf40c0db791785ee310556db42a5719c94ec",
+      "uncompressedSha256": "57456fcbec381a1ff62dacb5b1e8487f919e4f51083056ce4343698fc93a2fc1",
+      "resultSets": [
+        [
+          12,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ]
+      ]
+    },
+    "final-package": {
+      "file": "final-package.log.gz",
+      "sha256": "768af32ac8509258cb8d58c8e6296625741cdedb696afb2f0892aa7d51b9e66a",
+      "uncompressedSha256": "eb1f8a8c1626fa888f00617532d5015135820d364b451a3cceff4939651e80ba",
+      "resultSets": [
+        [
+          1768,
+          0,
+          10
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          28,
+          0,
+          0
+        ],
+        [
+          14,
+          0,
+          0
+        ],
+        [
+          13,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          11,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          100,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          7,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "sources": {
+    "crates/turbo-dom-browser-env/src/event_listeners.js": "699033312ff0fc65302e310f40696e393f8fe6837b82c5a47980bfc577aff30a",
+    "crates/turbo-dom-browser-env/src/event_listeners.rs": "fa870712939f346edd2578f7d42f2acd9e2ce5cb34e76a0e6269d075799b92cd",
+    "crates/turbo-dom-browser-env/tests/public_api.rs": "39bbe6528fdad12a1c59345b4817bfb22f18ba89c557315efeea96c8e4728568",
+    "crates/turbo-dom-browser-env/tests/css_effect_lifecycle.rs": "2b339b4f0d1109a3fa0b96e9477de049eb544515788ef5a6faea106b7c9d5628",
+    "crates/turbo-dom-browser-env/src/patched_builtins_sweep_known.txt": "e323e5305774ae2a35e05a0e5612579524c394a354a8f505dbaeaee496fe3114"
+  },
+  "sdk": {
+    "librusty_v8.a": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+      "sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665"
+    },
+    "src_binding.rs": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+      "sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+    }
+  },
+  "toolchain": {
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)"
+  },
+  "finalTotals": {
+    "passed": 2030,
+    "failed": 0,
+    "ignored": 10
+  }
+}

@@ -1063,6 +1063,7 @@ mod defensive_contract_tests {
         };
         let mut diagnostics = crate::Diagnostics::default();
         let mut ctx = Ctx {
+            auto_min_nodes: std::collections::HashMap::new(),
             fonts: &fonts,
             images: &images,
             diags: &mut diagnostics,
@@ -1078,7 +1079,14 @@ mod defensive_contract_tests {
             root_h: 100.0,
             icb_h: 0.0,
             abs_cb_icb: true,
+            fixed_cb: None,
+            fixed_heights: None,
             live_geometry: true,
+            planar_static_safe: false,
+            planar_live_enabled: false,
+            will_change_owner_enabled: false,
+            no_generated_content: false,
+            fixed_descendants: std::collections::HashMap::new(),
             used_metrics: Some(HashMap::new()),
             text_capture: None,
             html_font_metrics: true,

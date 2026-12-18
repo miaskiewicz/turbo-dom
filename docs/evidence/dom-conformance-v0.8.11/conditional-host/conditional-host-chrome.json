@@ -1,0 +1,1 @@
+{"validity":[[":host(.on)",true],[":HOST(.on)",true],[":host(.on,.b)",false],[":host(.on .b)",false],[":host(:bogus)",false],[":host(:host(.on))",true],[":host(:is(.on,.b))",true],[":host(:not(.on .b))",false]],"rows":[["rgb(0, 0, 0)","rgb(0, 0, 0)"],["rgb(100, 0, 0)","rgb(100, 0, 0)"],["rgb(100, 0, 0)","rgb(0, 100, 0)"],["rgb(0, 0, 0)","rgb(0, 100, 0)"]]}

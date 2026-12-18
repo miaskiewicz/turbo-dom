@@ -1,0 +1,221 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M crates/turbo-dom-browser-env/examples/wpt_classic_probe.rs\n M harness/dom-wpt/range-origin-classic.test.mjs\n?? harness/dom-wpt/range-completion-classic.test.mjs\n",
+    "trackedDiffSha256": "48b7a40b420baf8e07eba1feefd6a3fb07f3743c113f6091298f2f799267b02d",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "628a4e54082b14db0164e6ed6b0f954dac4fdee1",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 0,
+    "fail": 16,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/Element-getElementsByTagNameNS.html",
+      "results": [
+        {
+          "name": "Element.getElementsByTagNameNS",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "getElementsByTagNameNS('*', 'body')",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "Empty string namespace",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "body element in test namespace, no prefix",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "body element in test namespace, prefix",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "BODY element in test namespace, no prefix",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "abc element in html namespace",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "ABC element in html namespace",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "AÇ, case sensitivity",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "BODY element in test namespace, prefix",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "getElementsByTagNameNS('http://www.w3.org/1999/xhtml', '*')",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "getElementsByTagNameNS('*', '*')",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "Empty lists",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "getElementsByTagNameNS() should be a live collection",
+          "status": 1,
+          "message": "context.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "Matching the context object (wildcard namespace)",
+          "status": 1,
+          "message": "element.getElementsByTagNameNS is not a function"
+        },
+        {
+          "name": "Matching the context object (specific namespace)",
+          "status": 1,
+          "message": "element.getElementsByTagNameNS is not a function"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/Element-getElementsByTagNameNS.html": "5254b990e066bad131cec83b1586720d3c1985fd13c69b6329d4813064d49697",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/nodes/Document-Element-getElementsByTagNameNS.js": "5623dfaaf1753be733801fcb7ae50e5c0a296251c3e54b23b842bc9706fc9894"
+      },
+      "variant": "/dom/nodes/Element-getElementsByTagNameNS.html",
+      "type": "testharness",
+      "outcome": "complete",
+      "execution": {
+        "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/worker.mjs",
+        "pid": 12109,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T11:55:19.520Z",
+        "finishedAt": "2026-12-15T11:55:19.721Z",
+        "wallElapsedMs": 201,
+        "elapsedMs": 199,
+        "firstOutputMs": 187,
+        "stdoutBytes": 2470,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 12109
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 104,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 115792,
+              "systemCPUTime": 25809,
+              "maxRSS": 72464,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 5280,
+              "majorPageFault": 93,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 2,
+              "ipcReceived": 0,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 4,
+              "involuntaryContextSwitches": 333
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            12.1259765625,
+            28.73193359375,
+            17.81591796875
+          ],
+          "freeMemoryBytes": 83163709440
+        },
+        "hostEnd": {
+          "loadAverage": [
+            12.1259765625,
+            28.73193359375,
+            17.81591796875
+          ],
+          "freeMemoryBytes": 81840783360
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 0,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        },
+        "status": 0,
+        "signal": null,
+        "errorCode": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "kind": "Synthetic real pinned Playwright browser timeout; no historical cause inference",
+  "browser": {
+    "pid": 97009
+  },
+  "before": [
+    {
+      "pid": 97009,
+      "ppid": 97008,
+      "pgid": 97009
+    },
+    {
+      "pid": 97015,
+      "ppid": 97009,
+      "pgid": 97009
+    },
+    {
+      "pid": 97016,
+      "ppid": 97009,
+      "pgid": 97009
+    },
+    {
+      "pid": 97017,
+      "ppid": 97009,
+      "pgid": 97009
+    },
+    {
+      "pid": 97018,
+      "ppid": 97009,
+      "pgid": 97009
+    }
+  ],
+  "after": [],
+  "snapshotError": null,
+  "status": 143,
+  "signal": null,
+  "errorCode": "ETIMEDOUT",
+  "execution": {
+    "script": "/private/tmp/wpt-real-chrome-cleanup-O3ApdS/worker.mjs",
+    "pid": 97008,
+    "timeoutMs": 4000,
+    "startedAt": "2026-12-15T10:36:11.640Z",
+    "elapsedMs": 4033,
+    "firstOutputMs": null,
+    "stdoutBytes": 0,
+    "stderrBytes": 0,
+    "trace": [
+      {
+        "stage": "started",
+        "elapsedMs": 0,
+        "pid": 97008
+      },
+      {
+        "stage": "child-start",
+        "elapsedMs": 100,
+        "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "detached": true
+      },
+      {
+        "stage": "exit",
+        "elapsedMs": 3942,
+        "code": 143,
+        "usage": {
+          "userCPUTime": 170321,
+          "systemCPUTime": 24069,
+          "maxRSS": 125984,
+          "sharedMemorySize": 0,
+          "unsharedDataSize": 0,
+          "unsharedStackSize": 0,
+          "minorPageFault": 8551,
+          "majorPageFault": 96,
+          "swappedOut": 0,
+          "fsRead": 0,
+          "fsWrite": 0,
+          "ipcSent": 15,
+          "ipcReceived": 11,
+          "signalsCount": 1,
+          "voluntaryContextSwitches": 2,
+          "involuntaryContextSwitches": 418
+        }
+      }
+    ],
+    "traceTruncated": false,
+    "hostStart": {
+      "loadAverage": [
+        4.5,
+        5.853515625,
+        6.24853515625
+      ],
+      "freeMemoryBytes": 10106847232
+    },
+    "hostEnd": {
+      "loadAverage": [
+        4.2197265625,
+        5.7724609375,
+        6.2177734375
+      ],
+      "freeMemoryBytes": 10118529024
+    },
+    "cleanup": {
+      "scope": "process-group",
+      "graceMs": 100,
+      "pipeCloseLimitMs": 250,
+      "detachedChildrenObserved": 1,
+      "detachedCleanup": "worker-exit-hooks",
+      "errors": []
+    }
+  },
+  "stdout": "",
+  "stderr": ""
+}

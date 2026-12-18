@@ -33,6 +33,8 @@ pub struct Rule {
 pub struct RuleSelectors {
     prelude: String,
     list: Option<SelectorList>,
+    pub(crate) layer_path: Vec<super::layer_order::LayerComponent>,
+    pub(crate) layer_position: Option<usize>,
 }
 
 impl PartialEq for RuleSelectors {
@@ -50,6 +52,8 @@ impl RuleSelectors {
         RuleSelectors {
             prelude: prelude.to_string(),
             list: parse_for_cascade(prelude).ok(),
+            layer_path: Vec::new(),
+            layer_position: None,
         }
     }
 
@@ -101,9 +105,16 @@ pub struct Stylesheet {
     pub at_rules: Vec<AtRule>,
     /// Per at-rule: how many of `rules` precede it in the source.
     at_rule_positions: Vec<usize>,
+    at_rule_statements: Vec<bool>,
 }
 
 impl Stylesheet {
+    /// Whether this at-rule ended in a semicolon rather than a block.
+    #[must_use]
+    pub fn at_rule_is_statement(&self, index: usize) -> bool {
+        self.at_rule_statements.get(index).copied().unwrap_or(false)
+    }
+
     /// How many of [`Stylesheet::rules`] precede at-rule `index` in the source. An
     /// at-rule pushed by hand (no recorded position) counts as following every rule.
     #[must_use]
@@ -137,20 +148,96 @@ pub fn strip_comments(css: &str) -> String {
     out
 }
 
+fn preserves_css_space(property: &str) -> bool {
+    property.starts_with("--")
+        || property.starts_with("margin")
+        || property.starts_with("padding")
+        || property.starts_with("border")
+        || matches!(
+            property,
+            "left"
+                | "right"
+                | "top"
+                | "bottom"
+                | "inset"
+                | "inset-block"
+                | "inset-inline"
+                | "inset-block-start"
+                | "inset-block-end"
+                | "inset-inline-start"
+                | "inset-inline-end"
+                | "flex-grow"
+                | "flex-shrink"
+                | "flex-basis"
+                | "width"
+                | "height"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "inline-size"
+                | "block-size"
+                | "min-inline-size"
+                | "max-inline-size"
+                | "min-block-size"
+                | "max-block-size"
+                | "display"
+                | "direction"
+                | "writing-mode"
+                | "flex-direction"
+                | "flex-wrap"
+                | "justify-content"
+                | "align-items"
+                | "position"
+                | "overflow"
+                | "overflow-x"
+                | "overflow-y"
+                | "transform"
+                | "translate"
+                | "rotate"
+                | "scale"
+                | "will-change"
+                | "flex"
+                | "flex-flow"
+                | "-webkit-flex-flow"
+                | "grid-template-columns"
+                | "grid-template-rows"
+                | "grid-auto-rows"
+                | "grid-auto-columns"
+                | "grid-auto-flow"
+                | "grid-gap"
+                | "column-gap"
+                | "row-gap"
+                | "gap"
+        )
+}
+
 /// Parse a single declaration like `font-weight: 700 !important`.
 fn parse_declaration(text: &str) -> Option<Declaration> {
-    let (raw_prop, raw_val) = text.split_once(':')?;
-    let name = raw_prop.trim();
+    let mut input = cssparser::ParserInput::new(text);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let name = parser.expect_ident_cloned().ok()?;
+    parser.expect_colon().ok()?;
+    let raw_val = &text[parser.position().byte_index()..];
     let property = if name.starts_with("--") {
-        name.to_owned()
+        name.to_string()
     } else {
         name.to_ascii_lowercase()
     };
     if property.is_empty() {
+        // tarpaulin::unreachable: successful CSS identifier token always has nonempty text
         return None;
     }
-    let (value, important) = split_important(raw_val.trim());
-    if value.is_empty() {
+    let (value, important) = if preserves_css_space(&property) {
+        fn css_trim(s: &str) -> &str {
+            s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+        }
+        let value = css_trim(raw_val);
+        split_css_important(value)
+    } else {
+        split_important(raw_val.trim())
+    };
+    if value.is_empty() && !property.starts_with("--") {
         return None;
     }
     Some(Declaration {
@@ -158,6 +245,37 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
         value,
         important,
     })
+}
+
+// Recognize the final top-level CSS priority without treating text inside a
+// string, function, or block as a declaration priority.
+fn split_css_important(value: &str) -> (String, bool) {
+    use cssparser::{parse_important, Delimiter, ParseError, Parser, ParserInput};
+    if !value.contains('!') {
+        return (value.to_owned(), false);
+    }
+    let mut input = ParserInput::new(value);
+    let mut parser = Parser::new(&mut input);
+    loop {
+        let scanned: Result<(), ParseError<'_, ()>> =
+            parser.parse_until_before(Delimiter::Bang, |part| {
+                while part.next().is_ok() {}
+                Ok(())
+            });
+        if scanned.is_err() || parser.is_exhausted() {
+            break;
+        }
+        let before = parser.position().byte_index();
+        if parser.try_parse(parse_important).is_ok() && parser.is_exhausted() {
+            let head =
+                value[..before].trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
+            return (head.to_string(), true);
+        }
+        if parser.next().is_err() {
+            break;
+        }
+    }
+    (value.to_owned(), false)
 }
 
 fn split_important(value: &str) -> (String, bool) {
@@ -170,55 +288,28 @@ fn split_important(value: &str) -> (String, bool) {
 /// Parse a `;`-separated declaration block body. Splits on top-level `;` only —
 /// a `;` inside `url(...)` (a `data:image/svg+xml;utf8,<svg…>` mask) or a quoted
 /// string is part of the value, not a declaration separator.
+#[must_use]
 pub fn parse_declarations(body: &str) -> Vec<Declaration> {
-    split_top_level(body, ';')
-        .into_iter()
-        .filter_map(parse_declaration)
-        .collect()
-}
-
-/// Split `s` on `sep` at the top level, skipping any `sep` nested inside parentheses
-/// or a `'`/`"` string.
-fn split_top_level(s: &str, sep: char) -> Vec<&str> {
+    use cssparser::{Delimiter, ParseError, Parser, ParserInput};
+    let mut input = ParserInput::new(body);
+    let mut parser = Parser::new(&mut input);
     let mut out = Vec::new();
-    let (mut depth, mut quote, mut start) = (0i32, None::<char>, 0usize);
-    for (i, c) in s.char_indices() {
-        if top_level_sep(c, sep, &mut depth, &mut quote) {
-            out.push(&s[start..i]);
-            start = i + c.len_utf8();
+    loop {
+        let start = parser.position().byte_index();
+        let scan: Result<(), ParseError<'_, ()>> =
+            parser.parse_until_before(Delimiter::Semicolon, |part| {
+                while part.next().is_ok() {}
+                Ok(())
+            });
+        let end = parser.position().byte_index();
+        if let Some(declaration) = parse_declaration(&body[start..end]) {
+            out.push(declaration);
+        }
+        if scan.is_err() || parser.next_including_whitespace_and_comments().is_err() {
+            break;
         }
     }
-    out.push(&s[start..]);
     out
-}
-
-/// Advance the quote/paren nesting state by one char; returns `true` when `c` is
-/// a top-level `sep` — outside any `'`/`"` string and any parentheses — i.e. a
-/// real split point.
-fn top_level_sep(c: char, sep: char, depth: &mut i32, quote: &mut Option<char>) -> bool {
-    match *quote {
-        Some(q) => {
-            if c == q {
-                *quote = None;
-            }
-            false
-        }
-        None => match c {
-            '\'' | '"' => {
-                *quote = Some(c);
-                false
-            }
-            '(' => {
-                *depth += 1;
-                false
-            }
-            ')' => {
-                *depth = (*depth - 1).max(0);
-                false
-            }
-            _ => c == sep && *depth == 0,
-        },
-    }
 }
 
 /// A top-level chunk of the stylesheet: either a qualified rule or an at-rule.
@@ -226,9 +317,10 @@ struct Chunk {
     prelude: String,
     body: String,
     is_at_rule: bool,
+    statement: bool,
 }
 
-fn finish_chunk(prelude: &str, body: &str) -> Option<Chunk> {
+fn finish_chunk(prelude: &str, body: &str, statement: bool) -> Option<Chunk> {
     let trimmed = prelude.trim();
     if trimmed.is_empty() {
         return None;
@@ -237,6 +329,7 @@ fn finish_chunk(prelude: &str, body: &str) -> Option<Chunk> {
         prelude: trimmed.to_string(),
         body: body.to_string(),
         is_at_rule: trimmed.starts_with('@'),
+        statement,
     })
 }
 
@@ -256,10 +349,58 @@ struct Scan {
     prelude: String,
     body: String,
     depth: u32,
+    prelude_nesting: u32,
+    prelude_quote: Option<char>,
+    prelude_escape: bool,
 }
 
 impl Scan {
     fn feed(&mut self, ch: char, chunks: &mut Vec<Chunk>) {
+        if self.depth == 0 && self.feed_prelude(ch, chunks) {
+            return;
+        }
+        self.feed_body(ch, chunks);
+    }
+
+    fn feed_prelude(&mut self, ch: char, chunks: &mut Vec<Chunk>) -> bool {
+        if self.prelude_escape {
+            self.prelude_escape = false;
+            self.prelude.push(ch);
+            return true;
+        }
+        if ch == '\\' {
+            self.prelude_escape = true;
+            self.prelude.push(ch);
+            return true;
+        }
+        if let Some(quote) = self.prelude_quote {
+            if ch == quote {
+                self.prelude_quote = None;
+            }
+            self.prelude.push(ch);
+            return true;
+        }
+        if matches!(ch, '\'' | '"') {
+            self.prelude_quote = Some(ch);
+            self.prelude.push(ch);
+            return true;
+        }
+        match ch {
+            '(' | '[' => self.prelude_nesting += 1,
+            ')' | ']' => self.prelude_nesting = self.prelude_nesting.saturating_sub(1),
+            ';' if self.prelude_nesting == 0 && self.prelude.trim_start().starts_with('@') => {
+                if let Some(chunk) = finish_chunk(&self.prelude, "", true) {
+                    chunks.push(chunk);
+                }
+                self.prelude.clear();
+                return true;
+            }
+            _ => {}
+        }
+        false
+    }
+
+    fn feed_body(&mut self, ch: char, chunks: &mut Vec<Chunk>) {
         match ch {
             '{' if self.depth == 0 => self.depth = 1,
             '{' => self.push_nested(ch, true),
@@ -280,7 +421,7 @@ impl Scan {
     }
 
     fn close(&mut self, chunks: &mut Vec<Chunk>) {
-        if let Some(chunk) = finish_chunk(&self.prelude, &self.body) {
+        if let Some(chunk) = finish_chunk(&self.prelude, &self.body, false) {
             chunks.push(chunk);
         }
         self.prelude.clear();
@@ -319,6 +460,7 @@ fn absorb(sheet: &mut Stylesheet, chunk: &Chunk) {
     if chunk.is_at_rule {
         sheet.at_rules.push(at_rule_from(chunk));
         sheet.at_rule_positions.push(sheet.rules.len());
+        sheet.at_rule_statements.push(chunk.statement);
     } else if let Some(rule) = rule_from(chunk) {
         sheet.rules.push(rule);
     }
@@ -333,4 +475,116 @@ pub fn parse_stylesheet(css: &str) -> Stylesheet {
         absorb(&mut sheet, &chunk);
     }
     sheet
+}
+
+#[cfg(test)]
+mod relative_inset_whitespace_tests {
+    use super::parse_declarations;
+
+    #[test]
+    fn css_priority_is_token_aware() {
+        let values = parse_declarations(
+            r#"width:calc(10px + 2px) ! IMPORTANT;inline-size:52px !/**/ImPoRtAnT;left:2px !\69mportant;--literal:"!important";--nested:var(--v, !important);top:1px !importantjunk;right:2px ! important"#,
+        );
+        assert_eq!(values[0].value, "calc(10px + 2px)");
+        assert!(values[0].important);
+        assert_eq!(values[1].value, "52px");
+        assert!(values[1].important);
+        assert!(values[2].important);
+        assert!(!values[3].important);
+        assert_eq!(values[3].value, "\"!important\"");
+        assert!(!values[4].important);
+        assert!(!values[5].important);
+        assert!(!values[6].important);
+    }
+
+    #[test]
+    fn inset_values_trim_only_css_whitespace() {
+        let values = parse_declarations("left: 1px  !important;top:2px\u{a0};right:3px\x0b");
+        assert_eq!(values[0].value, "1px");
+        assert!(values[0].important);
+        assert_eq!(values[1].value, "2px\u{a0}");
+        assert_eq!(values[2].value, "3px\x0b");
+        let flex =
+            parse_declarations("flex-grow: 1 !important;flex-shrink:1\u{a0};flex-basis:auto\x0b");
+        assert_eq!(flex[0].value, "1");
+        assert!(flex[0].important);
+        assert_eq!(flex[1].value, "1\u{a0}");
+        assert_eq!(flex[2].value, "auto\x0b");
+        let sizes = parse_declarations(
+            "width:100px\u{a0};inline-size:1px\x0b;transform:translate(1px,0px)\u{a0}",
+        );
+        assert_eq!(sizes[0].value, "100px\u{a0}");
+        assert_eq!(sizes[1].value, "1px\x0b");
+        assert_eq!(sizes[2].value, "translate(1px,0px)\u{a0}");
+    }
+}
+
+#[cfg(test)]
+mod malformed_priority_tests {
+    #[test]
+    fn unmatched_close_after_priority_keeps_the_unproved_value() {
+        for value in ["red!important )", "red!important ]", "red!important }"] {
+            assert_eq!(super::split_css_important(value), (value.to_owned(), false));
+        }
+        assert_eq!(
+            super::split_css_important("red!important"),
+            ("red".to_owned(), true)
+        );
+    }
+}
+
+#[cfg(test)]
+mod mapped_scanner_controls {
+    use super::*;
+
+    #[test]
+    fn quoted_preludes_keep_semicolons_braces_and_escaped_quotes() {
+        let chunks =
+            split_chunks(r#"@import url("a;{b}.css");[data-x='{;}'][data-y="a\"b"]{color:red}"#);
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0].prelude, r#"@import url("a;{b}.css")"#);
+        assert!(chunks[0].is_at_rule);
+        assert!(chunks[0].statement);
+        assert!(chunks[0].body.is_empty());
+        assert_eq!(chunks[1].prelude, r#"[data-x='{;}'][data-y="a\"b"]"#);
+        assert_eq!(chunks[1].body, "color:red");
+        assert!(!chunks[1].statement);
+    }
+
+    #[test]
+    fn escaped_opening_brace_stays_in_the_qualified_prelude() {
+        let chunks = split_chunks(r".a\{x{color:red}");
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].prelude, r".a\{x");
+        assert_eq!(chunks[0].body, "color:red");
+        assert!(!chunks[0].is_at_rule);
+    }
+
+    #[test]
+    fn only_top_level_at_rule_semicolons_end_statement_chunks() {
+        let chunks =
+            split_chunks("@supports (name: a;b) {.x{a:b}} @layer a;@unknown; .x; .y {color:blue}");
+        assert_eq!(chunks.len(), 4);
+        assert_eq!(chunks[0].prelude, "@supports (name: a;b)");
+        assert_eq!(chunks[0].body, ".x{a:b}");
+        assert!(!chunks[0].statement);
+        assert_eq!(chunks[1].prelude, "@layer a");
+        assert!(chunks[1].statement);
+        assert_eq!(chunks[2].prelude, "@unknown");
+        assert!(chunks[2].statement);
+        assert_eq!(chunks[3].prelude, ".x; .y");
+        assert!(!chunks[3].is_at_rule);
+        assert_eq!(chunks[3].body, "color:blue");
+    }
+
+    #[test]
+    fn whitespace_chunks_and_missing_identifiers_do_not_create_rules_or_declarations() {
+        assert!(finish_chunk(" \t\n", "color:red", false).is_none());
+        assert!(split_chunks(" {} ").is_empty());
+        assert!(parse_declaration(":red").is_none());
+        let declaration = parse_declaration(r"\63 olor: red").unwrap();
+        assert_eq!(declaration.property, "color");
+        assert_eq!(declaration.value, "red");
+    }
 }

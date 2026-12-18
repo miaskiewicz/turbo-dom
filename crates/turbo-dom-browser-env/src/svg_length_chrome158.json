@@ -1,0 +1,143 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-13",
+  "errors": [],
+  "probeSha256": "01c58ec2de5b16a1d26bbedee28d3fcd0387106411bb89fd844ed88a9a6c6ed5",
+  "result": {
+    "same": true,
+    "baseSame": true,
+    "animSame": true,
+    "baseAnimSame": false,
+    "own": [],
+    "initial": {
+      "unitType": 1,
+      "value": {
+        "value": 0
+      },
+      "inUnits": 0,
+      "string": "0"
+    },
+    "animInitial": {
+      "unitType": 1,
+      "value": {
+        "value": 0
+      },
+      "inUnits": 0,
+      "string": "0"
+    },
+    "animWrite": {
+      "error": "NoModificationAllowedError"
+    },
+    "attrPx": {
+      "unitType": 5,
+      "value": {
+        "value": 12
+      },
+      "inUnits": 12,
+      "string": "12px"
+    },
+    "animPx": {
+      "unitType": 5,
+      "value": {
+        "value": 12
+      },
+      "inUnits": 12,
+      "string": "12px"
+    },
+    "setUnits": [
+      "3px",
+      {
+        "unitType": 5,
+        "value": {
+          "value": 3
+        },
+        "inUnits": 3,
+        "string": "3px"
+      }
+    ],
+    "setValue": [
+      "96px",
+      {
+        "unitType": 5,
+        "value": {
+          "value": 96
+        },
+        "inUnits": 96,
+        "string": "96px"
+      }
+    ],
+    "cm": [
+      "2.54cm",
+      {
+        "unitType": 6,
+        "value": {
+          "value": 96
+        },
+        "inUnits": 2.5399999618530273,
+        "string": "2.54cm"
+      }
+    ],
+    "convert": [
+      "1in",
+      {
+        "unitType": 8,
+        "value": {
+          "value": 96
+        },
+        "inUnits": 1,
+        "string": "1in"
+      }
+    ],
+    "newUnits": [
+      "72pt",
+      {
+        "unitType": 9,
+        "value": {
+          "value": 96
+        },
+        "inUnits": 72,
+        "string": "72pt"
+      }
+    ],
+    "badString": {
+      "error": "SyntaxError"
+    },
+    "badUnits": {
+      "error": "NotSupportedError"
+    },
+    "nonfinite": {
+      "error": "TypeError"
+    },
+    "brand": {
+      "error": "TypeError"
+    },
+    "percent": {
+      "unitType": 2,
+      "value": {
+        "error": "NotSupportedError"
+      },
+      "inUnits": 25,
+      "string": "25%"
+    }
+  }
+}

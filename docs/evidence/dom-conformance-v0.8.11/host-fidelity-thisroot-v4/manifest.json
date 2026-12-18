@@ -1,0 +1,88 @@
+{
+  "kind": "Generated host Script-this/private-runtime proof v4; bounded validation",
+  "sourceCommit": "0f255a33b131af93cc80951b277f50724ba4764f",
+  "baseCommit": "ce94adfe1",
+  "model": "npm-generated-vm-window-v4",
+  "supersedes": {
+    "model": "npm-generated-vm-window-v3",
+    "gap": "Replaceable window/globalThis aliases were not anchored to top-level Script this; runtime document refs were not corroborated."
+  },
+  "sourceFiles": {
+    "harness/dom-wpt/adapter-validation.mjs": "e37f858c25e3783b70413b82c7dfff57f9df7751ca6a23281cddcea4d687e156",
+    "harness/dom-wpt/adapter-validation.test.mjs": "8215bf95ae9e41707beb727c340b5f9dfbf3f64c600d1e34bc396741a53f679b",
+    "harness/dom-wpt/battery-plan.mjs": "f5d0bd08b18a4a5ebaa0666eb79638e29a70bd514de33321c3d5a139b6761b28",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "d32cb24e53ff34807efdf3c2a056930e393462f3dc25a6dfec43953d9bfa690e",
+    "harness/dom-wpt/form-data-host-proof.test.mjs": "eb6c137d5d0db22144b83d8b77e735c8357889fbc1736425479eb992364114e7",
+    "harness/dom-wpt/generated-native-controls.test.mjs": "c85c920cc1189625fea9daa9704740d00d100f9aa4db092cc09d75544308b28d",
+    "harness/dom-wpt/host-inventory-audit.mjs": "0fcd819cd1ba068b56a950fd770b09da866bc16f5df697087bf6f4e5878556ea",
+    "harness/dom-wpt/nodes-generated-worker.mjs": "09d9e94f469077599be05fc0d2c278dbccbd060b42a55cefb9634f2e8e6c646f",
+    "harness/dom-wpt/npm-authored-host.mjs": "7c6b56e8afe79cdccd45c6d0c1a5b6ce05463ddb69b8b8601c6310d4278fe548",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "ae664c8c621b9e71fb9e6877686b56b7b263b882f564186316ffcf1ce1bc9ec8",
+    "harness/dom-wpt/npm-generated-host.mjs": "768675a3e71679b4c74dc68e25c6de7c410d366cf77e91b1d1be2bb209d0b5ff",
+    "harness/dom-wpt/npm-generated-host.test.mjs": "505ee59e5aa1e6bdfe59b0491fa1eb6824e5e0a0fe5913c7a5142384411ef7b5",
+    "harness/dom-wpt/runtime-event-error-proof.mjs": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7"
+  },
+  "artifacts": {
+    "README.md": "40752afed81753c031b4f9424dbba5af68d64668576a60c8e5098ef5e6b3252d",
+    "chrome-158-focused.log": "2511c3412acdb7c708273efcf02141c0b4f1c97aea2b6db908ef22af45a4b688",
+    "chrome-158-native-controls.json.gz": "8e55894c8118b612b3a5499972eaf4c170fd9f37c01508265a48a5550e2a7efd",
+    "chrome-158-npm-generated.json.gz": "0455ef0abfe3f4d41a7d4034aa092d3194f81bd96c6235d7dc0e5af0ee1f0556",
+    "coverage-auditor.cjs": "c4973d8d5217defd017366ab6194948f284cff38358ea2cec4207de703551b46",
+    "exact-coverage.json": "f0f6432160ba1ea3638518dd33a33e32fdc9485595b3fefcbc69c2ee32258a15",
+    "harness-suite.log": "cb0a1d8255a2cc35a31d810a79a1074174db317786a7fa0137f48ea4f4bd90af",
+    "inventory.json.gz": "5ea20f53719904d4de3c4c03aca351a6baaa2aca543b1381865a400e4f599c51",
+    "merged-v8cov.json.gz": "45b2acf1cc4781f473c675de8dd169e87a382ad2efbfbfe7e676e82afc96bcf1",
+    "normal-commit.log.gz": "b4f6b2134ee012244415c54c85c05dec8676775f2be69006be0c8aa011baa924",
+    "spec-focused.log": "1e52c8459d8448c65127930bc4a8e50863c4950759fd8a7eb775bd4eda03312d",
+    "spec-native-controls.json.gz": "6f2d30878ca76b0a8107347b8694d8e18202a6fb81d6496082788d98eacb1f96",
+    "spec-npm-generated.json.gz": "203f243d8dc6c6067dfaa57ff9cb2140e45952431d2db43f273222bacff3d490"
+  },
+  "focusedPerMode": {
+    "tests": 14,
+    "pass": 14,
+    "fail": 0,
+    "skipped": 0
+  },
+  "harnessSuite": {
+    "tests": 836,
+    "pass": 571,
+    "fail": 0,
+    "skipped": 265
+  },
+  "normalGate": {
+    "tests": 2323,
+    "pass": 2320,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "coverageTotals": {
+      "totalLineCount": 25858,
+      "totalBranchCount": 19001,
+      "totalFunctionCount": 4398,
+      "coveredLineCount": 25858,
+      "coveredBranchCount": 18522,
+      "coveredFunctionCount": 4398,
+      "coveredLinePercent": 100,
+      "coveredBranchPercent": 97.47908004841851,
+      "coveredFunctionPercent": 100
+    },
+    "exactBranchCheck": {
+      "coveredTimes1000": "18522000",
+      "totalTimes973": "18487973",
+      "passed": true
+    },
+    "profiles": 420,
+    "allMeasuredSourceHashesMatchCommit": true
+  },
+  "nativeArtifacts": {
+    "parity_probe": "a39532e549535bfcd5ba17515fb9c17d8b1b5ab20c4bea6d3fa50a6a80d59f1e",
+    "wpt_async_probe": "9464f2e4511688324f511b561bbb8d5cc1ada7a8952fa09cd649c44cda6ab119"
+  },
+  "limits": [
+    "802 resource cells/421 paths are resource identity only",
+    "265 harness integration skips remain unverified here",
+    "Frozen f5 native binaries/current adapter template boundary; no build",
+    "16 virtual routes lack per-run scheduler receipt",
+    "No full401 behavior or browser-global parity claim"
+  ]
+}

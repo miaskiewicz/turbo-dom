@@ -17,20 +17,20 @@ fn platform_install_guards_and_backend_failure_preserve_state() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
-    run_js(scope, "globalThis.hostNs=__tsNs;globalThis.savedMake=__tsNs.makeNativeFunction;__tsNs.makeNativeFunction=null;");
-    run_js(scope, include_str!("platform_globals.js"));
-    run_js(scope, "hostNs.makeNativeFunction=savedMake;");
-    run_js(scope, include_str!("platform_globals.js"));
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(scope, "globalThis.hostNs=__tsNs;globalThis.savedMake=__tsNs.makeNativeFunction;__tsNs.makeNativeFunction=null;");
+    crate::browser_env::run_js_checked(scope, include_str!("platform_globals.js"));
+    crate::browser_env::run_js_checked(scope, "hostNs.makeNativeFunction=savedMake;");
+    crate::browser_env::run_js_checked(scope, include_str!("platform_globals.js"));
     let global = context.global(scope);
     bind_method(scope, global, "__urlNative", native_url_dispatch);
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         r#"globalThis.Blob=class Blob {};globalThis.MediaSource=class MediaSource {};
       globalThis.backend=__urlNative;
       globalThis.__urlNative=function(op,...args){if(op==='setMember'||op==='setQuery')return null;return backend(op,...args)};"#,
     );
-    run_js(scope, include_str!("platform_globals.js"));
+    crate::browser_env::run_js_checked(scope, include_str!("platform_globals.js"));
     assert_script(
         scope,
         r#"(() => {
@@ -54,16 +54,16 @@ fn viewport_install_fallback_and_stale_host_listener_are_safe() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
-    run_js(scope, "globalThis.hostNs=__tsNs;globalThis.savedET=EventTarget;hostNs.eventTargetConstructor=null;globalThis.EventTarget=null;");
-    run_js(scope, include_str!("visual_viewport.js"));
-    run_js(
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(scope, "globalThis.hostNs=__tsNs;globalThis.savedET=EventTarget;hostNs.eventTargetConstructor=null;globalThis.EventTarget=null;");
+    crate::browser_env::run_js_checked(scope, include_str!("visual_viewport.js"));
+    crate::browser_env::run_js_checked(
         scope,
         r#"globalThis.EventTarget=savedET;
       globalThis.savedAdd=savedET.prototype.addEventListener;
       savedET.prototype.addEventListener=function(type,callback,...args){globalThis.hostListener=callback;return Reflect.apply(savedAdd,this,[type,callback,...args])};"#,
     );
-    run_js(scope, include_str!("visual_viewport.js"));
+    crate::browser_env::run_js_checked(scope, include_str!("visual_viewport.js"));
     assert_script(
         scope,
         r#"(() => {
@@ -116,9 +116,9 @@ fn private_css_helpers_reject_malformed_records_and_keep_fallbacks() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     branch_coverage::with_private_unit_hooks(|| {
-        install_independent_html(scope, "<!doctype html><body>")
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>")
     });
-    run_js(scope, "globalThis.unitHooks=__tsNs.branchContractHooks;globalThis.exportFrames=__tsNs.cssKeyframes");
+    crate::browser_env::run_js_checked(scope, "globalThis.unitHooks=__tsNs.branchContractHooks;globalThis.exportFrames=__tsNs.cssKeyframes");
     assert_script(
         scope,
         r#"(() => {
@@ -143,10 +143,10 @@ fn private_css_helpers_reject_malformed_records_and_keep_fallbacks() {
       const frames=exportFrames(document.body).k;
       if(frames.length!==1||frames[0].selector!=='0%'||frames[0].values[0][0]!=='opacity')return false;
       const counter={descriptors:{order:[],map:{}}};
-      h.counterStyleSet(counter,'system','cyclic');h.counterStyleSet(counter,'system','numeric');
-      if(counter.descriptors.map.system!=='numeric')return false;
+      h.counterStyleSet(counter,'system','symbolic');h.counterStyleSet(counter,'system','numeric');
+      if(counter.descriptors.map.system!=='symbolic')return false;
       h.counterStyleSet(counter,'system','');h.counterStyleSet(counter,'system','');
-      if(counter.descriptors.order.length!==0)return false;
+      if(counter.descriptors.order.length!==1)return false;
       const frame={};h.fillKeyframesRule(frame,'@keyframes test','opacity:0; bad{opacity:0}',sheet);
       if(frame.cssRules.length!==0)return false;
       const page={};h.fillPageRule(page,'@page','margin:1px;@top-left{content:"x"}color:red;',sheet);
@@ -176,9 +176,9 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>");
-    run_js(scope, EMBEDDER_STANDINS);
-    run_js(
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    crate::browser_env::run_js_checked(scope, EMBEDDER_STANDINS);
+    crate::browser_env::run_js_checked(
         scope,
         r#"globalThis.hostNs=__tsNs;globalThis.savedAccessor=__tsNs.domAccessor;
       globalThis.accessorFault='native';globalThis.parentFault=false;globalThis.parentReads=0;
@@ -193,7 +193,10 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
       Object.defineProperty(HTMLTemplateElement.prototype,'content',{configurable:true,get(){return null}});"#,
     );
     branch_coverage::with_private_unit_hooks(|| install_chrome158_surface(scope));
-    run_js(scope, "globalThis.surfaceHooks=__tsNs.surfaceContractHooks");
+    crate::browser_env::run_js_checked(
+        scope,
+        "globalThis.surfaceHooks=__tsNs.surfaceContractHooks",
+    );
     assert_script(
         scope,
         r#"(() => {
@@ -219,8 +222,11 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
     })()"#,
     );
     // Reinstall this configurable member after the host listener wrapper is set.
-    run_js(scope, "delete HTMLBodyElement.prototype.ongamepadconnected");
-    run_js(scope, include_str!("html_reflections.js"));
+    crate::browser_env::run_js_checked(
+        scope,
+        "delete HTMLBodyElement.prototype.ongamepadconnected",
+    );
+    crate::browser_env::run_js_checked(scope, include_str!("html_reflections.js"));
     assert_script(
         scope,
         r#"(() => {
@@ -235,4 +241,44 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
     scope.perform_microtask_checkpoint();
     branch_coverage::save(scope);
     reset();
+}
+
+#[test]
+fn platform_install_preserves_host_text_decoder() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::run_js_checked(
+        scope,
+        "globalThis.hostDecoder = class TextDecoder {}; globalThis.TextDecoder = hostDecoder;",
+    );
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    assert_script(scope, "TextDecoder === hostDecoder");
+    let global = context.global(scope);
+    bind_method(scope, global, "__urlNative", native_url_dispatch);
+    crate::browser_env::run_js_checked(scope, include_str!("platform_globals.js"));
+    assert_script(scope, "TextDecoder === hostDecoder");
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn platform_install_keeps_accessor_and_inherited_decoder_providers() {
+    tests::init_v8();
+    let isolate = &mut tests::plain_isolate();
+    for setup in [
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(globalThis,'TextDecoder',{configurable:false,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,value:hostDecoder});",
+    ] {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::run_js_checked(scope, setup);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        assert_script(scope, "TextDecoder===hostDecoder");
+        reset();
+    }
 }

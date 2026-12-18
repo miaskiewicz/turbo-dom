@@ -635,13 +635,10 @@ fn compare_authored_cases(fixture: &serde_json::Value, oracle: &serde_json::Valu
             &inputs,
             &mut Diagnostics::default(),
         );
-        if test["nativeAdmission"] == "unsupported-fixed-containing-block" {
-            assert!(matches!(
-                result,
-                Err(SnapshotError::UnsupportedFixedContainingBlock)
-            ));
-        } else {
-            compare_chrome_boxes(&result.unwrap(), chrome);
+        match result {
+            Err(SnapshotError::UnsupportedFixedContainingBlock)
+                if test["nativeAdmission"] == "unsupported-fixed-containing-block" => {}
+            result => compare_chrome_boxes(&result.unwrap(), chrome),
         }
     }
 }
@@ -1201,4 +1198,2833 @@ fn anonymous_items_keep_original_text_identity_and_unboxed_ancestry() {
     let anonymous = &snapshot.fragments()[fragment.parent.unwrap()];
     assert_eq!(anonymous.source_id, None);
     assert_eq!(snapshot.sources().len(), 3);
+}
+
+#[test]
+fn fixed_descendant_uses_definite_transformed_padding_box() {
+    let child = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let parent = element("div", "position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)", vec![child]);
+    let sibling = element("div", "width:30px;height:10px", Vec::new());
+    let snapshot = capture(
+        &[parent, sibling],
+        &[identity(1, &[0]), identity(2, &[0, 0]), identity(3, &[1])],
+    );
+    let parent = border(&snapshot, 1).transformed_bounds;
+    let child = border(&snapshot, 2).transformed_bounds;
+    let sibling = border(&snapshot, 3).transformed_bounds;
+    assert_eq!(
+        parent,
+        Rect {
+            x: 50.0,
+            y: 50.0,
+            width: 100.0,
+            height: 80.0
+        }
+    );
+    assert_eq!(
+        child,
+        Rect {
+            x: 55.0,
+            y: 57.0,
+            width: 20.0,
+            height: 10.0
+        }
+    );
+    assert_eq!(
+        sibling,
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 30.0,
+            height: 10.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendant_scales_with_transformed_percentage_basis() {
+    let child = element(
+        "div",
+        "position:fixed;left:50%;top:25%;width:20%;height:50%",
+        Vec::new(),
+    );
+    let parent = element("div", "position:absolute;left:40px;top:30px;width:100px;height:80px;transform:scale(2);transform-origin:0 0", vec![child]);
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 140.0,
+            y: 70.0,
+            width: 40.0,
+            height: 80.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendant_uses_nearest_transformed_ancestor() {
+    let child = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:10px;height:10px",
+        Vec::new(),
+    );
+    let inner = element("div", "position:relative;left:20px;top:10px;width:50px;height:50px;transform:scale(2);transform-origin:0 0", vec![child]);
+    let outer = element("div", "position:absolute;left:10px;top:20px;width:100px;height:100px;transform:translate(5px,5px)", vec![inner]);
+    let snapshot = capture(
+        &[outer],
+        &[
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+        ],
+    );
+    assert_eq!(
+        border(&snapshot, 3).transformed_bounds,
+        Rect {
+            x: 45.0,
+            y: 49.0,
+            width: 20.0,
+            height: 20.0
+        }
+    );
+}
+
+#[test]
+fn unsupported_transformed_fixed_layouts_keep_explicit_errors() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (ancestor, parent) in [
+        ("writing-mode:vertical-rl", "height:80px"),
+        ("display:flex;flex-direction:column", "height:80px"),
+        ("content-visibility:auto", "height:80px"),
+        ("", "height:auto"),
+    ] {
+        let fixed = element("div", "position:fixed;top:50%;height:50%", Vec::new());
+        let transformed = element(
+            "div",
+            &format!("transform:translateX(1px);{parent}"),
+            vec![fixed],
+        );
+        let nodes = vec![element("div", ancestor, vec![transformed])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "ancestor={ancestor}, parent={parent}"
+        );
+    }
+}
+
+#[test]
+fn transformed_fixed_percentage_basis_honors_min_and_max_height() {
+    for (limit, expected) in [("max-height:40px", 20.0), ("min-height:100px", 50.0)] {
+        let fixed = element(
+            "div",
+            "position:fixed;top:50%;height:50%;width:10px",
+            Vec::new(),
+        );
+        let parent = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(0px,0px);{limit}"),
+            vec![fixed],
+        );
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        let rect = border(&snapshot, 2).transformed_bounds;
+        assert_eq!(rect.y, expected, "{limit}");
+        assert_eq!(rect.height, expected, "{limit}");
+    }
+}
+
+#[test]
+fn direct_fixed_child_uses_auto_height_transformed_block() {
+    let content = element("div", "height:80px", Vec::new());
+    let fixed = element(
+        "div",
+        "position:fixed;top:50%;height:50%;width:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;min-height:80px;max-height:80px;overflow:hidden;transform:translate(5px,10px)",
+        vec![content, fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    let rect = border(&snapshot, 2).transformed_bounds;
+    assert_eq!(
+        rect,
+        Rect {
+            x: 5.0,
+            y: 50.0,
+            width: 10.0,
+            height: 40.0
+        }
+    );
+}
+
+#[test]
+fn direct_fixed_bottom_uses_auto_height_padding_box() {
+    let content = element("div", "height:80px", Vec::new());
+    let fixed = element(
+        "div",
+        "position:fixed;left:0;bottom:5px;height:10px;width:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;min-height:80px;max-height:80px;padding:10px;overflow:hidden;transform:translate(5px,10px)",
+        vec![content, fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 5.0,
+            y: 95.0,
+            width: 10.0,
+            height: 10.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendants_of_column_flex_and_grid_remain_unsupported() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for container in [
+        "display:flex;flex-direction:column;width:50px",
+        "display:grid;width:50px;grid-template-columns:50px",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let transformed = element(
+            "div",
+            "width:100px;height:80px;transform:translate(1px,0px)",
+            vec![fixed],
+        );
+        let parent = element("div", container, vec![transformed]);
+        let result = snapshot_live_tree(
+            &literal::tree(&[parent]).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{container}"
+        );
+    }
+}
+
+#[test]
+fn inline_fixed_descendant_uses_transformed_block() {
+    let fixed = element(
+        "span",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;height:80px;transform:translate(10px,20px)",
+        vec![Node::Text("text".into()), fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 15.0,
+            y: 27.0,
+            width: 20.0,
+            height: 10.0
+        }
+    );
+}
+
+#[test]
+fn fixed_transform_admission_matches_chrome158_controls() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-containing-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-containing-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (index, case) in cases.iter().enumerate() {
+        let transform = case["transform"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:{transform};transform-origin:0 0"), vec![fixed])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if index < 8 {
+            let snapshot = result.unwrap_or_else(|error| panic!("{transform}: {error:?}"));
+            let got = border(&snapshot, 2).transformed_bounds;
+            let expected = case["rect"].as_array().unwrap();
+            for (actual, want) in [got.x, got.y, got.width, got.height]
+                .into_iter()
+                .zip(expected)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{transform}"
+                );
+            }
+        } else {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{transform}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unimplemented_fixed_owners_are_guarded_against_chrome158_controls() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-owner-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-owner-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 17);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (index, case) in cases.iter().enumerate() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{declaration}"), vec![fixed])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let chrome = case["rect"].as_array().unwrap();
+        if index < 16 && !matches!(index, 0..=2 | 12 | 13 | 14) {
+            assert_ne!(chrome[0], 5, "{declaration}");
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{declaration}"
+            );
+        } else {
+            let snapshot = result.unwrap();
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{declaration}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn fixed_containment_uses_padding_box_percentage_basis() {
+    // Chrome 158.0.8127.88, 400x300, DPR 1.
+    let fixed = element(
+        "div",
+        "position:fixed;left:50%;top:50%;width:50%;height:50%",
+        Vec::new(),
+    );
+    let parent = element("div", "position:absolute;left:40px;top:30px;width:100px;height:80px;padding:10px;border:5px solid;contain:paint", vec![fixed]);
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 105.0,
+            y: 85.0,
+            width: 60.0,
+            height: 50.0
+        }
+    );
+}
+
+#[test]
+fn mixed_unsupported_effects_do_not_enter_containment_fast_path() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for css in [
+        "contain:paint;filter:blur(0px)",
+        "contain:paint;translate:0px",
+        "contain:paint;transform:scale(calc(1px + 1px))",
+        "contain:layout paint",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:80px;{css}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{css}"
+        );
+    }
+}
+
+#[test]
+fn row_flex_fixed_only_item_honors_content_minimum_like_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-flex-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 3);
+    for case in cases {
+        let min = case["minimum"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let transformed = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(1px,0px);{min}"),
+            vec![fixed],
+        );
+        let parent = element("div", "display:flex;width:50px", vec![transformed]);
+        let snapshot = capture(
+            &[parent],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+        );
+        for (id, want) in [2, 3].into_iter().zip(case["rects"].as_array().unwrap()) {
+            let rect = border(&snapshot, id).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(want.as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{min}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn containment_positions_fixed_and_absolute_siblings_like_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/contain-siblings-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/contain-siblings-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 5);
+    for case in cases {
+        let css = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let absolute = element(
+            "div",
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("width:100px;height:80px;margin:20px 0 0 10px;{css}"),
+            vec![fixed, absolute],
+        );
+        let wrapper = element(
+            "div",
+            "position:absolute;left:40px;top:30px;padding:1px",
+            vec![owner],
+        );
+        let snapshot = capture(
+            &[wrapper],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+                identity(4, &[0, 0, 1]),
+            ],
+        );
+        for (id, want) in [3, 4].into_iter().zip(case["rects"].as_array().unwrap()) {
+            let rect = border(&snapshot, id).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(want.as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{css}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn redundant_will_change_does_not_admit_unsupported_owners() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "will-change:transform;transform:rotate(bad)",
+        "will-change:transform;transform:rotate(calc(sin(1rad) * 90deg))",
+        "will-change:transform,filter;transform:translate(1px,0)",
+        "will-change:transform;transform:translate(1px,0);filter:blur(1px)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_will_change_rejects_unproven_profiles() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "position:garbage",
+        "float:garbage",
+        "position:relative",
+        "float:left",
+        "display:inline",
+        "--p:static;position:var(--p)",
+        "--f:none;float:var(--f)",
+        "--d:block;display:var(--d)",
+        "--w:100px;width:var(--w)",
+        "--h:transform;will-change:var(--h)",
+        "will-change:\u{a0}transform",
+        "width:100%;height:80px",
+        "width:100px;height:auto",
+        "width:100px;height:-1px",
+        "width:100px;height:80px;filter:blur(1px)",
+        "padding:1px",
+        "margin:1px",
+        "border:1px solid red",
+        "overflow:auto",
+        "--p:1px;padding:var(--p)",
+        "--m:1px;margin:var(--m)",
+        "--b:1px;border-width:var(--b)",
+        "--o:hidden;overflow:var(--o)",
+        "writing-mode:vertical-rl",
+        "direction:rtl",
+        "zoom:2",
+        "transform-style:preserve-3d",
+        "translate:1px",
+        "rotate:10deg",
+        "scale:2",
+        "--mode:vertical-rl;writing-mode:var(--mode)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:80px;will-change:transform;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_will_change_under_flex_or_grid_fails_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for display in ["flex", "grid"] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![fixed],
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:{display};width:50px"),
+            vec![owner],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{display}"
+        );
+    }
+}
+
+#[test]
+fn standalone_will_change_rejects_unproven_ancestor_effects() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "position:fixed",
+        "position:sticky",
+        "float:left",
+        "overflow:hidden",
+        "filter:blur(1px)",
+        "will-change:opacity",
+        "zoom:2",
+        "transform-style:preserve-3d",
+        "translate:1px",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![fixed],
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:100px;{declaration}"),
+            vec![owner],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_will_change_under_contents_fails_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for display in ["block", "flex", "grid"] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![fixed],
+        );
+        let contents = element("div", "display:contents", vec![owner]);
+        let nodes = vec![element(
+            "div",
+            &format!("display:{display};width:50px"),
+            vec![contents],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{display}"
+        );
+    }
+}
+
+#[test]
+fn standalone_will_change_under_inline_owner_fails_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (tag, display) in [
+        ("x-foo", ""),
+        ("span", ""),
+        ("span", "inline"),
+        ("span", "inline-block"),
+        ("span", "inline-flex"),
+        ("span", "inline-grid"),
+        ("span", "\u{a0}contents"),
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![fixed],
+        );
+        let nodes = vec![element(tag, &format!("display:{display}"), vec![owner])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{display}"
+        );
+    }
+}
+
+#[test]
+fn hand_built_will_change_owner_without_cascade_evidence_fails_closed() {
+    use turbo_dom_layout::{ComputedStyle, StyledElement, StyledNode};
+    let fixed = StyledNode::Element(StyledElement {
+        tag: Tag::Html("div".into()),
+        attrs: Vec::new(),
+        style: ComputedStyle::from_pairs([
+            ("position", "fixed"),
+            ("width", "20px"),
+            ("height", "10px"),
+        ]),
+        children: Vec::new(),
+        source: None,
+    });
+    let owner = StyledNode::Element(StyledElement {
+        tag: Tag::Html("div".into()),
+        attrs: Vec::new(),
+        style: ComputedStyle::from_pairs([
+            ("display", "block"),
+            ("width", "100px"),
+            ("height", "80px"),
+            ("will-change", "transform"),
+        ]),
+        children: vec![fixed],
+        source: None,
+    });
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(matches!(
+        snapshot_styled_tree(&[owner], &[], &inputs, &mut Diagnostics::default()),
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn reparented_will_change_styles_keep_fixed_error_and_legacy_absolute_layout() {
+    use turbo_dom_layout::{ComputedStyle, StyledElement, StyledNode};
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for position in ["fixed", "absolute"] {
+        let child = element(
+            "div",
+            &format!("position:{position};left:5px;top:7px;width:20px;height:10px"),
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![child],
+        );
+        let mut styled = common::style_nodes(&[owner], &cascade);
+        let owner = styled.remove(0);
+        let preceding = StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: Vec::new(),
+            style: ComputedStyle::from_pairs([("display", "block"), ("height", "20px")]),
+            children: Vec::new(),
+            source: None,
+        });
+        let root = StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: Vec::new(),
+            style: ComputedStyle::from_pairs([
+                ("display", "block"),
+                ("position", "absolute"),
+                ("left", "40px"),
+                ("top", "30px"),
+                ("width", "100px"),
+                ("height", "100px"),
+            ]),
+            children: vec![preceding, owner],
+            source: None,
+        });
+        let result = snapshot_styled_tree(
+            &[root],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 1]),
+                identity(3, &[0, 1, 0]),
+            ],
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if position == "fixed" {
+            assert!(matches!(
+                result,
+                Err(SnapshotError::UnsupportedFixedContainingBlock)
+            ));
+        } else {
+            let snapshot = result.unwrap();
+            let rect = border(&snapshot, 3).transformed_bounds;
+            assert_eq!(
+                [rect.x, rect.y, rect.width, rect.height],
+                [45.0, 37.0, 20.0, 10.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn will_change_scan_exhaustion_preserves_old_behavior() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for position in ["fixed", "absolute"] {
+        let child = element(
+            "div",
+            &format!("position:{position};left:5px;top:7px;width:20px;height:10px"),
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            "width:100px;height:80px;will-change:transform",
+            vec![child],
+        );
+        let mut children = vec![owner];
+        children.extend((0..4097).map(|_| Node::Text(String::new())));
+        let nodes = vec![element(
+            "div",
+            "position:absolute;left:40px;top:30px;width:100px;height:100px",
+            children,
+        )];
+        let styled = common::style_nodes(&nodes, &cascade);
+        let result = snapshot_styled_tree(
+            &styled,
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if position == "fixed" {
+            assert!(matches!(
+                result,
+                Err(SnapshotError::UnsupportedFixedContainingBlock)
+            ));
+        } else {
+            let snapshot = result.unwrap();
+            let rect = border(&snapshot, 3).transformed_bounds;
+            assert_eq!(
+                [rect.x, rect.y, rect.width, rect.height],
+                [45.0, 37.0, 20.0, 10.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn standalone_will_change_requires_owner_and_ancestor_source_ids() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let owner = element(
+        "div",
+        "width:100px;height:80px;will-change:transform",
+        vec![fixed],
+    );
+    let nodes = vec![element("div", "width:100px;height:100px", vec![owner])];
+    let tree = literal::tree(&nodes);
+    for ids in [
+        vec![identity(3, &[0, 0, 0])],
+        vec![identity(2, &[0, 0]), identity(3, &[0, 0, 0])],
+    ] {
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &ids,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(matches!(
+            result,
+            Err(SnapshotError::UnsupportedFixedContainingBlock)
+        ));
+    }
+}
+
+#[test]
+fn hidden_content_does_not_skip_fixed_owner_validation() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;content-visibility:hidden;transform:rotate(calc(45deg + 2px))",
+        vec![fixed],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn zero_height_fixed_and_absolute_owners_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-zero-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-zero-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 4);
+    for case in cases {
+        let owner = case["owner"].as_str().unwrap();
+        let child = case["child"].as_str().unwrap();
+        let text = case["text"].as_str().unwrap();
+        let children = if text.is_empty() {
+            Vec::new()
+        } else {
+            vec![Node::Text(text.into())]
+        };
+        let fixed = element("div", child, children);
+        let parent = element("div", &format!("height:0;width:100px;{owner}"), vec![fixed]);
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{owner};{child}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fixed_only_flex_intrinsic_sizing_keywords_match_chrome158() {
+    for (css, width) in [
+        ("min-width:min-content", 50.0),
+        ("min-width:max-content", 50.0),
+        ("flex-basis:content", 0.0),
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let item = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(1px,0px);{css}"),
+            vec![fixed],
+        );
+        let parent = element("div", "display:flex;width:50px", vec![item]);
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        assert_eq!(
+            border(&snapshot, 2).transformed_bounds.width,
+            width,
+            "{css}"
+        );
+    }
+}
+
+#[test]
+fn nonfinite_compound_fixed_geometry_is_rejected() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38) scale(3e38)",
+        vec![fixed],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-compound-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-compound-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 38);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (index, case) in cases.iter().enumerate() {
+        let transform = case["transform"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:{transform};transform-origin:0 0"), vec![fixed])];
+        let tree = literal::tree(&nodes);
+        let identities = [identity(1, &[0]), identity(2, &[0, 0])];
+        let generic = snapshot_live_tree(
+            &tree.input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let native = turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_svg_viewports(
+            &tree.input(),
+            &identities,
+            &[],
+            2.0,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if matches!(index, 5 | 20 | 22 | 29 | 36 | 37) {
+            assert!(
+                matches!(generic, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{transform}"
+            );
+            assert!(native.is_err(), "{transform}");
+            continue;
+        }
+        for snapshot in [generic.unwrap(), native.unwrap()] {
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rect"].as_array().unwrap())
+            {
+                let expected = expected.as_f64().unwrap();
+                let tolerance = 0.001_f64.max(expected.abs() * 1e-6);
+                assert!(
+                    (f64::from(actual) - expected).abs() < tolerance,
+                    "{transform}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn live_galley_keeps_composed_translation_for_painting() {
+    fn find(
+        fragment: &turbo_dom_layout::Fragment,
+        id: turbo_dom_layout::NodeId,
+    ) -> Option<&turbo_dom_layout::Fragment> {
+        if fragment.node_id == id {
+            return Some(fragment);
+        }
+        fragment.children.iter().find_map(|child| find(child, id))
+    }
+    let fixed = element("div", "position:fixed;width:10px;height:10px", Vec::new());
+    let parent = element(
+        "div",
+        "width:100px;height:80px;transform:translate(1px,2px) translate(3px,4px)",
+        vec![fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+    let fragment = find(snapshot.galley(), border(&snapshot, 1).layout_node_id).unwrap();
+    let turbo_dom_layout::FragmentContent::Box {
+        transform: Some(matrix),
+        ..
+    } = &fragment.content
+    else {
+        panic!("missing transform")
+    };
+    assert_eq!(matrix.matrix, [1.0, 0.0, 0.0, 1.0, 4.0, 6.0]);
+}
+
+#[test]
+fn nonfinite_nested_fixed_geometry_is_rejected() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let inner = element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38)",
+        vec![fixed],
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38)",
+        vec![inner],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn nonfixed_live_fragment_keeps_static_transform_policy() {
+    fn first_matrix(fragment: &turbo_dom_layout::Fragment) -> Option<[f32; 6]> {
+        if let turbo_dom_layout::FragmentContent::Box {
+            transform: Some(matrix),
+            ..
+        } = &fragment.content
+        {
+            return Some(matrix.matrix);
+        }
+        fragment.children.iter().find_map(first_matrix)
+    }
+    let nodes = vec![element(
+        "div",
+        "width:20px;height:20px;transform:translate(1px,2px) translate(3px,4px)",
+        Vec::new(),
+    )];
+    let live = capture(&nodes, &[identity(1, &[0])]);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let styled = common::style_nodes(
+        &nodes,
+        &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+    );
+    let static_galley =
+        layout_with_images(&styled, 200.0, &fonts, &images, &mut Diagnostics::default());
+    assert_eq!(first_matrix(live.galley()), first_matrix(&static_galley));
+    assert!(first_matrix(live.galley()).is_some());
+}
+
+#[test]
+fn static_skew_owner_contains_fixed_and_absolute_children() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-containing-chrome158.json")).unwrap();
+    let expected = oracle["cases"][5]["rect"].as_array().unwrap();
+    let children = ["fixed", "absolute"].map(|position| {
+        element(
+            "div",
+            &format!("position:{position};left:5px;top:7px;width:20px;height:10px"),
+            Vec::new(),
+        )
+    });
+    let owner = element(
+        "div",
+        "width:100px;height:80px;transform:skew(30deg);transform-origin:0 0",
+        Vec::from(children),
+    );
+    let wrapper = element("div", "position:absolute;left:40px;top:30px", vec![owner]);
+    let snapshot = capture(
+        &[wrapper],
+        &[
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+            identity(4, &[0, 0, 1]),
+        ],
+    );
+    for id in [3, 4] {
+        let rect = border(&snapshot, id).transformed_bounds;
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!((f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001);
+        }
+    }
+}
+
+#[test]
+fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-auto-direct-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-auto-direct-chrome-control.mjs"
+            ))
+        )
+    );
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    for (index, case) in oracle["cases"].as_array().unwrap().iter().enumerate() {
+        let fixed = element(
+            "div",
+            "display:block;position:fixed;left:5px;top:50%;width:20px;height:50%",
+            Vec::new(),
+        );
+        let flow = element("div", "display:block;height:80px", Vec::new());
+        let nested = case["nested"].as_bool().unwrap_or(false);
+        let fixed = if nested {
+            element("div", "display:block", vec![fixed])
+        } else {
+            fixed
+        };
+        let absolute = element(
+            "div",
+            "display:block;position:absolute;left:5px;top:50%;width:20px;height:50%",
+            Vec::new(),
+        );
+        let mut owner = element("div", &format!("display:block;position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}", case["owner"].as_str().unwrap()), vec![flow, fixed, absolute]);
+        if let Node::Element(owner) = &mut owner {
+            owner.attrs.push(Attr {
+                name: "id".into(),
+                value: "p".into(),
+            });
+        }
+        let nodes = [owner];
+        let ids = [
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, if nested { &[0, 1, 0] } else { &[0, 1] }),
+            identity(4, &[0, 2]),
+        ];
+        let tree = literal::tree(&nodes);
+        let cascade = build_cascade(
+            case["pseudo"].as_str().unwrap(),
+            "",
+            turbo_dom_layout::style::TokenSet::default(),
+        );
+        let generic = snapshot_live_tree(
+            &tree.input(),
+            &ids,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let native = turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_svg_viewports(
+            &tree.input(),
+            &ids,
+            &[],
+            2.0,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if index < 3 {
+            assert!(matches!(
+                generic,
+                Err(SnapshotError::UnsupportedFixedContainingBlock)
+            ));
+            assert!(native.is_err());
+        } else {
+            for snapshot in [generic.unwrap(), native.unwrap()] {
+                for (id, field) in [(3, "rect"), (4, "absoluteRect")] {
+                    let rect = border(&snapshot, id).transformed_bounds;
+                    for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
+                        .into_iter()
+                        .zip(case[field].as_array().unwrap())
+                    {
+                        assert!(
+                            (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
+                            "{case} {field}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn unsupported_transform_math_stays_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for transform in [
+        "rotate(calc(45deg + 2px))",
+        "rotate(calc(1))",
+        "skewX(calc(2 * 3))",
+        "scale(calc(1px + 1px))",
+        "scale(calc(1\x0b + 1))",
+        "scale(\u{a0}calc(1 + 1))",
+        "scale(calc(1 + 1)\u{a0})",
+        "scale(calc(1. + 1))",
+        "matrix(calc(1deg + 1deg),0,0,1,0,0)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("width:100px;height:80px;transform:{transform}"),
+            vec![fixed],
+        );
+        let tree = literal::tree(&[owner]);
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{transform}"
+        );
+    }
+}
+
+#[test]
+fn large_planar_fixed_tree_fails_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element("div", "position:fixed;width:20px;height:10px", Vec::new());
+    let owner = element(
+        "div",
+        "width:100px;height:80px;transform:rotateZ(0deg)",
+        vec![fixed],
+    );
+    let mut nodes = vec![owner];
+    nodes.extend((0..256).map(|_| element("div", "", Vec::new())));
+    let tree = literal::tree(&nodes);
+    let result = snapshot_live_tree(
+        &tree.input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+    let mut no_fixed = vec![element(
+        "div",
+        "width:100px;height:80px;transform:rotateZ(0deg)",
+        Vec::new(),
+    )];
+    no_fixed.extend((0..256).map(|_| element("div", "", Vec::new())));
+    let tree = literal::tree(&no_fixed);
+    assert!(snapshot_live_tree(
+        &tree.input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_ok());
+}
+
+fn inline_block_case_tree(case: &serde_json::Value) -> (Node, usize, bool) {
+    let child = element("span", case["fixed"].as_str().unwrap(), Vec::new());
+    let has_flow = case["flow"] == true;
+    let mut children = Vec::new();
+    if has_flow {
+        children.push(element(
+            "span",
+            "display:block;width:40px;height:20px",
+            Vec::new(),
+        ));
+    }
+    children.push(child);
+    if case["absolute"] == true {
+        children.push(element(
+            "span",
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        ));
+    }
+    let owner = element("span", case["owner"].as_str().unwrap(), children);
+    let mut line = Vec::new();
+    if case["prefix"] == true {
+        line.push(element(
+            "span",
+            "display:inline-block;width:25px;height:20px;vertical-align:top",
+            Vec::new(),
+        ));
+    }
+    if case["text"] == true {
+        line.push(Node::Text("Hello".into()));
+    }
+    let owner_index = line.len();
+    line.push(owner);
+    if case["after"] == true {
+        line.push(element(
+            "span",
+            "display:inline-block;width:10px;height:10px;vertical-align:top",
+            Vec::new(),
+        ));
+    }
+    let css = if case["text"] == true {
+        "line-height:24px;font-family:Inter;font-size:16px"
+    } else {
+        "line-height:0;font-family:Inter;font-size:16px"
+    };
+    let root = element("div", css, line);
+    (root, owner_index, has_flow)
+}
+
+#[test]
+fn definite_inline_block_fixed_geometry_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-inline-block-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-inline-block-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let (root, owner_index, has_flow) = inline_block_case_tree(case);
+        let fonts = turbo_dom_layout::test_support::fixture_fonts();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let tree = literal::tree(&[root]);
+        let mut identities = vec![
+            identity(1, &[0, owner_index]),
+            identity(2, &[0, owner_index, usize::from(has_flow)]),
+        ];
+        if case["absolute"] == true {
+            identities.push(identity(3, &[0, owner_index, usize::from(has_flow) + 1]));
+        }
+        if case["after"] == true {
+            identities.push(identity(4, &[0, owner_index + 1]));
+        }
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &identities,
+            &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let owner_css = case["owner"].as_str().unwrap();
+        if !owner_css.contains("vertical-align:top") {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{case}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap();
+        for (index, expected) in case["rects"].as_array().unwrap().iter().enumerate() {
+            let id = (index + 1) as u64;
+            let rect = border(&snapshot, id).transformed_bounds;
+            for (actual, wanted) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(expected.as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - wanted.as_f64().unwrap()).abs() < 0.02,
+                    "{case}: {id}: {actual} vs {wanted}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn unverified_inline_block_fixed_profiles_fail_closed() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for css in [
+        "height:80px;vertical-align:top",
+        "width:100px;height:auto;min-height:80px;max-height:80px;vertical-align:top",
+        "width:100px;height:80px;vertical-align:middle",
+        "width:100px;height:80px;vertical-align:top;position:sticky",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:10%",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1em",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1rem",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1px\u{a0}",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1px\x0b",
+        "width:100px;height:80px;vertical-align:top;position:relative;--x:1px\u{a0};left:var(--x)",
+        "width:100px;height:80px;vertical-align:top;position:relative;inset-inline-start:5px",
+        "width:100px;height:80px;vertical-align:top;box-sizing:border-box",
+        "width:100px;height:80px;vertical-align:top;writing-mode:vertical-rl",
+    ] {
+        let child = element(
+            "span",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "span",
+            &format!("display:inline-block;transform:translate(1px,2px);{css}"),
+            vec![child],
+        );
+        let tree = literal::tree(&[owner]);
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{css}"
+        );
+    }
+}
+
+#[test]
+fn large_relative_inline_fixed_work_is_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (has_fixed, expected_error) in [(true, true), (false, false)] {
+        let children = if has_fixed {
+            vec![element(
+                "span",
+                "position:fixed;width:20px;height:10px",
+                Vec::new(),
+            )]
+        } else {
+            Vec::new()
+        };
+        let owner = element("span", "display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;vertical-align:top;transform:translate(1px,2px)", children);
+        let mut nodes = vec![owner];
+        nodes.extend((0..256).map(|_| element("div", "", Vec::new())));
+        let tree = literal::tree(&nodes);
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert_eq!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            expected_error
+        );
+    }
+}
+
+#[test]
+fn relative_inline_variable_insets_remain_guarded_through_stylesheets_and_inheritance() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    for (css, parent_css, owner_css) in [
+        ("#owner { left:var(--x); --x:1px\u{a0} }", "", ""),
+        (
+            "",
+            "position:relative;--x:1px\u{a0};left:var(--x)",
+            "left:inherit",
+        ),
+        ("#owner { inset-inline-start:var(--missing, 1px) }", "", ""),
+    ] {
+        let child = element(
+            "span",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let mut owner = element("span", &format!("display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px);{owner_css}"), vec![child]);
+        if let Node::Element(ref mut element) = owner {
+            element.attrs.push(Attr {
+                name: "id".into(),
+                value: "owner".into(),
+            });
+        }
+        let tree = literal::tree(&[element("div", parent_css, vec![owner])]);
+        let cascade = build_cascade(css, "", turbo_dom_layout::style::TokenSet::default());
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{css} {parent_css}"
+        );
+    }
+}
+
+#[test]
+fn column_flex_fixed_only_item_requires_content_proof() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-column-flex-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-column-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let item = element("div", case["item"].as_str().unwrap(), vec![fixed]);
+        let parent = element("div", case["parent"].as_str().unwrap(), vec![item]);
+        let tree = literal::tree(&[parent]);
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn redundant_individual_transforms_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-identity-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-identity-chrome-control.mjs"
+            ))
+        )
+    );
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["cases"].as_array().unwrap() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);{declaration}"), vec![fixed])];
+        let snapshot = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        let got = border(&snapshot, 2).transformed_bounds;
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [got.x, got.y, got.width, got.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                "{declaration}"
+            );
+        }
+        assert_eq!(case["hit"], "c");
+    }
+}
+
+#[test]
+fn individual_transform_profiles_without_literal_evidence_stay_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "translate:1px",
+        "rotate:1deg",
+        "scale:2",
+        "translate:0px\u{a0}",
+        "--x:0px;translate:var(--x)",
+        "transform:none;translate:0px",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(10px,20px);{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_individual_identity_requires_proven_owner_profile() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "rotate:1deg",
+        "contain:layout;translate:10px",
+        "scale:2",
+        "translate:1px",
+        "translate:0px\u{a0}",
+        "--t:0px;translate:var(--t)",
+        "position:relative",
+        "float:left",
+        "display:inline",
+        "width:100%",
+        "height:auto",
+        "padding:1px",
+        "filter:blur(1px)",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;translate:0px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_individual_identity_properties_create_fixed_owner() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in ["translate:0px", "rotate:0deg", "scale:1"] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("display:block;width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        );
+        let nodes = vec![element(
+            "div",
+            "position:absolute;left:40px;top:30px",
+            vec![owner],
+        )];
+        let snapshot = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap_or_else(|e| panic!("{declaration}: {e:?}"));
+        let rect = border(&snapshot, 3).transformed_bounds;
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            [45.0, 37.0, 20.0, 10.0],
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn additional_individual_identity_forms_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-identity-forms-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-identity-forms-chrome-control.mjs"
+            ))
+        )
+    );
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["cases"].as_array().unwrap() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);{declaration}"), vec![fixed])];
+        let snapshot = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        let got = border(&snapshot, 2).transformed_bounds;
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [got.x, got.y, got.width, got.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                "{declaration}"
+            );
+        }
+        assert_eq!(case["hit"], "c");
+    }
+}
+
+#[test]
+fn unparsed_individual_identity_forms_remain_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "translate:+0px",
+        "translate:0e0px",
+        "translate:0px/**/0px",
+        "translate:0p\\78",
+        "translate:0px\u{b}0px",
+        "translate:0px\u{a0}0px",
+        "rotate:+0deg",
+        "scale:1e0",
+        "scale:1 1 1",
+        "--x:0;translate:var(--x)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_identity_forms_match_chrome158() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-identity-forms-chrome158.json")).unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["standaloneCases"].as_array().unwrap() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        )];
+        let snapshot = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap_or_else(|e| panic!("{declaration}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        let expected = case["rect"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_f64().unwrap() as f32)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height].as_slice(),
+            expected,
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn individual_translation_rejects_unproven_profiles_with_source_ids() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "translate:1% 2% 3%",
+        "transform-box:content-box;translate:1%",
+        "translate:1px 2px 3px",
+        "translate:1.px",
+        "translate:1e100px",
+        "translate:1000001px",
+        "translate:1px\u{a0}",
+        "--t:1px;translate:var(--t)",
+        "rotate:1deg",
+        "scale:2",
+        "transform:translate(1px)",
+        "display:inline",
+        "padding:1px",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;translate:1px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn individual_percent_translate_uses_chrome_reference_box() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/individual-percent-owner-chrome158.json"
+    ))
+    .unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["referenceCases"].as_array().unwrap() {
+        let style = case["style"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;{style}"),
+            vec![child],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if style.contains("10.01px") || style.contains("0.001px") || style.contains("1000000000px")
+        {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{style}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{style}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{style}"
+            );
+        }
+    }
+}
+
+#[test]
+fn individual_scale_requires_proven_owner_and_nonsingular_factors() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "scale:0",
+        "scale:0.1",
+        "scale:9",
+        "scale:1e100",
+        "scale:1.",
+        "scale:50%",
+        "scale:1 2 3",
+        "scale:2\u{a0}",
+        "--s:2;scale:var(--s)",
+        "translate:2px",
+        "rotate:10deg",
+        "transform-origin:0 0",
+        "transform-box:content-box",
+        "width:10.01px",
+        "height:1000001px",
+        "display:inline",
+        "padding:1px",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;scale:2;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn individual_scale_matches_chrome_reference_box_boundaries() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/individual-scale-owner-chrome158.json"
+    ))
+    .unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["referenceCases"].as_array().unwrap() {
+        let style = case["style"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;{style}"),
+            vec![child],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if style.contains("10.01px") || style.contains("scale:0 1") {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{style}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{style}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{style}: {actual} vs {expected}"
+            );
+        }
+    }
+}
+
+#[test]
+fn individual_rotate_matches_chrome_reference_box_boundaries() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/individual-rotate-owner-chrome158.json"
+    ))
+    .unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["referenceCases"].as_array().unwrap() {
+        let style = case["style"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;{style}"),
+            vec![child],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if style.contains("10.01px")
+            || style.contains("1000000px")
+            || style.contains("89.999deg")
+            || style.contains("45.25deg")
+        {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{style}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{style}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{style}: {actual} vs {expected}"
+            );
+        }
+    }
+}
+
+#[test]
+fn individual_rotate_requires_proven_owner_and_literal_angle() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "rotate:361deg",
+        "rotate:1e100deg",
+        "rotate:1.deg",
+        "rotate:1rad",
+        "rotate:calc(90deg)",
+        "rotate:90deg\u{a0}",
+        "--r:90deg;rotate:var(--r)",
+        "translate:2px",
+        "scale:2",
+        "transform-origin:0 0",
+        "transform-box:content-box",
+        "width:10.01px",
+        "height:1000001px",
+        "display:inline",
+        "padding:1px",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;rotate:90deg;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn relative_individual_fixed_owners_match_chrome() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/relative-fixed-owner-chrome158.json")).unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["relativeCases"].as_array().unwrap() {
+        let owner = case["owner"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let p = element(
+            "div",
+            &format!("display:block;width:100px;height:80px;{owner}"),
+            vec![child],
+        );
+        let nodes = vec![element(
+            "div",
+            "position:absolute;left:40px;top:30px",
+            vec![p],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if owner.contains("10.01px") {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{owner}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{owner}: {e:?}"));
+        let rect = border(&snapshot, 3).transformed_bounds;
+        for (got, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                "{owner}: {got} vs {want}"
+            );
+        }
+    }
+}
+
+#[test]
+fn relative_fixed_owner_rejects_unproven_insets_and_flow() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "left:10%",
+        "top:10%",
+        "left:1000001px",
+        "left:1px\u{a0}",
+        "--x:10px;left:var(--x)",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "inset-inline-start:5px",
+        "padding:1px",
+        "overflow:auto",
+    ] {
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes=vec![element("div",&format!("display:block;position:relative;width:100px;height:80px;will-change:transform;{declaration}"),vec![child])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
 }

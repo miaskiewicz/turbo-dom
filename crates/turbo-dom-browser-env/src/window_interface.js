@@ -25,7 +25,56 @@
     define(g, 'Window', { value: Window, writable: true, configurable: true });
   }
   const proto = Window.prototype;
-  const properties = setPrototype({}, target);
+  const namedDocument = g.document, namedLookup = ns.windowNamedLookup,
+    namedCollection = ns.windowNamedCollection, frameWindow = ns.frameWindowForElement;
+  delete ns.windowNamedLookup; delete ns.windowNamedCollection;
+  const collections = new Map(), mapGet = Map.prototype.get, mapSet = Map.prototype.set,
+    mapDelete = Map.prototype.delete, mapForEach = Map.prototype.forEach,
+    mapSize = Object.getOwnPropertyDescriptor(Map.prototype, 'size').get,
+    WeakRefValue = WeakRef, deref = WeakRef.prototype.deref,
+    Finalizer = FinalizationRegistry, registerFinalizer = FinalizationRegistry.prototype.register;
+  const finalizer = new Finalizer(key => {
+    const ref = apply(mapGet, collections, [key]);
+    if (ref && !apply(deref, ref, [])) apply(mapDelete, collections, [key]);
+  });
+  const namedValue = key => {
+    const rows = namedLookup(namedDocument, key);
+    if (!rows) return undefined;
+    const frames = rows[0], elements = rows[1];
+    if (frames.length) {
+      // Frame names need a private, lifecycle-safe WindowProxy provider.
+      if (typeof frameWindow !== 'function') return undefined;
+      for (let i = 0; i < frames.length; i++) {
+        const window = frameWindow(frames[i]);
+        if (window != null) return window;
+      }
+    }
+    if (elements.length === 0) return undefined;
+    if (elements.length === 1) return elements[0];
+    let ref = apply(mapGet, collections, [key]), collection = ref && apply(deref, ref, []);
+    if (!collection) {
+      collection = namedCollection(() => namedLookup(namedDocument, key)[1]);
+      ref = new WeakRefValue(collection);
+      apply(mapSet, collections, [key, ref]);
+      apply(registerFinalizer, finalizer, [collection, key]);
+      if (apply(mapSize, collections, []) > 1024) apply(mapForEach, collections, [(value, name) => {
+        if (!apply(deref, value, [])) apply(mapDelete, collections, [name]);
+      }]);
+    }
+    return collection;
+  };
+  const properties = ns.makeNamedObject(target, function (operation, key, value, throws) {
+    if (operation === 'keys') return [];
+    if (operation === 'set') return undefined;
+    const result = namedValue(key);
+    if (result === undefined) return undefined;
+    if (operation === 'get') return result;
+    if (operation === 'has') return true;
+    if (operation === 'descriptor') return { __proto__: null, value: result, writable: true, enumerable: false, configurable: true };
+    if (operation === 'delete') return false;
+    if (operation === 'define') { if (throws) throw new ErrorType('Cannot define a named Window property'); return true; }
+    return undefined;
+  });
   define(properties, Symbol.toStringTag, { value: 'WindowProperties', configurable: true });
   setPrototype(proto, properties);
   setPrototype(Window, g.EventTarget);

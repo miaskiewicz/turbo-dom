@@ -1,0 +1,50 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "sourceSha256": "c80aac73d637ed364f65ab3a73153e9cf0f1905720361dd72a2bd689fcb19d37",
+  "collectorSha256": "cc0963200eee493cdc1bce92c57495a30b7f2e7e6868b00721db3c98d00ca04d",
+  "result": {
+    "html": [
+      true,
+      "",
+      null
+    ],
+    "xml": [
+      true,
+      "",
+      null
+    ],
+    "xhtml": [
+      true,
+      "",
+      null
+    ],
+    "adoptHtml": [
+      true,
+      "",
+      null
+    ],
+    "adoptXml": [
+      true,
+      "",
+      null
+    ],
+    "surrogate": [
+      true,
+      "",
+      55296
+    ],
+    "htmlToXml": [
+      true,
+      "",
+      null,
+      true
+    ],
+    "xmlToHtml": [
+      true,
+      "",
+      null,
+      true
+    ]
+  }
+}

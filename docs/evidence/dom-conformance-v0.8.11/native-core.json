@@ -1,0 +1,187 @@
+{
+  "engine": "Rust native core",
+  "kind": "spec-derived Rust API probes, not WPT execution",
+  "results": [
+    {
+      "name": "siblings track tree order",
+      "status": "pass"
+    },
+    {
+      "name": "insertBefore self preserves order",
+      "status": "pass"
+    },
+    {
+      "name": "append existing child moves to end",
+      "status": "pass"
+    },
+    {
+      "name": "append moves child between parents",
+      "status": "pass"
+    },
+    {
+      "name": "setAttribute replaces value",
+      "status": "pass"
+    },
+    {
+      "name": "removeAttribute removes value",
+      "status": "pass"
+    },
+    {
+      "name": "textContent replaces and detaches children",
+      "status": "pass"
+    },
+    {
+      "name": "append transfers fragment children",
+      "status": "pass"
+    },
+    {
+      "name": "append children preserves order and parents",
+      "status": "pass"
+    },
+    {
+      "name": "insertBefore moves an existing child",
+      "status": "pass"
+    },
+    {
+      "name": "insertBefore transfers fragment children",
+      "status": "pass"
+    },
+    {
+      "name": "removeChild detaches a child",
+      "status": "pass"
+    }
+  ],
+  "probeSha256": "3abe6f496cbea3af265976cb0b817f99850b5ae8f191fce24c6cb0648ca236e6",
+  "probeNote": "Build source identity must be verified separately.",
+  "wpt": {
+    "outcome": "unsupported",
+    "reason": "Rust core has no JavaScript WPT execution host; these are independent spec-derived Rust API probes."
+  },
+  "chrome": {
+    "version": "158.0.8127.88",
+    "results": [
+      {
+        "name": "siblings track tree order",
+        "status": "pass"
+      },
+      {
+        "name": "insertBefore self preserves order",
+        "status": "pass"
+      },
+      {
+        "name": "append existing child moves to end",
+        "status": "pass"
+      },
+      {
+        "name": "append moves child between parents",
+        "status": "pass"
+      },
+      {
+        "name": "setAttribute replaces value",
+        "status": "pass"
+      },
+      {
+        "name": "removeAttribute removes value",
+        "status": "pass"
+      },
+      {
+        "name": "textContent replaces and detaches children",
+        "status": "pass"
+      },
+      {
+        "name": "append transfers fragment children",
+        "status": "pass"
+      },
+      {
+        "name": "append children preserves order and parents",
+        "status": "pass"
+      },
+      {
+        "name": "insertBefore moves an existing child",
+        "status": "pass"
+      },
+      {
+        "name": "insertBefore transfers fragment children",
+        "status": "pass"
+      },
+      {
+        "name": "removeChild detaches a child",
+        "status": "pass"
+      }
+    ]
+  },
+  "comparison": [
+    {
+      "name": "siblings track tree order",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "insertBefore self preserves order",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "append existing child moves to end",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "append moves child between parents",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "setAttribute replaces value",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "removeAttribute removes value",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "textContent replaces and detaches children",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "append transfers fragment children",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "append children preserves order and parents",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "insertBefore moves an existing child",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "insertBefore transfers fragment children",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    },
+    {
+      "name": "removeChild detaches a child",
+      "native": "pass",
+      "chrome": "pass",
+      "matches": true
+    }
+  ]
+}

@@ -1,3 +1,19 @@
+import {Touch,TouchList} from './touch-device.mjs';
+import {OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack, canvasClone} from './canvas.mjs';
+import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
+import {createWindowNamedAccess} from './window-named-properties.mjs';
+import {registerXPathWindow,unregisterXPathWindow,xpathConstructor,getXPathSupport} from './xpath.mjs';
+import { ValidityState } from './form-validity.mjs';
+import { ErrorEvent, installErrorReporting, uninstallErrorReporting } from './error-reporting.mjs';
+import {installBodyWindowEventHandlers} from './body-window-events.mjs';
+import { AbortController, AbortSignal, readControllerSignal } from './abort.mjs';
+import { DOMError } from './dom-error.mjs';
+import { documentConformanceProfile, documentUsesStandard, resolveDomConformance } from './conformance.mjs';
+import { createEventTargetScope, createScopedEventTargetConstructor, setEventTargetScopeWindow, registerScopedEventTarget, setEventClock, dispatchTrustedEvent, registerEventTargetConformance, installEventCreationWindowReader } from './events.mjs';
+import { installObservable, getObservableSupport } from './observable.mjs';
+import {parserAllowsOptionalNativeHost} from './parser.mjs';
+import {NodeList, HTMLCollection, NamedNodeMap} from './collections.mjs';
+import { createWindowURLState, setWindowURLLocation, resolveWindowURLToken } from './window-url-state.mjs';
 import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
@@ -13,24 +29,56 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 import {
   Storage, makeMatchMedia,
   IntersectionObserver, ResizeObserver,
-  FileReader, makeCanvasStub,
+  FileReader as FileReaderBase,
   makeLocation, makeHistory,
 } from './stubs.mjs';
-import { DOMRect, DOMRectReadOnly } from './dom-rect.mjs';
+import { DOMRect, DOMRectReadOnly, DOMRectList } from './dom-rect.mjs';
 import { makeGetComputedStyle } from './cascade.mjs';
 import { makeDefaultGetComputedStyle } from './css-default.mjs';
 import { makeCustomElements, constructCustomElement } from './custom-elements.mjs';
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Element, SVGElement, MathMLElement, Text, Comment, Document, DocumentFragment, DocumentType, Event, CustomEvent,
-  MutationObserver, DOMParser, XMLSerializer, ShadowRoot,
+  isRuntimeElement, customElementTreeNamespace, customElementTreeLocalName, readNodeCreationWindow, Node, Attr, Element, HTMLElement, DOMTokenList, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLCanvasElement, HTMLVideoElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLSelectElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, SVGAElement, HTMLAnchorElement, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, AbstractRange, NodeRange, StaticRange, OpaqueRange, HTMLInputElement, HTMLTextAreaElement, Event, CustomEvent,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, ShadowRoot, NodeIterator, TreeWalker, createWindowTextRealm,
 } from './dom.mjs';
 import {
-  EventTarget,
+  EventTarget, ownEventRealmGlobal, unregisterWindowEventTarget, readWindowCurrentEvent, dispatchWindowEvent, installEventWindowBrand, registerWindowEventTarget, addWindowEventListener, removeWindowEventListener,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent,
 } from './events.mjs';
+
+const OwnedWindowTypeError=TypeError;
+function ownedDescriptor(raw) {
+  const result={__proto__:null,configurable:raw.configurable,enumerable:raw.enumerable};
+  if(windowHasOwn(raw,'value')){result.value=raw.value;result.writable=raw.writable;}
+  else{result.get=raw.get;result.set=raw.set;}
+  return result;
+}
+const ownedMapGet=Map.prototype.get,ownedMapSet=Map.prototype.set,ownedMapHas=Map.prototype.has;
+const windowSet = Set, windowSetHas = Set.prototype.has, windowSetAdd = Set.prototype.add;
+const windowSignalFactories = {__proto__:null,abort:AbortSignal.abort,timeout:AbortSignal.timeout,any:AbortSignal.any};
+const windowEventTargetHasInstance = EventTarget[Symbol.hasInstance];
+const windowEventTargetInstanceCheck = value => eventWindowApply(windowEventTargetHasInstance, EventTarget, [value]);
+const windowTypeError=TypeError,windowError=Error;
+const windowReflectOwnKeys = Reflect.ownKeys, windowSetPrototype = Object.setPrototypeOf, windowGetPrototype=Object.getPrototypeOf, windowReflectConstruct = Reflect.construct, windowReflectDelete = Reflect.deleteProperty, windowReflectDescriptor = Reflect.getOwnPropertyDescriptor, windowReflectDefine = Reflect.defineProperty, windowReflectSet = Reflect.set, windowDefine = Object.defineProperty, windowCreate = Object.create, windowObjectPrototype = Object.prototype, windowHasOwn = Object.hasOwn;
+const conformanceInterfaces = new WeakMap([EventTarget,AbortSignal,AbortController].map(original=>{
+  const raw=Object.getOwnPropertyDescriptors(original.prototype),descriptors={__proto__:null};
+  for(const key of Reflect.ownKeys(raw))descriptors[key]={__proto__:null,...raw[key]};
+  return [original,{__proto__:null,name:original.name,length:original.length,descriptors}];
+}));
+const windowInterfaceGlobals = {__proto__:null, Event:1, ErrorEvent:1, CustomEvent:1, EventTarget:1, Observable:1, Subscriber:1, AbortController:1, AbortSignal:1, Node:1, Document:1, DOMImplementation:1, ProcessingInstruction:1, DocumentType:1, Element:1, Attr:1, CharacterData:1, Text:1, Comment:1, NodeIterator:1, TreeWalker:1, NodeFilter:1, NodeList:1, HTMLCollection:1, NamedNodeMap:1, AbstractRange:1, NodeRange:1, StaticRange:1, OpaqueRange:1, HTMLInputElement:1, HTMLTextAreaElement:1};
+const ownedWindowInterfaceGlobals = {__proto__:null, ...windowInterfaceGlobals, Window:1, MutationObserver:1, MutationRecord:1, XMLDocument:1, DocumentFragment:1, ShadowRoot:1, CDATASection:1, Range:1, DOMTokenList:1, XPathResult:1, XPathExpression:1, XPathEvaluator:1};
+const windowHandlerPrototype = {__proto__:null, preventExtensions() { return false; }};
+// Preserve unspecified fields when changing a virtual static property.
+function materializeStatic(target, key, deleted) {
+  if (!windowHasOwn(STATIC_BASE, key) || (deleted !== undefined && eventWindowApply(windowSetHas, deleted, [key])) || windowReflectDescriptor(target, key) !== undefined) return true;
+  return windowReflectDefine(target, key, {__proto__:null, configurable:true, enumerable:windowInterfaceGlobals[key] !== 1, writable:true, value:STATIC_BASE[key]});
+}
+const eventWindows = new WeakSet();
+const eventWindowHas = WeakSet.prototype.has, eventWindowAdd = WeakSet.prototype.add, eventWindowDelete=WeakSet.prototype.delete, eventWindowApply = Reflect.apply;
+installEventWindowBrand(value => eventWindowApply(eventWindowHas, eventWindows, [value]));
+installEventCreationWindowReader(readNodeCreationWindow);
 
 // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
 // Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
@@ -52,11 +100,115 @@ class ClipboardEvent extends Event {
 // FormData that preserves File/Blob identity. Node's global FormData clones
 // entries into anonymous Blobs (losing the File reference + filename); tests that
 // assert `fd.get('file') === file` need the original kept.
+const formDataBrands = new WeakSet(), constructingFormEntries = new WeakSet();
+const formSetHas = WeakSet.prototype.has, formSetAdd = WeakSet.prototype.add, formSetDelete = WeakSet.prototype.delete;
+const formApply = Reflect.apply, formArrayPush = Array.prototype.push;
+class FormDataEvent extends Event {
+  #formData;
+  constructor(type, init) {
+    if (arguments.length < 2) throw new TypeError('FormDataEvent requires an event dictionary');
+    super(type, init);
+    const data = init?.formData;
+    if (!formApply(formSetHas, formDataBrands, [data])) throw new TypeError('Expected FormData');
+    this.#formData = data;
+  }
+  get formData() { return this.#formData; }
+}
+Object.defineProperty(FormDataEvent.prototype, 'formData', {enumerable:true});
+Object.defineProperty(FormDataEvent.prototype, Symbol.toStringTag, {value:'FormDataEvent', configurable:true});
+
+function validateFormDataArguments(form, submitter) {
+  const html = 'http://www.w3.org/1999/xhtml';
+  if (form !== undefined && (!(isRuntimeElement(form)) || form.namespaceURI !== html || form.localName !== 'form')) throw new TypeError('Expected an HTML form');
+  if (submitter !== null && (!(isRuntimeElement(submitter)) || submitter.namespaceURI !== html)) throw new TypeError('Expected an HTMLElement');
+  if (form === undefined) return;
+  validateFormDataSubmitter(form, submitter, html);
+}
+function validateFormDataSubmitter(form, submitter, html) {
+  if (submitter !== null) {
+    if (!(isRuntimeElement(submitter)) || submitter.namespaceURI !== html || !((submitter.localName === 'button' && submitter.type === 'submit') || (submitter.localName === 'input' && ['submit', 'image'].includes(submitter.type)))) throw new TypeError('Expected a submit button');
+    if (submitter.form !== form) throw new DOMException('Submitter belongs to another form', 'NotFoundError');
+  }
+}
+function formControlDisabled(control, html) {
+  let disabled = false;
+  for (let parent = control.parentElement; parent; parent = parent.parentElement) {
+    if (parent.namespaceURI !== html || parent.localName !== 'fieldset' || !parent.disabled) continue;
+    const legend = Array.from(parent.children).find(child => child.namespaceURI === html && child.localName === 'legend');
+    if (!legend || !legend.contains(control)) { disabled = true; break; }
+  }
+  return disabled;
+}
+function skipDisabledControl(control) { return control.disabled || control.closest('datalist'); }
+function skipNamedControl(control, tag, type, name) { return !name || (tag === 'input' && ['checkbox', 'radio'].includes(type) && !control.checked); }
+function hasControlDirname(tag,type) { return tag === 'textarea' || (tag === 'input' && ['hidden', 'text', 'search', 'tel', 'url', 'email', 'password'].includes(type)); }
+function isNamedSubmitInput(name,tag,type) { return name && tag === 'input' && type === 'submit'; }
+function isSubmitControl(tag,type) { return tag === 'button' || (tag === 'input' && ['submit', 'reset', 'button', 'image'].includes(type)); }
+function submitControlValue(control) { return control.value || (control.hasAttribute('value') ? '' : 'Submit'); }
+function formControlValue(control,tag,type,name) { return tag === 'button' ? control.getAttribute('value') ?? '' : tag === 'input' && type === 'hidden' && name === '_charset_' ? 'UTF-8' : control.value; }
 class TurboFormData {
-  constructor() { this.__entries = []; }
-  append(name, value, filename) { this.__entries.push([String(name), this.__wrap(value, filename)]); }
-  set(name, value, filename) { this.delete(name); this.append(name, value, filename); }
-  __wrap(value, filename) {
+  #entries = [];
+  constructor(form = undefined, submitter = null) {
+    formApply(formSetAdd, formDataBrands, [this]);
+    validateFormDataArguments(form, submitter);
+    if (form === undefined) return;
+    if (formApply(formSetHas, constructingFormEntries, [form])) throw new DOMException('Form entries are already being constructed', 'InvalidStateError');
+    formApply(formSetAdd, constructingFormEntries, [form]);
+    try {
+      for (const control of form.getRootNode().querySelectorAll('input, textarea, select, button')) {
+        this.#appendControl(control, form, submitter);
+      }
+      dispatchTrustedEvent(form, new FormDataEvent('formdata', {bubbles:true, formData:this}));
+    } finally { formApply(formSetDelete, constructingFormEntries, [form]); }
+  }
+  #appendControl(control, form, submitter) {
+    const html = 'http://www.w3.org/1999/xhtml';
+    if (control.namespaceURI !== html || control.form !== form) return;
+    const tag = control.localName, type = control.type, name = control.getAttribute('name');
+    if (skipDisabledControl(control)) return;
+    const disabled = formControlDisabled(control, html);
+    if (disabled || !['input', 'textarea', 'select', 'button'].includes(tag)) return;
+    if (this.#appendSubmitControl(control, submitter, tag, type, name)) return;
+    if (skipNamedControl(control, tag, type, name)) return;
+    this.#appendControlValue(control, tag, type, name);
+    if (hasControlDirname(tag,type)) this.#appendDirname(control);
+  }
+  #appendSubmitControl(control, submitter, tag, type, name) {
+    if (isNamedSubmitInput(name,tag,type)) {
+      this.#appendDirname(control);
+      if (control === submitter) this.#append(name, submitControlValue(control));
+      return true;
+    }
+    if (isSubmitControl(tag,type)) {
+      if (control !== submitter) return true;
+      if (type === 'image') { const prefix = name ? `${name}.` : ''; this.#append(`${prefix}x`, '0'); this.#append(`${prefix}y`, '0'); return true; }
+    }
+    return false;
+  }
+  #appendControlValue(control, tag, type, name) {
+    if (tag === 'select') this.#appendSelectedOptions(control, name);
+    else if (tag === 'input' && type === 'file') this.#appendFiles(control, name);
+    else this.#append(name, formControlValue(control, tag, type, name));
+  }
+  #appendDirname(control) {
+    const dirname = control.getAttribute('dirname');
+    if (dirname) this.#append(dirname, control.matches(':dir(rtl)') ? 'rtl' : 'ltr');
+  }
+  #appendSelectedOptions(control, name) {
+    for (const option of control.options) {
+      if (option.selected && !option.disabled && !(option.parentElement?.localName === 'optgroup' && option.parentElement.disabled)) this.#append(name, option.value);
+    }
+  }
+  #appendFiles(control, name) {
+    const files = control.files;
+    if (files?.length) for (const file of files) this.#append(name, file);
+    else this.#append(name, new TURBO_FILE([], '', {type: 'application/octet-stream'}));
+  }
+
+  #append(name, value, filename) { formApply(formArrayPush, this.#entries, [[String(name), this.#wrap(value, filename)]]); }
+  append(name, value, filename) { this.#append(name, value, filename); }
+  set(name, value, filename) { this.delete(name); this.#append(name, value, filename); }
+  #wrap(value, filename) {
     // string values coerce; File/Blob are kept by reference (optionally re-named)
     if (value == null || typeof value !== 'object') return String(value);
     if (filename !== undefined && globalThis.Blob && value instanceof globalThis.Blob && value.name !== filename) {
@@ -64,14 +216,14 @@ class TurboFormData {
     }
     return value;
   }
-  get(name) { const e = this.__entries.find((x) => x[0] === String(name)); return e ? e[1] : null; }
-  getAll(name) { return this.__entries.filter((x) => x[0] === String(name)).map((x) => x[1]); }
-  has(name) { return this.__entries.some((x) => x[0] === String(name)); }
-  delete(name) { this.__entries = this.__entries.filter((x) => x[0] !== String(name)); }
-  forEach(cb, thisArg) { for (const [k, v] of this.__entries) cb.call(thisArg, v, k, this); }
-  *entries() { for (const e of this.__entries) yield [e[0], e[1]]; }
-  *keys() { for (const e of this.__entries) yield e[0]; }
-  *values() { for (const e of this.__entries) yield e[1]; }
+  get(name) { const e = this.#entries.find((x) => x[0] === String(name)); return e ? e[1] : null; }
+  getAll(name) { return this.#entries.filter((x) => x[0] === String(name)).map((x) => x[1]); }
+  has(name) { return this.#entries.some((x) => x[0] === String(name)); }
+  delete(name) { this.#entries = this.#entries.filter((x) => x[0] !== String(name)); }
+  forEach(cb, thisArg) { for (const [k, v] of this.#entries) cb.call(thisArg, v, k, this); }
+  *entries() { for (const e of this.#entries) yield [e[0], e[1]]; }
+  *keys() { for (const e of this.#entries) yield e[0]; }
+  *values() { for (const e of this.#entries) yield e[1]; }
   [Symbol.iterator]() { return this.entries(); }
 }
 
@@ -79,7 +231,8 @@ class TurboFormData {
 // `el instanceof HTMLXElement` is true only for elements with the matching
 // localName (matcher = string or RegExp). Avoids aliasing every interface to
 // Element (which made `instanceof HTMLAnchorElement` true for ALL elements).
-function tagClass(matcher) {
+const interfaceHasInstance = Function.prototype[Symbol.hasInstance];
+function tagClass(matcher, Base=HTMLElement) {
   const test = typeof matcher === 'string' ? (n) => n === matcher : (n) => matcher.test(n);
   // a customized built-in's super() (custom-elements.mjs) returns the element being
   // constructed or upgraded; anything else is Chrome's TypeError
@@ -88,12 +241,12 @@ function tagClass(matcher) {
     if (custom !== null) return custom;
     throw new TypeError('Illegal constructor');
   };
-  // share Element.prototype so prototype-level spies/reads resolve (e.g.
-  // vi.spyOn(HTMLAnchorElement.prototype, 'click')); instanceof is decided by
-  // the tag matcher below, not the prototype chain.
-  C.prototype = Element.prototype;
+  C.prototype = Base.prototype;
   Object.defineProperty(C, Symbol.hasInstance, {
-    value: (o) => o != null && o.nodeType === 1 && test(o.localName),
+    value: function (o) {
+      if (this !== C) return eventWindowApply(interfaceHasInstance, this, [o]);
+      return isRuntimeElement(o) && customElementTreeNamespace(o)===(Base===SVGElement?'svg':'') && test(customElementTreeLocalName(o));
+    },
   });
   return C;
 }
@@ -125,13 +278,90 @@ class MessagePort extends EventTarget {
     }, 0);
   }
 }
+export const runtimePortPostMessage = MessagePort.prototype.postMessage;
+const runtimeChannelConstructors = new WeakSet(), runtimePortConstructors = new WeakSet();
+const runtimeChannelHas = WeakSet.prototype.has, runtimeChannelAdd = WeakSet.prototype.add;
+export function isRuntimePortConstructor(constructor) {
+  return runtimeChannelApply(runtimeChannelHas, runtimePortConstructors, [constructor]);
+}
+export function isRuntimeChannelConstructor(constructor) {
+  return runtimeChannelApply(runtimeChannelHas, runtimeChannelConstructors, [constructor]);
+}
+const runtimeChannels = new WeakMap();
+const runtimeChannelGet = WeakMap.prototype.get, runtimeChannelSet = WeakMap.prototype.set;
+const runtimeChannelApply = Reflect.apply;
+export function readRuntimeChannelPorts(channel) {
+  const pair = runtimeChannelApply(runtimeChannelGet, runtimeChannels, [channel]);
+  return pair ? [pair[0], pair[1]] : null;
+}
 class MessageChannel {
   constructor() {
-    this.port1 = new MessagePort();
-    this.port2 = new MessagePort();
-    this.port1.__other = this.port2;
-    this.port2.__other = this.port1;
+    const port1 = new MessagePort(), port2 = new MessagePort();
+    this.port1 = port1;
+    this.port2 = port2;
+    port1.__other = port2;
+    port2.__other = port1;
+    runtimeChannelApply(runtimeChannelSet, runtimeChannels, [this, [port1, port2]]);
   }
+}
+
+runtimeChannelApply(runtimeChannelAdd, runtimeChannelConstructors, [MessageChannel]);
+runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [MessagePort]);
+function captureMessagePrototype(Constructor) {
+  const descriptors={__proto__:null},keys=windowReflectOwnKeys(Constructor.prototype);
+  for(let i=0;i<keys.length;i++)descriptors[keys[i]]={__proto__:null,...windowReflectDescriptor(Constructor.prototype,keys[i])};
+  return descriptors;
+}
+const observablePortDescriptors=captureMessagePrototype(MessagePort);
+const observableChannelDescriptors=captureMessagePrototype(MessageChannel);
+const fileReaderDescriptors=captureMessagePrototype(FileReaderBase);
+function fileReaderConstructor(document, Target) {
+  class FileReader extends Target {
+    constructor() {
+      super(); registerEventTargetConformance(this, document);
+      this.result=null;this.error=null;this.readyState=0;
+      this.onload=null;this.onloadend=null;this.onerror=null;
+    }
+  }
+  for(const key of windowReflectOwnKeys(fileReaderDescriptors))if(key!=='constructor')windowDefine(FileReader.prototype,key,fileReaderDescriptors[key]);
+  windowDefine(FileReader.prototype,Symbol.toStringTag,{value:'FileReader',configurable:true});
+  return FileReader;
+}
+function scopedMessagePrototype(Constructor,descriptors,parent) {
+  const prototype=windowCreate(parent,descriptors);
+  windowDefine(prototype,'constructor',{__proto__:null,value:Constructor,writable:true,configurable:true});
+  windowDefine(Constructor,'length',{__proto__:null,value:0,configurable:true});
+  windowDefine(Constructor,'prototype',{__proto__:null,value:prototype,writable:false});
+}
+function observableMessageConstructors(scope,Target) {
+  const Port=function MessagePort(...args){
+    if(!new.target)throw new windowTypeError('Illegal constructor');
+    return registerScopedEventTarget(windowReflectConstruct(MessagePortBase,args,new.target),scope);
+  };
+  const Channel=function MessageChannel(...args){
+    if(!new.target)throw new windowTypeError('Illegal constructor');
+    const channel=windowReflectConstruct(MessageChannelBase,args,new.target),pair=readRuntimeChannelPorts(channel);
+    for(let i=0;i<2;i++){windowSetPrototype(pair[i],Port.prototype);registerScopedEventTarget(pair[i],scope);}
+    return channel;
+  };
+  scopedMessagePrototype(Port,observablePortDescriptors,Target.prototype);
+  scopedMessagePrototype(Channel,observableChannelDescriptors,windowObjectPrototype);
+  windowSetPrototype(Port,Target);
+  runtimeChannelApply(runtimeChannelAdd,runtimePortConstructors,[Port]);
+  runtimeChannelApply(runtimeChannelAdd,runtimeChannelConstructors,[Channel]);
+  return {Port,Channel};
+}
+const MessagePortBase=MessagePort,MessageChannelBase=MessageChannel;
+
+function conformanceMessagePortConstructor(document) {
+  const Constructor = new Proxy(MessagePort,{construct(target,args,newTarget){return registerEventTargetConformance(windowReflectConstruct(target,args,newTarget),document);}});
+  runtimeChannelApply(runtimeChannelAdd, runtimePortConstructors, [Constructor]);
+  return Constructor;
+}
+function conformanceMessageChannelConstructor(document) {
+  const Constructor = new Proxy(MessageChannel,{construct(target,args,newTarget){const channel=windowReflectConstruct(target,args,newTarget);registerEventTargetConformance(windowReflectDescriptor(channel,'port1').value,document);registerEventTargetConformance(windowReflectDescriptor(channel,'port2').value,document);return channel;}});
+  runtimeChannelApply(runtimeChannelAdd, runtimeChannelConstructors, [Constructor]);
+  return Constructor;
 }
 
 // Env-independent lazy global factories — built ONCE at module load, shared by
@@ -159,7 +389,6 @@ const SHARED_LAZY = {
     permissions: { query: async () => ({ state: 'prompt', addEventListener() {}, removeEventListener() {} }) },
     sendBeacon: () => true, vibrate: () => false,
   }),
-  performance: () => ({ now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }),
   Storage: () => Storage,
   devicePixelRatio: () => 1,
   innerWidth: () => 1024,
@@ -174,19 +403,17 @@ const SHARED_LAZY = {
 const hostSetInterval = globalThis.setInterval;
 const hostClearInterval = globalThis.clearInterval;
 const hostQueueMicrotask = globalThis.queueMicrotask;
-const hostStructuredClone = globalThis.structuredClone;
 
 function materializeLazy(t, k, lazy, touched) {
+  // The caller selected an existing key from these private factory tables.
   const factory = lazy[k] || SHARED_LAZY[k];
-  if (factory) {
-    touched.add(k);
-    const v = factory();
-    t[k] = v;
-    return v;
-  }
-  return undefined;
+  touched.add(k);
+  const v = factory();
+  t[k] = v;
+  return v;
 }
 
+const windowURLTokens = new WeakMap();
 const cssWindowBases = new WeakMap(), cssInstalledWindows = new WeakMap(), cssInstalledTargets = new WeakMap(), cssCodecGetterOrigins = new WeakMap();
 const cssWindowApply=Reflect.apply, cssWindowGet=WeakMap.prototype.get, cssWindowSet=WeakMap.prototype.set, cssWindowDelete=WeakMap.prototype.delete;
 const cssWindowDescriptor=Object.getOwnPropertyDescriptor, cssWindowOwn=Object.hasOwn, cssWindowFinite=Number.isFinite;
@@ -250,20 +477,171 @@ export function readNativeCssWindowContext(document){
   const base=record.base;
   return{width:installedWindowAxis(document,base,'innerWidth',SHARED_LAZY.innerWidth()),height:installedWindowAxis(document,base,'innerHeight',SHARED_LAZY.innerHeight()),devicePixelRatio:installedWindowAxis(document,base,'devicePixelRatio',SHARED_LAZY.devicePixelRatio())};
 }
-export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1' } = {}) {
+function copyConformanceInterface(constructor, original) {
+  const metadata=cssWindowApply(cssWindowGet,conformanceInterfaces,[original]);
+  for(const key of windowReflectOwnKeys(metadata.descriptors))if(key!=='constructor')windowDefine(constructor.prototype,key,metadata.descriptors[key]);
+  windowDefine(constructor,'name',{__proto__:null,value:metadata.name,configurable:true});
+  windowDefine(constructor,'length',{__proto__:null,value:metadata.length,configurable:true});
+}
+function conformanceEventTargetConstructor(document) {
+  class Target extends EventTarget {
+    constructor(...args){super(...args);registerEventTargetConformance(this,document);}
+    static [Symbol.hasInstance](value){return this===Target ? windowEventTargetInstanceCheck(value) : eventWindowApply(windowEventTargetHasInstance,this,[value]);}
+  }
+  copyConformanceInterface(Target,EventTarget);return Target;
+}
+function observableAliasConstructor(original,prototype) {
+  const Constructor=function(...args){if(!new.target)return eventWindowApply(original,this,args);return windowReflectConstruct(original,args,new.target);};
+  const template=cssWindowApply(cssWindowGet,observableAliasTemplates,[original]),check=template.check;
+  windowDefine(Constructor,'name',{value:template.name,configurable:true});
+  windowDefine(Constructor,'length',{value:template.length,configurable:true});
+  windowDefine(Constructor,'prototype',{value:prototype,writable:false});
+  if(check)windowDefine(Constructor,Symbol.hasInstance,{value:function(value){return this===Constructor?eventWindowApply(check,original,[value]):eventWindowApply(interfaceHasInstance,this,[value]);}});
+  return Constructor;
+}
+function conformanceAbortConstructors(document,scope=null,Target=EventTarget) {
+  class Signal extends AbortSignal {
+    constructor(){throw new windowTypeError('Illegal constructor');}
+  }
+  // Preserve native cancellation branding after setting the interface parent.
+  for(let source=AbortSignal;source&&source!==Function.prototype;source=windowGetPrototype(source)) {
+    for(const key of Object.getOwnPropertySymbols(source)) {
+      if(key===Symbol.hasInstance||windowHasOwn(Signal,key))continue;
+      windowDefine(Signal,key,windowReflectDescriptor(source,key));
+    }
+  }
+  windowSetPrototype(Signal,Target);
+  const bind = signal => { windowSetPrototype(signal,Signal.prototype); return scope?registerScopedEventTarget(signal,scope,true):registerEventTargetConformance(signal,document); };
+  for(const name of ['abort','timeout','any'])windowDefine(Signal,name,{__proto__:null,value:new Proxy(windowSignalFactories[name],{
+    apply(target,receiver,args){return bind(eventWindowApply(target,receiver,args));},
+  }),writable:true,enumerable:true,configurable:true});
+  class Controller {
+    constructor(...args){
+      const controller=windowReflectConstruct(AbortController,args,new.target);
+      bind(readControllerSignal(controller));
+      return controller;
+    }
+  }
+  copyConformanceInterface(Signal,AbortSignal);copyConformanceInterface(Controller,AbortController);
+  return {Signal,Controller};
+}
+
+function installWindowObservables(window,base,scope) {
+  const operation=installObservable(window,scope);
+  if(!operation)return [];
+  base.when=operation;
+  return ['Observable','Subscriber'];
+}
+
+function validateObservableOption(observable) { if (observable!==undefined && typeof observable !== 'boolean')throw new windowTypeError('turbo-dom: observable must be a boolean'); }
+function windowSetup(cssBackend,cssResultProtocol,cssRequestProtocol,observable) {
+  validateObservableOption(observable);
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
+  const ownedRequest=takeOwnedGlobalWindow();
+  if(observable===undefined)observable=!ownedRequest&&parserAllowsOptionalNativeHost()&&getObservableSupport().available;
+  if(ownedRequest&&observable){const error=new windowError('Observable scopes cannot replace owned-global Node interfaces');error.name='NotSupportedError';throw error;}
+  return {nativeStateMode,requestState,ownedRequest,observable};
+}
+function windowAbortConstructors(document,observable,scope,scopedProfile,Target) {
+  return observable ? conformanceAbortConstructors(null,scope,Target) : scopedProfile ? conformanceAbortConstructors(document,null,Target) : null;
+}
+function windowTargetConstructor(document,observable,scope,scopedProfile,ownedRequest) {
+  return observable ? createScopedEventTargetConstructor(scope) : scopedProfile&&!ownedRequest ? conformanceEventTargetConstructor(document) : EventTarget;
+}
+function windowMessageConstructor(constructors,key,scopedProfile,document) {
+  if (constructors) return constructors[key];
+  if (key==='Port') return scopedProfile ? conformanceMessagePortConstructor(document) : MessagePort;
+  return scopedProfile ? conformanceMessageChannelConstructor(document) : MessageChannel;
+}
+function windowRealms(document,observable,ownedRequest) {
+  const profile = documentConformanceProfile(document);
+  const scopedProfile = profile.id !== resolveDomConformance().id || profile.chromeVersion !== profile.baselineVersion;
+  const legacyDomError = !documentUsesStandard(document,'legacy-domerror');
+  const observableScope=observable?createEventTargetScope(profile.id):null;
+  const WindowEventTarget = windowTargetConstructor(document,observable,observableScope,scopedProfile,ownedRequest);
+  const abortConstructors = windowAbortConstructors(document,observable,observableScope,scopedProfile,WindowEventTarget);
+  const messageConstructors=observable?observableMessageConstructors(observableScope,WindowEventTarget):null;
+  const textRealm=createWindowTextRealm(document,observable?WindowEventTarget:null);
+  return {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm};
+}
+function installObservableWindowAliases(observable,base,textRealm) {
+  {
+    for(const key of windowReflectOwnKeys(STATIC_BASE)) {
+      const raw=STATIC_BASE[key];
+      const alias=cssWindowApply(cssWindowGet,observableAliasTemplates,[raw]);
+      const Constructor=textRealm.constructorFor(raw)||(alias!==undefined?observableAliasConstructor(raw,textRealm.constructorFor(alias.base).prototype):null);
+      if(Constructor)windowDefine(base,key,{__proto__:null,value:Constructor,writable:true,configurable:true,enumerable:false});
+    }
+    windowDefine(base,'DocumentFragment',{__proto__:null,value:textRealm.constructorFor(DocumentFragment),writable:true,configurable:true,enumerable:false});
+  }
+}
+function restoreOwnedWindow(target,document,originals,keys,prototype) {
+  let failed=false;
+  try{windowDefine(document,'defaultView',{__proto__:null,value:null,writable:true,configurable:true,enumerable:true});}catch{failed=true;}
+  const current=windowReflectOwnKeys(target);
+  for(let index=0;index<current.length;index++) {
+    const key=current[index];
+    if(!eventWindowApply(ownedMapHas,originals,[key])&&!windowReflectDelete(target,key))failed=true;
+  }
+  for(let index=0;index<keys.length;index++) {
+    const key=keys[index];
+    try{windowDefine(target,key,eventWindowApply(ownedMapGet,originals,[key]));}catch{failed=true;}
+  }
+  try{windowSetPrototype(target,prototype);}catch{failed=true;}
+  return failed;
+}
+function ownedWindowSelfKey(key) { return key==='window'||key==='self'||key==='parent'||key==='top'||key==='frames'; }
+function installOwnedWindowProperty(target,base,facade,key) {
+  const descriptor=windowReflectDescriptor(base,key);
+  if(ownedWindowSelfKey(key))windowDefine(target,key,{__proto__:null,value:target,writable:true,configurable:true,enumerable:true});
+  else if(ownedWindowInterfaceGlobals[key]===1)windowDefine(target,key,{__proto__:null,value:facade[key],writable:true,configurable:true,enumerable:false});
+  else if(descriptor&&(descriptor.get||descriptor.set))windowDefine(target,key,descriptor);
+  else windowDefine(target,key,{__proto__:null,configurable:true,enumerable:descriptor?.enumerable??true,get(){return facade[key];},set(value){facade[key]=value;}});
+}
+function optionalWindowObservables(enabled,window,base,scope) { return enabled ? installWindowObservables(window,base,scope) : []; }
+function optionalWindowKeys(enabled,key) { return enabled ? [key] : []; }
+export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1', observable } = {}) {
+  return createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequestProtocol,observable});
+}
+function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequestProtocol,observable}) {
+  const setup=windowSetup(cssBackend,cssResultProtocol,cssRequestProtocol,observable);
+  const {nativeStateMode,requestState,ownedRequest}=setup;
+  observable=setup.observable;
   const touched = new Set();
-  let windowProxy;
+  let windowProxy, deletedGlobals, fragmentOriginal = true;
+  const isDeleted = key => deletedGlobals !== undefined && eventWindowApply(windowSetHas, deletedGlobals, [key]);
+  // Non-string URL options keep their existing lazy conversion; the private move
+  // seam must fail closed until navigation has materialized them.
+  const urlState = createWindowURLState(document, url, cssWindowApply(cssWindowGet, windowURLTokens, [document]));
+  cssWindowApply(cssWindowSet, windowURLTokens, [document, urlState]);
 
   // Per-env globals: only the ~11 that capture document/url/windowProxy. Everything
   // stateless (constructors, timers, stateless window methods) lives in the shared
   // module-level STATIC_BASE, built ONCE — not rebuilt per createWindow (per test
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
+  const {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm}=windowRealms(document,observable,ownedRequest);
+  const pendingTextRealm={__proto__:null,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
+  const materializeTextRealm=(target,key) => {
+    if(pendingTextRealm[key]) {
+      pendingTextRealm[key]=false;
+      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
+    }
+  };
   const base = {
     document,
+    EventTarget: WindowEventTarget,
+    AbortController: abortConstructors ? abortConstructors.Controller : AbortController, AbortSignal: abortConstructors ? abortConstructors.Signal : AbortSignal,
+    MessagePort: windowMessageConstructor(messageConstructors,'Port',scopedProfile,document),
+    MessageChannel: windowMessageConstructor(messageConstructors,'Channel',scopedProfile,document),
+    // Each constructor keeps the document of its own window.
+    Range: textRealm.Range,
+    HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
+    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
+    // Installed from the document's text realm below.
+    DocumentFragment: undefined,
     name: '',
     closed: false,
     // origin is lazy (per-env, captures url) — window.origin is rarely read, so the
@@ -273,29 +651,52 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     Image: function Image(w, h) { const img = document.createElement('img'); if (w != null) img.setAttribute('width', w); if (h != null) img.setAttribute('height', h); return img; },
     Audio: function Audio(src) { const a = document.createElement('audio'); if (src) a.setAttribute('src', src); return a; },
     getSelection: () => document.getSelection(),
-    dispatchEvent: (e) => document.dispatchEvent(e),
-    addEventListener: (...a) => document.addEventListener(...a),
-    removeEventListener: (...a) => document.removeEventListener(...a),
+    dispatchEvent: (e) => dispatchWindowEvent(windowProxy, e),
+    addEventListener: (...a) => addWindowEventListener(windowProxy, a),
+    removeEventListener: (...a) => removeWindowEventListener(windowProxy, a),
   };
+  class Window extends WindowEventTarget { constructor() { throw new OwnedWindowTypeError('Illegal constructor'); } }
+  windowDefine(Window.prototype, Symbol.toStringTag, {value:'Window', configurable:true});
+  windowSetPrototype(base, Window.prototype);
+  windowDefine(base, 'Window', {value:Window, writable:true, configurable:true, enumerable:false});
+
+  installObservableWindowAliases(observable,base,textRealm);
+  const currentEventAccessors = {
+    get event() { return readWindowCurrentEvent(this==null||this===base?windowProxy:this); },
+    set event(value) {
+      const target=this==null||this===base?windowProxy:this;
+      readWindowCurrentEvent(target);
+      windowDefine(target,'event',{__proto__:null,value,writable:true,enumerable:true,configurable:true});
+    },
+  };
+  windowDefine(base,'event',{__proto__:null,...windowReflectDescriptor(currentEventAccessors,'event'),enumerable:true});
+
+  for (const name of ['Document','EventTarget','AbortController','AbortSignal']) windowDefine(base, name, {__proto__:null,enumerable:false});
+
+  // DOM-DEVIATION:legacy-domerror: Chrome retains this removed interface.
+  if (legacyDomError) windowDefine(base, 'DOMError', {__proto__:null,value:DOMError,writable:true,configurable:true});
 
   // Per-env lazy globals: ONLY those that capture document/url/windowProxy.
   // Everything env-independent lives in the module-level SHARED_LAZY (built once,
   // not re-allocated per test file) — see below. None constructed until touched.
   function queueNavigationEvent(event) {
     (globalThis.setTimeout || hostSetTimeout)(() => {
-      document.dispatchEvent(event);
+      dispatchWindowEvent(windowProxy, event);
       const view = document.defaultView;
       const listener = view['on' + event.type];
       if (typeof listener === 'function') listener.call(view, event);
     }, 0);
   }
   const lazy = {
+    FileReader: () => fileReaderConstructor(document,WindowEventTarget),
+    XMLHttpRequest: () => makeXHR(document,WindowEventTarget),
+    performance: () => registerEventTargetConformance(Object.assign(new WindowEventTarget(), { now, timeOrigin: 0, mark() {}, measure() {}, getEntriesByName: () => [], getEntriesByType: () => [], clearMarks() {}, clearMeasures() {} }), document),
     getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
-    origin: () => new URL(url).origin,
+    origin: () => new URL(resolveWindowURLToken(urlState)).origin,
     // subsystem grouping: history co-materializes with (and shares) location
-    location: () => makeLocation(url, (oldURL, newURL) => {
+    location: () => { const location = makeLocation(resolveWindowURLToken(urlState), (oldURL, newURL) => {
       queueNavigationEvent(Object.assign(new Event('hashchange'), { oldURL, newURL }));
-    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state }))),
+    }, state => queueNavigationEvent(new PopStateEvent('popstate', { state }))); setWindowURLLocation(urlState, location); return location; },
     history: () => makeHistory(windowProxy.location),
     // per-env so matchMedia can evaluate queries against THIS window's viewport
     matchMedia: () => makeMatchMedia(windowProxy),
@@ -303,44 +704,126 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     customElements: () => makeCustomElements(document),
   };
 
-  windowProxy = new Proxy(base, {
+  if(getXPathSupport().available){
+    lazy.XPathResult=()=>xpathConstructor(document,'XPathResult');
+    lazy.XPathExpression=()=>xpathConstructor(document,'XPathExpression');
+    lazy.XPathEvaluator=()=>xpathConstructor(document,'XPathEvaluator');
+  }
+
+  const namedWindowValue=createWindowNamedAccess(document);
+  const isWindowAlias = key => key === 'window' || key === 'self' || key === 'globalThis' || key === 'parent' || key === 'top';
+  const windowHandler = {
+    __proto__:windowHandlerPrototype,
     get(t, k) {
-      if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return windowProxy;
-      if (k in t) return t[k];
+      if (isWindowAlias(k)) return windowProxy;
+      if (k in t) {materializeTextRealm(t,k);return t[k];}
       if (k in STATIC_BASE) return STATIC_BASE[k];
-      return materializeLazy(t, k, lazy, touched);
+      if(k in lazy || k in SHARED_LAZY)return materializeLazy(t,k,lazy,touched);
+      return namedWindowValue(k);
     },
-    set(t, k, v) { t[k] = v; return true; },  // writes to base → shadows STATIC_BASE per-env
+    set(t, k, v) { materializeTextRealm(t,k); if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; } if (!materializeStatic(t, k, deletedGlobals)) return false; return windowReflectSet(t, k, v); },
     has(t, k) {
       return k in t || k in STATIC_BASE || k in lazy || k in SHARED_LAZY ||
-        k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top';
+        isWindowAlias(k) || namedWindowValue(k)!==undefined;
     },
     // so vi.spyOn(window, 'scrollTo'/'open'/…) finds STATIC_BASE methods as own
     // props; spyOn then defineProperty's the spy onto base (target), shadowing it.
     getOwnPropertyDescriptor(t, k) {
+      materializeTextRealm(t,k);
       const own = Object.getOwnPropertyDescriptor(t, k);
-      if (own) return own;
-      if (k in STATIC_BASE) return { configurable: true, enumerable: k !== 'NodeFilter', writable: true, value: STATIC_BASE[k] };
+      if (own) return k === 'DocumentFragment' && fragmentOriginal ? {__proto__:null,...own,enumerable:false} : own;
+      if (k in STATIC_BASE) return { configurable: true, enumerable: windowInterfaceGlobals[k] !== 1, writable: true, value: STATIC_BASE[k] };
       return undefined;
     },
-  });
+    defineProperty(t, k, descriptor) {
+      materializeTextRealm(t,k);
+      if (k === 'DocumentFragment' && fragmentOriginal) { windowDefine(t, k, {__proto__:null, enumerable:false}); fragmentOriginal = false; }
+      if (!materializeStatic(t, k, deletedGlobals)) return false;
+      return windowReflectDefine(t, k, descriptor);
+    },
+    deleteProperty(t, k) {
+      if (pendingTextRealm[k]) pendingTextRealm[k]=false;
+      if (!windowReflectDelete(t, k)) return false;
+      if (k === 'DocumentFragment') fragmentOriginal = false;
+      if (windowHasOwn(STATIC_BASE, k) || windowHasOwn(lazy, k) || windowHasOwn(SHARED_LAZY, k)) {
+        if (deletedGlobals === undefined) {
+          deletedGlobals = new windowSet();
+          const get = windowHandler.get, has = windowHandler.has, descriptor = windowHandler.getOwnPropertyDescriptor;
+          windowHandler.get = (target, key) => (key in target || !isDeleted(key)) ? get(target, key) : undefined;
+          windowHandler.has = (target, key) => (key in target || !isDeleted(key)) && has(target, key);
+          windowHandler.getOwnPropertyDescriptor = (target, key) =>
+            (windowReflectDescriptor(target, key) !== undefined || !isDeleted(key)) ? descriptor(target, key) : undefined;
+        }
+        eventWindowApply(windowSetAdd, deletedGlobals, [k]);
+      }
+      return true;
+    },
+  };
+  const facade=new Proxy(base,windowHandler);
+  windowProxy=ownedRequest?ownedRequest.target:facade;
 
+  const installOwnedGlobals=prepareOwnedGlobals();
+  function prepareOwnedGlobals() {
+    let installOwnedGlobals=null;
+    if(ownedRequest) {
+      delete base.addEventListener;delete base.removeEventListener;delete base.dispatchEvent;
+      const target=ownedRequest.target, originals=new Map();
+      const prototype=windowGetPrototype(target), keys=windowReflectOwnKeys(target);
+      for(let index=0;index<keys.length;index++)eventWindowApply(ownedMapSet,originals,[keys[index],ownedDescriptor(windowReflectDescriptor(target,keys[index]))]);
+      let releaseEventRealm=null;
+      let closed=false;
+      ownedRequest.close=()=>{
+        if(closed)return;closed=true;
+        releaseEventRealm?.();unregisterWindowEventTarget(target,document);
+        eventWindowApply(eventWindowDelete,eventWindows,[target]);
+        uninstallErrorReporting(target);unregisterXPathWindow(document,target);
+        cssWindowApply(cssWindowDelete,cssWindowBases,[document]);
+        textRealm.setWindow(null);
+        const failed=restoreOwnedWindow(target,document,originals,keys,prototype);
+        if(failed)throw new OwnedWindowTypeError('Owned global Window cleanup failed');
+      };
+      installOwnedGlobals=()=>{
+      const names=[...new Set(['window','self','parent','top','frames','Window',...observableGlobals,...windowReflectOwnKeys(base),...Object.keys(STATIC_BASE),...Object.keys(lazy),...Object.keys(SHARED_LAZY)])];
+      for(const key of names){const descriptor=windowReflectDescriptor(target,key);if(descriptor&&!descriptor.configurable)throw new OwnedWindowTypeError('Owned global property is not configurable: '+key);}
+      windowSetPrototype(target,Window.prototype);
+      for(const key of names) {
+        installOwnedWindowProperty(target,base,facade,key);
+      }
+      releaseEventRealm=ownEventRealmGlobal(target,document);
+      };
+    }
+
+    return installOwnedGlobals;
+  }
+
+  eventWindowApply(eventWindowAdd, eventWindows, [windowProxy]);
+  registerWindowEventTarget(windowProxy, document);
+  registerEventTargetConformance(windowProxy,document);
   document.defaultView = windowProxy;
+  textRealm.setWindow(windowProxy);
+  registerXPathWindow(document,windowProxy);
+  installErrorReporting(windowProxy, base);
+  installBodyWindowEventHandlers(windowProxy,base,addWindowEventListener,removeWindowEventListener);
+  if(observableScope)setEventTargetScopeWindow(observableScope,windowProxy);
+  const observableGlobals=optionalWindowObservables(observable,windowProxy,base,observableScope);
   let visibilityStyleReader;
   installVisibilityStyleReader(document, element => {
     if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();
     return visibilityStyleReader(element);
   });
   cssWindowApply(cssWindowSet,cssWindowBases,[document,{base,window:windowProxy}]);
+  installOwnedGlobals?.();
+
 
   return {
     window: windowProxy,
     // which lazy globals this test materialized (the "DOM surface used" report)
     touched: () => [...touched],
     // every global name this window can provide (for environment adapters)
-    globalKeys: [...Object.keys(base), ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
+    globalKeys: ['Window', ...observableGlobals, ...optionalWindowKeys(legacyDomError,'DOMError'), ...Object.keys(base), 'DocumentFragment', ...Object.keys(STATIC_BASE), ...Object.keys(lazy), ...Object.keys(SHARED_LAZY)],
     // Layer 5: drop materialized global slots, keep the class machinery warm.
     resetGlobals() {
+      setWindowURLLocation(urlState, null);
       for (const k of touched) delete base[k];
       touched.clear();
     },
@@ -365,7 +848,7 @@ const performanceNow = typeof hostPerformance?.now === 'function'
 // to override — turbo-dom never shadows it.)
 let __clock = null;
 function now() { return __clock ? __clock() : performanceNow(); }
-export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; }
+export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; setEventClock(__clock); }
 
 // base64 without depending on the Node `Buffer` global — prefer the platform
 // btoa/atob, then Buffer (Node), then a pure-JS fallback so a bare-isolate page
@@ -458,21 +941,21 @@ const TURBO_FILE = makeFile();
 
 // Minimal XMLHttpRequest backed by fetch — enough that libraries that construct
 // one and issue a request don't crash. No-network setups still get a clean object.
-function makeXHR() {
-  return class XMLHttpRequest {
+function makeXHR(document, Target=EventTarget) {
+  return class XMLHttpRequest extends Target {
     constructor() {
+      super();
+      if (document) registerEventTargetConformance(this, document);
       this.readyState = 0; this.status = 0; this.statusText = ''; this.response = ''; this.responseText = '';
       this.responseType = ''; this.timeout = 0; this.withCredentials = false;
       this.onreadystatechange = null; this.onload = null; this.onerror = null; this.onabort = null;
-      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__listeners = new Map(); this.__aborted = false;
+      this.__headers = {}; this.__method = 'GET'; this.__url = ''; this.__aborted = false;
     }
     open(method, url) { this.__method = method; this.__url = url; this.readyState = 1; this.__fire('readystatechange'); }
     setRequestHeader(k, v) { this.__headers[k] = v; }
     getResponseHeader() { return null; }
     getAllResponseHeaders() { return ''; }
-    addEventListener(t, cb) { const l = this.__listeners.get(t) || []; l.push(cb); this.__listeners.set(t, l); }
-    removeEventListener(t, cb) { const l = this.__listeners.get(t); if (l) this.__listeners.set(t, l.filter((x) => x !== cb)); }
-    __fire(type) { const ev = { type, target: this }; if (typeof this['on' + type] === 'function') this['on' + type](ev); for (const cb of this.__listeners.get(type) || []) cb(ev); }
+    __fire(type) { this.dispatchEvent(new ProgressEvent(type)); }
     abort() { this.__aborted = true; this.readyState = 0; this.__fire('abort'); }
     send(body) {
       const doFetch = liveFetchOrHost();
@@ -597,87 +1080,84 @@ function cssSupports(a, b) {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  NodeFilter, DOMRect, DOMRectReadOnly,
+  NodeFilter, NodeIterator, TreeWalker, NodeList, HTMLCollection, NamedNodeMap, AbstractRange, NodeRange, StaticRange, OpaqueRange, DOMRect, DOMRectReadOnly, DOMRectList, ValidityState,
   // DOM + event constructors (cheap class refs)
-  Node, Element, Text, Comment, Document, DocumentFragment, DocumentType, EventTarget,
+  Node, Attr, Element, HTMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, HTMLDocument, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
-  Event, CustomEvent,
+  Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
-  CompositionEvent, WheelEvent, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
+  CompositionEvent, WheelEvent, Touch, TouchList, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
   DataTransfer,
-  // every element is a plain Element → `el instanceof HTMLElement` is true.
-  // Tag-specific interfaces match by localName via Symbol.hasInstance.
-  HTMLElement: Element, SVGElement, MathMLElement,
+  // Tag aliases retain their namespace-specific base prototype.
+  DOMTokenList, SVGElement, SVGAElement, MathMLElement,
   // SVG interface globals. Libs (and test setup mocks) do
   // `Object.defineProperty(SVGSVGElement.prototype, 'viewBox', …)` and
   // `el instanceof SVGSVGElement`; an undefined global is a hard ReferenceError.
-  SVGSVGElement: tagClass('svg'), SVGPathElement: tagClass('path'),
-  SVGGElement: tagClass('g'), SVGCircleElement: tagClass('circle'),
-  SVGRectElement: tagClass('rect'), SVGLineElement: tagClass('line'),
-  SVGEllipseElement: tagClass('ellipse'), SVGPolygonElement: tagClass('polygon'),
-  SVGPolylineElement: tagClass('polyline'), SVGTextElement: tagClass('text'),
-  SVGTSpanElement: tagClass('tspan'), SVGUseElement: tagClass('use'),
-  SVGDefsElement: tagClass('defs'), SVGImageElement: tagClass('image'),
-  SVGStopElement: tagClass('stop'), SVGSymbolElement: tagClass('symbol'),
-  SVGMarkerElement: tagClass('marker'), SVGClipPathElement: tagClass('clipPath'),
-  SVGMaskElement: tagClass('mask'), SVGPatternElement: tagClass('pattern'),
-  SVGTitleElement: tagClass('title'), SVGDescElement: tagClass('desc'),
-  SVGForeignObjectElement: tagClass('foreignObject'),
+  SVGSVGElement: tagClass('svg',SVGElement), SVGPathElement: tagClass('path',SVGElement),
+  SVGGElement: tagClass('g',SVGElement), SVGCircleElement: tagClass('circle',SVGElement),
+  SVGRectElement: tagClass('rect',SVGElement), SVGLineElement: tagClass('line',SVGElement),
+  SVGEllipseElement: tagClass('ellipse',SVGElement), SVGPolygonElement: tagClass('polygon',SVGElement),
+  SVGPolylineElement: tagClass('polyline',SVGElement), SVGTextElement: tagClass('text',SVGElement),
+  SVGTSpanElement: tagClass('tspan',SVGElement), SVGUseElement: tagClass('use',SVGElement),
+  SVGDefsElement: tagClass('defs',SVGElement), SVGImageElement: tagClass('image',SVGElement),
+  SVGStopElement: tagClass('stop',SVGElement), SVGSymbolElement: tagClass('symbol',SVGElement),
+  SVGMarkerElement: tagClass('marker',SVGElement), SVGClipPathElement: tagClass('clipPath',SVGElement),
+  SVGMaskElement: tagClass('mask',SVGElement), SVGPatternElement: tagClass('pattern',SVGElement),
+  SVGTitleElement: tagClass('title',SVGElement), SVGDescElement: tagClass('desc',SVGElement),
+  SVGForeignObjectElement: tagClass('foreignObject',SVGElement),
   SVGGraphicsElement: Element, SVGGeometryElement: Element, SVGTextContentElement: Element,
-  HTMLAnchorElement: tagClass('a'), HTMLInputElement: tagClass('input'),
-  HTMLTextAreaElement: tagClass('textarea'), HTMLSelectElement: tagClass('select'),
+  HTMLAnchorElement, HTMLInputElement,
+  HTMLTextAreaElement, HTMLSelectElement,
   HTMLOptionElement: tagClass('option'), HTMLButtonElement: tagClass('button'),
-  HTMLFormElement: tagClass('form'), HTMLImageElement: tagClass('img'),
-  HTMLCanvasElement: tagClass('canvas'), HTMLTemplateElement: tagClass('template'),
-  HTMLLabelElement: tagClass('label'), HTMLDivElement: tagClass('div'),
+  HTMLFormElement, HTMLImageElement: tagClass('img'),
+  HTMLCanvasElement, HTMLTemplateElement, OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack,
+  HTMLLabelElement, HTMLDivElement,
   HTMLSpanElement: tagClass('span'), HTMLParagraphElement: tagClass('p'),
   HTMLUListElement: tagClass('ul'), HTMLLIElement: tagClass('li'),
-  HTMLBodyElement: tagClass('body'), HTMLIFrameElement: tagClass('iframe'),
-  HTMLHeadingElement: tagClass(/^h[1-6]$/),
+  HTMLBodyElement, HTMLIFrameElement,
+  HTMLHeadingElement,
   // Previously-missing interfaces: undefined globals make `el instanceof HTMLXElement`
   // throw "Right-hand side of 'instanceof' is not an object" — worse than returning
   // false. RTL/React probe these constantly.
-  HTMLTableElement: tagClass('table'), HTMLTableRowElement: tagClass('tr'),
-  HTMLTableCellElement: tagClass(/^(td|th)$/), HTMLTableSectionElement: tagClass(/^(thead|tbody|tfoot)$/),
+  HTMLTableElement, HTMLTableRowElement,
+  HTMLTableCellElement, HTMLTableSectionElement,
   HTMLTableColElement: tagClass(/^(col|colgroup)$/), HTMLTableCaptionElement: tagClass('caption'),
   HTMLOListElement: tagClass('ol'), HTMLDListElement: tagClass('dl'),
   HTMLFieldSetElement: tagClass('fieldset'), HTMLLegendElement: tagClass('legend'),
   HTMLOptGroupElement: tagClass('optgroup'), HTMLDataListElement: tagClass('datalist'),
-  HTMLOutputElement: tagClass('output'), HTMLProgressElement: tagClass('progress'),
+  HTMLOutputElement, HTMLProgressElement: tagClass('progress'),
   HTMLMeterElement: tagClass('meter'), HTMLDetailsElement: tagClass('details'),
   HTMLDialogElement: tagClass('dialog'), HTMLPreElement: tagClass('pre'),
   HTMLBRElement: tagClass('br'), HTMLHRElement: tagClass('hr'),
   HTMLQuoteElement: tagClass(/^(q|blockquote)$/), HTMLModElement: tagClass(/^(ins|del)$/),
   HTMLPictureElement: tagClass('picture'), HTMLSourceElement: tagClass('source'),
-  HTMLTrackElement: tagClass('track'), HTMLVideoElement: tagClass('video'),
+  HTMLTrackElement: tagClass('track'), HTMLVideoElement,
   HTMLAudioElement: tagClass('audio'), HTMLMediaElement: tagClass(/^(video|audio)$/),
   HTMLEmbedElement: tagClass('embed'), HTMLObjectElement: tagClass('object'),
-  HTMLMapElement: tagClass('map'), HTMLAreaElement: tagClass('area'),
-  HTMLScriptElement: tagClass('script'), HTMLStyleElement: tagClass('style'),
-  HTMLLinkElement: tagClass('link'), HTMLMetaElement: tagClass('meta'),
+  HTMLMapElement: tagClass('map'), HTMLAreaElement,
+  HTMLScriptElement, HTMLStyleElement: tagClass('style'),
+  HTMLLinkElement, HTMLMetaElement: tagClass('meta'),
   HTMLTitleElement: tagClass('title'), HTMLBaseElement: tagClass('base'),
-  HTMLHeadElement: tagClass('head'), HTMLHtmlElement: tagClass('html'),
+  HTMLHeadElement: tagClass('head'), HTMLHtmlElement,
   HTMLDataElement: tagClass('data'), HTMLTimeElement: tagClass('time'),
   HTMLSlotElement: tagClass('slot'), HTMLMenuElement: tagClass('menu'),
-  HTMLDocument: Document,
-  MutationObserver, DOMParser, XMLSerializer, CSSStyleSheet,
+  HTMLDocument,
+  MutationObserver, MutationRecord, DOMParser, XMLSerializer, CSSStyleSheet,
   URL: TURBO_URL, URLSearchParams: typeof URLSearchParams !== 'undefined' ? URLSearchParams : undefined,
-  Blob: BlobBase, File: TURBO_FILE, FileReader,
-  AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal,
+  Blob: BlobBase, File: TURBO_FILE,
+  AbortController, AbortSignal, DOMException: globalThis.DOMException,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
   fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,
-  FormData: TurboFormData, ReadableStream: globalThis.ReadableStream,
+  FormData: TurboFormData, FormDataEvent, ReadableStream: globalThis.ReadableStream,
   crypto: globalThis.crypto, Crypto: globalThis.Crypto, SubtleCrypto: globalThis.SubtleCrypto,
   btoa: (s) => turboBtoa(String(s)),
   atob: (s) => turboAtob(String(s)),
   MessageChannel, MessagePort,
   BroadcastChannel: globalThis.BroadcastChannel, EventSource: globalThis.EventSource,
-  reportError: (e) => { void e; },
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
   CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
-  XMLHttpRequest: makeXHR(),
   Worker: class Worker { constructor() {} postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} },
   // timers delegate to captured host fns (NOT bare names — installed bare names
   // would resolve back here → recursion)
@@ -686,9 +1166,19 @@ const STATIC_BASE = {
   setInterval: (...a) => hostSetInterval(...a),
   clearInterval: (...a) => hostClearInterval(...a),
   queueMicrotask: (...a) => hostQueueMicrotask(...a),
-  structuredClone: (...a) => hostStructuredClone(...a),
+  structuredClone: canvasClone,
   scrollTo() {}, scroll() {}, scrollBy() {},
   open: () => null, close() {}, stop() {}, print() {}, focus() {}, blur() {},
   moveTo() {}, moveBy() {}, resizeTo() {}, resizeBy() {},
   alert() {}, confirm: () => false, prompt: () => null,
 };
+
+// Tag aliases keep their base prototype and tag checks in each scope.
+const observableAliasTemplates=new WeakMap();
+for(const key of windowReflectOwnKeys(STATIC_BASE)) {
+  const Type=STATIC_BASE[key];
+  if(typeof Type!=='function')continue;
+  const base=[Element,HTMLElement,SVGElement].find(Base=>Type!==Base&&windowReflectDescriptor(Type,'prototype')?.value===Base.prototype);
+  if(base)
+    cssWindowApply(cssWindowSet,observableAliasTemplates,[Type,{base,name:Type.name,length:Type.length,check:windowReflectDescriptor(Type,Symbol.hasInstance)?.value}]);
+}

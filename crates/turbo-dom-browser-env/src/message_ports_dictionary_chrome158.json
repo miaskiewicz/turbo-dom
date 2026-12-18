@@ -1,0 +1,111 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "f310d54967388e3e2ee026cdd6f9219732270953c483083bed30a72745a09957",
+  "result": {
+    "defaults": {
+      "data": null,
+      "length": 0,
+      "source": "null",
+      "port": false
+    },
+    "valid": {
+      "data": null,
+      "length": 1,
+      "source": "port",
+      "port": true
+    },
+    "window": {
+      "data": null,
+      "length": 0,
+      "source": "window",
+      "port": false
+    },
+    "foreign": [
+      true,
+      true
+    ],
+    "nullPorts": {
+      "error": "TypeError"
+    },
+    "numberPorts": {
+      "error": "TypeError"
+    },
+    "emptyStringPorts": {
+      "error": "TypeError"
+    },
+    "boxedEmptyStringPorts": {
+      "data": null,
+      "length": 0,
+      "source": "null",
+      "port": false
+    },
+    "invalidPort": {
+      "error": "TypeError"
+    },
+    "fakePort": {
+      "error": "TypeError"
+    },
+    "proxyPort": {
+      "error": "TypeError"
+    },
+    "numberSource": {
+      "error": "TypeError"
+    },
+    "zeroSource": {
+      "error": "TypeError"
+    },
+    "fakeSource": {
+      "error": "TypeError"
+    },
+    "iteratorOrder": [
+      "ports",
+      "iterator"
+    ],
+    "iteratorTrace": [
+      "get iterator",
+      "call iterator",
+      "get next",
+      "call next",
+      "get value",
+      "get done",
+      "call next",
+      "get value",
+      "get done"
+    ],
+    "terminalLog": [
+      "value",
+      "terminal"
+    ],
+    "primitiveResults": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "closed": [
+      true,
+      true
+    ],
+    "moved": [
+      true,
+      true
+    ],
+    "iteratorClose": [],
+    "copy": [
+      true,
+      true,
+      true
+    ],
+    "proxyWindow": {
+      "error": "TypeError"
+    },
+    "poison": {
+      "data": null,
+      "length": 1,
+      "source": "port",
+      "port": true
+    }
+  }
+}

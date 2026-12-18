@@ -2,7 +2,7 @@
 
 The root [quick start](../README.md) covers Vitest, Jest and `createEnvironment`.
 Version-specific additions and publication scope are listed in
-the [changelog](../CHANGELOG.md) and the current [release notes](RELEASE-v0.8.10.md).
+the [changelog](../CHANGELOG.md) and the current [release notes](RELEASE-v0.8.11.md).
 
 ## Parser and environment
 
@@ -25,6 +25,64 @@ For a host without Node builtins, instantiate the web binding from
 
 `domBackend:'js'` is the available npm DOM. `domBackend:'rust'` currently throws
 a setup error; it does not select Rust CSS or the native parser.
+
+## DOM policy
+
+The default is `domConformance: 'chrome'` with `chromeVersion: 'latest'`, meaning
+this build's latest recorded supported profile, currently Chrome 158. Pin it
+with `{ domConformance: 'chrome', chromeVersion: 158 }`; use
+`{ domConformance: 'spec' }` for current-standard rules on registered differences.
+Unsupported versions fail before parsing. These options also pass through the
+Vitest/Jest adapters. [The mode guide](DOM-CONFORMANCE-MODES.md) covers private
+ownership, metadata, constructor differences and scope. Neither profile means
+complete DOM conformance or a full browser Window realm.
+
+## Canvas, media and input limits
+
+The npm runtime provides bounded CPU canvas pixels, linked offscreen
+placeholders and canvas capture tracks. It supports integer solid fills and
+same-size canvas/video copies; external images, worker compositing and arbitrary
+structured-transfer graphs are unsupported. Frame hosts must publish source
+activity changes so capture stops with frame teardown. These paths do not provide
+general CSS canvas layout or a full media player. See the [canvas contract](dom-conformance/canvas-capture.md).
+
+Constructed Touch/TouchEvent values remain guest events. Trusted device ticks use
+a runtime-private host path; page `dispatchEvent` never creates trusted input.
+Native embedders use the separate [Rust host API](../crates/turbo-dom-browser-env/README.md#trusted-touch-input).
+Chrome/spec simultaneous-contact batching follows the [recorded policy](dom-conformance/touch-contact-batch.md).
+
+## Optional native hosts
+
+`collectionBackend: 'auto'` is the default. It selects genuine native
+HTMLCollection platform objects only when the built-in native parser is selected
+and the exact admitted payload is available: Node 26.11.0, ABI147,
+V8 14.6.202.34-node.37, macOS arm64, pointer compression and sandbox disabled.
+WASM, injected parsers, unsupported runtimes and missing/disabled payloads keep
+the JS collection path. `collectionBackend: 'js'` forces that path; `'native'`
+requires the supported payload and fails explicitly when unavailable.
+`getCollectionHostSupport()` reports capability. This does not switch the DOM
+to Rust, configure newly created inert documents, or change NodeList/NamedNodeMap.
+The fallback retains its documented platform-object gaps. See the
+[collection host scope](../native-collections/README.md); no cross-platform
+native collection distribution is certified by the local prototype.
+
+With `observable` omitted, ordinary Windows activate the separate genuine
+Promise-reaction host only with an actual built-in native parser and a supported
+payload. `observable:false` disables it. `{ observable:true }` requires it and
+fails explicitly if unavailable or used with an unsupported owned-global context.
+`getObservableSupport()` probes the payload explicitly. There is no JS
+Promise/species workaround. Enabled Windows get scoped EventTarget, Node and signal
+interfaces with `.when`; shared raw prototypes stay unchanged. Default WASM,
+injected parsers and unsupported hosts keep the fallback without discovering it.
+
+The local Node26/macOS production replay passes all14 original Observable variants
+in each profile. This is a bounded host result, not Node18/22 or foreign-platform
+support. See the [default proof](evidence/dom-conformance-v0.8.11/npm-observable-default-host/README.md)
+and [host contract](../native-promise/README.md) for realm and distribution limits.
+Default DOM and WASM use do not require these optional payloads. The later
+[combined 401-variant measurement](evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md)
+uses these qualified native defaults on Node 26.11.0/macOS arm64. Its raw status
+matches do not extend support to other hosts or certify provisional adapters.
 
 ## Rust CSS protocols
 

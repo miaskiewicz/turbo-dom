@@ -1,0 +1,269 @@
+{
+  "constructor": {
+    "fixture": "2910e77fa32741696c930e48fdaa637bb33ef65982cd7e9a28a6096eeb4c07a9",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sets the owner document to the current global object associated document",
+              0
+            ],
+            [
+              "Create a valid document DocumentFragment",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sets the owner document to the current global object associated document",
+              1
+            ],
+            [
+              "Create a valid document DocumentFragment",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sets the owner document to the current global object associated document",
+              0
+            ],
+            [
+              "Create a valid document DocumentFragment",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sets the owner document to the current global object associated document",
+              1
+            ],
+            [
+              "Create a valid document DocumentFragment",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "getElementById": {
+    "fixture": "9eb982ef8c553a2ab31064bf5da248585bc44de2d4b162c518c5f7d645f4a3d9",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "The method must exist",
+              1
+            ],
+            [
+              "It must return null when there are no matches",
+              1
+            ],
+            [
+              "It must return the first element when there are matches",
+              1
+            ],
+            [
+              "Empty string ID values",
+              1
+            ],
+            [
+              "It must return the first element when there are matches, using a template",
+              1
+            ],
+            [
+              "It must work when called on a ShadowRoot",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "The method must exist",
+              0
+            ],
+            [
+              "It must return null when there are no matches",
+              1
+            ],
+            [
+              "It must return the first element when there are matches",
+              1
+            ],
+            [
+              "Empty string ID values",
+              1
+            ],
+            [
+              "It must return the first element when there are matches, using a template",
+              1
+            ],
+            [
+              "It must work when called on a ShadowRoot",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "The method must exist",
+              0
+            ],
+            [
+              "It must return null when there are no matches",
+              0
+            ],
+            [
+              "It must return the first element when there are matches",
+              0
+            ],
+            [
+              "Empty string ID values",
+              0
+            ],
+            [
+              "It must return the first element when there are matches, using a template",
+              0
+            ],
+            [
+              "It must work when called on a ShadowRoot",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "The method must exist",
+              0
+            ],
+            [
+              "It must return null when there are no matches",
+              1
+            ],
+            [
+              "It must return the first element when there are matches",
+              1
+            ],
+            [
+              "Empty string ID values",
+              1
+            ],
+            [
+              "It must return the first element when there are matches, using a template",
+              1
+            ],
+            [
+              "It must work when called on a ShadowRoot",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-after-modification": {
+    "fixture": "22d51b1306a2f32023a01f9905af80d5945e4b8ac2a6420c14e457d369485263",
+    "summary": {
+      "npm": {
+        "ids_match": false,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll should still work on DocumentFragments after they are modified",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": null,
+          "rows": []
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll should still work on DocumentFragments after they are modified",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll should still work on DocumentFragments after they are modified",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

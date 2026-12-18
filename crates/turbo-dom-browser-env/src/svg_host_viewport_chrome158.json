@@ -1,0 +1,54 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "f50ce46d83ff016d1b367c7db4422154a434257cab836991c68622c0c443317c",
+  "result": [
+    {
+      "name": "no-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "invalid-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "valid-viewbox",
+      "hits": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    }
+  ]
+}

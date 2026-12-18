@@ -1,0 +1,12 @@
+✔ same-realm route requires exact evidence and resource closure (0.868125ms)
+✔ real pinned worker runs both inventories and rejects drift (1152.873917ms)
+✔ real worker exposes product faults and refuses lost listener assertions (1077.824375ms)
+✔ saved reports need current same-realm evidence in every consumer (6.5995ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2342.241666

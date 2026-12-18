@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "candidateEngine": "browserEnv",
+  "candidateImplementation": "6a146a0049feda29de95edc28354e6c486bb53b6",
+  "candidateDocumentProbeSha256": "eadc3d467cc7b62d44f5c03175013f3012d1327f44bcaa87a7167ae1366b78c1",
+  "candidateReportSha256": "ccd1ab625410a4a844442eeb192a72e859dcf2622ca8a557fec4c268ad70604c",
+  "chromeReportSha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "extractor": {
+    "path": "harness/dom-wpt/extract-deviation-signatures.mjs",
+    "sha256": "e0bf11df4492537f33ec7a25dc9433cac863af9bfba2ae0fd226e56e192a316d"
+  },
+  "note": "Derived from the frozen WPT reports; candidate binary-to-source identity remains a caller-supplied claim.",
+  "controls": [
+    {
+      "id": "pi-replacement-character",
+      "test": {
+        "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
+        "subtest": "Should get a ProcessingInstruction for target \"\\ufffd\" and data \"x\".",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
+      },
+      "resources": {
+        "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        "dom/nodes/Document-createProcessingInstruction.js": "6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65"
+      },
+      "candidateMessage": "Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name.",
+      "chromeMessage": "Failed to execute 'createProcessingInstruction' on 'Document': The target provided ('�') is not a valid name."
+    },
+    {
+      "id": "standalone-eventtarget-order",
+      "test": {
+        "source": "dom/events/Event-dispatch-order-at-target.html",
+        "variant": "/dom/events/Event-dispatch-order-at-target.html",
+        "subtest": "Listeners are invoked in correct order (AT_TARGET phase) on EventTarget",
+        "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+        "sourceSha256": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68"
+      },
+      "resources": {
+        "dom/events/Event-dispatch-order-at-target.html": "bd71385b4ba37db435e2abd4dfb2a1f63824e63ccba3e08d010abc812eb47e68",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "candidateMessage": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])",
+      "chromeMessage": "assert_array_equals: bubbles: true expected property 0 to be \"capturing\" but got \"bubbling\" (expected array [\"capturing\", \"bubbling\"] got [\"bubbling\", \"capturing\"])"
+    }
+  ]
+}

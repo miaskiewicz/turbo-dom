@@ -93,7 +93,16 @@ fn justify_content(s: &ComputedStyle) -> Option<JustifyContent> {
 /// it `None` hands taffy that stretch default — forcing `FlexStart` instead pinned
 /// google's home logo track to its content width at the left padding edge.
 fn justify_content_grid(s: &ComputedStyle) -> Option<JustifyContent> {
-    s.get("justify-content").map(justify_content_value)
+    s.get("justify-content").map(|value| {
+        if ["normal", "stretch"]
+            .iter()
+            .any(|name| value.trim().eq_ignore_ascii_case(name))
+        {
+            JustifyContent::Stretch
+        } else {
+            justify_content_value(value)
+        }
+    })
 }
 
 #[allow(clippy::unnecessary_wraps)] // keeps the Option/Result shape its call sites (and sibling helpers) share
@@ -158,15 +167,10 @@ fn align_self(s: &ComputedStyle) -> Option<AlignItems> {
 /// One gap axis of the `gap` shorthand (`gap: <row> <column>`, CSS Box Alignment 3
 /// §8.3): `column` picks the second value, defaulting to the first.
 fn gap_shorthand(s: &ComputedStyle, column: bool) -> Option<f32> {
-    let v = s.get("gap")?;
-    let mut parts = v.split_whitespace();
-    let row = parts.next()?;
-    let tok = if column {
-        parts.next().unwrap_or(row)
-    } else {
-        row
-    };
-    parse_px(tok, DEFAULT_FONT_SIZE)
+    let name = if column { "column-gap" } else { "row-gap" };
+    let values = turbo_dom::rtdom::css_shorthand::expand_css("gap", s.get("gap")?)?;
+    let value = values.into_iter().find(|value| value.name == name)?;
+    parse_px(&value.value, DEFAULT_FONT_SIZE)
 }
 
 fn container_style(container: &LayoutBox, cw: f32, fs: f32, known_height: Option<f32>) -> Style {
@@ -190,6 +194,7 @@ fn container_style(container: &LayoutBox, cw: f32, fs: f32, known_height: Option
         flex_wrap: flex_wrap(s),
         justify_content: justify_content(s),
         align_items: align_items(s),
+        align_content: content_alignment(s),
         gap: Size {
             width: gap_axis(s, "column-gap"),
             height: gap_axis(s, "row-gap"),
@@ -257,7 +262,8 @@ fn item_basis(s: &ComputedStyle, main: LengthPct, fs: f32) -> Dimension {
         // No `flex-basis` longhand: the basis may still live in the `flex`
         // shorthand's third component (`flex: 0 0 60px`), which the grow/shrink
         // parse skips. Fall back to it before defaulting to the main size.
-        None | Some("auto") => flex_shorthand_basis(s, fs).unwrap_or_else(|| dim(main)),
+        None => flex_shorthand_basis(s, fs).unwrap_or_else(|| dim(main)),
+        Some("auto") => dim(main),
         Some("content") => Dimension::auto(),
         Some(b) => parse_basis(b, fs).unwrap_or_else(|| dim(main)),
     }
@@ -1163,6 +1169,7 @@ fn measure_item(
             }
             let mut sd = Diagnostics::default();
             let mut mctx = Ctx {
+                auto_min_nodes: std::collections::HashMap::new(),
                 fonts,
                 // The real resolver, so a replaced `<img>` reaches its intrinsic size in
                 // the scratch layout (an empty resolver measured every image to 0).
@@ -1181,7 +1188,14 @@ fn measure_item(
                 root_h: crate::style::viewport_px().1,
                 icb_h: 0.0,
                 abs_cb_icb: false,
+                fixed_cb: None,
+                fixed_heights: None,
                 live_geometry,
+                planar_static_safe: false,
+                planar_live_enabled: false,
+                will_change_owner_enabled: false,
+                no_generated_content: false,
+                fixed_descendants: std::collections::HashMap::new(),
                 used_metrics: None,
                 text_capture: None,
                 html_font_metrics,
@@ -1266,6 +1280,8 @@ fn build_leaves(
     (fs, column, width): (f32, bool, f32),
     images: &ImageCtx,
     fonts: &FontRegistry,
+    no_generated_content: bool,
+    auto_min_nodes: &std::collections::HashMap<crate::NodeId, f32>,
 ) -> Vec<TaffyId> {
     items
         .iter()
@@ -1278,7 +1294,10 @@ fn build_leaves(
             let mut original = item_style(it, &bs, fs, column);
             row_content_basis(&mut original, it, (fs, column, width), fonts, images);
             let mut style = frames::style(original, &bs, edges);
-            auto_min_main(&mut style, it, column, images);
+            auto_min_main(&mut style, it, column, no_generated_content);
+            if let Some(width) = auto_min_nodes.get(&it.node_id) {
+                style.min_size.width = Dimension::length(*width);
+            }
             tree.new_leaf_with_context(style, i)
         })
         .collect()
@@ -1383,15 +1402,158 @@ fn scrollable_overflow(style: &ComputedStyle) -> bool {
         })
 }
 
-fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, _images: &ImageCtx) {
+fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, no_generated_content: bool) {
     let prop = if column { "min-height" } else { "min-width" };
     let auto = item.style.get(prop).is_none_or(|v| v.trim() == "auto");
     if auto && !scrollable_overflow(&item.style) {
         if column {
-            style.min_size.height = Dimension::auto();
+            if empty_column_auto_min(item, no_generated_content) {
+                style.min_size.height = Dimension::length(0.0);
+            } else {
+                style.min_size.height = Dimension::auto();
+            }
+        } else if has_only_out_of_flow_content(item)
+            || (no_generated_content && is_empty_flow_content(item))
+        {
+            style.min_size.width = Dimension::length(0.0);
         } else {
             style.min_size.width = Dimension::auto();
         }
+    }
+}
+
+fn empty_column_auto_min(item: &LayoutBox, no_generated_content: bool) -> bool {
+    no_generated_content
+        && (is_empty_flow_content(item)
+            || (has_fixed_out_of_flow_child(item)
+                && crate::layout_snapshot::fixed_containing::establishes_transform(&item.style)
+                && has_only_out_of_flow_content(item)))
+}
+
+fn is_empty_flow_content(item: &LayoutBox) -> bool {
+    if item.is_replaced() || item.style.get("aspect-ratio").is_some() {
+        return false;
+    }
+    match &item.kind {
+        BoxKind::Block(kids) => kids.is_empty(),
+        BoxKind::Lines(items) => items.is_empty(),
+        _ => false,
+    }
+}
+
+// Empty columns derive their automatic main size from definite flex bases.
+// This internal solver size does not change CSS percentage definiteness in Ctx.
+fn empty_column_main_size(items: &[LayoutBox], root: &Style, fs: f32, cw: f32) -> Option<f32> {
+    let mut height = 0.0_f64;
+    let mut count = 0usize;
+    for item in items {
+        if item.out_of_flow() {
+            continue;
+        }
+        empty_column_content(item)?;
+        let basis = empty_column_basis(item, fs, cw)?;
+        height += f64::from(basis.value());
+        count += 1;
+    }
+    if root.gap.height.into_raw().tag() != taffy::CompactLength::LENGTH_TAG {
+        return None;
+    }
+    height += f64::from(root.gap.height.into_raw().value()) * count.saturating_sub(1) as f64;
+    let height = (height as f32)
+        .min(empty_column_bound(root.max_size.height, f32::INFINITY)?)
+        .max(empty_column_bound(root.min_size.height, 0.0)?);
+    (height.is_finite() && (0.0..=1_000_000.0).contains(&height)).then_some(height)
+}
+
+fn empty_column_content(item: &LayoutBox) -> Option<()> {
+    (is_empty_flow_content(item) || has_only_out_of_flow_content(item)).then_some(())
+}
+
+fn empty_column_bound(value: Dimension, auto: f32) -> Option<f32> {
+    if value.is_auto() {
+        Some(auto)
+    } else if value.tag() == taffy::CompactLength::LENGTH_TAG {
+        Some(value.value())
+    } else {
+        None
+    }
+}
+
+fn empty_column_basis(item: &LayoutBox, fs: f32, cw: f32) -> Option<Dimension> {
+    let bs = item.resolved(ResolveCtx {
+        parent_font_size: fs,
+        cb_width: cw,
+    });
+    let border = bs.border.widths();
+    if item.is_replaced()
+        || bs.aspect_ratio.is_some()
+        || !matches!(bs.min_height, LengthPct::Auto | LengthPct::Px(0.0))
+        || bs.max_height != LengthPct::Auto
+        || [
+            bs.margin.top,
+            bs.margin.right,
+            bs.margin.bottom,
+            bs.margin.left,
+            bs.padding.top,
+            bs.padding.right,
+            bs.padding.bottom,
+            bs.padding.left,
+            border.top,
+            border.right,
+            border.bottom,
+            border.left,
+        ]
+        .into_iter()
+        .any(|edge| edge != 0.0)
+    {
+        return None;
+    }
+    let basis = item_basis(&item.style, bs.height, fs);
+    if basis.tag() != taffy::CompactLength::LENGTH_TAG
+        || !basis.value().is_finite()
+        || basis.value() < 0.0
+    {
+        return None;
+    }
+    Some(basis)
+}
+
+fn has_fixed_out_of_flow_child(item: &LayoutBox) -> bool {
+    let fixed = |child: &LayoutBox| {
+        child.style.get("-internal-top-layer").is_none()
+            && child
+                .style
+                .get("position")
+                .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"))
+    };
+    match &item.kind {
+        BoxKind::Block(kids) => kids.iter().any(fixed),
+        BoxKind::Lines(items) => items
+            .iter()
+            .any(|it| matches!(it, InlineItem::Atomic(child) if fixed(child))),
+        _ => false,
+    }
+}
+
+fn has_only_out_of_flow_content(item: &LayoutBox) -> bool {
+    if item.is_replaced() || item.style.get("aspect-ratio").is_some() {
+        return false;
+    }
+    match &item.kind {
+        BoxKind::Block(kids) => !kids.is_empty() && kids.iter().all(LayoutBox::out_of_flow),
+        BoxKind::Lines(items) => {
+            let mut found = false;
+            let only = items.iter().all(|item| match item {
+                InlineItem::Atomic(child) if child.out_of_flow() => {
+                    found = true;
+                    true
+                }
+                InlineItem::SourceBreak { .. } => true,
+                _ => false,
+            });
+            only && found
+        }
+        BoxKind::Flex(_) | BoxKind::Grid(_) | BoxKind::Table(_) | BoxKind::Marker(_) => false,
     }
 }
 
@@ -1844,6 +2006,18 @@ fn grid_tracks(spec: Option<&str>) -> Vec<TrackSizingFunction> {
     out
 }
 
+/// Implicit tracks repeat their authored size list.
+fn grid_auto_tracks(style: &ComputedStyle, name: &str) -> Vec<NonRepeatedTrackSizingFunction> {
+    let Some(spec) = style.get(name) else {
+        return Vec::new();
+    };
+    super::value::css_value_tokens(spec)
+        .into_iter()
+        .take(grid_capacity::MAX_TRACKS)
+        .map(single_track)
+        .collect()
+}
+
 /// The track list for one axis: the longhand `grid-template-columns`/`-rows`, or,
 /// if absent, the corresponding side of the `grid-template` / `grid` shorthand
 /// (`<rows> / <cols>`). Parsing the shorthand matters for real pages (e.g.
@@ -1891,7 +2065,7 @@ fn strip_quoted(value: &str) -> String {
     out
 }
 
-fn grid_align_content(style: &ComputedStyle) -> Option<JustifyContent> {
+fn content_alignment(style: &ComputedStyle) -> Option<JustifyContent> {
     let value = style.get("align-content")?.trim();
     [
         ("stretch", JustifyContent::Stretch),
@@ -1959,12 +2133,16 @@ fn grid_container_style(
         grid_template_columns: cols.into_iter().collect(),
         grid_template_rows: rows.into_iter().collect(),
         grid_auto_flow: grid_auto_flow(s),
+        grid_auto_rows: grid_auto_tracks(s, "grid-auto-rows").into_iter().collect(),
+        grid_auto_columns: grid_auto_tracks(s, "grid-auto-columns")
+            .into_iter()
+            .collect(),
         gap: Size {
             width: gap_axis(s, "column-gap"),
             height: gap_axis(s, "row-gap"),
         },
         justify_content: justify_content_grid(s),
-        align_content: grid_align_content(s),
+        align_content: content_alignment(s),
         justify_items: justify_items(s),
         align_items: align_items(s),
         size: dimensions.size,
@@ -2105,12 +2283,13 @@ pub(crate) fn layout_grid(
     cx: f32,
     cy: f32,
     cw: f32,
-    fs: f32,
+    bs: &BoxStyle,
     ctx: &mut Ctx,
 ) -> (Vec<Fragment>, f32) {
     if items.is_empty() {
         return (Vec::new(), 0.0);
     }
+    let fs = bs.font_size;
     let areas = container
         .style
         .get("grid-template-areas")
@@ -2120,12 +2299,15 @@ pub(crate) fn layout_grid(
     let mut tree: TaffyTree<usize> = TaffyTree::new();
     let leaves = build_grid_leaves(&mut tree, items, fs, &areas, &container.style);
     let root = tree.new_with_children(
-        grid_container_style(
-            container,
-            cw,
-            &areas,
-            fs,
-            ctx.cb_h_known.then_some(ctx.cb_h),
+        frames::container(
+            grid_container_style(
+                container,
+                cw,
+                &areas,
+                fs,
+                ctx.cb_h_known.then_some(ctx.cb_h),
+            ),
+            bs,
         ),
         &leaves,
     );
@@ -2135,8 +2317,17 @@ pub(crate) fn layout_grid(
         column_height: None,
     };
     grid_tracks::solve_grid(&mut tree, root, &leaves, items, (fs, cw), fill, ctx);
-    let frags = place_items(&tree, &leaves, items, (cx, cy, fs), None, ctx);
-    let height = tree.layout(root).expect("root layout").size.height;
+    let border = bs.border.widths();
+    let origin = (
+        cx - bs.padding.left - border.left,
+        cy - bs.padding.top - border.top,
+        fs,
+    );
+    let frags = place_items(&tree, &leaves, items, origin, None, ctx);
+    let height = (tree.layout(root).expect("root layout").size.height
+        - bs.padding.vertical()
+        - border.vertical())
+    .max(0.0);
     (frags, height)
 }
 
@@ -2161,11 +2352,22 @@ pub(crate) fn layout_flex(
         flex_direction(&container.style),
         FlexDirection::Column | FlexDirection::ColumnReverse
     );
-    let leaves = build_leaves(&mut tree, items, (fs, column, cw), ctx.images, ctx.fonts);
-    let root = tree.new_with_children(
-        container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h)),
-        &leaves,
+    let leaves = build_leaves(
+        &mut tree,
+        items,
+        (fs, column, cw),
+        ctx.images,
+        ctx.fonts,
+        ctx.no_generated_content,
+        &ctx.auto_min_nodes,
     );
+    let mut root_style = container_style(container, cw, fs, ctx.cb_h_known.then_some(ctx.cb_h));
+    if column && ctx.no_generated_content && root_style.size.height.is_auto() {
+        if let Some(height) = empty_column_main_size(items, &root_style, fs, cw) {
+            root_style.size.height = Dimension::length(height);
+        }
+    }
+    let root = tree.new_with_children(root_style, &leaves);
     if column && !ctx.cb_h_known {
         tree.resolve_indefinite_column_percentages(root);
     }
@@ -2211,11 +2413,11 @@ mod coverage_tests {
     #[test]
     fn grid_content_alignment_accepts_uppercase_and_ignores_invalid_values() {
         assert_eq!(
-            grid_align_content(&cs(&[("align-content", "CENTER")])),
+            content_alignment(&cs(&[("align-content", "CENTER")])),
             Some(JustifyContent::Center)
         );
         assert_eq!(
-            grid_align_content(&cs(&[("align-content", "invalid")])),
+            content_alignment(&cs(&[("align-content", "invalid")])),
             None
         );
     }
@@ -2352,6 +2554,12 @@ mod coverage_tests {
     fn justify_content_grid_is_none_when_unset() {
         // Grid leaves `justify-content` unset -> None (taffy's normal = stretch).
         assert_eq!(justify_content_grid(&cs(&[])), None);
+        for value in ["normal", "stretch", "NORMAL"] {
+            assert_eq!(
+                justify_content_grid(&cs(&[("justify-content", value)])),
+                Some(JustifyContent::Stretch)
+            );
+        }
         // An explicit value still maps through.
         assert_eq!(
             justify_content_grid(&cs(&[("justify-content", "center")])),
@@ -2525,6 +2733,11 @@ mod coverage_tests {
         let s = cs(&[("flex-basis", "min-content"), ("width", "77px")]);
         let bs = bs_of(&[("flex-basis", "min-content"), ("width", "77px")]);
         assert_eq!(item_basis(&s, bs.width, 16.0), Dimension::length(77.0_f32));
+        let s = cs(&[("flex", "2 3 20px"), ("flex-basis", "auto")]);
+        assert_eq!(
+            item_basis(&s, LengthPct::Px(77.0), 16.0),
+            Dimension::length(77.0)
+        );
     }
 
     // --- item_inset: a percentage inset edge on an out-of-flow flex child ---
@@ -2983,5 +3196,93 @@ mod coverage_tests {
 
         // `strip_quoted` drops the quoted area-row segment, keeping the track list.
         assert_eq!(strip_quoted("10px 'a b' 1fr").trim(), "10px  1fr".trim());
+    }
+
+    #[test]
+    fn empty_column_solver_defers_valid_taffy_percentage_gaps() {
+        let mut style = Style {
+            display: Display::Flex,
+            flex_direction: FlexDirection::Column,
+            ..Style::default()
+        };
+        style.gap.height = LengthPercentage::percent(0.1);
+        assert_eq!(empty_column_main_size(&[], &style, 16.0, 200.0), None);
+        style.gap.height = LengthPercentage::length(10.0);
+        assert_eq!(empty_column_main_size(&[], &style, 16.0, 200.0), Some(0.0));
+    }
+
+    #[test]
+    fn empty_column_solver_rejects_real_content_edges_and_percent_bounds() {
+        let check = |container: &[(&str, &str)], child: StyledNode| {
+            let mut pairs = vec![("display", "flex"), ("flex-direction", "column")];
+            pairs.extend_from_slice(container);
+            let tree = build_box_tree(&[el("div", &pairs, vec![child])]);
+            let BoxKind::Block(rows) = &tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(items) = &rows[0].kind else {
+                panic!("flex items")
+            };
+            let style = container_style(&rows[0], 200.0, 16.0, None);
+            empty_column_main_size(items, &style, 16.0, 200.0)
+        };
+        let empty = || el("div", &[("flex-basis", "20px")], vec![]);
+        assert_eq!(check(&[], empty()), Some(20.0));
+        assert_eq!(check(&[], text_item("flow content")), None);
+        for pairs in [
+            vec![("flex-basis", "20px"), ("margin-top", "1px")],
+            vec![("flex-basis", "20px"), ("aspect-ratio", "2")],
+        ] {
+            assert_eq!(check(&[], el("div", &pairs, vec![])), None);
+        }
+        for pairs in [vec![("min-height", "10%")], vec![("max-height", "50%")]] {
+            assert_eq!(check(&pairs, empty()), None, "{pairs:?}");
+        }
+    }
+
+    #[test]
+    fn empty_flow_helpers_distinguish_inline_fixed_content_and_replaced_boxes() {
+        let item = |node: StyledNode| {
+            let tree = build_box_tree(&[el("div", &[("display", "flex")], vec![node])]);
+            let BoxKind::Block(rows) = tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(mut items) = rows.into_iter().next().unwrap().kind else {
+                panic!("flex items")
+            };
+            items.remove(0)
+        };
+        let fixed_line = item(el(
+            "div",
+            &[],
+            vec![
+                el(
+                    "span",
+                    &[("display", "inline-block"), ("position", "fixed")],
+                    vec![],
+                ),
+                el("br", &[], vec![]),
+            ],
+        ));
+        assert!(matches!(fixed_line.kind, BoxKind::Lines(_)));
+        assert!(has_fixed_out_of_flow_child(&fixed_line));
+        assert!(has_only_out_of_flow_content(&fixed_line));
+        let normal_line = item(text_item("normal"));
+        assert!(!has_fixed_out_of_flow_child(&normal_line));
+        assert!(!has_only_out_of_flow_content(&normal_line));
+        let nested_flex = item(el("div", &[("display", "flex")], vec![]));
+        assert!(!is_empty_flow_content(&nested_flex));
+        assert!(!has_fixed_out_of_flow_child(&nested_flex));
+        let image = item(StyledNode::Element(StyledElement {
+            tag: Tag::Html("img".into()),
+            attrs: vec![Attr {
+                name: "src".into(),
+                value: "x.png".into(),
+            }],
+            style: cs(&[]),
+            children: vec![],
+            source: None,
+        }));
+        assert!(!is_empty_flow_content(&image));
     }
 }

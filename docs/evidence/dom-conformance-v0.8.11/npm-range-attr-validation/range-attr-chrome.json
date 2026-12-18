@@ -1,0 +1,45 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "out": [
+      {
+        "kind": "insert-attr-root",
+        "name": "HierarchyRequestError",
+        "root": "ab",
+        "wrap": "<b>keep</b>",
+        "attr": ""
+      },
+      {
+        "kind": "surround-attr-root",
+        "name": "HierarchyRequestError",
+        "root": "ab",
+        "wrap": "",
+        "attr": ""
+      },
+      {
+        "kind": "insert-attr-node",
+        "name": "HierarchyRequestError",
+        "root": "ab",
+        "wrap": "<b>keep</b>",
+        "attr": ""
+      },
+      {
+        "kind": "surround-attr-node",
+        "name": "InvalidNodeTypeError",
+        "root": "ab",
+        "wrap": "<b>keep</b>",
+        "attr": ""
+      }
+    ],
+    "argumentErrors": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "partialError": "InvalidStateError",
+    "partialTree": "<i>a</i><b>b</b>"
+  }
+}

@@ -1,6 +1,36 @@
 //! Private phased Window dispatch and listener option capabilities.
 use super::*;
 
+/// Nonthrowing host check for Window unload listener registration.
+/// Return false only when this document's policy denies unload.
+pub type WindowUnloadAllowed = for<'s, 'i> fn(&mut v8::PinScope<'s, 'i>) -> bool;
+struct UnloadAllowed(WindowUnloadAllowed);
+struct PerformanceClock {
+    start: std::time::Instant,
+    origin: f64,
+}
+
+/// Set the trusted registration policy for this Window; absent permits unload.
+pub fn set_window_unload_allowed(
+    context: v8::Local<v8::Context>,
+    allowed: Option<WindowUnloadAllowed>,
+) {
+    if let Some(allowed) = allowed {
+        context.set_slot(std::rc::Rc::new(UnloadAllowed(allowed)));
+    } else {
+        context.remove_slot::<UnloadAllowed>();
+    }
+}
+
+pub(super) fn unload_allowed(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) -> bool {
+    let allowed = context.get_slot::<UnloadAllowed>().map(|slot| slot.0);
+    let Some(check) = allowed else {
+        return true;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    check(scope)
+}
+
 pub(crate) struct WindowPhases(v8::Weak<v8::Function>);
 struct ListenerParser(v8::Weak<v8::Function>);
 struct SignalReader(v8::Weak<v8::Function>);
@@ -34,6 +64,37 @@ fn_slots!(
 );
 fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
     let operation = args.get(0).to_rust_string_lossy(scope);
+    if operation == "performanceNow" || operation == "performanceTimeOrigin" {
+        let context = scope.get_current_context();
+        if context.get_slot::<PerformanceClock>().is_none() {
+            let origin = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |time| time.as_secs_f64() * 1000.0);
+            context.set_slot(std::rc::Rc::new(PerformanceClock {
+                start: std::time::Instant::now(),
+                origin,
+            }));
+        }
+        let clock = context.get_slot::<PerformanceClock>().unwrap();
+        let value = if operation == "performanceTimeOrigin" {
+            clock.origin
+        } else {
+            clock.start.elapsed().as_secs_f64() * 1000.0
+        };
+        rv.set(v8::Number::new(scope, value).into());
+        return;
+    }
+    if operation == "windowUnloadAllowed" {
+        let Some(context) = v8::Local::<v8::Object>::try_from(args.get(1))
+            .ok()
+            .and_then(|target| target.get_creation_context(scope))
+        else {
+            return;
+        };
+        let value = unload_allowed(scope, context);
+        rv.set(v8::Boolean::new(scope, value).into());
+        return;
+    }
     // turbo-dom#382: drain microtasks before the next listener runs in a non-Node EventTarget
     // dispatch (IDB transaction deactivation observable). Takes no object argument.
     if operation == "microtaskCheckpoint" {
@@ -43,6 +104,41 @@ fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv
     let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
         return;
     };
+    if operation == "windowEventBrand" {
+        let valid = object.get_creation_context(scope).is_some_and(|context| {
+            context.get_slot::<WindowPhases>().is_some()
+                && context.global(scope).strict_equals(object.into())
+        });
+        rv.set(v8::Boolean::new(scope, valid).into());
+        return;
+    }
+    if operation == "windowPerformance" || operation == "windowPerformanceSet" {
+        let write = operation == "windowPerformanceSet";
+        let valid = object.get_creation_context(scope).is_some_and(|context| {
+            (write || context.get_slot::<WindowPhases>().is_some())
+                && context.global(scope).strict_equals(object.into())
+        });
+        if valid {
+            let name = v8::String::new(scope, "turbo-dom.Window.performance").unwrap();
+            let key = v8::Private::for_api(scope, Some(name));
+            if write {
+                object.set_private(scope, key, args.get(2));
+            } else if let Some(value) = object.get_private(scope, key) {
+                rv.set(value);
+            }
+        }
+        return;
+    }
+    if operation == "windowEvent" {
+        if let Some(context) = object.get_creation_context(scope) {
+            if let Some(state) = context.get_slot::<CurrentEvent>() {
+                if let Some(value) = state.0.borrow().last() {
+                    rv.set(v8::Local::new(scope, value).into());
+                }
+            }
+        }
+        return;
+    }
     if operation == "targetChanged" {
         event_brands::notify_native_event_target(scope, object);
         return;
@@ -165,7 +261,8 @@ fn call_operation<'s>(
             .filter_map(|index| list.get_index(scope, index))
             .collect();
     }
-    if let Called::Returned(value) = call_listener(scope, event, args.get(2), args.get(3), &values)
+    if let Called::Returned(value) =
+        call_listener(scope, event, args.get(2), args.get(3), &values, true)
     {
         rv.set(value);
     }
@@ -181,11 +278,20 @@ pub(super) enum Called<'s> {
     Terminated,
 }
 
+#[derive(Default)]
+struct CurrentEvent(std::cell::RefCell<Vec<v8::Global<v8::Object>>>);
+struct CurrentEventGuard(std::rc::Rc<CurrentEvent>);
+impl Drop for CurrentEventGuard {
+    fn drop(&mut self) {
+        self.0 .0.borrow_mut().pop();
+    }
+}
+
 /// DOM "inner invoke" for one listener of `event`: call `callback` (a function, with
 /// `receiver` as `this`, or an object's `handleEvent`, with the object as `this`). An
 /// exception it throws is reported at the callback's window (located like Chrome 156), and the
-/// event's did-listeners-throw flag is set (turbo-dom#301). Like Chrome 156, an object
-/// whose `handleEvent` is not callable is skipped without a report.
+/// event's did-listeners-throw flag is set (turbo-dom#301). Chrome mode skips a
+/// non-callable `handleEvent`; spec mode reports a TypeError in its callback realm.
 ///
 /// turbo-dom#382: a microtask checkpoint runs after every listener invocation, so a
 /// microtask queued inside listener A (IDB transaction deactivation, Promise.resolve().then,
@@ -197,18 +303,51 @@ pub(super) fn call_listener<'s>(
     callback: v8::Local<v8::Value>,
     receiver: v8::Local<v8::Value>,
     args: &[v8::Local<v8::Value>],
+    expose_window_event: bool,
 ) -> Called<'s> {
     let Ok(object) = v8::Local::<v8::Object>::try_from(callback) else {
         return Called::Threw;
+    };
+    let context = object
+        .get_creation_context(scope)
+        .unwrap_or_else(|| scope.get_current_context());
+    let _current_event = if expose_window_event {
+        let state = context.get_slot::<CurrentEvent>().unwrap_or_else(|| {
+            let state = std::rc::Rc::new(CurrentEvent::default());
+            context.set_slot(state.clone());
+            state
+        });
+        state.0.borrow_mut().push(v8::Global::new(scope, event));
+        Some(CurrentEventGuard(state))
+    } else {
+        None
     };
     let (result, caught) = {
         v8::tc_scope!(let scope, scope);
         let result = if let Ok(function) = v8::Local::<v8::Function>::try_from(callback) {
             function.call(scope, receiver, args)
         } else {
-            get_prop(scope, object, "handleEvent")
-                .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok())
-                .and_then(|function| function.call(scope, callback, args))
+            match get_prop(scope, object, "handleEvent") {
+                Some(value) => match v8::Local::<v8::Function>::try_from(value) {
+                    Ok(function) => function.call(scope, callback, args),
+                    Err(_) => {
+                        // DOM-DEVIATION:event-listener-noncallable-operation: Chrome skips a non-callable operation.
+                        if dom_conformance(scope)
+                            .uses_standard(DomDecision::EventListenerNoncallableOperation)
+                        {
+                            let parent: &mut v8::PinScope<'_, '_> = scope;
+                            let scope = &mut v8::ContextScope::new(parent, context);
+                            let text =
+                                v8::String::new(scope, "EventListener.handleEvent is not callable")
+                                    .unwrap();
+                            let exception = v8::Exception::type_error(scope, text);
+                            scope.throw_exception(exception);
+                        }
+                        None
+                    }
+                },
+                None => None,
+            }
         };
         // A terminated listener ends the dispatch: hand the caught termination back.
         if scope.has_terminated() {
@@ -229,6 +368,7 @@ pub(super) fn call_listener<'s>(
         });
         (result, caught)
     };
+    drop(_current_event);
     let Some((exception, message)) = caught else {
         return result.map_or(Called::Threw, Called::Returned);
     };
@@ -758,14 +898,14 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         // In-process isolation is live during an installed native binding call: a `false`
         // replacement for the body would disable every isolation hop (dom_isolation's
         // `thread_available` reads this), and the whole setup below would never see a
         // positive subscription count.
         assert!(isolation_available());
         assert_eq!(subscription_count(), 0);
-        run_js(
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.__c=new AbortController();document.body.addEventListener('x',()=>{},{signal:__c.signal});",
         );
@@ -798,7 +938,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         assert!(context.get_slot::<WindowPhases>().is_some());
         assert!(context.get_slot::<ListenerParser>().is_some());
         assert!(context.get_slot::<SignalReader>().is_some());
@@ -829,7 +969,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         // Install a recorder in place of the WindowInterfaces updater captured by
         // event_listeners.js. The recorder stashes the values object on globalThis so the
         // test can inspect what `capture_window_event_interfaces` produced for AbortSignal
@@ -884,8 +1024,8 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
-        run_js(
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(
             scope,
             "globalThis.liveNode=document.createElement('div');document.body.append(liveNode);\
              globalThis.deadNode=document.createElement('p');document.body.append(deadNode);\
@@ -957,8 +1097,8 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
-        run_js(scope, "globalThis.reports=0;addEventListener('error',()=>reports++);globalThis.quiet=new EventTarget();quiet.addEventListener('x',()=>{});globalThis.loud=new EventTarget();loud.addEventListener('x',()=>{throw new Error('loud')});loud.addEventListener('x',()=>{});globalThis.nested=new EventTarget();nested.addEventListener('x',()=>loud.dispatchEvent(new Event('x')));globalThis.node=document.createElement('div');document.body.append(node);node.onclick=()=>{throw 1};globalThis.inner=document.createElement('p');document.body.append(inner);addEventListener('up',()=>{throw 2});globalThis.object=new EventTarget();object.addEventListener('x',{handleEvent(){throw 3}});globalThis.reused=new Event('x');");
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(scope, "globalThis.reports=0;addEventListener('error',()=>reports++);globalThis.quiet=new EventTarget();quiet.addEventListener('x',()=>{});globalThis.loud=new EventTarget();loud.addEventListener('x',()=>{throw new Error('loud')});loud.addEventListener('x',()=>{});globalThis.nested=new EventTarget();nested.addEventListener('x',()=>loud.dispatchEvent(new Event('x')));globalThis.node=document.createElement('div');document.body.append(node);node.onclick=()=>{throw 1};globalThis.inner=document.createElement('p');document.body.append(inner);addEventListener('up',()=>{throw 2});globalThis.object=new EventTarget();object.addEventListener('x',{handleEvent(){throw 3}});globalThis.reused=new Event('x');");
         let cases: [(&str, &str, bool); 8] = [
             ("quiet", "new Event('x')", false),
             ("loud", "new Event('x')", true),
@@ -1005,14 +1145,17 @@ mod tests {
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
-        run_js(scope, "globalThis.hits=[];addEventListener('foreign',event=>hits.push('parent'));window.onerror=function(message,source,line,column,error){hits.push([message,source,line,column,error===child.failure,arguments.length]);return true};");
+        crate::browser_env::install_checked(scope);
+        crate::browser_env::run_js_checked(scope, "globalThis.hits=[];addEventListener('foreign',event=>hits.push('parent'));window.onerror=function(message,source,line,column,error){hits.push([message,source,line,column,error===child.failure,arguments.length]);return true};");
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body><span id=target></span>");
-            run_js(scope, "globalThis.hits=[];globalThis.node=document.getElementById('target');globalThis.eventTarget=new EventTarget();globalThis.targetHits=[];eventTarget.addEventListener('generic',function(event){targetHits.push([this===eventTarget,event.eventPhase])});globalThis.failure=new Error('foreign');globalThis.errorEvent=new ErrorEvent('error',{message:'foreign',filename:'child.js',lineno:9,colno:3,error:failure,cancelable:true});addEventListener('foreign',function(event){hits.push([event.currentTarget===window,event.target===node,event.composedPath().at(-1)===window])},true);Object.defineProperty(document,'defaultView',{value:{}});Object.defineProperty(ErrorEvent.prototype,'message',{get(){throw new Error('guest getter')}});");
+            crate::browser_env::install_independent_html_checked(
+                scope,
+                "<!doctype html><body><span id=target></span>",
+            );
+            crate::browser_env::run_js_checked(scope, "globalThis.hits=[];globalThis.node=document.getElementById('target');globalThis.eventTarget=new EventTarget();globalThis.targetHits=[];eventTarget.addEventListener('generic',function(event){targetHits.push([this===eventTarget,event.eventPhase])});globalThis.failure=new Error('foreign');globalThis.errorEvent=new ErrorEvent('error',{message:'foreign',filename:'child.js',lineno:9,colno:3,error:failure,cancelable:true});addEventListener('foreign',function(event){hits.push([event.currentTarget===window,event.target===node,event.composedPath().at(-1)===window])},true);Object.defineProperty(document,'defaultView',{value:{}});Object.defineProperty(ErrorEvent.prototype,'message',{get(){throw new Error('guest getter')}});");
         }
         let scope = &mut v8::ContextScope::new(scope, parent);
         let global = parent.global(scope);
@@ -1030,9 +1173,223 @@ mod tests {
         reset();
     }
     #[test]
+    fn performance_is_replaceable_and_borrows_the_receiver_window() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_checked(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let global = parent.global(scope);
+        let child_global = child.global(scope);
+        set_prop(scope, global, "child", child_global.into());
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"(()=>{
+          const original=performance,other=child.performance,d=Object.getOwnPropertyDescriptor(window,'performance');
+          if(d.get.name!=='get performance'||d.set.name!=='set performance'||d.get.length!==0||d.set.length!==1||!d.enumerable||!d.configurable)throw new Error('performance descriptor');
+          if(d.get.call(undefined)!==original||d.get.call(null)!==original||d.get.call(child)!==other||other===original)throw new Error('performance receiver');
+          let hooks=0,errors=0;const fake=new Proxy({},{get(){hooks++;throw Error('guest')},getPrototypeOf(){hooks++;throw Error('guest')}});
+          try{d.get.call(fake)}catch(e){if(e instanceof TypeError)errors++}
+          try{d.set.call(fake,1)}catch(e){if(e instanceof TypeError)errors++}
+          if(hooks||errors!==2)throw new Error('performance brand');
+          d.set.call(child,37);
+          if(child.performance!==37||performance!==original||d.get.call(child)!==other)throw new Error('foreign replacement');
+          performance={now(){return 42}};
+          const replaced=Object.getOwnPropertyDescriptor(window,'performance');
+          if(performance.now()!==42||!replaced.writable||!replaced.enumerable||!replaced.configurable||replaced.get!==undefined||d.get.call(window)!==original)throw new Error('performance replacement');
+        })()"#,
+        );
+        reset();
+    }
+    #[test]
+    fn event_interface_is_a_non_enumerable_window_property() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        fixture(
+            r#"(()=>{
+          const descriptor=Object.getOwnPropertyDescriptor(window,'Event');
+          if(!descriptor||descriptor.value!==Event||descriptor.enumerable||!descriptor.writable||!descriptor.configurable)throw Error('Event descriptor');
+          for(const key in window)if(key==='Event')throw Error('Event enumerated');
+          const saved=Event;if(!delete window.Event||window.Event!==undefined)throw Error('Event deletion');
+          Object.defineProperty(window,'Event',descriptor);
+          if(window.Event!==saved)throw Error('Event restore');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn event_install_preserves_a_nonconfigurable_host_property() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval_value(scope, "Object.defineProperty(globalThis,'Event',{value:1,writable:true,configurable:false,enumerable:true})");
+        crate::browser_env::install_checked(scope);
+        assert!(eval_value(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'Event');return typeof d.value==='function'&&d.writable&&!d.configurable&&d.enumerable})()").is_true());
+        super::super::reset();
+    }
+
+    #[test]
+    fn event_install_preserves_a_configurable_host_setter() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval_value(scope, "globalThis.eventHostCalls=0;globalThis.eventHostValue=undefined;Object.defineProperty(globalThis,'Event',{get(){return eventHostValue},set(value){eventHostCalls++;eventHostValue=value},configurable:true})");
+        crate::browser_env::install_checked(scope);
+        assert!(eval_value(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'Event');return typeof d.set==='function'&&eventHostCalls===1&&typeof Event==='function'})()").is_true());
+        super::super::reset();
+    }
+
+    #[test]
+    fn event_instances_share_their_trusted_getter() {
+        // Chrome for Testing 158.0.8127.88, executable SHA-256 61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97.
+        fixture(
+            r#"(()=>{
+          const first=new Event('a'), second=new Event('b'), custom=new CustomEvent('a');
+          const descriptor=Object.getOwnPropertyDescriptor(first,'isTrusted');
+          if(descriptor.get!==Object.getOwnPropertyDescriptor(second,'isTrusted').get)throw Error('getter identity');
+          if(descriptor.get===Object.getOwnPropertyDescriptor(custom,'isTrusted').get)throw Error('different interface');
+          if(!descriptor.enumerable||descriptor.configurable||descriptor.set!==undefined||descriptor.get.name!=='get isTrusted'||descriptor.get.length!==0)throw Error('descriptor');
+          if(descriptor.get.call(second)!==false)throw Error('borrowed getter');
+          let error;try{descriptor.get.call({})}catch(e){error=e.name}if(error!=='TypeError')throw Error('brand');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn empty_event_type_is_initialized_but_create_event_starts_uninitialized() {
+        fixture(
+            r#"(()=>{const targets=[document.createElement('div'),new EventTarget(),window];for(const target of targets){let n=0;target.addEventListener('',()=>n++);const fresh=document.createEvent('Event');let uninitialized=false;try{target.dispatchEvent(fresh)}catch(e){uninitialized=e.name==='InvalidStateError'}if(!uninitialized)throw Error('fresh event dispatched');fresh.initEvent('',false,false);if(!target.dispatchEvent(fresh)||!target.dispatchEvent(new Event(''))||n!==2)throw Error('empty event lost');}return true})()"#,
+        );
+    }
+    #[test]
+    fn window_event_tracks_listener_realm_and_restores_nested_dispatch() {
+        fixture(
+            r#"(()=>{
+          const bus=new EventTarget(), outer=new Event('outer'), inner=new Event('inner'), seen=[];
+          bus.addEventListener('inner', e=>seen.push(window.event===e));
+          bus.addEventListener('outer', {get handleEvent(){
+            seen.push(window.event===outer);bus.dispatchEvent(inner);seen.push(window.event===outer);
+            return e=>seen.push(window.event===e);
+          }});
+          bus.dispatchEvent(outer);seen.push(window.event===undefined);
+          const host=document.createElement('div'), root=host.attachShadow({mode:'open'}), node=document.createElement('i');
+          root.append(node);document.body.append(host);
+          node.addEventListener('shadow',()=>seen.push(window.event===undefined));
+          host.addEventListener('shadow',e=>seen.push(window.event===e));
+          node.dispatchEvent(new Event('shadow',{bubbles:true,composed:true}));
+          const boom=new Event('boom');bus.addEventListener('boom',{get handleEvent(){seen.push(window.event===boom);throw Error('test')}});
+          bus.dispatchEvent(boom);seen.push(window.event===undefined);
+          window.event=42;bus.dispatchEvent(inner);seen.push(window.event===42);
+          if(seen.join()!=='true,true,true,true,true,true,true,true,true,false,true')throw Error('window.event '+seen);
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn window_event_is_set_in_the_listener_realm() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_checked(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, "globalThis.rows=[];globalThis.listener={get handleEvent(){rows.push(window.event);return e=>rows.push(window.event===e)}}");
+        }
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        let global = parent.global(scope);
+        let other = child.global(scope);
+        set_prop(scope, global, "other", other.into());
+        set_prop(scope, other, "foreignParent", global.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::run_js_checked(scope, "globalThis.foreignGetter=function(){rows.push([window.event,foreignParent.event]);return e=>rows.push([window.event,foreignParent.event===e])}");
+        }
+        crate::browser_env::run_js_checked(
+            scope,
+            r#"const bus=new EventTarget(), outer=new Event('outer');
+            bus.addEventListener('outer',other.listener);bus.dispatchEvent(outer);
+            if(other.rows[0]!==outer||other.rows[1]!==true||other.event!==undefined||window.event!==undefined)throw Error('wrong realm');
+            const object={};Object.defineProperty(object,'handleEvent',{get:other.foreignGetter});
+            const e=new Event('second');bus.addEventListener('second',object);bus.dispatchEvent(e);
+            if(other.rows[2][0]!==undefined||other.rows[2][1]!==e||other.rows[3][0]!==undefined||other.rows[3][1]!==true)throw Error('getter realm');
+            const {get,set}=Object.getOwnPropertyDescriptor(window,'event');
+            if(get.call(other)!==undefined)throw Error('borrowed getter');
+            for(const f of [get,set]){let threw=false;try{f.call({})}catch(e){threw=e instanceof TypeError}if(!threw)throw Error('bad receiver')}
+            set.call(other,42);if(other.event!==42||window.event!==undefined)throw Error('borrowed setter');"#,
+        );
+        reset();
+    }
+    #[test]
+    fn window_event_restores_when_listener_terminates() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        fn stop(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            scope.terminate_execution();
+        }
+        let global = context.global(scope);
+        bind_method(scope, global, "stopExecutionForTest", stop);
+        crate::browser_env::run_js_checked(scope, "globalThis.bus=new EventTarget();bus.addEventListener('stop',()=>stopExecutionForTest());");
+        let source = v8::String::new(scope, "bus.dispatchEvent(new Event('stop'))").unwrap();
+        let script = v8::Script::compile(scope, source, None).unwrap();
+        assert!(script.run(scope).is_none());
+        if scope.is_execution_terminating() {
+            scope.cancel_terminate_execution();
+        }
+        assert!(eval_value(scope, "window.event === undefined").is_true());
+        reset();
+    }
+    #[test]
+    fn window_event_deep_shadow_path_caches_tree_roots() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        let value = eval_value(scope, "(()=>{const h=document.createElement('div');document.body.append(h);const root=h.attachShadow({mode:'open'});let n=root;for(let i=0;i<1000;i++){const c=document.createElement('i');n.append(c);n=c}let ok=false;n.addEventListener('deep',()=>{ok=window.event===undefined});n.dispatchEvent(new Event('deep',{bubbles:true,composed:true}));if(!ok)throw Error('shadow event');return n})()");
+        let node = v8::Local::<v8::Object>::try_from(value).unwrap();
+        let handle = handle_of(scope, node).unwrap();
+        with_tree(|tree| {
+            let mut roots = HashMap::new();
+            let root = cached_event_tree_root(tree, handle, &mut roots);
+            assert!(tree.is_shadow_root(root));
+            assert_eq!(roots.len(), 1001);
+            let mut current = handle;
+            while let Some(parent) = tree.parent(current) {
+                assert_eq!(cached_event_tree_root(tree, current, &mut roots), root);
+                current = parent;
+            }
+            assert_eq!(roots.len(), 1001);
+        })
+        .unwrap();
+        reset();
+    }
+    #[test]
     fn window_listener_failure_preserves_event_state() {
         fixture(
-            r#"(()=>{let rows=[];const order=[];window.addEventListener('order',()=>order.push('bubble'));window.addEventListener('order',()=>order.push('capture'),true);window.dispatchEvent(new Event('order'));if(order.join()!=='bubble,capture')throw new Error('direct Window target order '+order);window.addEventListener('direct',()=>{throw new Error('listener failure')},true);window.addEventListener('direct',e=>rows.push([e.currentTarget===window,e.eventPhase,e.isTrusted,e.composedPath().length]));const event=new Event('direct');window.dispatchEvent(event);if(JSON.stringify(rows)!=='[[true,2,false,1]]'||event.currentTarget!==null||event.eventPhase!==0)throw new Error('listener cleanup '+JSON.stringify(rows));window.addEventListener('immediate',e=>{rows.push('capture');e.stopImmediatePropagation()},true);window.addEventListener('immediate',()=>rows.push('bad'));window.dispatchEvent(new Event('immediate'));if(rows.at(-1)!=='capture')throw new Error('immediate');let brand;try{window.dispatchEvent(Object.create(Event.prototype))}catch(error){brand=error.name}if(brand!=='TypeError')throw new Error('forged event');const node=document.createElement('div'),NativeException=DOMException;let intercepted=0;DOMException=function(){intercepted++;return new Error('fake')};let native=false;try{node.dispatchEvent(new Event(''))}catch(error){native=error instanceof NativeException&&error.name==='InvalidStateError'}if(!native||intercepted)throw new Error('public constructor intercepted dispatch');return true})()"#,
+            r#"(()=>{let rows=[];const order=[];window.addEventListener('order',()=>order.push('bubble'));window.addEventListener('order',()=>order.push('capture'),true);window.dispatchEvent(new Event('order'));if(order.join()!=='bubble,capture')throw new Error('direct Window target order '+order);window.addEventListener('direct',()=>{throw new Error('listener failure')},true);window.addEventListener('direct',e=>rows.push([e.currentTarget===window,e.eventPhase,e.isTrusted,e.composedPath().length]));const event=new Event('direct');window.dispatchEvent(event);if(JSON.stringify(rows)!=='[[true,2,false,1]]'||event.currentTarget!==null||event.eventPhase!==0)throw new Error('listener cleanup '+JSON.stringify(rows));window.addEventListener('immediate',e=>{rows.push('capture');e.stopImmediatePropagation()},true);window.addEventListener('immediate',()=>rows.push('bad'));window.dispatchEvent(new Event('immediate'));if(rows.at(-1)!=='capture')throw new Error('immediate');let brand;try{window.dispatchEvent(Object.create(Event.prototype))}catch(error){brand=error.name}if(brand!=='TypeError')throw new Error('forged event');const node=document.createElement('div'),NativeException=DOMException;let intercepted=0;DOMException=function(){intercepted++;return new Error('fake')};let native=false;try{node.dispatchEvent(document.createEvent('Event'))}catch(error){native=error instanceof NativeException&&error.name==='InvalidStateError'}if(!native||intercepted)throw new Error('public constructor intercepted dispatch');return true})()"#,
         );
     }
     #[test]
@@ -1042,18 +1399,18 @@ mod tests {
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let replacement="globalThis.HostException=class DOMException extends globalThis.DOMException {};globalThis.DOMException=HostException";
-        run_js(scope, replacement);
+        crate::browser_env::run_js_checked(scope, replacement);
         capture_window_event_interfaces(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope, replacement);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            crate::browser_env::run_js_checked(scope, replacement);
             capture_window_event_interfaces(scope);
-            run_js(scope,"globalThis.controller=new AbortController();globalThis.DOMException=function(){throw new Error('guest exception constructor')};controller.abort();");
+            crate::browser_env::run_js_checked(scope,"globalThis.controller=new AbortController();globalThis.DOMException=function(){throw new Error('guest exception constructor')};controller.abort();");
         }
         let scope = &mut v8::ContextScope::new(scope, parent);
         let global = parent.global(scope);
@@ -1098,6 +1455,35 @@ mod tests {
         );
     }
     #[test]
+    fn sensor_and_storage_event_state_bypasses_guest_collections() {
+        fixture(
+            r#"(()=>{
+              const define=Object.defineProperty,get=WeakMap.prototype.get,set=WeakMap.prototype.set,has=WeakMap.prototype.has;
+              const iterator=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator),number=Number;
+              let hits=0,motion,orientation,storage,brand=false;
+              const denied=()=>{hits++;throw new Error('page builtin reached')};
+              try {
+                WeakMap.prototype.get=denied;WeakMap.prototype.set=denied;WeakMap.prototype.has=denied;
+                define(Array.prototype,Symbol.iterator,{configurable:true,value:denied});globalThis.Number=denied;
+                const acceleration={x:1,y:2,z:3};
+                motion=new DeviceMotionEvent('motion',{acceleration,interval:12});
+                orientation=new DeviceOrientationEvent('orientation',{alpha:1,beta:2,gamma:3,absolute:true});
+                storage=new StorageEvent('storage',{key:'first',oldValue:'old',newValue:'new',url:'https://example.test/'});
+                if(motion.acceleration!==acceleration||motion.accelerationIncludingGravity!==null||motion.rotationRate!==null||motion.interval!==12)throw new Error('motion state');
+                if(orientation.alpha!==1||orientation.beta!==2||orientation.gamma!==3||!orientation.absolute)throw new Error('orientation state');
+                storage.initStorageEvent('changed',true,false,'key','before','after','https://example.test/next');
+                if(storage.key!=='key'||storage.oldValue!=='before'||storage.newValue!=='after'||storage.url!=='https://example.test/next'||storage.storageArea!==null||storage.type!=='changed'||!storage.bubbles)throw new Error('storage state');
+                try{StorageEvent.prototype.initStorageEvent.call({},'bad')}catch(error){brand=error instanceof TypeError}
+              } finally {
+                WeakMap.prototype.get=get;WeakMap.prototype.set=set;WeakMap.prototype.has=has;
+                define(Array.prototype,Symbol.iterator,iterator);globalThis.Number=number;
+              }
+              if(hits||!brand||motion.interval!==12||orientation.alpha!==1||storage.key!=='key')throw new Error('private event state '+hits);
+              return true;
+            })()"#,
+        );
+    }
+    #[test]
     fn native_dom_snapshots_and_event_paths_bypass_guest_array_hooks() {
         fixture(
             r#"(()=>{const node=document.createElement('div'),child=document.createElement('i');node.setAttribute('authored','value');node.append(child);document.body.append(node);const define=Object.defineProperty,constructor=Object.getOwnPropertyDescriptor(Array.prototype,'constructor'),iterator=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);let hooks=0,calls=0,path;node.addEventListener('owned',e=>{calls++;path=e.composedPath();let mutable=true;try{path.length=0}catch(_){mutable=false}if(mutable||!Object.isFrozen(path)||e.composedPath()[0]!==node)throw new Error('private path changed')});define(Array.prototype,'0',{configurable:true,set(){hooks++}});define(Array.prototype,'constructor',{configurable:true,get(){hooks++;throw new Error('private array species '+new Error().stack)}});define(Array.prototype,Symbol.iterator,{configurable:true,value(){hooks++;throw new Error('private array iterator')}});let snapshots;try{snapshots=node.children.item(0)===child&&node.childNodes.item(0)===child&&node.attributes.item(0).name==='authored'&&node.querySelectorAll('i').item(0)===child&&document.querySelectorAll('i').item(0)===child&&Object.keys(node.children).join()==='0';node.dispatchEvent(new Event('owned',{bubbles:true}));}finally{delete Array.prototype[0];define(Array.prototype,'constructor',constructor);define(Array.prototype,Symbol.iterator,iterator)}if(hooks!==0||calls!==1||!snapshots||path.length<1)throw new Error('DOM array privacy '+hooks+' '+calls+' '+snapshots+' '+path.length);return true})()"#,
@@ -1109,7 +1495,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        super::super::install(scope);
+        crate::browser_env::install_checked(scope);
         let inert = parse_html_document(scope, "<!doctype html><body><div></div>", false);
         let global = context.global(scope);
         set_prop(scope, global, "inert", inert.into());
@@ -1170,4 +1556,130 @@ mod tests {
             r#"(()=>{const d=Object.getOwnPropertyDescriptor(window,'onstorage');if(onstorage!==null||!d.get||!d.set||!d.enumerable||!d.configurable)throw new Error('storage handler descriptor');const rows=[];addEventListener('storage',()=>rows.push('before'));onstorage=function(event){rows.push(this===window&&event.type==='storage'?'handler':'bad')};addEventListener('storage',()=>rows.push('after'));dispatchEvent(new Event('storage'));onstorage=()=>rows.push('replaced');dispatchEvent(new Event('storage'));onstorage={};if(onstorage!==null)throw new Error('noncallable handler');dispatchEvent(new Event('storage'));if(rows.join()!=='before,handler,after,before,replaced,after,before,after')throw new Error('storage listener order '+rows);let error;try{d.get.call({})}catch(e){error=e.name}if(error!=='TypeError')throw new Error('storage handler brand');return true})()"#,
         );
     }
+    #[test]
+    fn public_host_capture_with_partial_error_provider_falls_back_to_event_arguments() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        // A host without all five legacy ErrorEvent getters must not invent arguments.
+        eval_value(scope, "globalThis.ErrorEvent=class HostErrorEvent extends Event {get message(){return 'host message'}}");
+        crate::browser_env::capture_window_event_interfaces(scope);
+        assert!(eval_value(scope, r#"(()=>{
+          const event=new ErrorEvent('error',{cancelable:true});let seen;
+          window.onerror=function(...args){seen=[args.length,args[0]===event,this===window];return false};
+          const result=window.dispatchEvent(event);window.onerror=null;
+          return JSON.stringify(seen)==='[1,true,true]'&&result===false&&event.defaultPrevented;
+        })()"#).is_true());
+        reset();
+    }
+
+    #[test]
+    fn public_host_capture_reports_throwing_constructor_and_prototype_then_recovers() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_checked(scope);
+        eval_value(scope, "globalThis.savedErrorEvent=ErrorEvent");
+        for declaration in [
+          "Object.defineProperty(globalThis,'ErrorEvent',{configurable:true,get(){throw new Error('host constructor failed')}})",
+          "globalThis.ErrorEvent=new Proxy(savedErrorEvent,{get(target,key,receiver){if(key==='prototype')throw new Error('host prototype failed');return Reflect.get(target,key,receiver)}})",
+        ] {
+            eval_value(scope,declaration);
+            {
+                v8::tc_scope!(let catch, scope);
+                crate::browser_env::capture_window_event_interfaces(catch);
+                assert!(catch.has_caught(),"host interface error was lost");
+                assert!(catch.exception().unwrap().to_rust_string_lossy(catch).contains("host "));
+                catch.reset();
+            }
+            eval_value(scope,"Object.defineProperty(globalThis,'ErrorEvent',{value:savedErrorEvent,writable:true,configurable:true})");
+            crate::browser_env::capture_window_event_interfaces(scope);
+            assert!(eval_value(scope,r#"(()=>{let args;window.onerror=function(...values){args=values};const event=new ErrorEvent('error',{message:'restored',filename:'host.js',lineno:7,colno:9,error:42});window.dispatchEvent(event);window.onerror=null;return args.length===5&&args[0]==='restored'&&args[1]==='host.js'&&args[2]===7&&args[3]===9&&args[4]===42})()"#).is_true());
+        }
+        reset();
+    }
+
+    #[cfg(feature = "host-internals")]
+    #[test]
+    fn signal_registration_fails_closed_when_host_getter_tears_down_the_realm() {
+        fn retire(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+            crate::browser_env::clear_context_capabilities(scope);
+        }
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        for generic in [false, true] {
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+            let global = context.global(scope);
+            bind_method(scope, global, "retireHostRealm", retire);
+            eval_value(scope,"globalThis.getterCalls=0;globalThis.AbortSignal=class HostSignal extends EventTarget{get aborted(){getterCalls++;retireHostRealm();return false}};globalThis.target=document.createElement('div');globalThis.signal=new AbortSignal();");
+            crate::browser_env::capture_window_event_interfaces(scope);
+            let code = if generic {
+                "globalThis.target=new EventTarget();let error;try{target.addEventListener('late',()=>{},{signal})}catch(caught){error=caught.name}error==='TypeError'&&getterCalls===1"
+            } else {
+                "target.addEventListener('late',()=>{},{signal});getterCalls===1"
+            };
+            assert!(eval_value(scope, code).is_true());
+            if !generic {
+                let node = v8::Local::<v8::Object>::try_from(eval_value(scope, "target")).unwrap();
+                let _owner = crate::host_internals::enter_document_of(scope, node);
+                let handle = crate::host_internals::handle_of(scope, node).unwrap();
+                assert!(crate::host_internals::listeners_for(handle).is_empty());
+            }
+        }
+        reset();
+    }
+
+    #[test]
+    fn public_host_gc_reclaims_detached_signal_subscriptions_after_context_teardown() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        for keep_signal in [false, true] {
+            let context = v8::Context::new(scope, Default::default());
+            {
+                v8::scope!(let setup, scope);
+                let setup = &mut v8::ContextScope::new(setup, context);
+                crate::browser_env::install_independent_html_checked(
+                    setup,
+                    "<!doctype html><body>",
+                );
+                // No Rust Local or connected tree retains the detached listener's node.
+                eval_value(setup, "globalThis.controller=new AbortController();(()=>{const node=document.createElement('div');node.addEventListener('late',()=>{},{signal:controller.signal})})();");
+                crate::browser_env::flush_ownership(setup);
+                assert_eq!(
+                    crate::browser_env::native_listener_subscription_count_for_testing(),
+                    1
+                );
+                if !keep_signal {
+                    eval_value(setup, "controller=null");
+                }
+                crate::browser_env::clear_context_capabilities(setup);
+            }
+            {
+                let scope = &mut v8::ContextScope::new(scope, context);
+                for _ in 0..3 {
+                    scope.low_memory_notification();
+                    crate::browser_env::flush_ownership(scope);
+                }
+                assert_eq!(
+                    crate::browser_env::native_listener_subscription_count_for_testing(),
+                    0,
+                    "retired detached node kept a subscription (live signal: {keep_signal})"
+                );
+            }
+            reset();
+        }
+    }
 }
+
+#[cfg(test)]
+#[path = "event_listener_boundary_tests.rs"]
+mod boundary_tests;

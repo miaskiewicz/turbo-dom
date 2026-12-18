@@ -1,0 +1,14 @@
+{
+  "probe": "/private/tmp/turbo-dom-webidl-native-target/debug/examples/wpt_classic_probe",
+  "probeSha256": "91e46c0b4fada0718f333fd9d9c68f1ca270678fe783fea8f1d01cc8d18040c9",
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "06bc87812f5c1746e9eabc12dba9c30f05fa010cec006a61df2c9a8717587bc6",
+    "crates/turbo-dom-browser-env/src/browser_env.js": "8575636aa66e36441d99dc492b6d944eedd6ca3b0cb47f566ab0f894d363ed46",
+    "crates/turbo-dom-browser-env/src/abort_signal_polyfill.js": "81b43c134ba5663fc17e3a46bddb44f346e12b216f2e8e86845e6dd99a57853c",
+    "crates/turbo-dom-browser-env/src/dom_implementation.js": "715af01ca859f30b4d99131556b51ef32bf8be3c2c4e64091889566dc354a338"
+  },
+  "buildLog": "/private/tmp/turbo-dom-webidl-native-build.log",
+  "sdkEnvironment": "/private/tmp/pi-strict-sdk-env.sh",
+  "comparison": "../final/webidl-chrome-final.json",
+  "scope": "1504-check DOM IDL object sample; not full Web IDL certification"
+}

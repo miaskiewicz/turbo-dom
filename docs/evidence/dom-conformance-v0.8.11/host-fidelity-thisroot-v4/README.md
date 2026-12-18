@@ -1,0 +1,9 @@
+# Generated host proof v4
+
+Source `0f255a33b` is based on merged token-list source `ce94adfe1` and keeps authored v3 guards. This supersedes older generated receipts. Those captures stay intact. The old v3 topology could accept a joint window/globalThis alias. Model v4 now measures each against top-level Script this. It also checks the private runtime Window brand and compares opaque Window/document references to the actual environment. Property and lexical fake documents or windows reject. No Error or Array alias is added.
+
+Each mode has 14 focused tests, all pass with no skips. Real controls reject lost assertion delivery, foreign-error assertion bypass, changed resource closure, refreshed harness bytes, root escapes, altered plans, getter/constructor aliases, and false topology. The original five-row npm and Rust fixture observations and virtual-clock failure rows are retained. The integrated harness has 836 tests: 571 pass, zero fail, 265 explicit integration skips. Skips are not validation.
+
+The normal hook has 2323 tests: 2320 pass, zero fail, one skip and two existing TODOs. Runtime lines and functions are 100%. Exact branch coverage is 18522/19001 = 97.47908004841851%, above the unchanged 97.3% floor. All measured source hashes match the final commit. The integer audit and merged V8 ranges are retained; 420 raw profiles remain at the path recorded by the auditor.
+
+The resource audit covers 802 retained npm/Rust cells and 421 paths. Resource matches do not prove behavior. Thirteen generic npm routes lose old qualified status without current v4 proof and stay provisional. The native controls use unchanged historical f5 binaries with current adapter templates, not a new whole-runtime build. All 16 virtual-task routes still lack per-run scheduler receipts and remain provisional. Authored, classic, document, frame and XML hosts keep separate audits. No full401 behavior, browser-global parity, or foreign-platform proof is claimed.

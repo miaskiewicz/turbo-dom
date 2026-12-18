@@ -670,6 +670,14 @@ fn native<'s>(
     let _owner = DomScope::for_object(scope, object);
     let handle = handle_of(scope, object).expect("brand-checked receivers are wrapped nodes");
     match operation.as_str() {
+        "smilShadowRoot" => {
+            let root = with_tree(|tree| tree.shadow_root(handle)).flatten();
+            if let Some(root) = root {
+                rv.set(wrap(scope, root).into());
+            } else {
+                rv.set(v8::null(scope).into());
+            }
+        }
         "mode" => {
             let mode = if manual(scope, handle) {
                 "manual"

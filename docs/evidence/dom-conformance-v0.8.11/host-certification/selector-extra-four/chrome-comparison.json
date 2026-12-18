@@ -1,0 +1,86 @@
+{
+  "querySelector-empty-id": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "querySelector attribute matching empty id",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "querySelector-id-nth-child": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "querySelector matching #id + constant nth-child()",
+        0
+      ],
+      [
+        "querySelectorAll matching #id + constant nth-child()",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "querySelector-mixed-case": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Mixed HTML/SVG/MathML tree with various mixed-case attributes",
+        1
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "svg-template-querySelector": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "querySelector works on template contents fragments with HTML elements (sanity check)",
+        0
+      ],
+      [
+        "querySelector works on template contents fragments with SVG elements",
+        0
+      ],
+      [
+        "querySelector works on template contents fragments with nested SVG elements",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

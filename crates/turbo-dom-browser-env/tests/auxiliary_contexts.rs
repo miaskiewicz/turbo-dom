@@ -23,6 +23,8 @@ struct TargetId(AuxiliaryContextId);
 fn init() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
+        // Memory-pressure GC does not wait for concurrent optimizer context handles.
+        v8::V8::set_flags_from_string("--no-concurrent-recompilation");
         v8::V8::initialize_platform(v8::new_default_platform(0, false).make_shared());
         v8::V8::initialize();
     });
@@ -572,7 +574,13 @@ fn retired_auxiliary_is_collectible_after_host_and_guest_release_it() {
             v8::Weak::new(inner, child)
         };
         host.windows.borrow_mut().clear();
+        scope.perform_microtask_checkpoint();
+        scope.low_memory_notification();
+        browser_env::flush_ownership(scope);
+        assert!(!weak.is_empty(), "the guest still owns the closed popup");
         assert_js(scope, "held=null;document.body.textContent==='root'");
+        // Explicit microtasks leave bootstrap WeakRefs alive until the task ends.
+        scope.perform_microtask_checkpoint();
         for _ in 0..3 {
             scope.low_memory_notification();
             browser_env::flush_ownership(scope);
@@ -1460,5 +1468,275 @@ fn auxiliary_about_blank_keeps_actual_document_url_distinct_from_inherited_base(
         actual,
         r#"["about:blank","https://frames.test/root/list","https://frames.test/root/list","https://frames.test/root/edit","about:blank"]"#
     );
+    assert_js(
+        scope,
+        "history.replaceState(null,'','#next'); document.URL==='about:blank#next'",
+    );
+    assert_eq!(
+        auxiliary_document_url(popup).as_deref(),
+        Some("about:blank#next")
+    );
+    assert_eq!(
+        auxiliary_document_fallback_base(popup).as_deref(),
+        Some("https://frames.test/root/list")
+    );
+    assert_eq!(
+        auxiliary_document_url(root).as_deref(),
+        Some("https://frames.test/root/list")
+    );
     host.windows.borrow_mut().clear();
+}
+
+#[test]
+fn same_document_history_updates_managed_open_base() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    *host.deny.borrow_mut() = true;
+    isolate.set_slot(Rc::clone(&host));
+    {
+        v8::scope!(let scope, &mut isolate);
+        let template = auxiliary_window_template(scope);
+        let context = v8::Context::new(
+            scope,
+            v8::ContextOptions {
+                global_template: Some(template),
+                ..Default::default()
+            },
+        );
+        let origin = v8::String::new(scope, "http://wpt.test").unwrap();
+        context.set_security_token(origin.into());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_independent_html(scope, "<!doctype html><body></body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let document = context.global(scope).get(scope, key.into()).unwrap();
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        let url = "http://wpt.test/dom/ranges/Range-set.html";
+        assert!(seed_primary_document_location(scope, document, url));
+        assert!(install_auxiliary_context(
+            scope,
+            context,
+            url,
+            Some(AuxiliaryHost { open: admit, close })
+        ));
+        assert_js(
+            scope,
+            "history.pushState(null,'','/new/page');open('child','_blank')===null",
+        );
+        assert_eq!(
+            auxiliary_document_url(context).as_deref(),
+            Some("http://wpt.test/new/page")
+        );
+        assert_eq!(
+            host.requests.borrow().last().unwrap().url,
+            "http://wpt.test/new/child"
+        );
+        assert_js(scope, "const b=document.createElement('base');b.href='../base/';document.head.append(b);open('asset','_blank')===null");
+        assert_eq!(
+            host.requests.borrow().last().unwrap().url,
+            "http://wpt.test/base/asset"
+        );
+        browser_env::reset();
+    }
+}
+
+#[test]
+fn saved_history_from_a_replaced_realm_cannot_rewrite_the_live_actor_url() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let previous = coverage_context(scope);
+    let saved = {
+        let scope = &mut v8::ContextScope::new(scope, previous);
+        let document = eval(scope, "document");
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        assert!(seed_primary_document_location(
+            scope,
+            document,
+            "https://frames.test/old"
+        ));
+        assert!(install_auxiliary_context(
+            scope,
+            previous,
+            "https://frames.test/old",
+            None
+        ));
+        let callback = eval(scope, "(()=>history.pushState(null,'','/stale'))");
+        v8::Global::new(scope, callback)
+    };
+    let token = previous.get_security_token(scope);
+    let current = create_auxiliary_window_context(scope, Some(previous));
+    current.set_security_token(token);
+    {
+        let scope = &mut v8::ContextScope::new(scope, current);
+        initialize_auxiliary_document(scope, "<!doctype html><body>current</body>");
+        let document = eval(scope, "document");
+        let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+        assert!(seed_primary_document_location(
+            scope,
+            document,
+            "https://frames.test/current"
+        ));
+    }
+    assert!(commit_auxiliary_navigation(
+        scope,
+        previous,
+        current,
+        "https://frames.test/current"
+    ));
+    let scope = &mut v8::ContextScope::new(scope, current);
+    let callback = v8::Local::<v8::Function>::try_from(v8::Local::new(scope, &saved)).unwrap();
+    let undefined = v8::undefined(scope);
+    assert!(callback.call(scope, undefined.into(), &[]).is_some());
+    assert_eq!(
+        auxiliary_document_url(current).as_deref(),
+        Some("https://frames.test/current")
+    );
+    assert_eq!(
+        auxiliary_document_fallback_base(current).as_deref(),
+        Some("https://frames.test/current")
+    );
+    assert_js(
+        scope,
+        "location.href==='https://frames.test/current'&&document.body.textContent==='current'",
+    );
+}
+
+#[test]
+fn host_document_retirement_rejects_open_before_auxiliary_actor_teardown() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/",
+        Some(AuxiliaryHost { open: admit, close })
+    ));
+    let scope = &mut v8::ContextScope::new(scope, root);
+    retire_context(root);
+    assert_eq!(auxiliary_context_closed(root), Some(false));
+    assert_js(scope, "open('child','_blank')===null");
+    assert!(host.requests.borrow().is_empty());
+    assert!(host.windows.borrow().is_empty());
+    assert!(retire_auxiliary_context(scope, root));
+    assert_eq!(auxiliary_context_closed(root), Some(true));
+}
+
+fn terminate_popup_init(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    scope.terminate_execution();
+}
+
+fn admit_with_init_watchdog<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    source: v8::Local<'s, v8::Context>,
+    selected: Option<v8::Local<'s, v8::Context>>,
+    request: &OpenRequest,
+) -> Option<v8::Local<'s, v8::Context>> {
+    let target = admit(scope, source, selected, request)?;
+    {
+        let scope = &mut v8::ContextScope::new(scope, target);
+        let function = v8::Function::new(scope, terminate_popup_init).unwrap();
+        let key = v8::String::new(scope, "terminatePopupInitForTest").unwrap();
+        target.global(scope).set(scope, key.into(), function.into());
+    }
+    Some(target)
+}
+
+#[test]
+fn popup_init_watchdog_does_not_publish_a_partly_initialized_actor() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/",
+        Some(AuxiliaryHost {
+            open: admit_with_init_watchdog,
+            close
+        })
+    ));
+    let scope = &mut v8::ContextScope::new(scope, root);
+    browser_env::add_init_script("terminatePopupInitForTest();globalThis.afterWatchdog=true");
+    let source = v8::String::new(
+        scope,
+        "globalThis.publishedAfterWatchdog=open('','Watchdog')",
+    )
+    .unwrap();
+    let script = v8::Script::compile(scope, source, None).unwrap();
+    {
+        v8::tc_scope!(let scope, scope);
+        let outcome = script.run(scope);
+        assert!(outcome.is_none() || outcome.unwrap().is_null());
+        scope.cancel_terminate_execution();
+    }
+    browser_env::clear_init_scripts();
+    let child = v8::Local::new(scope, &host.windows.borrow()[0]);
+    assert_eq!(auxiliary_context_closed(child), Some(true));
+    assert_eq!(*host.closes.borrow(), 1);
+    assert_js(
+        scope,
+        "typeof publishedAfterWatchdog==='undefined'||publishedAfterWatchdog===null",
+    );
+    host.windows.borrow_mut().clear();
+}
+
+#[test]
+fn failed_isolated_surface_keeps_the_old_proxy_live_until_host_discards_candidate() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let bootstrap = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, bootstrap);
+    let previous = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        previous,
+        "https://frames.test/old",
+        None
+    ));
+    let identity = auxiliary_context_identity(previous).unwrap();
+    let candidate = coverage_context(scope);
+    {
+        let scope = &mut v8::ContextScope::new(scope, candidate);
+        eval(
+            scope,
+            "Object.defineProperty(window,'name',{value:'locked',configurable:false})",
+        );
+    }
+    assert!(!commit_isolated_auxiliary_navigation(
+        scope,
+        previous,
+        candidate,
+        "https://frames.test/candidate"
+    ));
+    assert_eq!(auxiliary_context_identity(previous), Some(identity));
+    assert_eq!(
+        auxiliary_document_url(previous).as_deref(),
+        Some("https://frames.test/old")
+    );
+    {
+        let scope = &mut v8::ContextScope::new(scope, previous);
+        assert_js(scope, "!closed&&document.body.textContent==='frame'");
+    }
+    // The host discards a failed staging candidate without touching the old actor.
+    assert!(retire_auxiliary_context(scope, candidate));
+    assert_eq!(auxiliary_context_identity(previous), Some(identity));
 }

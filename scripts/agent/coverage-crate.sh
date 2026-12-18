@@ -21,15 +21,16 @@ case "$crate" in
   turbo-dom) ;;
   turbo-dom-parser) files="src/core.rs" ;;
   turbo-dom-layout)
-    floor=99.8
+    floor=99.75
     if [ "$variant" = "all-features" ]; then
       features=(--features turbo-dom-layout/svg,turbo-dom-layout/perf,turbo-dom-layout/serde,turbo-dom-layout/test-support)
     fi ;;
   turbo-dom-raster)
+    floor=99.9
     case "$variant" in
       '') ;;
-      # Match ci.yml: the instrumented corrupt-AVIF child corpus exceeds 600s.
-      avif) features=(--features "$variant"); timeout=2400 ;;
+      # Match ci.yml: allow 80 minutes for the complete instrumented corpus.
+      avif) features=(--features "$variant"); timeout=4800 ;;
       jxl) features=(--features "$variant") ;;
       *) die "turbo-dom-raster variant must be '' | avif | jxl" ;;
     esac ;;

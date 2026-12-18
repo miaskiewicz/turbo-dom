@@ -2,6 +2,27 @@
 
 Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
+## [0.8.11] - Unreleased
+
+User-authorized coverage floors are 99.9% for default, AVIF and JXL. Closeout uses
+retained full reports plus focused proof, as requested, without full reruns.
+Conditional projections are not fresh CI passes; see the [raw counts and
+denominator limits](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
+The final family scope and later canvas/touch/npm binding changes are summarized
+in the [release notes](../../docs/RELEASE-v0.8.11.md). Their host integration and
+validation claims do not extend this crate's documented rendering or DOM contract.
+
+
+- Add separately labelled sampled overwrite receipts inside shared opacity buffers. Keep unattenuated diagnostic replay distinct from original page alpha; refuse different faded-subgroup witnesses and unsupported paint.
+
+- Add selected native alpha coverage and sampled opaque-overwrite evidence with separate plain, affine/clip, vector-mask, translucent-solid and selected opacity-group admission. Receipts replay actual native paint and reject unsupported profiles; they do not prove general browser occlusion.
+
+- Fix screenshot viewport-height and media preference handling; improve bounded CanvasPattern replay and raster evidence.
+- Unsupported sampling and alpha cases remain explicit; see [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels and lifecycle remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+
+Local rendering controls and the retained `1b6451543` runtime DOM measurement do not establish raster parity or an all-platform 0.8.11 artifact/consumer pass. See the [release notes](../../docs/RELEASE-v0.8.11.md) for pending final validation and deferred work.
+
 ## 0.8.10 — 2026-12-09
 
 - Align DOM/layout/raster dependencies at 0.8.10. This release's raster changes are dependency/metadata alignment, not a new painting algorithm.

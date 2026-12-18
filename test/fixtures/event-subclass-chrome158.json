@@ -1,0 +1,62 @@
+{
+  "version": "158.0.8127.88",
+  "probeSha256": "764fb343790a5fc5a8771fc46f34dfadeb0bf05851f38241c1091f139be783b7",
+  "result": [
+    [
+      "bubbles",
+      "detail",
+      "view",
+      "clientX"
+    ],
+    [
+      true,
+      true,
+      true
+    ],
+    [
+      [
+        "location",
+        true,
+        0
+      ],
+      [
+        "isComposing",
+        true,
+        false
+      ],
+      [
+        "charCode",
+        true,
+        0
+      ]
+    ],
+    [
+      [
+        "view",
+        true,
+        null
+      ],
+      [
+        "detail",
+        true,
+        3
+      ],
+      [
+        "clientX",
+        true,
+        4
+      ],
+      [
+        "unrelated",
+        false,
+        null
+      ]
+    ],
+    [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ]
+  ]
+}

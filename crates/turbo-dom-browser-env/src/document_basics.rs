@@ -114,7 +114,14 @@ struct Snapshot {
     namespace: Option<Vec<u16>>,
     value: Vec<u16>,
     doctype: Option<(Vec<u16>, Vec<u16>)>,
-    attributes: Vec<(Handle, turbo_dom_parser::rtdom::tree::AttributeDataUtf16)>,
+    pi_attributes: Option<Vec<(Vec<u16>, Vec<u16>)>>,
+    pi_conformance: DomConformance,
+    attributes: Vec<(
+        Handle,
+        turbo_dom_parser::rtdom::tree::AttributeDataUtf16,
+        turbo_dom_parser::rtdom::tree::AttributeDataUtf16,
+        bool,
+    )>,
     parent: Option<usize>,
     shadow: bool,
 }
@@ -130,6 +137,11 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
             .attributes_units(node)
             .into_iter()
             .map(|attribute| {
+                let materialized = tree.attribute_node_is_materialized_units(
+                    node,
+                    attribute.namespace.as_deref(),
+                    &attribute.local_name,
+                );
                 let handle = tree
                     .attribute_node_units(
                         node,
@@ -138,7 +150,9 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
                     )
                     // invariant: install-time intrinsic lookup, before page script runs
                     .unwrap();
-                (handle, attribute)
+                let node_data = tree.attribute_data_units(handle).unwrap();
+                tree.set_attribute_node_materialized(handle, materialized);
+                (handle, attribute, node_data, materialized)
             })
             .collect();
         let attr = tree.attribute_data_units(node);
@@ -167,6 +181,10 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
             namespace,
             value,
             doctype,
+            pi_conformance: tree.dom_conformance(),
+            pi_attributes: (kind == 7)
+                .then(|| tree.processing_instruction_attributes(node))
+                .flatten(),
             attributes,
             parent,
             shadow,
@@ -211,15 +229,34 @@ fn materialize(
                 _ => tree.create_element_namespace_units(record.namespace.as_deref(), &record.name),
             }
         };
+        if let Some(attrs) = record.pi_attributes {
+            // A different owner policy must parse the original data afresh.
+            if record.pi_conformance == tree.dom_conformance() {
+                tree.set_processing_instruction_attribute_cache(target, attrs);
+            }
+        }
         mapping.push((record.old, target));
-        for (old, attribute) in record.attributes {
-            let node = tree.create_attribute_units(
+        for (old, attribute, node_data, materialized) in record.attributes {
+            let slot = tree.create_attribute_units(
                 attribute.namespace.as_deref(),
                 &attribute.qualified_name,
                 &attribute.value,
             );
-            tree.set_attribute_node(target, node)
+            tree.set_attribute_node(target, slot)
                 .expect("validated element attribute");
+            let node = if node_data.qualified_name != attribute.qualified_name {
+                let node = tree.create_attribute_units(
+                    node_data.namespace.as_deref(),
+                    &node_data.qualified_name,
+                    &node_data.value,
+                );
+                tree.set_attribute_node(target, node)
+                    .expect("validated replacement attribute");
+                node
+            } else {
+                slot
+            };
+            tree.set_attribute_node_materialized(node, materialized);
             mapping.push((old, node));
         }
         if !record.shadow {
@@ -269,28 +306,52 @@ pub fn adopt<'s>(
             .map(|handle| wrap(scope, handle));
         (parent, focus_removal_begin(scope, source_handle, true))
     };
-    let (source_id, source_handle, source) = if removed_focus.is_some() {
-        let _source = DomScope::for_object(scope, node);
-        let owner = dom_id_of(scope, node);
-        let handle = handle_of(scope, node).ok_or("Illegal invocation")?;
-        let parent = source_parent
-            .filter(|&parent| dom_id_of(scope, parent) == owner)
-            .and_then(|parent| handle_of(scope, parent));
-        if with_tree(|tree| tree.parent(handle)).flatten() != parent
-            || (source_parent.is_some() && parent.is_none())
-        {
-            if let Some(focus) = removed_focus {
-                focus_removal_end(scope, focus);
+    #[cfg(feature = "host-internals")]
+    let host_removal = match frame_removal::before_removal_checked(scope, node, true, removed_focus)
+    {
+        Ok(called) => called,
+        Err(()) => return Err(frame_removal::HOST_REMOVAL_ABORTED),
+    };
+    #[cfg(not(feature = "host-internals"))]
+    let host_removal = false;
+    let (source_id, source_handle, source) = if removed_focus.is_some() || host_removal {
+        let revalidated = (|| {
+            let _source = DomScope::for_object(scope, node);
+            let owner = dom_id_of(scope, node);
+            let handle = handle_of(scope, node).ok_or("Illegal invocation")?;
+            let parent = source_parent
+                .filter(|&parent| dom_id_of(scope, parent) == owner)
+                .and_then(|parent| handle_of(scope, parent));
+            if with_tree(|tree| tree.parent(handle)).flatten() != parent
+                || (source_parent.is_some() && parent.is_none())
+            {
+                return Err("NotFoundError");
             }
-            throw_dom_error(scope, "NotFoundError", "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
-            return Err("NotFoundError");
+            if owner != target_id {
+                document_stream::check_adoption(handle)?;
+            }
+            let source =
+                with_tree_mut(|tree| capture(tree, handle)).ok_or("Node tree unavailable")??;
+            Ok((owner, handle, source))
+        })();
+        match revalidated {
+            Ok(value) => value,
+            Err(error) => {
+                let focus_removed = removed_focus.is_some();
+                if let Some(focus) = removed_focus {
+                    focus_removal_end(scope, focus);
+                }
+                if error == "NotFoundError" && !scope.is_execution_terminating() {
+                    let message = if focus_removed {
+                        "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+                    } else {
+                        "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a lifecycle event handler?"
+                    };
+                    throw_dom_error(scope, "NotFoundError", message);
+                }
+                return Err(error);
+            }
         }
-        if owner != target_id {
-            document_stream::check_adoption(handle)?;
-        }
-        let source =
-            with_tree_mut(|tree| capture(tree, handle)).ok_or("Node tree unavailable")??;
-        (owner, handle, source)
     } else {
         (source_id, source_handle, source)
     };
@@ -467,6 +528,7 @@ pub fn adopt<'s>(
     });
     template_contents::relocate(scope, node);
     custom_elements::adopted(scope, node);
+    image_png::discover(scope, node);
     if let Some(focus) = removed_focus {
         focus_removal_end(scope, focus);
     }
@@ -577,6 +639,196 @@ fn validate_move_into_document(
     Ok(())
 }
 
+#[derive(Clone, Default)]
+struct NamedRows {
+    frames: Vec<Handle>,
+    elements: Vec<Handle>,
+}
+
+const WINDOW_NAME_INDEX_NODES: usize = 16_384;
+const WINDOW_NAME_INDEX_UNITS: usize = 262_144;
+
+#[derive(Default)]
+pub(super) struct WindowNames {
+    version: Option<u64>,
+    overflow: bool,
+    rows: std::collections::HashMap<Vec<u16>, NamedRows>,
+}
+
+fn named_values(tree: &Tree, node: Handle) -> (Option<Vec<u16>>, Option<Vec<u16>>, bool) {
+    if tree.node_type_id(node) != 1 {
+        return (None, None, false);
+    }
+    let id = tree
+        .get_attribute_ns_utf16(node, None, "id")
+        .filter(|value| !value.is_empty());
+    let tag = tree.local_name(node).unwrap_or("");
+    let html = tree.namespace_id(node) == 0;
+    let frame = html && matches!(tag, "iframe" | "frame");
+    let name = if html && (frame || matches!(tag, "embed" | "form" | "img" | "object")) {
+        tree.get_attribute_ns_utf16(node, None, "name")
+            .filter(|value| !value.is_empty())
+    } else {
+        None
+    };
+    (id, name, frame)
+}
+
+impl WindowNames {
+    fn build(tree: &Tree) -> Self {
+        let mut result = Self {
+            version: Some(tree.version),
+            ..Self::default()
+        };
+        let mut stack = vec![tree.root()];
+        let mut nodes = 0usize;
+        let mut units = 0usize;
+        while let Some(node) = stack.pop() {
+            nodes += 1;
+            // Avoid cloning an oversized UTF-16 attribute into the index.
+            if ["id", "name"].into_iter().any(|name| {
+                tree.get_attribute_ns_borrowed(node, None, name)
+                    .is_some_and(|value| value.len() > WINDOW_NAME_INDEX_UNITS)
+            }) {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            let (id, name, frame) = named_values(tree, node);
+            units = units
+                .saturating_add(id.as_ref().map_or(0, Vec::len))
+                .saturating_add(name.as_ref().map_or(0, Vec::len));
+            if nodes > WINDOW_NAME_INDEX_NODES || units > WINDOW_NAME_INDEX_UNITS {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            if let Some(id) = &id {
+                result
+                    .rows
+                    .entry(id.clone())
+                    .or_default()
+                    .elements
+                    .push(node);
+            }
+            if let Some(name) = name {
+                let row = result.rows.entry(name.clone()).or_default();
+                if frame {
+                    row.frames.push(node);
+                } else if id.as_ref() != Some(&name) {
+                    row.elements.push(node);
+                }
+            }
+            let children = tree.children(node);
+            if stack.len().saturating_add(children.len()) > WINDOW_NAME_INDEX_NODES {
+                result.overflow = true;
+                result.rows.clear();
+                break;
+            }
+            stack.extend(
+                children
+                    .into_iter()
+                    .rev()
+                    .filter(|child| tree.node_type_id(*child) != 11),
+            );
+        }
+        result
+    }
+}
+
+// A large document is scanned for the requested name without retaining an
+// unbounded index. This preserves exact lookup and document order.
+fn scan_window_name(tree: &Tree, key: &[u16]) -> NamedRows {
+    let mut result = NamedRows::default();
+    if key.is_empty() {
+        return result;
+    }
+    let mut stack = vec![tree.root()];
+    while let Some(node) = stack.pop() {
+        if tree.node_type_id(node) != 1 {
+            stack.extend(
+                tree.children(node)
+                    .into_iter()
+                    .rev()
+                    .filter(|child| tree.node_type_id(*child) != 11),
+            );
+            continue;
+        }
+        let matches = |name| {
+            let Some(value) = tree.get_attribute_ns_borrowed(node, None, name) else {
+                return false;
+            };
+            if value.contains('\u{fffd}') {
+                tree.get_attribute_ns_utf16(node, None, name).as_deref() == Some(key)
+            } else {
+                value.encode_utf16().eq(key.iter().copied())
+            }
+        };
+        let id_match = matches("id");
+        let html = tree.namespace_id(node) == 0;
+        let tag = tree.local_name(node).unwrap_or("");
+        let frame = html && matches!(tag, "iframe" | "frame");
+        let name_match = html
+            && (frame || matches!(tag, "embed" | "form" | "img" | "object"))
+            && matches("name");
+        if id_match {
+            result.elements.push(node);
+        }
+        if name_match {
+            if frame {
+                result.frames.push(node);
+            } else if !id_match {
+                result.elements.push(node);
+            }
+        }
+        stack.extend(
+            tree.children(node)
+                .into_iter()
+                .rev()
+                .filter(|child| tree.node_type_id(*child) != 11),
+        );
+    }
+    result
+}
+
+fn window_named_rows<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    key: &[u16],
+) -> v8::Local<'s, v8::Array> {
+    let rows = DOM.with(|dom| {
+        let mut dom = dom.borrow_mut();
+        let Some(state) = dom.as_mut() else {
+            return NamedRows::default();
+        };
+        if state.window_names.version != Some(state.tree.version) {
+            state.window_names = WindowNames::build(&state.tree);
+        }
+        if state.window_names.overflow {
+            scan_window_name(&state.tree, key)
+        } else {
+            state
+                .window_names
+                .rows
+                .get(key)
+                .cloned()
+                .unwrap_or_default()
+        }
+    });
+    let frames: Vec<v8::Local<v8::Value>> = rows
+        .frames
+        .into_iter()
+        .map(|node| wrap(scope, node).into())
+        .collect();
+    let elements: Vec<v8::Local<v8::Value>> = rows
+        .elements
+        .into_iter()
+        .map(|node| wrap(scope, node).into())
+        .collect();
+    let frames = v8::Array::new_with_elements(scope, &frames);
+    let elements = v8::Array::new_with_elements(scope, &elements);
+    v8::Array::new_with_elements(scope, &[frames.into(), elements.into()])
+}
+
 fn fragment_by_id(tree: &Tree, root: Handle, id: &[u16]) -> Option<Handle> {
     if id.is_empty() {
         return None;
@@ -653,7 +905,29 @@ fn perform_move<'s>(
     handle: Handle,
     reference: Option<Handle>,
 ) {
-    range_live::removing(scope, moved_handle);
+    // Only option and optgroup moves need the select-state snapshot. Other nodes
+    // keep the existing path and do not pay for a subtree scan.
+    let tracks_option = with_tree(|tree| {
+        tree.node_type_id(moved_handle) == 1
+            && tree.namespace_id(moved_handle) == 0
+            && matches!(tree.local_name(moved_handle), Some("option" | "optgroup"))
+    })
+    .unwrap_or(false);
+    let snapshot = if tracks_option {
+        let destination = wrap(scope, handle);
+        select_element::move_hook(scope, moved, "before", destination.into())
+    } else {
+        None
+    };
+    if tracks_option && snapshot.is_none() {
+        if !scope.is_execution_terminating() {
+            let message = v8::String::new(scope, "Select move state is unavailable").unwrap();
+            let error = v8::Exception::error(scope, message);
+            scope.throw_exception(error);
+        }
+        return;
+    }
+    range_live::removing_preserving_frames(scope, moved_handle);
     let index = with_tree(|tree| {
         let children: Vec<_> = tree
             .children(handle)
@@ -667,6 +941,9 @@ fn perform_move<'s>(
     .unwrap_or(0);
     range_live::inserting(scope, handle, index, 1);
     with_tree_mut(|tree| tree.insert_before(handle, moved_handle, reference));
+    if let Some(snapshot) = snapshot {
+        select_element::move_hook(scope, moved, "after", snapshot);
+    }
     document_base::moved(moved_handle);
     custom_elements::moved(scope, moved);
 }
@@ -689,10 +966,21 @@ pub fn dispatch<'s>(
     };
     let _dom = DomScope::for_object(scope, node);
     let Some(handle) = handle_of(scope, node) else {
-        return type_error(scope);
+        // A replaced document may still be captured by the old WindowProperties object.
+        if operation != "windowNamed" {
+            return type_error(scope);
+        }
+        return;
     };
     let kind = with_tree(|tree| tree.node_type_id(handle)).unwrap_or(0);
     match operation.as_str() {
+        "windowNamed" if kind == 9 => {
+            let Some(name) = dom_units(scope, args.get(2)) else {
+                return;
+            };
+            let rows = window_named_rows(scope, &name);
+            rv.set(rows.into());
+        }
         "fragmentById" if kind == 11 => {
             let Some(id) = dom_units(scope, args.get(2)) else {
                 return;
@@ -743,6 +1031,13 @@ pub fn dispatch<'s>(
                 .collect();
             rv.set(v8::Array::new_with_elements(scope, &rows).into());
         }
+        "xmlVersionDefault" if kind == 9 => {
+            if dom_implementation::is_xml_document(scope, node) {
+                rv.set(v8::String::new(scope, "1.0").unwrap().into());
+            } else {
+                rv.set_null();
+            }
+        }
         "state" if kind == 9 => {
             let existing = DOM.with(|dom| {
                 dom.borrow()
@@ -765,14 +1060,28 @@ pub fn dispatch<'s>(
         "move" if matches!(kind, 1 | 9 | 11) => {
             dispatch_move_op(scope, &args, node, handle, &mut rv);
         }
-        "isXML" if kind == 9 => {
-            let xml = dom_implementation::is_xml_document(scope, node);
+        "isXML" if matches!(kind, 1 | 9) => {
+            let document = if kind == 9 {
+                node
+            } else {
+                let Some(root) = with_tree(Tree::root) else {
+                    return;
+                };
+                wrap(scope, root)
+            };
+            let xml = dom_implementation::is_xml_document(scope, document);
             rv.set(v8::Boolean::new(scope, xml).into());
+        }
+        "qualifiedName" if kind == 1 => {
+            let Some(name) = with_tree(|tree| tree.qualified_name_utf16(handle)).flatten() else {
+                return;
+            };
+            rv.set(unit_string(scope, &name).into());
         }
         "createCDATA" if kind == 9 => {
             // createCDATASection converted and validated the data with string().
             let data = dom_units(scope, args.get(2)).expect("string data");
-            let node = with_tree_mut(|tree| tree.create_cdata_section_utf16(&data))
+            let node = with_tree_new_node(|tree| tree.create_cdata_section_utf16(&data))
                 // invariant: an installed DOM tree is in scope
                 .unwrap();
             rv.set(wrap(scope, node).into());
@@ -782,7 +1091,7 @@ pub fn dispatch<'s>(
             let target = dom_units(scope, args.get(2)).expect("string target");
             let data = dom_units(scope, args.get(3)).expect("string data");
             let node =
-                with_tree_mut(|tree| tree.create_processing_instruction_units(&target, &data))
+                with_tree_new_node(|tree| tree.create_processing_instruction_units(&target, &data))
                     // invariant: an installed DOM tree is in scope
                     .unwrap();
             rv.set(wrap(scope, node).into());
@@ -820,12 +1129,10 @@ pub fn dispatch<'s>(
             })
             // invariant: value produced by engine code, never page input
             .unwrap();
-            let array = v8::Array::new(scope, 3);
-            for (index, value) in fields.iter().enumerate() {
-                let value = unit_string(scope, value);
-                array.set_index(scope, index as u32, value.into());
-            }
-            rv.set(array.into());
+            let values = fields
+                .each_ref()
+                .map(|value| unit_string(scope, value).into());
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
         }
         "nonce" if kind == 1 => {
             let value = nonce_units(scope, node).unwrap_or_default();
@@ -861,6 +1168,8 @@ pub fn dispatch<'s>(
             };
             match adopt(scope, node, source) {
                 Ok(node) => rv.set(node.into()),
+                #[cfg(feature = "host-internals")]
+                Err(frame_removal::HOST_REMOVAL_ABORTED) => return,
                 // DOM adopt: a shadow root is a HierarchyRequestError (turbo-dom#137).
                 Err(error @ document_stream::ADOPTION_UNSUPPORTED) => {
                     throw_dom_error(scope, "NotSupportedError", error)
@@ -884,6 +1193,38 @@ fn type_error(scope: &mut v8::PinScope) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_name_index_overflow_preserves_exact_order() {
+        let mut tree = Tree::parse("<body></body>");
+        let body = tree.query_selector("body").unwrap();
+        let first = tree.create_element("div");
+        tree.set_attribute_utf16(first, "id", &[0xd800]);
+        tree.append_child(body, first);
+        for _ in 0..WINDOW_NAME_INDEX_NODES {
+            let node = tree.create_element("i");
+            tree.append_child(body, node);
+        }
+        let second = tree.create_element("form");
+        tree.set_attribute_utf16(second, "name", &[0xd800]);
+        tree.append_child(body, second);
+        let index = WindowNames::build(&tree);
+        assert!(index.overflow && index.rows.is_empty());
+        assert_eq!(
+            scan_window_name(&tree, &[0xd800]).elements,
+            vec![first, second]
+        );
+        let mut large = Tree::parse("<body></body>");
+        let body = large.query_selector("body").unwrap();
+        let node = large.create_element("i");
+        large.set_attribute_utf16(node, "id", &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]);
+        large.append_child(body, node);
+        assert!(WindowNames::build(&large).overflow);
+        assert_eq!(
+            scan_window_name(&large, &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]).elements,
+            vec![node]
+        );
+    }
 
     #[test]
     fn fragment_id_lookup_is_iterative_and_distinguishes_repaired_scalar_ids() {
@@ -935,7 +1276,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!DOCTYPE html><html><head></head><body></body></html>",
         );
@@ -978,6 +1319,27 @@ mod tests {
           for(const [run,wanted] of [[()=>inertDocument.createElement(),'TypeError'],[()=>inertDocument.createElement(Symbol('tag')),'TypeError'],[()=>inertDocument.createElement('bad tag'),'InvalidCharacterError']]){let error;try{run()}catch(caught){error=caught.name}if(error!==wanted)throw new Error('factory validation '+error);}
           const nodes=[inertDocument.createTextNode('text'),inertDocument.createComment('comment'),inertDocument.createDocumentFragment(),inertDocument.createElementNS('urn:custom','x:node'),inertDocument.createAttribute('data-test'),inertDocument.createAttributeNS('urn:custom','x:value')];
           if(nodes.some(node=>node.ownerDocument!==inertDocument))throw new Error('other factory ownership');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn create_element_uses_dom_element_name_rules_in_html_and_xml() {
+        check_script(
+            r#"(()=>{
+          for (const doc of [document,inertDocument,document.implementation.createDocument(null, '')]) {
+            const html=doc.contentType==='text/html';
+            for(const name of ['A\u0001','A=','A\u007f',':A','\u0080','\ud800','a\ud800']) {
+              const element=doc.createElement(name);
+              const expected=html?name.replace(/[A-Z]/g,c=>c.toLowerCase()):name;
+              if(element.localName!==expected || element.ownerDocument!==doc)throw Error('valid '+JSON.stringify(name));
+            }
+            for(const name of ['','9x','A/','A\n',':\u0001','é\u0001']) {
+              let result;try{doc.createElement(name)}catch(error){result=error.name}
+              if(result!=='InvalidCharacterError')throw Error('invalid '+JSON.stringify(name)+' '+result);
+            }
+          }
           return true;
         })()"#,
         );
@@ -1091,5 +1453,295 @@ mod tests {
           return true;
         })()"#,
         );
+    }
+    #[test]
+    fn readonly_collection_writes_match_chrome_strict_and_reflect_modes() {
+        check_script(
+            r#"(()=>{
+          document.body.innerHTML='<div id="root"><i id="named"></i></div><form><input name="field"></form><select><option></option></select>';
+          const root=document.getElementById('root'), lists=[root.children,root.childNodes,root.querySelectorAll('i'),document.querySelector('form').elements];
+          for(const list of lists){
+            for(const key of ['0','9','4294967294']){
+              const before=list[key];
+              list[key]='loose';if(list[key]!==before)throw Error('loose index '+key);
+              let denied=false;try{(function(){'use strict';list[key]='strict'})()}catch(e){denied=e instanceof TypeError}if(!denied)throw Error('strict index '+key);
+              if(!Reflect.set(list,key,'reflect')||list[key]!==before)throw Error('reflect index '+key);
+              denied=false;try{Object.defineProperty(list,key,{value:'defined'})}catch(e){denied=e instanceof TypeError}if(!denied)throw Error('define index '+key);
+              if(!Reflect.defineProperty(list,key,{value:'defined'})||list[key]!==before)throw Error('reflect define '+key);
+            }
+            list['4294967295']='own';if(list['4294967295']!=='own')throw Error('ordinary key');
+          }
+          const html=root.children,original=html.named;
+          let denied=false;try{(function(){'use strict';html.named='x'})()}catch(e){denied=e instanceof TypeError}if(!denied||html.named!==original)throw Error('named strict');
+          if(!Reflect.set(html,'named','x')||html.named!==original)throw Error('named reflect');
+          html.future='own';const child=document.createElement('i');child.id='future';root.append(child);
+          if(html.future!=='own'||html.namedItem('future')!==child)throw Error('expando remains');
+          const options=document.querySelector('select').options;options[0]=new Option('changed');if(options[0].text!=='changed')throw Error('options setter');
+          const RealTypeError=TypeError;let touched=false;globalThis.TypeError=function(){touched=true};
+          try{let caught;try{(function(){'use strict';html[0]=1})()}catch(e){caught=e}if(!(caught instanceof RealTypeError)||touched)throw Error('patched TypeError');}finally{globalThis.TypeError=RealTypeError}
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn node_list_iterable_methods_are_captured_array_methods() {
+        check_script(
+            r#"(()=>{
+          for(const name of ['entries','keys','values','forEach']){
+            const desc=Object.getOwnPropertyDescriptor(NodeList.prototype,name);
+            if(desc.value!==Array.prototype[name]||!desc.writable||!desc.enumerable||!desc.configurable)throw Error('method '+name);
+          }
+          const iterator=Object.getOwnPropertyDescriptor(NodeList.prototype,Symbol.iterator);
+          if(iterator.value!==Array.prototype.values||!iterator.writable||iterator.enumerable||!iterator.configurable)throw Error('iterator descriptor');
+          const fake={0:'x',length:1};if([...NodeList.prototype.values.call(fake)].join()!=='x')throw Error('generic values');
+          let result='';NodeList.prototype.forEach.call(fake,value=>result+=value);if(result!=='x')throw Error('generic forEach');
+          const saved=Array.prototype.values;try{Array.prototype.values=()=>{throw Error('patched')};if(NodeList.prototype.values!==saved)throw Error('captured identity');}finally{Array.prototype.values=saved}
+          return true;
+        })()"#,
+        );
+    }
+    #[test]
+    fn window_names_survive_repeated_install() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<body><div id=first></div>");
+        let save = v8::String::new(
+            scope,
+            "globalThis.retiredProps=Object.getPrototypeOf(Window.prototype)",
+        )
+        .unwrap();
+        v8::Script::compile(scope, save, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        install_independent_html_checked(scope, "<body><div id=second></div>");
+        let source = v8::String::new(scope, "window.second===document.getElementById('second') && window.first===undefined && retiredProps.first===undefined && retiredProps.second===undefined && (()=>{try{DocumentFragment.prototype.querySelector.call({},'x');return false}catch(e){return e instanceof TypeError}})()").unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
+
+    #[test]
+    fn window_named_properties_follow_live_document_without_guest_hooks() {
+        check_script(
+            r#"(()=>{
+          document.body.innerHTML='<div id="alpha"></div><div id="dupe"></div><span id="dupe"></span><div name="plainname"></div><form name="formname"></form><template><div id="intemplate"></div></template><div id="shadowhost"></div>';
+          const alpha=document.getElementById('alpha'),props=Object.getPrototypeOf(Window.prototype);
+          document.getElementById('shadowhost').attachShadow({mode:'open'}).innerHTML='<div id="inshadow"></div>';
+          if(window.alpha!==alpha||globalThis.alpha!==alpha||Function('return alpha')()!==alpha)throw Error('single id');
+          if(window.plainname!==undefined||window.formname!==document.querySelector('form')||window.intemplate!==undefined||window.inshadow!==undefined)throw Error('eligibility');
+          const d=Object.getOwnPropertyDescriptor(props,'alpha');if(!d||d.value!==alpha||!d.writable||d.enumerable||!d.configurable||Reflect.ownKeys(props).includes('alpha'))throw Error('descriptor');
+          if(Object.create(props).alpha!==alpha||Reflect.deleteProperty(props,'alpha')!==false)throw Error('prototype semantics');
+          let strict=false;try{(function(){'use strict';props.alpha=1})()}catch(e){strict=e instanceof TypeError}if(!strict||props.alpha!==alpha)throw Error('prototype assignment');
+          let defined=false;try{Object.defineProperty(props,'alpha',{value:1})}catch(e){defined=e instanceof TypeError}if(!defined||!Reflect.defineProperty(props,'alpha',{value:1})||props.alpha!==alpha)throw Error('prototype definition');
+          const all=window.dupe;if(!(all instanceof HTMLCollection)||all!==window.dupe||all.length!==2)throw Error('collection');
+          const second=all[1];second.remove();if(all.length!==1||window.dupe!==all[0])throw Error('live removal');document.body.append(second);if(all.length!==2||window.dupe!==all)throw Error('live reinsertion');
+          window.alpha=42;if(window.alpha!==42||!Object.hasOwn(window,'alpha'))throw Error('own masking');delete window.alpha;if(window.alpha!==alpha)throw Error('unmask');
+          const original=Element.prototype.getAttribute;let touched=false;try{Element.prototype.getAttribute=function(){touched=true;throw Error('guest')};if(window.alpha!==alpha||touched)throw Error('guest hook')}finally{Element.prototype.getAttribute=original}
+          document.body.insertAdjacentHTML('beforeend','<section id="freshnamed"></section>');
+          const savedSet=Object.setPrototypeOf,savedHas=WeakSet.prototype.has;try{Object.setPrototypeOf=WeakSet.prototype.has=function(){throw Error('hostile prototype')};if(window.freshnamed.localName!=='section')throw Error('fresh projection')}finally{Object.setPrototypeOf=savedSet;WeakSet.prototype.has=savedHas}
+
+          const weird=document.createElement('i');weird.id='\uD800';document.body.append(weird);if(window['\uD800']!==weird)throw Error('UTF-16');
+          alpha.id='changed';if(window.alpha!==undefined||window.changed!==alpha)throw Error('invalidation');
+          const other=document.implementation.createHTMLDocument('');other.adoptNode(alpha);if(window.changed!==undefined)throw Error('adoption invalidation');
+          document.open();document.write('<body><div id="afterwrite"></div></body>');document.close();if(window.dupe!==undefined||window.afterwrite!==document.getElementById('afterwrite'))throw Error('document replacement');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn public_move_and_adopt_validate_real_node_arguments_without_mutation() {
+        check_script(
+            r#"(()=>{
+          const moved=document.createElement('span');document.body.append(moved);
+          for(const reference of [1,{},Symbol('reference')]){
+            let error;try{document.body.moveBefore(moved,reference)}catch(caught){error=caught.name}
+            if(error!=='TypeError'||moved.parentNode!==document.body)throw Error('move reference validation');
+          }
+          for(const value of [null,1,Symbol('node')]){
+            let error;try{document.adoptNode(value)}catch(caught){error=caught.name}
+            if(error!=='TypeError')throw Error('adopt argument validation');
+          }
+          const xml=document.implementation.createDocument(null,'');
+          const doctype=document.implementation.createDocumentType('root','','');xml.append(doctype);
+          let error;try{xml.moveBefore(doctype,null)}catch(caught){error=caught.name}
+          if(error!=='HierarchyRequestError'||xml.firstChild!==doctype||xml.childNodes.length!==1)throw Error('doctype move validation');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn same_document_adoption_blurs_before_detaching_the_focused_control() {
+        check_script(
+            r#"(()=>{
+          const input=document.createElement('input');document.body.append(input);input.focus();
+          if(document.activeElement!==input)throw Error('focus setup');
+          const events=[];input.addEventListener('blur',()=>events.push('blur'));input.addEventListener('focusout',()=>events.push('focusout'));
+          const adopted=document.adoptNode(input);
+          if(adopted!==input||input.ownerDocument!==document||input.parentNode!==null)throw Error('same-document adoption identity');
+          if(document.activeElement!==document.body||events.join(',')!=='blur,focusout')throw Error('adoption focus cleanup');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn window_named_lookup_keeps_element_identity_after_unit_budget_overflow() {
+        check_script(
+            r#"(()=>{
+          const first=document.createElement('div'),second=document.createElement('form'),frame=document.createElement('iframe');
+          const firstKey='x'.repeat(140000),secondKey='y'.repeat(140000);
+          first.id=firstKey;second.name=secondKey;frame.id='covered-frame';document.body.append(first,second,frame);
+          if(window[firstKey]!==first||window[secondKey]!==second)throw Error('overflow element lookup');
+          if(window['covered-frame']!==frame)throw Error('overflow id-named frame element');
+          if(window['']!==undefined)throw Error('empty named lookup');
+          second.remove();if(window[secondKey]!==undefined||window[firstKey]!==first)throw Error('overflow index invalidation');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn cross_document_adoption_clears_focus_reentered_inside_the_moved_subtree() {
+        check_script(
+            r#"(()=>{
+          const root=document.createElement('div'),first=document.createElement('input'),second=document.createElement('input');
+          root.append(first,second);document.body.append(root);first.focus();
+          let reentered=false;first.addEventListener('blur',()=>{second.focus();reentered=document.activeElement===second},{once:true});
+          const target=document.implementation.createHTMLDocument('');
+          if(target.adoptNode(root)!==root||!reentered)throw Error('reentrant adoption setup');
+          if(root.parentNode!==null||first.ownerDocument!==target||second.ownerDocument!==target)throw Error('adopted identities');
+          if(document.activeElement!==document.body||target.activeElement!==target.body)throw Error('adoption leaked focused subtree');
+          target.body.append(root);
+          if(target.activeElement!==target.body||root.firstChild!==first||root.lastChild!==second)throw Error('adopted focus and topology');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn document_move_rejects_an_element_before_a_doctype_without_mutating_the_tree() {
+        let mut tree = Tree::empty_xml_document();
+        let root = tree.root();
+        let doctype = tree.create_document_type("root", "", "");
+        tree.append_child(root, doctype);
+        assert_eq!(
+            validate_move_into_document(&tree, root, 1, Some(doctype)),
+            Err("HierarchyRequestError")
+        );
+        assert_eq!(tree.children(root), vec![doctype]);
+        assert_eq!(validate_move_into_document(&tree, root, 1, None), Ok(()));
+        assert_eq!(tree.children(root), vec![doctype]);
+    }
+
+    #[test]
+    fn window_name_scan_separates_named_frames_from_id_elements() {
+        let mut tree = Tree::parse("<body><iframe name='target'></iframe><div id='target'></div><form name='target'></form></body>");
+        let rows = scan_window_name(&tree, &"target".encode_utf16().collect::<Vec<_>>());
+        assert_eq!(rows.frames, vec![tree.query_selector("iframe").unwrap()]);
+        assert_eq!(
+            rows.elements,
+            vec![
+                tree.query_selector("div").unwrap(),
+                tree.query_selector("form").unwrap()
+            ]
+        );
+    }
+
+    #[test]
+    fn native_nonce_copy_and_document_adoption_refuse_wrong_host_objects() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><script nonce='secret'></script></body>",
+        );
+        let source = v8::String::new(scope, "document.querySelector('script')").unwrap();
+        let script = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let plain = v8::Object::new(scope);
+        copy_nonces(scope, plain, script, true);
+        copy_nonces(scope, script, plain, true);
+        assert_eq!(nonce(scope, script).as_deref(), Some("secret"));
+        assert!(nonce(scope, plain).is_none());
+        let source = v8::String::new(scope, "document.createTextNode('text')").unwrap();
+        let text = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        assert_eq!(adopt(scope, text, script), Err("Illegal invocation"));
+        assert_eq!(nonce(scope, script).as_deref(), Some("secret"));
+        reset();
+    }
+
+    #[test]
+    fn named_rows_without_an_installed_document_are_empty() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let rows = window_named_rows(scope, &[b'x' as u16]);
+        assert_eq!(rows.length(), 2);
+        for index in 0..2 {
+            let value = rows.get_index(scope, index).unwrap();
+            let value = v8::Local::<v8::Array>::try_from(value).unwrap();
+            assert_eq!(value.length(), 0);
+        }
+        reset();
+    }
+
+    #[test]
+    fn document_bridge_rejects_bad_import_and_name_inputs_without_mutating_owner() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><i id='kept'>ok</i></body>",
+        );
+        let callback = v8::Function::new(scope, dispatch).unwrap();
+        let global = context.global(scope);
+        let name = v8::String::new(scope, "documentBridge").unwrap();
+        assert_eq!(global.set(scope, name.into(), callback.into()), Some(true));
+        let source = v8::String::new(
+            scope,
+            r#"(()=>{
+          const before=document.body.innerHTML,errors=[];
+          for(const call of [
+            ()=>documentBridge('body',null),
+            ()=>documentBridge('import',document,17,false),
+            ()=>documentBridge('windowNamed',document,Symbol('bad'))
+          ]){try{call();errors.push('accepted')}catch(error){errors.push(error.name)}}
+          return errors.every(name=>name==='TypeError')&&errors.length===3&&
+            documentBridge('body',document)===document.body&&document.body.innerHTML===before;
+        })()"#,
+        )
+        .unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
     }
 }

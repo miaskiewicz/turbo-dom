@@ -1,0 +1,76 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "validity-invalid-owner-probe.js",
+  "probeSha256": "67bf3723e1e0c5295e32a1696ad69d0772d281244b1835be7f0656a81f903bd8",
+  "collector": "validity-invalid-owner-chrome-control.mjs",
+  "collectorSha256": "c237576256f0330f1d2e91ecb1393c33f4e83098c64cd4d64bc8b0be9f2d761f",
+  "capturedAtUtc": "2026-12-15T17:19:40.021Z",
+  "result": [
+    {
+      "shadow": false,
+      "check": false,
+      "report": false,
+      "form": false,
+      "observed": [
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        },
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        },
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        }
+      ],
+      "calls": 0
+    },
+    {
+      "shadow": true,
+      "check": false,
+      "report": false,
+      "form": false,
+      "observed": [
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        },
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        },
+        {
+          "target": true,
+          "bubbles": false,
+          "cancelable": true,
+          "trusted": true
+        }
+      ],
+      "calls": 0
+    }
+  ]
+}

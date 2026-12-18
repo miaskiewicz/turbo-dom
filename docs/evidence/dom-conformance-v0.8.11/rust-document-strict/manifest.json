@@ -1,0 +1,91 @@
+{
+  "sourceCommit": "66f4f6484eab5cbfbea267d19bb847f5ff86848b",
+  "baseCommit": "3d7e7a951",
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "6cc8e993ab4683df854ecd9a226be60849f55e9c2c7ba92f70b17e9542d9a1c5",
+    "crates/turbo-dom-browser-env/src/conformance_tests.rs": "5679fa2b6005fca112e5107a5c03b0d116a7820654c1629dda7a3715c577f501",
+    "crates/turbo-dom-browser-env/src/document_base.rs": "5756090b422c43f2f42794e900c7754f03cc50ef3e19b897ceb9cd182b49096f",
+    "crates/turbo-dom-browser-env/src/dom_implementation.js": "4ff0d71afd9152dda6e32f784e583082d3c9c5963d61fc15c9ce43a28bda65e3",
+    "crates/turbo-dom-browser-env/src/dom_implementation.rs": "be42c1227a6830b431fab40694c4d0085acd148a5b77bcaf4de0600200eb81c0",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "dffcf3c45df8c0f5520258fa64bffd84c8564b69bd46ec9df5192d38535c947e",
+    "src/runtime/conformance.mjs": "4db869e249c33d494949902c8e5b295cd0b58d88f1e57ceaaafe85547bc8479f",
+    "harness/dom-wpt/browser-env-generated.mjs": "11073cd1fcdeda3642d2f9be53e985e6d1c626344a8339016933cc4eaa84ea63",
+    "harness/dom-wpt/cohorts/npm-xml-clone.mjs": "f554664662f01e16af00d1cf80c9b6e0593c369f7d1ee62f5a093ec96b25141f",
+    "harness/dom-wpt/native-xml-clone-host.test.mjs": "9ea3be8ac13fa5dcdf09a5175b9b860ed1791860812487148fa30c319df037a3",
+    "scripts/rust-document-strict-probe.js": "7e4a6902332d3c0a877065c2b97c882f058379bfc1faf06f2f820ab3b519fcf8",
+    "scripts/rust-document-strict-chrome-control.mjs": "812131d3d633d586a9ee8fcb7c1b00afae994f86d1e78caba47ec70d17d775d8",
+    "test/fixtures/rust-document-strict-chrome158.json": "a9717076044a5cd5720f56c2e1a9b80888d975512fb18e44f14a485978729c92",
+    "harness/dom-wpt/oracles/rust-document-strict-chrome158.json": "97132e1ccb4f73a3464da86925c6030990763d0bf3474f63c07c5a3f7420cdc9",
+    "harness/dom-wpt/deviations.json": "e7dfa14c7710248cc9d5cb9bafc80676f4b5d286aeec8b681fe96af1cdd991c1"
+  },
+  "rawArchiveSha256": "8e5f27d6e20ab3084ac94574b4060d488fd929fc77a63fda68ce9a2d1d5d94a3",
+  "rawFilesSha256": {
+    "logs/rust-document-strict-targeted-v1.log": "2e0ae93acb7d417de6ab4952d7ff280a4e8a322e82e407a9e9313ab30b5ac07a",
+    "logs/rust-document-strict-full-native-v1.log": "3a29169753619a9696a33cdf7ced551e90ad217bfb1e72455d5ee4611523d9c8",
+    "logs/rust-document-strict-build-v1.log": "89c81333b4584537bbb8050587b58fa53a5bcc62bc5fc2b96bb2d76da24f19d0",
+    "logs/rust-document-strict-probes-final-build.log": "22c064ee7fcfeb6aeefddb3427e2fc7e21de052a06e291b9c75e755960a1211d",
+    "logs/rust-document-strict-normal-commit-v1.log": "6fc380a3085ad6f9177a4582093d80eb47c8d9d53b32130dc2bf73dcf17c1464",
+    "logs/rust-document-strict-normal-commit-v2.log": "58d753e9ca489133aa926c72f6e0e914022411d2c5ecd15d78c2304c1585757d",
+    "logs/rust-document-strict-chrome-record-v1.log": "8194f8e41184667c4c295b57ec7e31ae2db7161b58b6d45e4792377407c13513",
+    "wpt/summary.json": "66cf7e283a93426ed9705e077d93f7aa9ee9c16df456478dca867c833bf8c8d0",
+    "wpt/chrome-158-Document-cloneNode-base-url-xml.window.js.json": "271a4e539128389a711e022caf4d1e4961cbbe05fa493b721179c79b2c85e49d",
+    "wpt/chrome-158-DOMImplementation-createDocument.html.json": "8e6244e478449a778f0075a070c27c3f97eb0d5402499d4b634cb9d37a533900",
+    "wpt/spec-Document-cloneNode-base-url-xml.window.js.json": "1623b31ee340ad3200ae7581a17675ae96c727f119cda5654a973dbd60636940",
+    "wpt/spec-DOMImplementation-createDocument.html.json": "6842a5ea6954cc163ce6181b074d7e7ed38486432055a22f5ce09c4a3eb1ef99",
+    "controls/rust-document-strict-wpt-run.mjs": "75490b7bc59fdbf60e2e22e124c84f818a4a3dec6c18d595b7e9ed4aca97b951",
+    "controls/rust-document-strict-wrong-policy.mjs": "93d4a8d7ada569732c7c3edaedeeb27afe59928aec2012e98aaa967702236fea",
+    "controls/rust-document-strict-wrong-policy-results.json": "8a1074dba78d3bed11ba22a018e1a60ddd38562218d9f1e3a65d49f62b0456f4",
+    "controls/rust-document-strict-source-freeze-v2.json": "9d9f0c9ad04d7e9e7293bb0c9b4c34ffee7b20499a21ebf41705e6f1f510ffd8",
+    "controls/rust-document-strict-independent-review-v2.json": "65bd28788a0d7e0347919cffec1566fb2ce3d054897ec04817110de2a911d730",
+    "native-promise-receipt.json": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+    "source.patch": "b228402b8dd12abe815a6de8964b1fae4d01fe301d3d2d03d3fc183ec7382e25"
+  },
+  "artifacts": {
+    "wpt_document_probe": "ec0965e8dbd5848a53a9d755a09995bf826d8c1420661e63cce3cfb5a45225b1",
+    "turbo-dom-parser.darwin-arm64.node": "05e81542c0f2c8caf9751fe40b452bc130bd0c7a801238af0176b9637cb8ebea",
+    "parity_probe": "ca856a8290376c8b727cdcc59aecffd54efcd99af676716a165da7df9e6fc38b"
+  },
+  "sdk": {
+    "RUSTY_V8_ARCHIVE": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/librusty_v8.a",
+    "RUSTY_V8_ARCHIVE_SHA256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "RUSTY_V8_SRC_BINDING_PATH": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.10-parity-session-2026-12-08/dependencies/turbo-test-0810-sdk/src_binding.rs",
+    "RUSTY_V8_SRC_BINDING_SHA256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
+  },
+  "targeted": {
+    "rowsPerMode": 437,
+    "specPass": 437,
+    "specGains": 9,
+    "regressions": 0,
+    "chromePass": 428,
+    "chromeRetainedFailures": 9,
+    "actualWrongPolicyControlsRejected": 2
+  },
+  "normalHook": {
+    "tests": 2336,
+    "pass": 2333,
+    "fail": 0,
+    "skip": 1,
+    "todoExisting": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.5,
+    "promiseHostRequired": true
+  },
+  "nativeUnitGate": {
+    "pass": 1741,
+    "fail": 0,
+    "ignored": 10,
+    "consoleMessages": 23,
+    "samePriorBaselineConsoleMultiset": true
+  },
+  "limits": [
+    "Two native-only decisions; Chrome default behavior unchanged.",
+    "Original WPT assertions/resources unchanged; no status suppression.",
+    "v2 XML host admission requires explicit matching mode; v1 only trusted historical opt-in.",
+    "No new full401, platform, Rust coverage, performance or hermetic build claim."
+  ],
+  "sidecarSha256": {
+    "README.md": "9add3f9c51d1f1a927a5f8567b9667538b149c5608e9746afb2d3ef1c102fe52",
+    "verify.py": "0748d7334af6eafa80fd9f7bf888ea2d985675f8981d055d99bf258be3649a2a"
+  }
+}

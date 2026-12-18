@@ -327,6 +327,7 @@ struct CssParser {
     keyframes: bool,
     font_face: bool,
     raw_descriptors: bool,
+    counter_style: bool,
     /// Nested inside a style rule's body (turbo-dom#358): the group at-rules that admit
     /// nested rules (`@media`, `@supports`, `@container`, `@scope`, `@starting-style`,
     /// `@layer`) also admit bare declarations (CSSNestedDeclarations). Set on the parser
@@ -473,6 +474,44 @@ fn reserved_counter_style(name: &str) -> bool {
     ]
     .iter()
     .any(|reserved| name.eq_ignore_ascii_case(reserved))
+}
+
+/// Parse an exact counter-style name, returning its DOM value and CSS spelling.
+pub(crate) fn parse_counter_style_name(source: &str) -> Option<(String, String)> {
+    let mut input = cssparser::ParserInput::new(source);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let name = match parser
+        .next_including_whitespace_and_comments()
+        .ok()?
+        .clone()
+    {
+        cssparser::Token::Ident(name) => name.to_string(),
+        _ => return None,
+    };
+    if parser.next_including_whitespace_and_comments().is_ok() || reserved_counter_style(&name) {
+        return None;
+    }
+    let mut serialized = String::new();
+    cssparser::serialize_identifier(&name, &mut serialized).ok()?;
+    Some((name, serialized))
+}
+
+/// Parse an at-rule prelude while retaining escaped and non-ASCII names.
+pub(crate) fn parse_counter_style_prelude(source: &str) -> Option<(String, String)> {
+    let mut input = cssparser::ParserInput::new(source);
+    let mut parser = cssparser::Parser::new(&mut input);
+    match parser.next().ok()?.clone() {
+        cssparser::Token::AtKeyword(name) if name.eq_ignore_ascii_case("counter-style") => {}
+        _ => return None,
+    }
+    let name = parser.expect_ident_cloned().ok()?.to_string();
+    parser.expect_exhausted().ok()?;
+    if reserved_counter_style(&name) {
+        return None;
+    }
+    let mut serialized = String::new();
+    cssparser::serialize_identifier(&name, &mut serialized).ok()?;
+    Some((name, serialized))
 }
 
 /// `@layer a , b ;` -> `@layer a, b;` (Chrome's CSSLayerStatementRule.cssText).
@@ -632,6 +671,14 @@ impl<'i> DeclarationParser<'i> for CssParser {
         _: &ParserState,
     ) -> Result<String, ParseError<'i, ()>> {
         let start = input.position();
+        if self.counter_style {
+            while input.next_including_whitespace_and_comments().is_ok() {}
+            return Ok(format!(
+                "{}:{};",
+                name.to_ascii_lowercase(),
+                input.slice_from(start)
+            ));
+        }
         if let Some(early) = parse_value_early(self.raw_descriptors, self.font_face, &name, input)?
         {
             return Ok(early);
@@ -943,6 +990,17 @@ impl<'i> AtRuleParser<'i> for CssParser {
         name: CowRcStr<'i>,
         input: &mut Parser<'i, 't>,
     ) -> Result<Self::Prelude, ParseError<'i, ()>> {
+        if name.eq_ignore_ascii_case("counter-style") {
+            let ident = input.expect_ident_cloned()?.to_string();
+            input.expect_exhausted()?;
+            if reserved_counter_style(&ident) {
+                return Err(input.new_custom_error(()));
+            }
+            let mut serialized = String::new();
+            cssparser::serialize_identifier(&ident, &mut serialized)
+                .map_err(|_| input.new_custom_error(()))?;
+            return Ok((name.to_ascii_lowercase(), serialized));
+        }
         Ok((name.to_ascii_lowercase(), consume(input)))
     }
     fn rule_without_block(
@@ -1005,6 +1063,7 @@ impl<'i> AtRuleParser<'i> for CssParser {
         ) {
             let mut declarations = CssParser {
                 font_face: name == "font-face",
+                counter_style: name == "counter-style",
                 page: name == "page",
                 ..Default::default()
             };
@@ -1108,6 +1167,39 @@ mod tests {
     };
 
     #[test]
+    fn counter_nonfinite_fallback_limits_depth_and_work() {
+        let many = format!("calc(1 / 0{}) \"x\"", " * 1".repeat(1100));
+        assert!(super::parse_counter_descriptor("pad", &many).is_none());
+        let finite = format!("{}1 + 1{} \"x\"", "calc(".repeat(64), ")".repeat(64));
+        assert_eq!(
+            super::parse_counter_descriptor("pad", &finite).as_deref(),
+            Some("calc(2) \"x\"")
+        );
+        let trig = format!("{}sin(1){} \"x\"", "calc(".repeat(13), ")".repeat(13));
+        assert!(super::parse_counter_descriptor("pad", &trig).is_none());
+        let within = format!("{}1 / 0{} \"x\"", "calc(".repeat(40), ")".repeat(40));
+        assert_eq!(
+            super::parse_counter_descriptor("pad", &within).as_deref(),
+            Some("calc(infinity) \"x\"")
+        );
+        let deep = format!("{}1 / 0{} \"x\"", "calc(".repeat(70), ")".repeat(70));
+        assert!(super::parse_counter_descriptor("pad", &deep).is_none());
+        let nested = format!("{}1{} ", "calc(".repeat(10), ")".repeat(10));
+        let text = nested.repeat(10);
+        let mut input = cssparser::ParserInput::new(&text);
+        let mut parser = cssparser::Parser::new(&mut input);
+        let mut work = 8192;
+        let mut parsed = 0;
+        while super::counter_integer(&mut parser, &mut work).is_some() {
+            parsed += 1;
+        }
+        assert!(parsed > 0 && parsed < 10, "shared budget: {parsed}");
+        let leaves = vec!["max(1,2)"; 240].join(" + ");
+        let delegated = format!("{}{}{} \"x\"", "calc(".repeat(13), leaves, ")".repeat(13));
+        assert!(super::parse_counter_descriptor("pad", &delegated).is_none());
+    }
+
+    #[test]
     fn a_rule_keeps_a_none_shadow() {
         // Chrome 156: `.a { box-shadow: none }` keeps the declaration (MUI's Card writes it;
         // turbo-dom#227). Lightning CSS reads `none` as an unparsed value.
@@ -1193,7 +1285,9 @@ mod tests {
         ] {
             assert_eq!(zoom_value(source), None, "{source}");
         }
-        let parsed = parse("a { zoom: +2; } b { zoom: reset; } c { zoom: INHERIT !important; } d { zoom: var(--z); }");
+        let parsed = parse(
+            "a { zoom: +2; } b { zoom: reset; } c { zoom: INHERIT !important; } d { zoom: var(--z); }",
+        );
         assert!(parsed.contains("a { zoom: 2; }"), "{parsed}");
         assert!(!parsed.contains("reset"), "{parsed}");
         assert!(parsed.contains("zoom: inherit !important;"), "{parsed}");
@@ -1356,3 +1450,678 @@ mod tests {
         assert_eq!(parse_media("???"), "not all");
     }
 }
+
+// Predefined counter names are ASCII case-insensitive; author names are case-sensitive.
+fn counter_name(name: &str) -> String {
+    const PREDEFINED: &[&str] = &[
+        "decimal",
+        "decimal-leading-zero",
+        "arabic-indic",
+        "armenian",
+        "upper-armenian",
+        "lower-armenian",
+        "bengali",
+        "cambodian",
+        "khmer",
+        "cjk-decimal",
+        "devanagari",
+        "georgian",
+        "gujarati",
+        "gurmukhi",
+        "hebrew",
+        "kannada",
+        "lao",
+        "malayalam",
+        "mongolian",
+        "myanmar",
+        "oriya",
+        "persian",
+        "lower-roman",
+        "upper-roman",
+        "tamil",
+        "telugu",
+        "thai",
+        "tibetan",
+        "lower-alpha",
+        "lower-latin",
+        "upper-alpha",
+        "upper-latin",
+        "lower-greek",
+        "hiragana",
+        "hiragana-iroha",
+        "katakana",
+        "katakana-iroha",
+        "disc",
+        "circle",
+        "square",
+        "disclosure-open",
+        "disclosure-closed",
+        "japanese-informal",
+        "japanese-formal",
+        "simp-chinese-informal",
+        "simp-chinese-formal",
+        "trad-chinese-informal",
+        "trad-chinese-formal",
+        "korean-hangul-formal",
+        "korean-hanja-informal",
+        "korean-hanja-formal",
+        "ethiopic-numeric",
+    ];
+    if PREDEFINED
+        .iter()
+        .any(|known| name.eq_ignore_ascii_case(known))
+    {
+        name.to_ascii_lowercase()
+    } else {
+        name.to_string()
+    }
+}
+
+// Blink serializes calculated numbers with six significant digits (%g notation).
+fn counter_css_number(number: f64) -> String {
+    if number.is_nan() {
+        return "NaN".into();
+    }
+    if number == f64::INFINITY {
+        return "infinity".into();
+    }
+    if number == f64::NEG_INFINITY {
+        return "-infinity".into();
+    }
+    if number == 0.0 {
+        return "0".into();
+    }
+    let scientific = format!("{number:.5e}");
+    let (mantissa, exponent_text) = scientific.split_once('e').unwrap();
+    let exponent: i32 = exponent_text.parse().unwrap();
+    if !(-4..6).contains(&exponent) {
+        let mantissa = mantissa.trim_end_matches('0').trim_end_matches('.');
+        return format!(
+            "{mantissa}e{}{:02}",
+            if exponent < 0 { "-" } else { "+" },
+            exponent.abs()
+        );
+    }
+    let precision = usize::try_from((5 - exponent).max(0)).unwrap();
+    let text = format!("{number:.precision$}");
+    if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').into()
+    } else {
+        text
+    }
+}
+
+const COUNTER_CALC_TOKENS: usize = 1024;
+const COUNTER_CALC_DEPTH: usize = 64;
+const COUNTER_LIGHTNING_DEPTH: usize = 12;
+const COUNTER_DESCRIPTOR_WORK: usize = 8192;
+
+// Lightning CSS rejects division by zero. CSS calc instead produces infinities or NaN.
+// This number-only fallback is bounded and keeps CSS token/whitespace rules.
+// Check all nested tokens before the dependency's recursive calc parser runs.
+struct CounterCalcScan {
+    remaining: usize,
+    max_depth: usize,
+}
+
+fn counter_calc_preflight<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    scan: &mut CounterCalcScan,
+) -> Result<(), cssparser::ParseError<'i, ()>> {
+    if depth > COUNTER_CALC_DEPTH || scan.remaining == 0 {
+        return Err(input.new_custom_error(()));
+    }
+    scan.remaining -= 1;
+    scan.max_depth = scan.max_depth.max(depth);
+    let token = input.next_including_whitespace_and_comments()?.clone();
+    if matches!(
+        token,
+        cssparser::Token::Function(_)
+            | cssparser::Token::ParenthesisBlock
+            | cssparser::Token::SquareBracketBlock
+            | cssparser::Token::CurlyBracketBlock
+    ) {
+        input.parse_nested_block(|nested| {
+            while !nested.is_exhausted() {
+                counter_calc_preflight(nested, depth + 1, scan)?;
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+struct CounterCalcBudget {
+    remaining: usize,
+    exceptional: bool,
+}
+
+// Preserve CSS numeric precision; cssparser exposes a rounded f32 token.
+fn counter_numeric_literal(source: &str) -> Option<f64> {
+    let bytes = source.as_bytes();
+    let mut i = 0;
+    if matches!(bytes.get(i), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+        i += 1;
+    }
+    if bytes.get(i) == Some(&b'.') {
+        i += 1;
+        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+            i += 1;
+        }
+    }
+    if matches!(bytes.get(i), Some(b'e' | b'E')) {
+        let exponent = i;
+        i += 1;
+        if matches!(bytes.get(i), Some(b'+' | b'-')) {
+            i += 1;
+        }
+        let digits = i;
+        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+            i += 1;
+        }
+        if i == digits {
+            i = exponent;
+        }
+    }
+    source.get(..i)?.parse().ok()
+}
+
+// CSS Values 4 orders negative zero below positive zero for comparisons.
+// Rust min/max may choose either equal operand, depending on target/codegen.
+fn counter_calc_extreme(left: f64, right: f64, minimum: bool) -> f64 {
+    if left.is_nan() || right.is_nan() {
+        return f64::NAN;
+    }
+    if left == 0.0 && right == 0.0 {
+        // For zero operands only, OR selects -0 for min; AND selects +0 for max.
+        let bits = if minimum {
+            left.to_bits() | right.to_bits()
+        } else {
+            left.to_bits() & right.to_bits()
+        };
+        return f64::from_bits(bits);
+    }
+    if minimum {
+        left.min(right)
+    } else {
+        left.max(right)
+    }
+}
+
+fn counter_calc_value<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    if depth > COUNTER_CALC_DEPTH || budget.remaining == 0 {
+        return Err(input.new_custom_error(()));
+    }
+    budget.remaining -= 1;
+    input.skip_whitespace();
+    let start = input.position();
+    let token = input.next()?.clone();
+    match token {
+        Token::Number { value, .. } => {
+            let raw = counter_numeric_literal(input.slice_from(start)).unwrap_or(f64::from(value));
+            if raw.abs() > f64::from(f32::MAX) {
+                budget.exceptional = true;
+                Ok(f64::from(f32::MAX).copysign(raw))
+            } else {
+                if value == 0.0 && raw != 0.0 {
+                    budget.exceptional = true;
+                }
+                Ok(raw)
+            }
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("infinity") => {
+            budget.exceptional = true;
+            Ok(f64::INFINITY)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("-infinity") => {
+            budget.exceptional = true;
+            Ok(f64::NEG_INFINITY)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("nan") => {
+            budget.exceptional = true;
+            Ok(f64::NAN)
+        }
+        Token::Ident(name) if name.eq_ignore_ascii_case("pi") => Ok(std::f64::consts::PI),
+        Token::Ident(name) if name.eq_ignore_ascii_case("e") => Ok(std::f64::consts::E),
+        Token::ParenthesisBlock => input.parse_nested_block(|nested| {
+            let value = counter_calc_sum(nested, depth + 1, budget)?;
+            nested.expect_exhausted()?;
+            Ok(value)
+        }),
+        Token::Function(name) => input.parse_nested_block(|nested| {
+            if name.eq_ignore_ascii_case("calc") {
+                let value = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(value);
+            }
+            if name.eq_ignore_ascii_case("abs") || name.eq_ignore_ascii_case("sign") {
+                let value = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(if name.eq_ignore_ascii_case("abs") {
+                    value.abs()
+                } else if value == 0.0 {
+                    value
+                } else if value > 0.0 {
+                    1.0
+                } else if value < 0.0 {
+                    -1.0
+                } else {
+                    f64::NAN
+                });
+            }
+            if name.eq_ignore_ascii_case("clamp") {
+                let lower = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_comma()?;
+                let preferred = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_comma()?;
+                let upper = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(counter_calc_extreme(
+                    lower,
+                    counter_calc_extreme(preferred, upper, true),
+                    false,
+                ));
+            }
+            if name.eq_ignore_ascii_case("min") || name.eq_ignore_ascii_case("max") {
+                let mut value = counter_calc_sum(nested, depth + 1, budget)?;
+                while nested.try_parse(|p| p.expect_comma()).is_ok() {
+                    let next = counter_calc_sum(nested, depth + 1, budget)?;
+                    value = counter_calc_extreme(value, next, name.eq_ignore_ascii_case("min"));
+                }
+                nested.expect_exhausted()?;
+                return Ok(value);
+            }
+            Err(nested.new_custom_error(()))
+        }),
+        _ => Err(input.new_custom_error(())),
+    }
+}
+
+fn counter_calc_product<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    let mut value = counter_calc_value(input, depth, budget)?;
+    loop {
+        let operator = input.try_parse(|parser| match parser.next()?.clone() {
+            Token::Delim(op @ ('*' | '/')) => Ok(op),
+            _ => Err(parser.new_custom_error::<_, ()>(())),
+        });
+        let Ok(operator) = operator else {
+            break;
+        };
+        let rhs = counter_calc_value(input, depth, budget)?;
+        if operator == '/' && rhs == 0.0 {
+            budget.exceptional = true;
+        }
+        value = if operator == '*' {
+            value * rhs
+        } else {
+            value / rhs
+        };
+        if !value.is_finite() {
+            budget.exceptional = true;
+        }
+    }
+    Ok(value)
+}
+
+fn counter_calc_whitespace<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    budget: &mut CounterCalcBudget,
+) -> Result<(), cssparser::ParseError<'i, ()>> {
+    loop {
+        if budget.remaining == 0 {
+            return Err(input.new_custom_error(()));
+        }
+        budget.remaining -= 1;
+        match input.next_including_whitespace_and_comments()? {
+            cssparser::Token::WhiteSpace(_) => return Ok(()),
+            cssparser::Token::Comment(_) => {}
+            _ => return Err(input.new_custom_error(())),
+        }
+    }
+}
+
+fn counter_calc_sum<'i>(
+    input: &mut cssparser::Parser<'i, '_>,
+    depth: usize,
+    budget: &mut CounterCalcBudget,
+) -> Result<f64, cssparser::ParseError<'i, ()>> {
+    use cssparser::Token;
+    let mut value = counter_calc_product(input, depth, budget)?;
+    loop {
+        let op = input.try_parse(|parser| {
+            counter_calc_whitespace(parser, budget)?;
+            let op = match parser.next()?.clone() {
+                Token::Delim(op @ ('+' | '-')) => op,
+                _ => return Err(parser.new_custom_error::<_, ()>(())),
+            };
+            counter_calc_whitespace(parser, budget)?;
+            Ok(op)
+        });
+        let Ok(op) = op else {
+            break;
+        };
+        let rhs = counter_calc_product(input, depth, budget)?;
+        value = if op == '+' { value + rhs } else { value - rhs };
+    }
+    Ok(value)
+}
+
+/// Parse literal or calculated CSS integers, preserving CSSOM's calc serialization.
+fn counter_integer(
+    parser: &mut cssparser::Parser<'_, '_>,
+    work: &mut usize,
+) -> Option<(i32, String, bool)> {
+    *work = work.checked_sub(1)?;
+    use cssparser::Token;
+    use lightningcss::traits::Parse;
+    parser.skip_whitespace();
+    let state = parser.state();
+    match parser.next().ok()?.clone() {
+        Token::Number {
+            int_value: Some(value),
+            ..
+        } => Some((value, value.to_string(), false)),
+        Token::Function(_) => {
+            parser.reset(&state);
+            let mut scan = CounterCalcScan {
+                remaining: COUNTER_CALC_TOKENS,
+                max_depth: 0,
+            };
+            let preflight = counter_calc_preflight(parser, 0, &mut scan);
+            parser.reset(&state);
+            preflight.ok()?;
+            *work = work.checked_sub(COUNTER_CALC_TOKENS - scan.remaining)?;
+            let mut budget = CounterCalcBudget {
+                remaining: COUNTER_CALC_TOKENS,
+                exceptional: false,
+            };
+            let fallback = parser
+                .try_parse(|input| counter_calc_value(input, 0, &mut budget))
+                .ok();
+            *work = work.checked_sub(COUNTER_CALC_TOKENS - budget.remaining)?;
+            parser.reset(&state);
+            let number = if budget.exceptional {
+                counter_calc_value(
+                    parser,
+                    0,
+                    &mut CounterCalcBudget {
+                        remaining: COUNTER_CALC_TOKENS,
+                        exceptional: false,
+                    },
+                )
+                .ok()?
+            } else {
+                // The dependency can take exponential time on nested math.
+                if scan.max_depth > COUNTER_LIGHTNING_DEPTH {
+                    let value = fallback?;
+                    counter_calc_value(
+                        parser,
+                        0,
+                        &mut CounterCalcBudget {
+                            remaining: COUNTER_CALC_TOKENS,
+                            exceptional: false,
+                        },
+                    )
+                    .ok()?;
+                    let text = counter_css_number(value);
+                    return Some(((value + 0.5).floor() as i32, format!("calc({text})"), true));
+                }
+                *work = work.checked_sub(1usize << scan.max_depth)?;
+                match parser.try_parse(|input| f32::parse(input)).ok() {
+                    Some(value) if value.is_finite() => f64::from(value),
+                    Some(_) => {
+                        parser.reset(&state);
+                        let value = fallback?;
+                        counter_calc_value(
+                            parser,
+                            0,
+                            &mut CounterCalcBudget {
+                                remaining: COUNTER_CALC_TOKENS,
+                                exceptional: false,
+                            },
+                        )
+                        .ok()?;
+                        value
+                    }
+                    None => return None,
+                }
+            };
+            let text = counter_css_number(number);
+            let rounded = (number + 0.5).floor() as i32;
+            Some((rounded, format!("calc({text})"), true))
+        }
+        _ => None,
+    }
+}
+
+/// Parse a `system` descriptor using CSS tokenization. Return its algorithm and serialization.
+pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
+    use cssparser::{serialize_identifier, Parser, ParserInput};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let ident = parser.expect_ident_cloned().ok()?.to_ascii_lowercase();
+    let mut work = COUNTER_DESCRIPTOR_WORK;
+    let serialized = match ident.as_str() {
+        "cyclic" | "numeric" | "alphabetic" | "symbolic" | "additive" => ident.clone(),
+        "fixed" => {
+            let integer = if parser.is_exhausted() {
+                "1".to_string()
+            } else {
+                counter_integer(&mut parser, &mut work)?.1
+            };
+            format!("fixed {integer}")
+        }
+        "extends" => {
+            let name = parser.expect_ident_cloned().ok()?;
+            if [
+                "none",
+                "inherit",
+                "initial",
+                "unset",
+                "default",
+                "revert",
+                "revert-layer",
+            ]
+            .iter()
+            .any(|reserved| name.eq_ignore_ascii_case(reserved))
+            {
+                return None;
+            }
+            let mut serialized_name = String::new();
+            serialize_identifier(&counter_name(&name), &mut serialized_name).ok()?;
+            format!("extends {serialized_name}")
+        }
+        _ => return None,
+    };
+    if !parser.is_exhausted() {
+        return None;
+    }
+    Some((ident, serialized))
+}
+
+/// Parse the string and identifier symbols supported by Chrome 158.
+pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let mut values = Vec::new();
+    while !parser.is_exhausted() {
+        let token = parser.next().ok()?.clone();
+        let mut serialized = String::new();
+        match token {
+            Token::Ident(ref name) => {
+                if [
+                    "inherit",
+                    "initial",
+                    "unset",
+                    "default",
+                    "revert",
+                    "revert-layer",
+                ]
+                .iter()
+                .any(|reserved| name.eq_ignore_ascii_case(reserved))
+                {
+                    return None;
+                }
+                serialize_identifier(name, &mut serialized).ok()?;
+            }
+            Token::QuotedString(ref value) => serialize_string(value, &mut serialized).ok()?,
+            _ => return None,
+        }
+        values.push(serialized);
+    }
+    if values.is_empty() {
+        return None;
+    }
+    Some((values.len(), values.join(" ")))
+}
+
+/// Parse and serialize a counter-style descriptor with Chrome 158's supported symbols.
+pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<String> {
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    #[derive(Debug)]
+    enum Part {
+        Ident(String),
+        String(String),
+        Integer(i32, String, bool),
+        Comma,
+    }
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let mut parts = Vec::new();
+    let mut work = COUNTER_DESCRIPTOR_WORK;
+    while !parser.is_exhausted() {
+        work = work.checked_sub(1)?;
+        let state = parser.state();
+        let token = parser.next().ok()?.clone();
+        parts.push(match token {
+            Token::Ident(s) => Part::Ident(s.to_string()),
+            Token::QuotedString(s) => Part::String(s.to_string()),
+            Token::Number { .. } | Token::Function(_) => {
+                parser.reset(&state);
+                let (value, text, calculated) = counter_integer(&mut parser, &mut work)?;
+                Part::Integer(value, text, calculated)
+            }
+            Token::Comma => Part::Comma,
+            _ => return None,
+        });
+    }
+    fn ident_allowed(s: &str, allow_none: bool) -> bool {
+        ![
+            "inherit",
+            "initial",
+            "unset",
+            "default",
+            "revert",
+            "revert-layer",
+        ]
+        .iter()
+        .any(|reserved| s.eq_ignore_ascii_case(reserved))
+            && (allow_none || !s.eq_ignore_ascii_case("none"))
+    }
+    fn symbol(p: &Part) -> Option<String> {
+        let mut out = String::new();
+        match p {
+            Part::Ident(s) if ident_allowed(s, true) => serialize_identifier(s, &mut out).ok()?,
+            Part::String(s) => serialize_string(s, &mut out).ok()?,
+            _ => return None,
+        }
+        Some(out)
+    }
+    fn pair(parts: &[Part]) -> Option<(i32, String, String)> {
+        match parts {
+            [Part::Integer(n, text, calc), s] | [s, Part::Integer(n, text, calc)]
+                if *calc || *n >= 0 =>
+            {
+                Some(((*n).max(0), text.clone(), symbol(s)?))
+            }
+            _ => None,
+        }
+    }
+    match name {
+        "negative" if (1..=2).contains(&parts.len()) => parts
+            .iter()
+            .map(symbol)
+            .collect::<Option<Vec<_>>>()
+            .map(|v| v.join(" ")),
+        "prefix" | "suffix" if parts.len() == 1 => symbol(&parts[0]),
+        "fallback" | "speak-as" => match parts.as_slice() {
+            [Part::Ident(s)] if ident_allowed(s, false) => {
+                let mut out = String::new();
+                let value = if name == "speak-as"
+                    && ["auto", "bullets", "numbers", "words", "spell-out"]
+                        .iter()
+                        .any(|keyword| s.eq_ignore_ascii_case(keyword))
+                {
+                    s.to_ascii_lowercase()
+                } else {
+                    counter_name(s)
+                };
+                serialize_identifier(&value, &mut out).ok()?;
+                Some(out)
+            }
+            _ => None,
+        },
+        "pad" => {
+            let (_, text, s) = pair(&parts)?;
+            Some(format!("{text} {s}"))
+        }
+        "additive-symbols" => {
+            let mut out = Vec::new();
+            let mut last = None;
+            for group in parts.split(|p| matches!(p, Part::Comma)) {
+                let (n, text, s) = pair(group)?;
+                if last.is_some_and(|prev| n >= prev) {
+                    return None;
+                }
+                last = Some(n);
+                out.push(format!("{text} {s}"));
+            }
+            Some(out.join(", "))
+        }
+        "range" => {
+            if let [Part::Ident(s)] = parts.as_slice() {
+                return s.eq_ignore_ascii_case("auto").then(|| "auto".to_string());
+            }
+            let mut out = Vec::new();
+            for group in parts.split(|p| matches!(p, Part::Comma)) {
+                let bound = |part: &Part, lower: bool| match part {
+                    Part::Integer(n, text, _) => Some((i64::from(*n), text.clone())),
+                    Part::Ident(s) if s.eq_ignore_ascii_case("infinite") => {
+                        Some((if lower { i64::MIN } else { i64::MAX }, "infinite".into()))
+                    }
+                    _ => None,
+                };
+                let [lo, hi] = group else {
+                    return None;
+                };
+                let (a, a_text) = bound(lo, true)?;
+                let (b, b_text) = bound(hi, false)?;
+                if a > b {
+                    return None;
+                }
+                out.push(format!("{a_text} {b_text}"));
+            }
+            Some(out.join(", "))
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+#[path = "cssom_parser_boundary_tests.rs"]
+mod boundary_tests;

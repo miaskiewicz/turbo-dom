@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/htmlcollection-named-properties-chrome-control.mjs",
+    "sha256": "66ed3d923fba0d286bedbbc861696d1194b48e7a417c5007a910d7e8aaa4bce7"
+  },
+  "rawControl": {
+    "path": "test/fixtures/htmlcollection-named-properties-chrome158-v2.json",
+    "sha256": "2b0f8eb201281091ba6ac4fba5923f454b17d2e36889344df5d748eb29d2a598",
+    "probeSha256": "44f70acac15ce549dc8cb7dea9c0102bd33187f4bae9a5e299ab0253b41a5948"
+  },
+  "controls": [
+    {
+      "id": "derived-named-property",
+      "test": {
+        "kind": "direct",
+        "id": "htmlcollection-inherited-name-write"
+      },
+      "standardExpected": {
+        "own": true,
+        "value": "own"
+      },
+      "chromeObserved": {
+        "own": false,
+        "value": "first"
+      }
+    }
+  ]
+}

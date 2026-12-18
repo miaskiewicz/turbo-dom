@@ -142,6 +142,7 @@ pub struct FontFace {
     /// Set for an `@font-face` face ([`FontFace::from_web_font_bytes`]): Chrome's metrics
     /// for it. `None` for an installed (or otherwise caller-supplied) face.
     web: Option<WebMetrics>,
+    svg_text_metrics_certified: bool,
     /// Declared `unicode-range` descriptor (miaskiewicz/turbo-dom#539, CSS Fonts 4 §4.5).
     /// Empty = the browser default (every codepoint). Shared via `Arc` so an added range
     /// does not re-parse the font program or duplicate its shape cache.
@@ -279,6 +280,19 @@ impl FontFace {
         Some(face)
     }
 
+    /// Mark a web face whose descriptor defaults were verified by the trusted host.
+    #[must_use]
+    pub fn with_certified_svg_text_metrics(mut self) -> Self {
+        self.svg_text_metrics_certified = true;
+        self
+    }
+
+    /// Whether the trusted host certified this face's SVG text descriptors.
+    #[must_use]
+    pub fn svg_text_metrics_certified(&self) -> bool {
+        self.svg_text_metrics_certified
+    }
+
     /// Whether this is an `@font-face` face ([`FontFace::from_web_font_bytes`]).
     #[must_use]
     pub fn is_web_font(&self) -> bool {
@@ -322,6 +336,7 @@ impl FontFace {
             line_gap,
             mac_ascent_adjustment,
             web: None,
+            svg_text_metrics_certified: false,
             unicode_range: Arc::from(Vec::new()),
             shape_cache: Arc::new(Mutex::new(ShapeCache::default())),
         })
@@ -517,7 +532,13 @@ impl FontFace {
     /// family instead of emitting `.notdef`.
     #[must_use]
     pub fn has_glyph(&self, ch: char) -> bool {
-        super::unicode_range::covers(&self.unicode_range, ch) && self.glyph_index(ch).is_some()
+        self.covers_unicode_range(ch) && self.glyph_index(ch).is_some()
+    }
+
+    /// Whether a character is admitted by this face's CSS unicode range.
+    #[must_use]
+    pub fn covers_unicode_range(&self, ch: char) -> bool {
+        super::unicode_range::covers(&self.unicode_range, ch)
     }
 
     /// The `unicode-range`s declared on this face by its `@font-face` rule. Empty
@@ -544,7 +565,12 @@ impl FontFace {
     /// (width measurement, then emission, plus duplicate strings). The lock is
     /// held only around the cache get/put, never across shaping itself.
     #[must_use]
-    pub fn shape(&self, text: &str) -> Arc<[ShapedGlyph]> {
+    pub fn shape(&self, text: &str) -> Vec<ShapedGlyph> {
+        self.shape_shared(text).to_vec()
+    }
+
+    // Internal callers share cache storage; public callers keep the owned Vec API.
+    pub(crate) fn shape_shared(&self, text: &str) -> Arc<[ShapedGlyph]> {
         if let Some(hit) = self.cached_shape(text) {
             return hit;
         }
@@ -565,9 +591,13 @@ impl FontFace {
     /// an override or a number's level can set against the script's own (UAX #9;
     /// miaskiewicz/turbo-dom#238).
     #[must_use]
-    pub fn shape_in(&self, text: &str, rtl: bool) -> Arc<[ShapedGlyph]> {
+    pub fn shape_in(&self, text: &str, rtl: bool) -> Vec<ShapedGlyph> {
+        self.shape_in_shared(text, rtl).to_vec()
+    }
+
+    pub(crate) fn shape_in_shared(&self, text: &str, rtl: bool) -> Arc<[ShapedGlyph]> {
         if guessed_rtl(text) == rtl {
-            return self.shape(text);
+            return self.shape_shared(text);
         }
         // Forced runs occupy a separate cache domain: raw text may contain these marks.
         let key = format!("{}{text}", if rtl { '\u{200f}' } else { '\u{200e}' });
@@ -590,7 +620,7 @@ impl FontFace {
     /// [`measure`](Self::measure) shaped in direction `rtl` ([`shape_in`](Self::shape_in)).
     #[must_use]
     pub fn measure_in(&self, text: &str, font_size: f32, letter_spacing: f32, rtl: bool) -> f32 {
-        let glyphs = self.shape_in(text, rtl);
+        let glyphs = self.shape_in_shared(text, rtl);
         let advance: i64 = glyphs.iter().map(|g| i64::from(g.x_advance)).sum();
         advance as f32 * self.scale(font_size) + letter_spacing * cluster_count(&glyphs) as f32
     }
@@ -628,7 +658,7 @@ impl FontFace {
     /// character unit, so a combining mark adds none).
     #[must_use]
     pub fn measure(&self, text: &str, font_size: f32, letter_spacing: f32) -> f32 {
-        let glyphs = self.shape(text);
+        let glyphs = self.shape_shared(text);
         let advance: i64 = glyphs.iter().map(|g| i64::from(g.x_advance)).sum();
         advance as f32 * self.scale(font_size) + letter_spacing * cluster_count(&glyphs) as f32
     }
@@ -668,7 +698,7 @@ impl FontFace {
     pub fn measure_canvas(&self, text: &str, font_size: f32) -> f64 {
         canvas_words(text)
             .map(|word| {
-                self.blink_advances(&self.shape(word), font_size, 1.0)
+                self.blink_advances(&self.shape_shared(word), font_size, 1.0)
                     .iter()
                     .sum::<f64>()
             })
@@ -1020,15 +1050,18 @@ mod tests {
             assert_eq!(face.units_per_em(), expected.units_per_em());
             assert_eq!(face.html_metrics(18.72), expected.html_metrics(18.72));
             assert_eq!(face.bbox(), expected.bbox());
-            assert_eq!(face.shape("AV office ffi"), expected.shape("AV office ffi"));
+            assert_eq!(
+                face.shape_shared("AV office ffi"),
+                expected.shape_shared("AV office ffi")
+            );
             assert_eq!(
                 face.measure("AV office ffi", 18.72, 0.0),
                 expected.measure("AV office ffi", 18.72, 0.0)
             );
         }
         assert_ne!(
-            faces[0].shape("AV office ffi"),
-            faces[1].shape("AV office ffi")
+            faces[0].shape_shared("AV office ffi"),
+            faces[1].shape_shared("AV office ffi")
         );
         assert!(FontFace::from_shared_bytes_index(
             Arc::new(faces[0].data().to_vec()),
@@ -1128,22 +1161,22 @@ mod tests {
     fn shared_shape_cache_releases_churn_without_changing_native_results() {
         let face = FontFace::from_bytes(ROBOTO.to_vec(), "Roboto", 400, false).unwrap();
         let alias = face.with_family("sans-serif");
-        let expected = face.shape("retained glyph output");
+        let expected = face.shape_shared("retained glyph output");
         for index in 0..512 {
-            let _ = alias.shape(&format!("unique actual run {index}"));
+            let _ = alias.shape_shared(&format!("unique actual run {index}"));
             let cache = face.shape_cache.lock().unwrap();
             assert!(cache.entries.len() <= SHAPE_CACHE_ENTRIES);
             assert!(cache.bytes <= SHAPE_CACHE_BYTES);
         }
         assert!(face.cached_shape("retained glyph output").is_none());
-        assert_eq!(face.shape("retained glyph output"), expected);
+        assert_eq!(face.shape_shared("retained glyph output"), expected);
     }
 
     #[test]
     fn oversized_real_shaping_results_are_returned_without_persistent_memoization() {
         let face = FontFace::from_bytes(ROBOTO.to_vec(), "Roboto", 400, false).unwrap();
         let input = "a".repeat(450_000);
-        let glyphs = face.shape(&input);
+        let glyphs = face.shape_shared(&input);
         assert_eq!(glyphs.len(), input.len());
         assert!(glyphs.iter().all(|glyph| glyph.glyph_id != 0));
         assert!(face.cached_shape(&input).is_none());
@@ -1182,7 +1215,7 @@ mod html_metric_policy_contracts {
             false,
         )
         .unwrap();
-        let glyphs = face.shape("cache race");
+        let glyphs = face.shape_shared("cache race");
         let original_bytes = face.shape_cache.lock().unwrap().bytes;
         face.shape_cache
             .lock()
@@ -1192,7 +1225,7 @@ mod html_metric_policy_contracts {
         assert_eq!(cache.entries.len(), 1);
         assert_eq!(cache.bytes, original_bytes);
         drop(cache);
-        assert_eq!(face.shape("cache race"), glyphs);
+        assert_eq!(face.shape_shared("cache race"), glyphs);
     }
 }
 

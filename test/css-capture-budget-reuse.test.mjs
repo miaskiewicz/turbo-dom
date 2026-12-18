@@ -26,11 +26,11 @@ test('quota accessors and proxy exceptions remain observable even on exact navig
  const proxy=new Proxy(limits,{getOwnPropertyDescriptor(target,key){seen.push(key);if(key==='maxAttributeUnits')throw sentinel;return Reflect.getOwnPropertyDescriptor(target,key);}});
  assert.throws(()=>read(capture,document,proxy),error=>error===sentinel);assert.deepEqual(seen,names.slice(0,3));
 });
-test('fresh raw attribute and text writes invalidate selector reuse without relying on version',()=>{
+test('public attribute copies keep selector reuse while raw text still invalidates',()=>{
  const {document,capture}=fixture(),element=document.getElementById('x');element.setAttribute('title','old');
  const first=read(capture,document),version=document.__version;
  element.__attrs.find(row=>row.name==='title').value='raw';assert.equal(document.__version,version);
- const second=read(capture,document);assert.notEqual(second,first);assert.equal(read(capture,document),second);
+ const second=read(capture,document);assert.equal(second,first);assert.equal(read(capture,document),second);
  element.firstChild._data='other';assert.equal(document.__version,version);assert.notEqual(read(capture,document),second);
 });
 test('opaque quota receipts reject forgery and can be consumed only once',()=>{

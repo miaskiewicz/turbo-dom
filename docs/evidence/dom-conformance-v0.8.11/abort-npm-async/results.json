@@ -1,0 +1,309 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "node": "v26.11.0",
+  "npmParserSha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a",
+  "cases": {
+    "AbortSignal.any.js": {
+      "npm": {
+        "file": "dom/abort/AbortSignal.any.js",
+        "results": [
+          {
+            "name": "the AbortSignal.abort() static returns an already aborted signal",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "signal returned by AbortSignal.abort() should not fire abort event",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/abort/AbortSignal.any.js": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "windowHost": {
+          "model": "split-vm-global-real-window",
+          "abortProvider": "node-host-abort-constructors"
+        }
+      },
+      "chrome": {
+        "file": "dom/abort/AbortSignal.any.js",
+        "variant": "/dom/abort/AbortSignal.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/AbortSignal.any.js": "64be009f125bb0111362b70540f752ae5a1b176746f9941380f48d1e66630c81"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "the AbortSignal.abort() static returns an already aborted signal",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "signal returned by AbortSignal.abort() should not fire abort event",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    "timeout.any.js": {
+      "npm": {
+        "file": "dom/abort/timeout.any.js",
+        "results": [
+          {
+            "name": "AbortSignal.timeout() returns a non-aborted signal",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Signal returned by AbortSignal.timeout() times out",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal timeouts fire in order",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/abort/timeout.any.js": "c0388b0d5c0bab8785ab1421124706d4b70a16c981b5bb5c6d8477398f336911",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "windowHost": {
+          "model": "split-vm-global-real-window",
+          "abortProvider": "node-host-abort-constructors"
+        }
+      },
+      "chrome": {
+        "file": "dom/abort/timeout.any.js",
+        "variant": "/dom/abort/timeout.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/timeout.any.js": "c0388b0d5c0bab8785ab1421124706d4b70a16c981b5bb5c6d8477398f336911"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "AbortSignal.timeout() returns a non-aborted signal",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Signal returned by AbortSignal.timeout() times out",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal timeouts fire in order",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    "abort-signal-any.any.js": {
+      "npm": {
+        "file": "dom/abort/abort-signal-any.any.js",
+        "results": [
+          {
+            "name": "AbortSignal.any() works with an empty array of signals",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows a single signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows multiple signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() returns an aborted signal if passed an aborted signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() can be passed the same signal more than once (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() uses the first instance of a duplicate signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() signals are composable (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with intermediate signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Abort events for AbortSignal.any() signals fire in the right order (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are marked aborted before abort events fire (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are aborted correctly for reentrant aborts (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the already aborted source signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the source signal being aborted later (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with signals returned by AbortSignal.timeout() (using AbortController)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/abort/abort-signal-any.any.js": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/resources/abort-signal-any-tests.js": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2"
+        },
+        "windowHost": {
+          "model": "split-vm-global-real-window",
+          "abortProvider": "node-host-abort-constructors"
+        }
+      },
+      "chrome": {
+        "file": "dom/abort/abort-signal-any.any.js",
+        "variant": "/dom/abort/abort-signal-any.any.html",
+        "resources": {
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+          "dom/abort/resources/abort-signal-any-tests.js": "2459485339b8f8096e9c39f280cfa9ea6fdf2e62291ad28681fa2b9da00866f2",
+          "dom/abort/abort-signal-any.any.js": "12e161d042d8cc270663eca7eccb80443dc66fc21ce812ad7f2228f379410665"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "AbortSignal.any() works with an empty array of signals",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows a single signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() follows multiple signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() returns an aborted signal if passed an aborted signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() can be passed the same signal more than once (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() uses the first instance of a duplicate signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() signals are composable (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with intermediate signals (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Abort events for AbortSignal.any() signals fire in the right order (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are marked aborted before abort events fire (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() are aborted correctly for reentrant aborts (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the already aborted source signal (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Dependent signals for AbortSignal.any() should use the same DOMException instance from the source signal being aborted later (using AbortController)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "AbortSignal.any() works with signals returned by AbortSignal.timeout() (using AbortController)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  }
+}

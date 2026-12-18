@@ -37,11 +37,13 @@
     g.setTimeout(fire,ms>=0?ms:0);
     return signal;
   };
-  define(NativeAbortSignal,'timeout',{value:make(timeoutImpl,'timeout',1),writable:true,configurable:true});
+  define(NativeAbortSignal,'timeout',{value:make(timeoutImpl,'timeout',1),writable:true,configurable:true,enumerable:true});
   var scheduleForward=function(controller,target,reason){
     g.setTimeout(function(){if(!localAborted(target))controller.abort(reason);},0);
   };
+  var fallbackAny=__tsNs.abortAny;delete __tsNs.abortAny;
   var anyImpl=function any(signals){
+    if(fallbackAny)return apply(fallbackAny,undefined,arguments);
     var controller=new NativeAbortController();
     var target=controller.signal;
     var list=slice(signals==null?[]:signals);
@@ -56,5 +58,5 @@
     }
     return target;
   };
-  define(NativeAbortSignal,'any',{value:make(anyImpl,'any',1),writable:true,configurable:true});
+  define(NativeAbortSignal,'any',{value:make(anyImpl,'any',1),writable:true,configurable:true,enumerable:true});
 })();

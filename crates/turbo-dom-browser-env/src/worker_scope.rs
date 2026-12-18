@@ -27,7 +27,14 @@ const WORKER_BOOTSTRAP: &str = include_str!("worker_scope.js");
 /// stack trace from inside the bootstrap (e.g. an event-listener error) names
 /// the source file and the line within it — the default `compile(scope, code,
 /// None)` leaves the frame as the anonymous `<anonymous>` placeholder.
-pub(super) fn install(scope: &mut v8::PinScope) {
+pub(super) fn install(
+    scope: &mut v8::PinScope,
+) -> Result<(), super::WorkerGlobalScopeInstallError> {
+    use super::WorkerGlobalScopeInstallError::{BootstrapFailed, ExecutionTerminated};
+    if scope.is_execution_terminating() {
+        return Err(ExecutionTerminated);
+    }
+    v8::tc_scope!(let scope, scope);
     // turbo-dom#428: expose a native `__turboDomStructuredClone` BEFORE the JS
     // bootstrap runs so the bootstrap can capture it, delete it from the
     // global, and freeze a reference inside the namespace. This routes
@@ -52,8 +59,14 @@ pub(super) fn install(scope: &mut v8::PinScope) {
         false,
         None,
     );
-    if let Some(script) = v8::Script::compile(scope, code, Some(&origin)) {
-        let _ = script.run(scope);
+    let result =
+        v8::Script::compile(scope, code, Some(&origin)).and_then(|script| script.run(scope));
+    if scope.has_terminated() {
+        Err(ExecutionTerminated)
+    } else if result.is_none() || scope.has_caught() {
+        Err(BootstrapFailed)
+    } else {
+        Ok(())
     }
 }
 
@@ -62,6 +75,29 @@ pub(super) fn install(scope: &mut v8::PinScope) {
 struct StructuredCloneSerializerDelegate;
 
 impl v8::ValueSerializerImpl for StructuredCloneSerializerDelegate {
+    fn has_custom_host_object(&self, _: &v8::Isolate) -> bool {
+        true
+    }
+    fn is_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        object: v8::Local<'s, v8::Object>,
+    ) -> Option<bool> {
+        Some(
+            object.internal_field_count() > 0
+                || super::collection_records::is_uncloneable_platform_object(scope, object),
+        )
+    }
+    fn write_host_object<'s>(
+        &self,
+        scope: &mut v8::PinScope<'s, '_>,
+        _object: v8::Local<'s, v8::Object>,
+        _serializer: &dyn v8::ValueSerializerHelper,
+    ) -> Option<bool> {
+        let message = v8::String::new(scope, "Object cannot be cloned").unwrap();
+        self.throw_data_clone_error(scope, message);
+        None
+    }
     fn throw_data_clone_error<'s>(
         &self,
         scope: &mut v8::PinScope<'s, '_>,
@@ -229,6 +265,279 @@ mod tests {
             .run(scope)
             .unwrap()
             .to_rust_string_lossy(scope)
+    }
+
+    #[test]
+    fn standalone_platform_guard_return_does_not_seal_success() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        super::super::crate_surface::run_engine_script(scope, "Object.defineProperty(__tsNs,'makeNativeFunction',{value:1,writable:false,configurable:true})").unwrap();
+        assert_eq!(
+            browser_env::install_platform_globals(scope),
+            Err(browser_env::PlatformGlobalsInstallError::BootstrapFailed)
+        );
+        assert_eq!(eval(scope, "typeof URL"), "undefined");
+        super::super::crate_surface::run_engine_script(scope, "delete __tsNs.makeNativeFunction")
+            .unwrap();
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "typeof URL"), "function");
+    }
+
+    #[test]
+    fn worker_install_preserves_prebootstrap_hook_error() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            eval(scope, "Object.defineProperty(globalThis,'__turboDomStructuredClone',{configurable:true,set(){throw new Error('clone hook denied')}})");
+        }
+        assert_eq!(
+            browser_env::install_worker_global_scope(scope, context),
+            Err(browser_env::WorkerGlobalScopeInstallError::BootstrapFailed)
+        );
+        assert!(!browser_env::is_worker_context(context));
+        browser_env::reset();
+    }
+
+    #[test]
+    fn worker_clone_rejects_native_host_object_without_private_brand() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        browser_env::install_worker_global_scope(scope, context).unwrap();
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let template = v8::ObjectTemplate::new(scope);
+        template.set_internal_field_count(1);
+        let object = template.new_instance(scope).unwrap();
+        assert_eq!(object.internal_field_count(), 1);
+        let key = v8::String::new(scope, "payload").unwrap();
+        let value = v8::Integer::new(scope, 17);
+        object.set(scope, key.into(), value.into());
+        let global = context.global(scope);
+        let key = v8::String::new(scope, "nativeCloneInput").unwrap();
+        global.set(scope, key.into(), object.into());
+        assert_eq!(
+            eval(scope, "String(structuredClone({payload:17}).payload)"),
+            "17"
+        );
+        assert_eq!(eval(scope, "try { structuredClone(nativeCloneInput); 'accepted' } catch (error) { error.name }"), "DataCloneError");
+        browser_env::reset();
+    }
+
+    #[test]
+    fn worker_bootstrap_failure_is_not_reported_as_success() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            eval(
+                scope,
+                "Object.defineProperty(globalThis,'self',{value:1,configurable:false})",
+            );
+        }
+        assert_eq!(
+            browser_env::install_worker_global_scope(scope, context),
+            Err(browser_env::WorkerGlobalScopeInstallError::BootstrapFailed)
+        );
+        assert!(!browser_env::is_worker_context(context));
+    }
+
+    #[test]
+    fn standalone_platform_preserves_locked_decoder_accessors_without_reads() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval(scope, "globalThis.reads=0;globalThis.hostDecoder=()=>{reads++;throw Error('host accessor')};Object.defineProperty(globalThis,'TextDecoder',{get:hostDecoder,configurable:false})");
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "JSON.stringify([Object.getOwnPropertyDescriptor(globalThis,'TextDecoder').get===hostDecoder,reads,typeof URL,typeof URLSearchParams,typeof TextEncoder])"), r#"[true,0,"function","function","function"]"#);
+    }
+
+    #[test]
+    fn standalone_platform_termination_does_not_seal_success() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        scope.terminate_execution();
+        assert_eq!(
+            browser_env::install_platform_globals(scope),
+            Err(browser_env::PlatformGlobalsInstallError::ExecutionTerminated)
+        );
+        scope.cancel_terminate_execution();
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "typeof URL"), "function");
+    }
+
+    #[test]
+    fn worker_platform_conflict_is_a_typed_error_without_worker_bootstrap() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            eval(scope, "Object.defineProperty(globalThis,'URL',{value:function HostURL(){},configurable:false})");
+        }
+        assert_eq!(
+            browser_env::install_worker_global_scope(scope, context),
+            Err(browser_env::WorkerGlobalScopeInstallError::PlatformGlobals(
+                browser_env::PlatformGlobalsInstallError::ConflictingGlobal("URL")
+            ))
+        );
+        assert!(!browser_env::is_worker_context(context));
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert_eq!(eval(scope, "JSON.stringify([typeof self,typeof postMessage,typeof __turboDomWorker,typeof URLSearchParams,URL.name])"), r#"["undefined","undefined","undefined","undefined","HostURL"]"#);
+    }
+
+    #[test]
+    fn standalone_platform_failure_restores_host_accessors_without_reads() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval(scope, "globalThis.reads=0;globalThis.hostGetter=()=>{reads++;return function HostParams(){}};Object.defineProperty(globalThis,'URLSearchParams',{get:hostGetter,configurable:true,enumerable:true});globalThis.savedDefine=Object.defineProperty;Object.defineProperty=function(target,name,descriptor){if(target===globalThis&&name==='URL')throw Error('transient host conflict');return savedDefine(target,name,descriptor)}");
+        assert_eq!(
+            browser_env::install_platform_globals(scope),
+            Err(browser_env::PlatformGlobalsInstallError::BootstrapFailed)
+        );
+        assert_eq!(eval(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(globalThis,'URLSearchParams');return JSON.stringify([d.get===hostGetter,d.enumerable,d.configurable,reads,typeof URL,typeof TextEncoder,typeof TextDecoder])})()"), r#"[true,true,true,0,"undefined","undefined","undefined"]"#);
+        eval(scope, "Object.defineProperty=savedDefine");
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "new URLSearchParams('a=b').get('a')"), "b");
+    }
+
+    #[test]
+    fn standalone_platform_conflicts_do_not_partially_install() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        for name in ["URL", "TextEncoder"] {
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            eval(scope, &format!("globalThis.hostProvider=function HostProvider(){{}};Object.defineProperty(globalThis,'{name}',{{value:hostProvider,writable:true,configurable:false}})"));
+            assert_eq!(
+                browser_env::install_platform_globals(scope),
+                Err(browser_env::PlatformGlobalsInstallError::ConflictingGlobal(
+                    name
+                ))
+            );
+            assert_eq!(
+                eval(scope, &format!("globalThis['{name}']===hostProvider")),
+                "true"
+            );
+            assert_eq!(eval(scope, &format!("['URL','URLSearchParams','TextEncoder','TextDecoder'].filter(n=>n!=='{name}').every(n=>!Object.hasOwn(globalThis,n))")), "true", "conflict must leave other globals alone");
+        }
+    }
+
+    #[test]
+    fn standalone_platform_failure_rolls_back_and_allows_retry() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        eval(scope, "globalThis.savedDefine=Object.defineProperty;Object.defineProperty=function(target,name,descriptor){if(target===globalThis&&name==='URL')throw Error('transient host conflict');return savedDefine(target,name,descriptor)}");
+        assert_eq!(
+            browser_env::install_platform_globals(scope),
+            Err(browser_env::PlatformGlobalsInstallError::BootstrapFailed)
+        );
+        assert_eq!(eval(scope, "['URL','URLSearchParams','TextEncoder','TextDecoder'].every(n=>!Object.hasOwn(globalThis,n))"), "true", "failed commit must roll back public globals");
+        eval(scope, "Object.defineProperty=savedDefine");
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "['URL','URLSearchParams','TextEncoder','TextDecoder'].every(n=>typeof globalThis[n]==='function')"), "true", "failed install must remain retryable");
+    }
+
+    #[test]
+    fn standalone_platform_install_has_private_brands_and_keeps_identities() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "JSON.stringify([typeof window,typeof document,typeof Window,typeof Document,typeof Element,typeof DOMError,typeof __urlNative,typeof __textCodecNative,typeof __getCollectionRecord,typeof __setCollectionRecord])"), r#"["undefined","undefined","undefined","undefined","undefined","undefined","undefined","undefined","undefined","undefined"]"#);
+        let source = v8::String::new(scope, "[new URL('https://example.test/'),new URLSearchParams(),new TextEncoder(),new TextDecoder(),new URL('https://example.test/').searchParams,Object.create(URL.prototype)]").unwrap();
+        let values = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let values = v8::Local::<v8::Array>::try_from(values).unwrap();
+        for (index, kind) in [
+            "URL",
+            "URLSearchParams",
+            "TextEncoder",
+            "TextDecoder",
+            "URLSearchParams",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let object = values
+                .get_index(scope, index as u32)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let record = browser_env::get_interface_record(scope, object)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, "kind").unwrap();
+            assert_eq!(
+                record
+                    .get(scope, key.into())
+                    .unwrap()
+                    .to_rust_string_lossy(scope),
+                *kind
+            );
+        }
+        let forged = values
+            .get_index(scope, 5)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        assert!(browser_env::get_interface_record(scope, forged).is_none());
+        eval(scope, "globalThis.savedPlatform=[URL,URLSearchParams,TextEncoder,TextDecoder];globalThis.savedConstruct=Reflect.construct;Reflect.construct=()=>{throw Error('guest')}");
+        browser_env::install_platform_globals(scope).unwrap();
+        assert_eq!(eval(scope, "Reflect.construct=savedConstruct;[URL,URLSearchParams,TextEncoder,TextDecoder].every((ctor,index)=>ctor===savedPlatform[index])"), "true");
+    }
+
+    #[test]
+    fn worker_platform_globals_match_chrome158() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        assert_eq!(
+            browser_env::install_worker_global_scope(scope, context),
+            Ok(())
+        );
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let actual: serde_json::Value =
+            serde_json::from_str(&eval(scope, include_str!("worker_platform_probe.js"))).unwrap();
+        let expected: serde_json::Value =
+            serde_json::from_str(include_str!("worker_platform_chrome158.json")).unwrap();
+        use sha2::Digest;
+        assert_eq!(expected["version"], "158.0.8127.88");
+        assert_eq!(
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!("worker_platform_probe.js"))
+            ),
+            expected["probeSha256"].as_str().unwrap()
+        );
+        assert_eq!(actual, expected["result"]);
     }
 
     #[test]
@@ -792,6 +1101,96 @@ mod tests {
             !delivered,
             "dispatch_worker_message must return false without the bootstrap",
         );
+        browser_env::reset();
+    }
+
+    #[test]
+    fn guarded_worker_namespace_errors_preserve_exceptions_without_dispatch() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        for (setup, setter_error, dispatch_error) in [
+            ("Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,get(){throw Error('namespace getter')}})", "namespace getter", "namespace getter"),
+            ("Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{get setPostMessage(){throw Error('setter getter')},get dispatch(){throw Error('dispatch getter')}}})", "setter getter", "dispatch getter"),
+        ] {
+            eval(scope, setup);
+            {
+                v8::tc_scope!(let scope, scope);
+                set_post_message_hook(scope, context, None);
+                assert!(scope.has_caught());
+                assert!(scope.exception().unwrap().to_rust_string_lossy(scope).contains(setter_error));
+                assert!(!scope.has_terminated());
+            }
+            {
+                v8::tc_scope!(let scope, scope);
+                let value = v8::Integer::new(scope, 17);
+                assert!(!dispatch_message(scope, value.into()));
+                assert!(scope.has_caught());
+                assert!(scope.exception().unwrap().to_rust_string_lossy(scope).contains(dispatch_error));
+                assert!(!scope.has_terminated());
+            }
+        }
+        eval(scope, "Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{setPostMessage:7,dispatch:9}})");
+        set_post_message_hook(scope, context, None);
+        let value = v8::Integer::new(scope, 17);
+        assert!(!dispatch_message(scope, value.into()));
+        eval(scope, "Object.defineProperty(globalThis,'__turboDomWorker',{configurable:true,value:{dispatch(){throw Error('delivery refused')}}})");
+        {
+            v8::tc_scope!(let scope, scope);
+            let value = v8::Integer::new(scope, 17);
+            assert!(!dispatch_message(scope, value.into()));
+            assert!(scope.has_caught());
+            assert!(scope
+                .exception()
+                .unwrap()
+                .to_rust_string_lossy(scope)
+                .contains("delivery refused"));
+        }
+        assert_eq!(eval(scope, "1+1"), "2");
+        browser_env::reset();
+    }
+
+    fn terminate_worker_bootstrap<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        _args: v8::FunctionCallbackArguments<'s>,
+        mut result: v8::ReturnValue,
+    ) {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "savedSet").unwrap();
+        let constructor = global.get(scope, key.into()).unwrap();
+        result.set(constructor);
+        scope.terminate_execution();
+    }
+
+    #[test]
+    fn worker_bootstrap_reports_termination_before_and_during_execution() {
+        browser_env::tests::init_v8();
+        let isolate = &mut browser_env::tests::plain_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        scope.terminate_execution();
+        assert_eq!(
+            install(scope),
+            Err(browser_env::WorkerGlobalScopeInstallError::ExecutionTerminated)
+        );
+        scope.cancel_terminate_execution();
+        let callback = v8::Function::new(scope, terminate_worker_bootstrap).unwrap();
+        let global = context.global(scope);
+        let name = v8::String::new(scope, "stopBootstrap").unwrap();
+        assert_eq!(global.set(scope, name.into(), callback.into()), Some(true));
+        eval(
+            scope,
+            "globalThis.savedSet=Set;Object.defineProperty(globalThis,'Set',{configurable:true,get:stopBootstrap})",
+        );
+        assert_eq!(
+            install(scope),
+            Err(browser_env::WorkerGlobalScopeInstallError::ExecutionTerminated)
+        );
+        scope.cancel_terminate_execution();
+        assert_eq!(eval(scope, "6*7"), "42");
         browser_env::reset();
     }
 }

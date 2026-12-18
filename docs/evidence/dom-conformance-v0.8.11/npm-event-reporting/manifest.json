@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "kind": "bounded npm event reporting/current-event and canceled type-switch controls; not full Window realm parity",
+  "sourceCommit": "13a10a509b0027acfbd58a1c335c6b84fa64818c",
+  "sourceTree": "c67c9043f325369cf548994358007ea242f5e0d4",
+  "sourceStatusDuringFinalReplay": "clean",
+  "sourceSha256": {
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "75a87ebf2f84438d1c9b7960fedb876a0e142985886a4fec930dad961aa6b8c6",
+    "harness/dom-wpt/cohorts/npm-window-events.test.mjs": "53fa21f8ab24097c816719e68fca589bf5d3d79c005f57d0dbf6f701e926b97e",
+    "harness/dom-wpt/cohorts/src-element-sentinel.mjs": "c65921ffc80dc354e010070319a4f4e5fb2e270cda3e47ebacb03641843845a0",
+    "harness/dom-wpt/conformance-mode.mjs": "5f74274621f7c456693b7544b3cd55939406502d82827c9459d9e8adb4b59061",
+    "harness/dom-wpt/deviations.json": "a8e268ec7c5c913a322e03c4e177bfee865804946a61a8e6088872a7b58fe168",
+    "harness/dom-wpt/listener-error-relay.mjs": "b31346643e6a2ea3879a467c46f9e9343cbe2c591f70a17e2e68abf15ebc2a9d",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "ff66edf83efd49e1d27edcf3e44928a614f4f5337fca3dcd445550de31c97eb4",
+    "harness/dom-wpt/npm-listener-this-guard.mjs": "a5b73b488eef74650c374bfcf474da6cd0fc3763789065c904ba0c2e281ebefc",
+    "harness/dom-wpt/npm-listener-this-guard.test.mjs": "99faadc1383cdffb992f95cf22d7bdffe366a02d0649582361456dc0c7cd32ef",
+    "harness/dom-wpt/npm-window-event-worker.mjs": "5bd7c0afacb8f2b9826b0e584b16a7d8f85f4fc762703acc5782b389f618c3e2",
+    "harness/dom-wpt/runtime-event-error-proof.mjs": "db1873abec9cb1ea3677881555dfa2d179576bdaf5d0789ed51c96d3a22258e7",
+    "harness/dom-wpt/window-path-guard.mjs": "911da7f0cd47e5e46e5f553333e28b730205a76a382af1ab5291eda3e4af85e2",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/worker-trace.cjs": "ab6826bd61590beb14ccc3df62158adaa10465115569d5c4304588005cf0e925",
+    "scripts/event-borrowed-window-chrome-control.mjs": "5b2c6f3a7da58bdbfbf982e0ca3c95c6045651d2e01fc650246868702afd76e8",
+    "scripts/event-borrowed-window-probe.js": "e9d30a87ffe022f0e07480f8a1b088150ec86b41e3fd47a3f5e7a1720af5e0ad",
+    "scripts/event-dispatch-chrome-control.mjs": "8df206facc207e43cba89497f259751738554ca3b001bb54f67a5de7cd46453c",
+    "scripts/event-dispatch-probe.js": "f550bd650255846dece812a0dcf8d3c2b3643c3fe6f4407ab11e85d6efea50f9",
+    "src/runtime/conformance.mjs": "3413f3af1409cb673d0f034e389e3388eb50a995ef6de6ce3a3e0eaf9799d70f",
+    "src/runtime/dom.mjs": "0923069cf9d22903c27e5265abe1d93e585e4f0b687b94e7972f87fd3d1e6619",
+    "src/runtime/error-reporting.mjs": "2a28f623782c07b4ec8bd1d43a0ce767596cbf6d7a0d94c2c36327d5815fe2e7",
+    "src/runtime/events.mjs": "0548493b64aac3207d8731f487318c112985e3e3476b4a8217cf8e0083ec6a5e",
+    "src/runtime/opaque-range.mjs": "4e68bfd03f65b43374f35ada1c164f73955438afe3825a9cb8eee100071a3471",
+    "src/runtime/window.mjs": "26ad179f3f58aa491b4712d15f0d05738c7926e8f28725a34f8be6e2674a03a1",
+    "test/event-dispatch-window.test.mjs": "5af7c41fb6a514c41097edf4fdda583be24d03416ccc2c315af97170c1952bf8",
+    "test/fixtures/event-borrowed-window-chrome158-v1.json": "f1ae8f94aab63c1de97b8aa32b669d2d356a9c71a0b811a0aa953c2190f10bac",
+    "test/fixtures/event-dispatch-chrome158-v1.json": "ef64b6bda8bf336be6dc497afd9e08ae716c76d36e1ed938673dd58b174481d8"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineArchive": "../full-mode-bc12ae6ec/raw-files.json.gz",
+  "baselineArchiveSha256": "f290e3609bc51cf6b9b2b5822f02428b44c909ee7cab95505e39a6e188c5f7d4",
+  "nativeBuildSource": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "nativeSourceChangesFromBuild": [],
+  "binarySha256": {
+    "parser": "4fde401f26e1b00eba73623087eb89c8a5a1ab52045112ad12e170bb0754e937",
+    "css": "93b399664495458358e2e0f25ad11ac9ff4572e16a0c945a6124bd98c84a0553",
+    "promiseHost": "0588fa358e552c98bdc4bd1f49f95fc32a5d4169b29b663894a2839953a0b25e"
+  },
+  "initialHookParserSha256": "332733f8156b6f763d053a00d6978070b23fdca13e224e09f53ad7d71ef058c4",
+  "runs": 8,
+  "originalRows": 24,
+  "files": {
+    "node-records.json.gz": {
+      "sha256": "2eaea5e668fcf1ce14232aa950ee19af0a02c86a9a3a9c3d380000e0f61edcaa",
+      "bytes": 3722,
+      "unpackedSha256": "d9fa5abf89b7670c284372c5d9bbdb4d8b65f412e24e66a3e25a1d3d4fb7e891",
+      "unpackedBytes": 39472
+    },
+    "promise-host-build-receipt.json": {
+      "sha256": "ec2d1ab20c777f848d265472ef20784fef16d2530dc184daef7edff18b0b76b4",
+      "bytes": 800
+    },
+    "replay.mjs": {
+      "sha256": "c07fb168598ea7a8b56dbd2a6a05aef54357d4b74dabe59d4d9a1185b74afa61",
+      "bytes": 3025
+    },
+    "initial-hook.log.gz": {
+      "sha256": "21fab20ba7c4aedb2ceddbd52dbe81da28027f61acf1579cc496a4e77652753b",
+      "bytes": 64430,
+      "unpackedSha256": "bc02b6f6d9042f0d1fc296322ac9df32a87736813149f9f79b48b12d29ab6f7a",
+      "unpackedBytes": 211467
+    },
+    "frozen-addon-gate.log.gz": {
+      "sha256": "6c79abc8a88a5a9db92d471b5943efa2545ef708a06a6e8c0b1ed2f2c01148ae",
+      "bytes": 64027,
+      "unpackedSha256": "7d6a6febdb6f886995e82d495c888123cefd69d48559bdb36bce730d293d87f6",
+      "unpackedBytes": 210626
+    },
+    "final-normal-hook.log.gz": {
+      "sha256": "5876557bec448e9d52315814e9ff5c7aa85f64e153c50b0ec7bb0e8ff7746db5",
+      "bytes": 64294,
+      "unpackedSha256": "a73456786bf6afbc06ca7af52257f8be1913c7ca817d3a03e8d694bf7a7c9673",
+      "unpackedBytes": 210998
+    },
+    "initial-harness.log.gz": {
+      "sha256": "bb8ada4c8c39d2db5e7bb911c98d59ed19b1bda2713d679b753e96d184d91e9d",
+      "bytes": 37069,
+      "unpackedSha256": "6d14ea2d1c2ece08382855cc93cfe1836e902c56c49fa0018e125aa6591a793c",
+      "unpackedBytes": 269223
+    },
+    "final-harness.log.gz": {
+      "sha256": "6ebac2614cdb9ddc857cf98eec42c79c8e1ad6400c715d906057578e5ab902c6",
+      "bytes": 33457,
+      "unpackedSha256": "1220d8df703e18b307488602a9f04889abeb98ac29bf88f181a3148486c8eee0",
+      "unpackedBytes": 195418
+    },
+    "clean-baseline-selected.log.gz": {
+      "sha256": "68eaa5e045033b877ac64e846e7e9c0b8b7f68e83841c45aa28055027fe80382",
+      "bytes": 1446,
+      "unpackedSha256": "761cbec97b8c826696d2ed9f7e7b1dadb2ec3c3a9f102d0e9c2542f8e894fa4d",
+      "unpackedBytes": 5441
+    },
+    "clean-baseline-createdoc.log.gz": {
+      "sha256": "aaaf149ae00d3eb77c9d5ba99405ce27e292300ed90e80fadfcebd7233b02a67",
+      "bytes": 826,
+      "unpackedSha256": "c22ade011ad0faf47e14484895ed1623a3d2162224a2f225beecdbe7ebc2b22f",
+      "unpackedBytes": 1805
+    },
+    "relay-controls.log.gz": {
+      "sha256": "e775e647eff3cc8389a5493d96c3c39089fd2b02effe33a4aee1b2bf9f808753",
+      "bytes": 2819,
+      "unpackedSha256": "99a403961088c20c0f782b14f66151c5aab35c6a22e2c5f4404bc795a6c637d9",
+      "unpackedBytes": 8106
+    },
+    "private-activation.log.gz": {
+      "sha256": "b8da046f1f8215a6de88e131fa10c976087bdc5f736fd0b83378cedba29f583d",
+      "bytes": 444,
+      "unpackedSha256": "4ae122ff69447e1d441394110f59beb73c7b666a0461d1b60f448e5ee1daee4b",
+      "unpackedBytes": 813
+    },
+    "source-files.json.gz": {
+      "sha256": "ebe7d9b7521625d5a8dc616a779f7b81e0b58c2aa949c811f581bed2769fad86",
+      "bytes": 151906,
+      "unpackedSha256": "6058e99361eb9de80bff0b1c2e6b4f43f61f8edf67791fa6b649eeebeca5cfbe",
+      "unpackedBytes": 624413
+    }
+  },
+  "resolvedChromeVariants": [
+    "dom/events/Event-dispatch-click.tentative.html",
+    "dom/events/Event-dispatch-throwing.html"
+  ],
+  "heldChromeVariants": [
+    "dom/events/event-global-set-before-handleEvent-lookup.window.js",
+    "dom/window-extends-event-target.html"
+  ],
+  "currentHtml": {
+    "url": "https://html.spec.whatwg.org/multipage/input.html#the-input-element",
+    "checkedDate": "2026-12-15",
+    "linkedSnapshot": "https://html.spec.whatwg.org/commit-snapshots/36250a2a85b308a1bf165497ef180b3047814198/#the-input-element",
+    "interpretation": "Canceled input activation checks the current input type. After a switch to date, checkbox/radio undo steps do not run. Frozen tentative WPT expects undo; its two failures remain raw in both modes."
+  },
+  "finalNormalGate": {
+    "tests": 2344,
+    "pass": 2341,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branches": 97.51
+  },
+  "fullHarnessDiagnostic": {
+    "tests": 954,
+    "pass": 799,
+    "fail": 6,
+    "skip": 149,
+    "sourceState": "uncommitted predecessor to5798; before private activation follow-up and frozen-addon swap",
+    "baselineReproducedAt": "3961d52fb",
+    "failureTests": [
+      "abort-listener-proof.test.mjs:29",
+      "cohorts/active-default.test.mjs:12",
+      "cohorts/events.test.mjs:135",
+      "cohorts/events.test.mjs:142",
+      "cohorts/lists-extra.test.mjs:8",
+      "createdocument-generation-proof.test.mjs:40"
+    ]
+  },
+  "checkedChromeProbeFields": [
+    "shadowHidden",
+    "failure",
+    "canceledTypeChange"
+  ],
+  "remainingLimits": [
+    "Window methods still arrow wrappers; inherited identity/custom receiver gap remains.",
+    "Default Chrome standalone EventTarget has no private Window origin; handleEvent lookup gap remains.",
+    "Shared JavaScript callbacks have no independent per-Window function realm; callback realm attribution is not certified.",
+    "Existing public event/tree/activation hook gaps are outside this bounded change.",
+    "No full401rerun, remoteCI or fullhostcertification in this milestone."
+  ]
+}

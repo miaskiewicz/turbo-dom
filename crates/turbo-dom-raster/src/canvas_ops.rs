@@ -28,6 +28,8 @@ pub(crate) enum Op {
     ResetTransform,
     FillStyle(Rgba),
     StrokeStyle(Rgba),
+    FillPattern(Pattern),
+    StrokePattern(Pattern),
     GlobalAlpha(f32),
     /// `font` shorthand, reduced to the pixel size, the weight and style, and the
     /// family fallback list.
@@ -68,6 +70,100 @@ pub(crate) enum Op {
     },
 }
 
+/// Bounded, immutable source pixels and pattern-space transform.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pattern {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: std::sync::Arc<[u8]>,
+    pub repeat_x: bool,
+    pub repeat_y: bool,
+    pub smoothing: bool,
+    pub transform: [f32; 6],
+}
+
+fn pattern_dimension(value: &serde_json::Value, key: &str) -> Option<u32> {
+    u32::try_from(value.get(key)?.as_u64()?).ok()
+}
+
+fn pattern_dimensions(value: &serde_json::Value) -> Option<(u32, u32, usize)> {
+    let width = pattern_dimension(value, "width")?;
+    let height = pattern_dimension(value, "height")?;
+    let len = width.checked_mul(height)?.checked_mul(4)? as usize;
+    if width == 0 || height == 0 || len > 4 * 1024 * 1024 {
+        return None;
+    }
+    Some((width, height, len))
+}
+
+fn pattern_pixels(value: &serde_json::Value, len: usize) -> Option<Vec<u8>> {
+    let data = value.get("rgba")?.as_array()?;
+    if data.len() != len {
+        return None;
+    }
+    data.iter()
+        .map(|n| u8::try_from(n.as_u64()?).ok())
+        .collect()
+}
+
+fn pattern_repetition(value: &serde_json::Value) -> Option<(bool, bool)> {
+    match value.get("repetition")?.as_str()? {
+        "repeat" => Some((true, true)),
+        "repeat-x" => Some((true, false)),
+        "repeat-y" => Some((false, true)),
+        "no-repeat" => Some((false, false)),
+        _ => None,
+    }
+}
+
+fn pattern_transform(value: &serde_json::Value) -> Option<[f32; 6]> {
+    let matrix = value.get("transform")?.as_array()?;
+    if matrix.len() != 6 {
+        return None;
+    }
+    let mut transform = [0.0; 6];
+    for (out, item) in transform.iter_mut().zip(matrix) {
+        let source = item.as_f64()?;
+        *out = source as f32;
+        if !out.is_finite() || f64::from(*out) != source {
+            return None;
+        }
+    }
+    Some(transform)
+}
+
+fn pattern_smoothing(value: &serde_json::Value) -> Option<bool> {
+    let smoothing = match value.get("smoothing") {
+        None => true,
+        Some(v) => v.as_bool()?,
+    };
+    // Replay validates the transform separately; at integer translations all
+    // quality levels sample the same pixel centers.
+    let quality = match value.get("smoothingQuality") {
+        None => "low",
+        Some(v) => v.as_str()?,
+    };
+    matches!(quality, "low" | "medium" | "high").then_some(smoothing)
+}
+
+fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
+    let value = value.get("__canvasPattern")?;
+    let (width, height, len) = pattern_dimensions(value)?;
+    let rgba = pattern_pixels(value, len)?;
+    let (repeat_x, repeat_y) = pattern_repetition(value)?;
+    let transform = pattern_transform(value)?;
+    let smoothing = pattern_smoothing(value)?;
+    Some(Pattern {
+        width,
+        height,
+        rgba: rgba.into(),
+        repeat_x,
+        repeat_y,
+        smoothing,
+        transform,
+    })
+}
+
 /// Parse the render tier's 2D-canvas op-log into a normalized [`Op`] stream. The log is the
 /// JSON array the render tier serializes from `ctx._ops`: each entry is a fixed TUPLE
 /// `[name, argsArray, fillStyle, strokeStyle, font, textBaseline, textAlign, globalAlpha,
@@ -82,11 +178,115 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
     let entries = root
         .as_array()
         .ok_or_else(|| "canvas op-log: expected a JSON array".to_string())?;
+    let has_pattern = entries
+        .iter()
+        .filter_map(serde_json::Value::as_array)
+        .any(|tuple| {
+            tuple
+                .iter()
+                .skip(2)
+                .take(2)
+                .any(|value| value.get("__canvasPattern").is_some())
+        });
+    if has_pattern {
+        for tuple in entries.iter().filter_map(serde_json::Value::as_array) {
+            validate_pattern_tuple(tuple)?;
+        }
+    }
     let mut out = Vec::with_capacity(entries.len() * 2);
+    let mut pattern_bytes = 0usize;
     for e in entries {
+        add_pattern_bytes(e, &mut pattern_bytes)?;
         push_tuple(e, &mut out);
     }
     Ok(out)
+}
+
+fn add_pattern_bytes(entry: &serde_json::Value, total: &mut usize) -> Result<(), String> {
+    if let Some(tuple) = entry.as_array() {
+        for value in tuple.iter().skip(2).take(2) {
+            if value.get("__canvasPattern").is_some() {
+                let pattern = parse_pattern(value).ok_or("invalid canvas pattern snapshot")?;
+                *total = total
+                    .checked_add(pattern.rgba.len())
+                    .ok_or("canvas pattern budget exceeded")?;
+                if *total > 16 * 1024 * 1024 {
+                    return Err("canvas pattern budget exceeded".into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_pattern_alpha(tuple: &[serde_json::Value]) -> Result<(), String> {
+    if let Some(alpha) = tuple.get(7).and_then(serde_json::Value::as_f64) {
+        let clamped = alpha.clamp(0.0, 1.0);
+        if clamped != 0.0 && clamped != 1.0 && ((clamped as f32) == 0.0 || (clamped as f32) == 1.0)
+        {
+            return Err("canvas pattern global alpha precision is unsupported".into());
+        }
+    }
+    Ok(())
+}
+
+fn exact_pattern_arguments(args: &[serde_json::Value], count: usize) -> bool {
+    args.len() >= count
+        && args.iter().take(count).all(|value| {
+            value
+                .as_f64()
+                .is_some_and(|number| number.is_finite() && f64::from(number as f32) == number)
+        })
+}
+
+fn pattern_translation(number: f64) -> bool {
+    number.fract() == 0.0 && number.abs() <= 1_048_576.0
+}
+
+fn supported_pattern_arguments(name: &str, args: &[serde_json::Value]) -> bool {
+    let n = |index: usize| args[index].as_f64().unwrap();
+    match name {
+        "translate" => pattern_translation(n(0)) && pattern_translation(n(1)),
+        "scale" => n(0) == 1.0 && n(1) == 1.0,
+        "rotate" => n(0) == 0.0,
+        _ => {
+            identity_pattern_arguments(args)
+                && pattern_translation(n(4))
+                && pattern_translation(n(5))
+        }
+    }
+}
+
+fn identity_pattern_arguments(args: &[serde_json::Value]) -> bool {
+    args[0].as_f64() == Some(1.0)
+        && args[1].as_f64() == Some(0.0)
+        && args[2].as_f64() == Some(0.0)
+        && args[3].as_f64() == Some(1.0)
+}
+
+fn validate_pattern_tuple(tuple: &[serde_json::Value]) -> Result<(), String> {
+    validate_pattern_alpha(tuple)?;
+    let Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) =
+        tuple.first().and_then(serde_json::Value::as_str)
+    else {
+        return Ok(());
+    };
+    let count = match name {
+        "translate" | "scale" => 2,
+        "rotate" => 1,
+        _ => 6,
+    };
+    let args = tuple
+        .get(1)
+        .and_then(serde_json::Value::as_array)
+        .ok_or("invalid pattern transform arguments")?;
+    if !exact_pattern_arguments(args, count) {
+        return Err("canvas pattern transform precision is unsupported".into());
+    }
+    if !supported_pattern_arguments(name, args) {
+        return Err("canvas pattern transform is unsupported".into());
+    }
+    Ok(())
 }
 
 /// Translate one recorded tuple into zero or more [`Op`]s (the carried state snapshot, then the
@@ -116,34 +316,7 @@ fn push_tuple(v: &serde_json::Value, out: &mut Vec<Op>) {
         return;
     }
 
-    // Drawing-state snapshot carried on the tuple (indices 2/3/4/7).
-    if let Some(c) = t
-        .get(2)
-        .and_then(serde_json::Value::as_str)
-        .and_then(parse_css_color)
-    {
-        out.push(Op::FillStyle(c));
-    }
-    if let Some(c) = t
-        .get(3)
-        .and_then(serde_json::Value::as_str)
-        .and_then(parse_css_color)
-    {
-        out.push(Op::StrokeStyle(c));
-    }
-    if let Some(f) = t.get(4).and_then(serde_json::Value::as_str) {
-        let (size_px, families) = parse_font(f);
-        let (weight, italic) = parse_font_style(f);
-        out.push(Op::Font {
-            size_px,
-            weight,
-            italic,
-            families,
-        });
-    }
-    if let Some(a) = t.get(7).and_then(serde_json::Value::as_f64) {
-        out.push(Op::GlobalAlpha((a as f32).clamp(0.0, 1.0)));
-    }
+    push_state_snapshot(t, out);
 
     let op = match name {
         "save" => Op::Save,
@@ -191,6 +364,43 @@ fn push_tuple(v: &serde_json::Value, out: &mut Vec<Op>) {
         _ => return,
     };
     out.push(op);
+}
+
+fn push_state_snapshot(t: &[serde_json::Value], out: &mut Vec<Op>) {
+    // Drawing-state snapshot carried on the tuple (indices 2/3/4/7).
+    if let Some(pattern) = t.get(2).and_then(parse_pattern) {
+        out.push(Op::FillPattern(pattern));
+    }
+    if let Some(pattern) = t.get(3).and_then(parse_pattern) {
+        out.push(Op::StrokePattern(pattern));
+    }
+    if let Some(c) = t
+        .get(2)
+        .and_then(serde_json::Value::as_str)
+        .and_then(parse_css_color)
+    {
+        out.push(Op::FillStyle(c));
+    }
+    if let Some(c) = t
+        .get(3)
+        .and_then(serde_json::Value::as_str)
+        .and_then(parse_css_color)
+    {
+        out.push(Op::StrokeStyle(c));
+    }
+    if let Some(f) = t.get(4).and_then(serde_json::Value::as_str) {
+        let (size_px, families) = parse_font(f);
+        let (weight, italic) = parse_font_style(f);
+        out.push(Op::Font {
+            size_px,
+            weight,
+            italic,
+            families,
+        });
+    }
+    if let Some(a) = t.get(7).and_then(serde_json::Value::as_f64) {
+        out.push(Op::GlobalAlpha((a as f32).clamp(0.0, 1.0)));
+    }
 }
 
 fn push_image_data(name: &str, args: Option<&Vec<serde_json::Value>>, out: &mut Vec<Op>) -> bool {
@@ -393,6 +603,16 @@ pub(crate) trait CanvasBackend {
     /// Fill `subs` as one region with the non-zero winding rule (so glyph holes
     /// and even-odd-looking overlaps behave like `ctx.fill()`).
     fn fill(&mut self, subs: &[SubPath], color: Rgba);
+    fn fill_pattern(&mut self, _subs: &[SubPath], _pattern: &Pattern, _ctm: Matrix, _alpha: f32) {}
+    fn stroke_pattern(
+        &mut self,
+        _subs: &[SubPath],
+        _pattern: &Pattern,
+        _ctm: Matrix,
+        _alpha: f32,
+        _width: f32,
+    ) {
+    }
     /// Stroke `subs` with a device-space `width`.
     fn stroke(&mut self, subs: &[SubPath], color: Rgba, width: f32);
     /// Clear a (possibly transformed) quad to transparent black, replacing — not
@@ -424,6 +644,8 @@ pub(crate) struct State<'a> {
     pub(crate) ctm: Matrix,
     fill: Rgba,
     stroke: Rgba,
+    fill_pattern: Option<Pattern>,
+    stroke_pattern: Option<Pattern>,
     alpha: f32,
     // Strokes render at the CSS default 1px: the render tier's recorded op-log tuple carries no
     // lineWidth (it snapshots only fillStyle/strokeStyle/font/globalAlpha), so per-stroke widths
@@ -450,6 +672,8 @@ impl<'a> State<'a> {
             ctm: Matrix::identity(),
             fill: Rgba::BLACK,
             stroke: Rgba::BLACK,
+            fill_pattern: None,
+            stroke_pattern: None,
             alpha: 1.0,
             line_width: 1.0,
             font_px: 10.0,
@@ -483,8 +707,16 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
             Op::Transform(m) => st.ctm = st.ctm.then(*m),
             Op::SetTransform(m) => st.ctm = Matrix(*m),
             Op::ResetTransform => st.ctm = Matrix::identity(),
-            Op::FillStyle(c) => st.fill = *c,
-            Op::StrokeStyle(c) => st.stroke = *c,
+            Op::FillStyle(c) => {
+                st.fill = *c;
+                st.fill_pattern = None;
+            }
+            Op::StrokeStyle(c) => {
+                st.stroke = *c;
+                st.stroke_pattern = None;
+            }
+            Op::FillPattern(p) => st.fill_pattern = Some(p.clone()),
+            Op::StrokePattern(p) => st.stroke_pattern = Some(p.clone()),
             Op::GlobalAlpha(a) => st.alpha = *a,
             Op::Font {
                 size_px,
@@ -498,16 +730,14 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
                 st.font_families.clone_from(families);
             }
             Op::FillRect(x, y, w, h) => {
-                backend.fill(
-                    &[rect_subpath(&st.ctm, *x, *y, *w, *h)],
-                    alpha_mul(st.fill, st.alpha),
-                );
+                let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
+                fill_subpaths(&st, backend, &sub);
             }
-            Op::StrokeRect(x, y, w, h) => backend.stroke(
-                &[rect_subpath(&st.ctm, *x, *y, *w, *h)],
-                alpha_mul(st.stroke, st.alpha),
-                device_line_width(&st.ctm, st.line_width),
-            ),
+            Op::StrokeRect(x, y, w, h) => {
+                let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
+                let width = device_line_width(&st.ctm, st.line_width);
+                stroke_subpaths(&st, backend, &sub, width);
+            }
             Op::ClearRect(x, y, w, h) => backend.clear(&rect_corners(&st.ctm, *x, *y, *w, *h)),
             Op::PutImageData(image) => image.paint(backend),
             Op::BeginPath => path.clear(),
@@ -530,26 +760,59 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
                 end,
                 ccw,
             } => arc_into(&mut path, &st.ctm, *x, *y, *r, *start, *end, *ccw),
-            Op::Fill => backend.fill(&path, alpha_mul(st.fill, st.alpha)),
-            Op::Stroke => backend.stroke(
-                &path,
-                alpha_mul(st.stroke, st.alpha),
-                device_line_width(&st.ctm, st.line_width),
-            ),
+            Op::Fill => {
+                if let Some(p) = &st.fill_pattern {
+                    backend.fill_pattern(&path, p, st.ctm, st.alpha);
+                } else {
+                    backend.fill(&path, alpha_mul(st.fill, st.alpha));
+                }
+            }
+            Op::Stroke => {
+                let width = device_line_width(&st.ctm, st.line_width);
+                if let Some(p) = &st.stroke_pattern {
+                    backend.stroke_pattern(&path, p, st.ctm, st.alpha, width);
+                } else {
+                    backend.stroke(&path, alpha_mul(st.stroke, st.alpha), width);
+                }
+            }
             Op::FillText { text, x, y } => {
-                backend.fill_text(&st, text, *x, *y, alpha_mul(st.fill, st.alpha));
+                if let Some(p) = &st.fill_pattern {
+                    backend.fill_pattern(&glyph_subpaths(&st, text, *x, *y), p, st.ctm, st.alpha);
+                } else {
+                    backend.fill_text(&st, text, *x, *y, alpha_mul(st.fill, st.alpha));
+                }
             }
             Op::StrokeText { text, x, y } => {
-                backend.stroke_text(
-                    &st,
-                    text,
-                    *x,
-                    *y,
-                    alpha_mul(st.stroke, st.alpha),
-                    device_line_width(&st.ctm, st.line_width),
-                );
+                let width = device_line_width(&st.ctm, st.line_width);
+                if let Some(p) = &st.stroke_pattern {
+                    backend.stroke_pattern(
+                        &glyph_subpaths(&st, text, *x, *y),
+                        p,
+                        st.ctm,
+                        st.alpha,
+                        width,
+                    );
+                } else {
+                    backend.stroke_text(&st, text, *x, *y, alpha_mul(st.stroke, st.alpha), width);
+                }
             }
         }
+    }
+}
+
+fn fill_subpaths(st: &State<'_>, backend: &mut dyn CanvasBackend, subs: &[SubPath]) {
+    if let Some(p) = &st.fill_pattern {
+        backend.fill_pattern(subs, p, st.ctm, st.alpha);
+    } else {
+        backend.fill(subs, alpha_mul(st.fill, st.alpha));
+    }
+}
+
+fn stroke_subpaths(st: &State<'_>, backend: &mut dyn CanvasBackend, subs: &[SubPath], width: f32) {
+    if let Some(p) = &st.stroke_pattern {
+        backend.stroke_pattern(subs, p, st.ctm, st.alpha, width);
+    } else {
+        backend.stroke(subs, alpha_mul(st.stroke, st.alpha), width);
     }
 }
 
@@ -786,6 +1049,154 @@ fn last_local(cur: &[(f32, f32)], m: Matrix, fallback: (f32, f32)) -> (f32, f32)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn snapshot() -> serde_json::Value {
+        serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[1,0,0,1,0,0]}})
+    }
+
+    #[test]
+    fn backend_without_pattern_support_does_not_replace_patterns_with_solid_ink() {
+        #[derive(Default)]
+        struct SolidOnly(usize);
+        impl CanvasBackend for SolidOnly {
+            fn fill(&mut self, _: &[SubPath], _: Rgba) {
+                self.0 += 1;
+            }
+            fn stroke(&mut self, _: &[SubPath], _: Rgba, _: f32) {
+                self.0 += 1;
+            }
+            fn clear(&mut self, _: &[(f32, f32); 4]) {}
+            fn replace_pixel(&mut self, _: i64, _: i64, _: Rgba) {}
+            fn bitmap_size(&self) -> (u32, u32) {
+                (16, 16)
+            }
+        }
+        let pattern = parse_pattern(&snapshot()).unwrap();
+        let mut backend = SolidOnly::default();
+        run(
+            &[
+                Op::FillPattern(pattern.clone()),
+                Op::StrokePattern(pattern),
+                Op::FillRect(0.0, 0.0, 2.0, 2.0),
+                Op::StrokeRect(0.0, 0.0, 2.0, 2.0),
+            ],
+            &mut backend,
+            bundled_fonts(),
+        );
+        assert_eq!(
+            backend.0, 0,
+            "unsupported patterns must not become solid draws"
+        );
+        run(
+            &[
+                Op::FillStyle(Rgba::new(0, 0, 0, 255)),
+                Op::FillRect(0.0, 0.0, 2.0, 2.0),
+            ],
+            &mut backend,
+            bundled_fonts(),
+        );
+        assert_eq!(backend.0, 1);
+    }
+
+    #[test]
+    fn pattern_transform_arguments_reject_missing_components_and_shear() {
+        for (name, args) in [
+            ("translate", serde_json::json!([1])),
+            ("scale", serde_json::json!([1, 2])),
+            ("scale", serde_json::json!([2, 1])),
+            ("transform", serde_json::json!([1, 1, 0, 1, 0, 0])),
+            ("setTransform", serde_json::json!([1, 0, 1, 1, 0, 0])),
+            ("transform", serde_json::json!([1, 0, 0, 1, 0])),
+        ] {
+            let log = serde_json::json!([[name, args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            let error = parse_ops(&log.to_string()).unwrap_err();
+            assert!(error.contains("pattern transform"), "{name}: {error}");
+        }
+    }
+
+    #[test]
+    fn json_pattern_numeric_domain_excludes_nonfinite_values() {
+        // Number's safe constructors/parser cannot supply a nonfinite f64 to
+        // exact_pattern_arguments. Its finite=false arm is unreachable here.
+        for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(serde_json::Number::from_f64(number).is_none());
+        }
+        assert!(serde_json::from_str::<serde_json::Value>("[1e400]").is_err());
+        assert!(!exact_pattern_arguments(&[serde_json::Value::Null], 1));
+        assert!(exact_pattern_arguments(&[serde_json::json!(1.0)], 1));
+    }
+
+    #[test]
+    fn pattern_snapshot_rejects_bad_dimensions_repetition_matrix_and_quality() {
+        for (field, value) in [
+            ("width", serde_json::json!(0)),
+            ("height", serde_json::json!(0)),
+            ("repetition", serde_json::json!("bad")),
+            ("transform", serde_json::json!([1, 0, 0, 1, 0])),
+            ("smoothingQuality", serde_json::json!("ultra")),
+        ] {
+            let mut value_copy = snapshot();
+            value_copy["__canvasPattern"][field] = value;
+            assert!(parse_pattern(&value_copy).is_none(), "{field}");
+            assert!(parse_ops(
+                &serde_json::json!([["fillRect", [0, 0, 1, 1], value_copy]]).to_string()
+            )
+            .is_err());
+        }
+    }
+
+    #[test]
+    fn pattern_transform_log_accepts_only_identity_and_integer_translation() {
+        for (name, args) in [
+            ("scale", serde_json::json!([1, 1])),
+            ("rotate", serde_json::json!([0])),
+            ("transform", serde_json::json!([1, 0, 0, 1, 2, -3])),
+            ("setTransform", serde_json::json!([1, 0, 0, 1, -2, 3])),
+        ] {
+            let log = serde_json::json!([[name, args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            let ops = parse_ops(&log.to_string()).unwrap();
+            assert!(matches!(ops.last(), Some(Op::FillRect(..))));
+        }
+        for args in [
+            serde_json::json!([2, 0, 0, 1, 0, 0]),
+            serde_json::json!([1, 0, 0, 1, 0.5, 0]),
+        ] {
+            let log =
+                serde_json::json!([["transform", args], ["fillRect", [0, 0, 1, 1], snapshot()]]);
+            assert_eq!(
+                parse_ops(&log.to_string()).unwrap_err(),
+                "canvas pattern transform is unsupported"
+            );
+        }
+    }
+
+    #[test]
+    fn stroke_snapshot_keeps_its_pattern_before_the_draw() {
+        let value = snapshot();
+        let pattern = parse_pattern(&value).unwrap();
+        let log = serde_json::json!([["strokeRect", [1, 2, 3, 4], null, value]]);
+        assert_eq!(
+            parse_ops(&log.to_string()).unwrap(),
+            [
+                Op::StrokePattern(pattern),
+                Op::StrokeRect(1.0, 2.0, 3.0, 4.0)
+            ]
+        );
+    }
+
+    #[test]
+    fn pattern_log_bounds_total_decoded_pixel_storage() {
+        let mut pattern = snapshot();
+        pattern["__canvasPattern"]["width"] = serde_json::json!(1024);
+        pattern["__canvasPattern"]["height"] = serde_json::json!(1024);
+        pattern["__canvasPattern"]["rgba"] = serde_json::json!(vec![255u8; 4 * 1024 * 1024]);
+        let tuple = serde_json::json!(["fillRect", [0, 0, 1, 1], pattern]);
+        let log = serde_json::Value::Array(vec![tuple; 5]);
+        assert_eq!(
+            parse_ops(&log.to_string()).unwrap_err(),
+            "canvas pattern budget exceeded"
+        );
+    }
 
     #[test]
     fn rgba_accepts_fractional_and_percentage_alpha() {
@@ -1257,7 +1668,7 @@ mod tests {
             cur: Vec::new(),
         };
         let mut pen = 3.0;
-        for g in shaped.iter() {
+        for g in &shaped {
             let at = crate::glyph::Pen {
                 origin_x: pen + g.x_offset as f32 * scale,
                 baseline_y: 50.0 - g.y_offset as f32 * scale,

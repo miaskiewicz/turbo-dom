@@ -1,0 +1,194 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/battery-compare.mjs\n M harness/dom-wpt/battery-compare.test.mjs\n M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/battery-plan.test.mjs\n M harness/dom-wpt/battery-run.test.mjs\n M harness/dom-wpt/cohorts/interface-objects.mjs\n M harness/dom-wpt/failure-oracle.mjs\n M harness/dom-wpt/failure-oracle.test.mjs\n M harness/dom-wpt/ranges-load-worker.mjs\n M harness/dom-wpt/ranges-load-worker.test.mjs\n M harness/dom-wpt/uncovered-report.mjs\n M harness/dom-wpt/uncovered-report.test.mjs\n M harness/dom-wpt/worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/range-load-evidence.mjs\n",
+    "trackedDiffSha256": "0e360dccd92b30f5ad2ecf947247bff2d4003fcd176b18614de4098c991930ab",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "5afb377743961ef9110ba8cf9c2f8bf441b15f9e",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 25,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/ranges/Range-cloneContents-around-shadow.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/ranges/Range-cloneContents-around-shadow.html": "3e47873ce525271b4e86488351a1d8dd6f6b81a6580f385e07dabea4ad679284",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>\": range.cloneContents() should clone a part of the text and the unassigned <span>",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>UnassignedText</span>}</div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned]Text</span></div>\": range.cloneContents() should clone a part of the text and a part of the unassigned text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned]Text</span></div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned]Text</span></div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root><span>{UnassignedText}</span></div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root>{<span>UnassignedText</span></div><p>abc]def</p>\": range.cloneContents() should clone the unassigned <span> and a part of the text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root>{<span>UnassignedText</span></div><p>abc]def</p>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root>{<span>UnassignedText</span></div><p>abc]def</p>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned[Text</span></div><p>abc]def</p>\": range.cloneContents() should clone a part of unassigned text and a part of the text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned[Text</span></div><p>abc]def</p>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<div><shadow-root><span>InnerText</span></shadow-root><span>Unassigned[Text</span></div><p>abc]def</p>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root></slot><span>InnerText</span></shadow-root><slot><span>Assigned]Text</span></div>\": range.cloneContents() should clone a part of the text and a part of assigned text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root></slot><span>InnerText</span></shadow-root><slot><span>Assigned]Text</span></div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root></slot><span>InnerText</span></shadow-root><slot><span>Assigned]Text</span></div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot></slot></shadow-root><span>Assigned]Text</span></div>\": range.cloneContents() should clone a part of the text and a part of assigned text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot></slot></shadow-root><span>Assigned]Text</span></div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot></slot></shadow-root><span>Assigned]Text</span></div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>Assigned]Text</span><span>UnassignedText</span></div>\": range.cloneContents() should clone a part of the text and a part of assigned text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>Assigned]Text</span><span>UnassignedText</span></div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>Assigned]Text</span><span>UnassignedText</span></div>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>UnassignedText</span><span>Assigned]Text</span></div>\": range.cloneContents() should clone a part of the text, the unassigned <span> and a part of assigned text",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>UnassignedText</span><span>Assigned]Text</span></div>\": range.cloneContents() shouldn't clone the host with the shadow",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Range.cloneContents() when \"<p>abc[def</p><div><shadow-root><span>InnerText</span><slot name=\"assigned\"></slot></shadow-root><span>UnassignedText</span><span>Assigned]Text</span></div>\"",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/ranges/Range-cloneContents-around-shadow.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

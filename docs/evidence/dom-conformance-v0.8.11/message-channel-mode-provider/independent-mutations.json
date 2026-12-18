@@ -1,0 +1,102 @@
+{
+  "windowSha256": "2a338493b18f890ed6d7cc0b350a0d25f995ebb761f03e97d2732377b57e69b5",
+  "helperSha256": "8b8b7dbe1337ba46060556ce406ec59a144bae36a50c5b49a5a1d5b45472102e",
+  "results": [
+    {
+      "mode": "chrome-158",
+      "kind": "healthy",
+      "accepted": true,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "same-window",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "pair-setter",
+      "accepted": false,
+      "calls": 2
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "plain",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "stale",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "active",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "constructor",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "chrome-158",
+      "kind": "super",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "healthy",
+      "accepted": true,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "same-window",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "pair-setter",
+      "accepted": false,
+      "calls": 2
+    },
+    {
+      "mode": "spec",
+      "kind": "plain",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "stale",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "active",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "constructor",
+      "accepted": false,
+      "calls": 0
+    },
+    {
+      "mode": "spec",
+      "kind": "super",
+      "accepted": false,
+      "calls": 0
+    }
+  ]
+}

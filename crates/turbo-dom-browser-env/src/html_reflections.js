@@ -128,6 +128,9 @@
   flag('HTMLUListElement', 'ul', ['compact']);
   flag('HTMLDListElement', 'dl', ['compact']);
   flag('HTMLMenuElement', 'menu', ['compact']);
+  flag('HTMLDirectoryElement', 'dir', ['compact']);
+  text('HTMLFontElement', 'font', ['color'], true);
+  text('HTMLFontElement', 'font', ['face', 'size'], false);
   const signed = (owner, tags, name, fallback) => member(owner, name, tags, (element) => {
     const raw = attr(element, name);
     if (raw === null) return fallback;
@@ -337,7 +340,7 @@
     // ctors) are not one.
     // Embedders can replace the public constructor after install; the captured base
     // interface must keep its identity, just like the captured subclasses.
-    const EventConstructor = g.Event, EventPrototype = EventConstructor.prototype, isPrototypeOf = Function.prototype.call.bind(Object.prototype.isPrototypeOf);
+    const EventConstructor = g.Event, EventPrototype = EventConstructor.prototype, isPrototypeOf = Function.prototype.call.bind(Object.prototype.isPrototypeOf), uninitializeEvent=ns.uninitializeEvent, constructLegacyEvent=ns.constructLegacyEvent;
     const eventInterface = (ctor) => typeof ctor === 'function' && (ctor === EventConstructor || isPrototypeOf(EventPrototype, ctor.prototype));
     for (const key in table) if (eventInterface(g[table[key]])) captured[table[key]] = g[table[key]];
     const failure = (message) => "Failed to execute 'createEvent' on 'Document': " + message;
@@ -348,7 +351,7 @@
       type = StringValue(type);
       const name = table[lower(type)], ctor = name && (captured[name] || g[name]);
       if (!eventInterface(ctor)) throw new ns.DOMException(failure("The provided event type ('" + type + "') is invalid."), 'NotSupportedError');
-      return construct(ctor, ['']);
+      const event=constructLegacyEvent&&constructLegacyEvent(name)||construct(ctor, ['']);uninitializeEvent(event);return event;
     }, 'createEvent', 1), writable: true, enumerable: true, configurable: true });
   }
   // The WindowEventHandlers partial interface Chrome puts on both HTMLBodyElement and

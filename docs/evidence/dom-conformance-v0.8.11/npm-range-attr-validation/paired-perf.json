@@ -1,0 +1,65 @@
+{
+  "base": "bbbf7c88e",
+  "rows": [
+    {
+      "loops": 10000,
+      "baseMedianMs": 3.9995210000000014,
+      "nextMedianMs": 4.012020499999998,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.203686999999995,
+      "nextMedianMs": 4.115791999999999,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.007437999999993,
+      "nextMedianMs": 4.068270999999996,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.0658750000000055,
+      "nextMedianMs": 4.121916500000012,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 3.9409165,
+      "nextMedianMs": 3.9844169999999934,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.231104000000009,
+      "nextMedianMs": 4.288792000000001,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.1609789999999975,
+      "nextMedianMs": 4.1362715000000065,
+      "sum": 360000
+    },
+    {
+      "loops": 10000,
+      "baseMedianMs": 4.0982290000000035,
+      "nextMedianMs": 4.050896000000009,
+      "sum": 360000
+    }
+  ],
+  "baseMedianMs": 4.0982290000000035,
+  "nextMedianMs": 4.115791999999999,
+  "ratios": [
+    1.003,
+    0.979,
+    1.015,
+    1.014,
+    1.011,
+    1.014,
+    0.994,
+    0.988
+  ]
+}

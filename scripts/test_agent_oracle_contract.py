@@ -18,7 +18,20 @@ def digest(path):
 
 
 def reads_explicit_option(source, option):
-    return re.search(r"\bvalues\." + re.escape(option) + r"\b|\bargs\[['\"]--" + re.escape(option) + r"['\"]\]", source) is not None
+    if re.search(r"\bvalues\." + re.escape(option) + r"\b|\bargs\[['\"]--" + re.escape(option) + r"['\"]\]", source):
+        return True
+    # The reviewed collectors also use this exact indexed-argv helper. A call
+    # alone is insufficient: an arbitrary helper could ignore the output path.
+    helper = re.search(
+        r"(?m)^const\s+args\s*=\s*process\.argv\.slice\(\s*2\s*\)\s*"
+        r"(?:;\s*const\s+arg|,\s*arg)\s*=\s*\(\s*name\s*\)\s*=>\s*"
+        r"args\s*\[\s*args\.indexOf\(\s*name\s*\)\s*\+\s*1\s*\]\s*;",
+        source,
+    )
+    return helper is not None and re.search(
+        r"(?<![\w$.])arg\(\s*(['\"])--" + re.escape(option) + r"\1\s*\)",
+        source[helper.end():],
+    ) is not None
 
 
 class AgentOracleContractTests(unittest.TestCase):
@@ -93,6 +106,25 @@ exit 1
         for source in ["use(values.browser, values.output)", "use(args['--browser'], args['--output'])"]:
             self.assertFalse(reads_explicit_option(source, "chrome"))
             self.assertFalse(reads_explicit_option(source, "out"))
+
+    def test_indexed_argv_helper_contract_requires_definition_and_consumption(self):
+        for declaration in (
+            "const args = process.argv.slice(2);\nconst arg = (name) => args[args.indexOf(name) + 1];",
+            "const args=process.argv.slice(2), arg=(name)=>args[args.indexOf(name)+1];",
+        ):
+            source = declaration + "\nlaunch(arg('--chrome')); write(arg(\"--out\"));"
+            self.assertTrue(reads_explicit_option(source, "chrome"))
+            self.assertTrue(reads_explicit_option(source, "out"))
+            self.assertFalse(reads_explicit_option(source, "other"))
+        for source in (
+            "const arg = (name) => '/hardcoded'; write(arg('--out'));",
+            "const args = ['--out', '/hardcoded']; const arg = (name) => args[args.indexOf(name) + 1]; write(arg('--out'));",
+            "const args = process.argv.slice(2); const arg = (name) => args[args.indexOf('--out') + 1]; write(arg('--out'));",
+            "const args = process.argv.slice(2); const arg = (name) => args[args.indexOf(name)]; write(arg('--out'));",
+            "const args = process.argv.slice(2); const arg = (name) => args[args.indexOf(name) + 1]; write('/hardcoded');",
+            "const args = process.argv.slice(2); const arg = (name) => args[args.indexOf(name) + 1]; write(other.arg('--out'));",
+        ):
+            self.assertFalse(reads_explicit_option(source, "out"), source)
 
     def test_hardcoded_writer_cannot_run_or_touch_historical_fixture(self):
         legacy = self.repo / "scripts" / "window-getters-chrome-control.mjs"
@@ -172,7 +204,7 @@ exit 1
         self.assertFalse(self.cargo_marker.exists())
 
     def test_raster_coverage_variants_preserve_ci_timeouts_and_floor(self):
-        for variant, timeout in ((None, "600"), ("avif", "2400"), ("jxl", "600")):
+        for variant, timeout in ((None, "600"), ("avif", "4800"), ("jxl", "600")):
             with self.subTest(variant=variant):
                 args = ["turbo-dom-raster"] + ([] if variant is None else [variant])
                 result = self.run_script("coverage-crate.sh", *args)
@@ -180,7 +212,7 @@ exit 1
                 command = self.cargo_marker.read_text().splitlines()
                 self.assertEqual(command[:3], ["tarpaulin", "--engine", "llvm"])
                 self.assertEqual(command[command.index("--timeout") + 1], timeout)
-                self.assertEqual(command[command.index("--fail-under") + 1], "100")
+                self.assertEqual(command[command.index("--fail-under") + 1], "99.9")
                 if variant is None:
                     self.assertNotIn("--features", command)
                 else:

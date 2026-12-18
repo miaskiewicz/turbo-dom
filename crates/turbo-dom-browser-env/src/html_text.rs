@@ -288,10 +288,6 @@ fn replacement(tree: &mut Tree, text: &[u16]) -> Vec<Handle> {
     }
     nodes
 }
-fn set_inner(tree: &mut Tree, node: Handle, text: &[u16]) {
-    let nodes = replacement(tree, text);
-    tree.replace_children(node, &nodes);
-}
 fn merge_text(scope: &mut v8::PinScope, first: Handle, second: Handle) {
     let Some((parent, mut value, suffix)) = with_tree(|tree| {
         Some((
@@ -385,9 +381,9 @@ pub fn dispatch<'s>(
         "inner" => {
             let value = trusted_types::script_units(scope, object, args.get(2), "innerText", false);
             let Some(value) = value else { return };
-            html_popover::disconnect(scope, node, false);
-            range_live::replacing_children(scope, node);
-            with_tree_mut(|tree| set_inner(tree, node, &value));
+            let nodes = with_tree_mut(|tree| replacement(tree, &value)).unwrap_or_default();
+            selection::textarea_children(scope, node, true);
+            dom_mutations::replace_children_snapshot(scope, node, &nodes);
         }
         // "outer": html_text.js calls only check / read / inner / outer.
         _ => {
@@ -418,7 +414,7 @@ mod tests {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );

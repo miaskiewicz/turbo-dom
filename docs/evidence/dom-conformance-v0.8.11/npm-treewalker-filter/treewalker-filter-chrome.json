@@ -1,0 +1,76 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "results": [
+      [
+        "true",
+        "i"
+      ],
+      [
+        "false",
+        null
+      ],
+      [
+        "0",
+        null
+      ],
+      [
+        "1",
+        "i"
+      ],
+      [
+        "2",
+        null
+      ],
+      [
+        "3",
+        null
+      ],
+      [
+        "4",
+        null
+      ],
+      [
+        "1.9",
+        "i"
+      ],
+      [
+        "-65535",
+        "i"
+      ],
+      [
+        "65537",
+        "i"
+      ],
+      [
+        "Infinity",
+        null
+      ],
+      [
+        "NaN",
+        null
+      ],
+      [
+        "null",
+        null
+      ]
+    ],
+    "documentType": "HTML",
+    "recursive": "InvalidStateError",
+    "again": "i",
+    "big": "TypeError",
+    "getterError": "getter",
+    "afterGetter": "i",
+    "receivers": [
+      true,
+      true
+    ],
+    "noncallable": "TypeError",
+    "descriptor": [
+      "function",
+      true,
+      true,
+      true
+    ]
+  }
+}

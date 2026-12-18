@@ -31,7 +31,7 @@ fn reflected_urls_parse_against_the_document_base_like_chrome156() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     {
         let id = context.get_slot::<DomContextId>().unwrap().0;
         let _dom = DomScope::enter(id);
@@ -66,7 +66,10 @@ fn frozen_base_native_history_causal_repro() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><base href=assets/><a href=edit></a>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><base href=assets/><a href=edit></a>",
+    );
     let id = context.get_slot::<DomContextId>().unwrap().0;
     let _dom = DomScope::enter(id);
     event_handlers::install(scope, None, "https://example.com/shop/list");
@@ -144,13 +147,13 @@ fn handler_frozen_base_native_matches_chrome158_lifecycle() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(
+        crate::browser_env::install_independent_html_checked(
             scope,
             "<!doctype html><html><head></head><body></body></html>",
         );
         let id = context.get_slot::<DomContextId>().unwrap().0;
         let _dom = DomScope::enter(id);
-        run_js(scope, "Object.assign(location,{href:'https://example.com/shop/list',origin:'https://example.com',protocol:'https:',host:'example.com',hostname:'example.com',port:'',pathname:'/shop/list',search:'',hash:''})");
+        crate::browser_env::run_js_checked(scope, "Object.assign(location,{href:'https://example.com/shop/list',origin:'https://example.com',protocol:'https:',host:'example.com',hostname:'example.com',port:'',pathname:'/shop/list',search:'',hash:''})");
         event_handlers::install(scope, None, "https://example.com/shop/list");
         let source = v8::String::new(scope, &format!("JSON.stringify({probe})")).unwrap();
         v8::tc_scope!(let scope, scope);
@@ -183,7 +186,10 @@ fn frozen_base_native_parser_documents_and_stream_reset() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><base href=assets/><a href=edit></a>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><base href=assets/><a href=edit></a>",
+    );
     let id = context.get_slot::<DomContextId>().unwrap().0;
     let _dom = DomScope::enter(id);
     event_handlers::install(scope, None, "https://example.com/shop/list");
@@ -213,11 +219,14 @@ fn frozen_base_native_collection_preserves_frozen_provenance() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><base href=assets/><a href=edit></a>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><base href=assets/><a href=edit></a>",
+        );
         let _dom = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
         event_handlers::install(scope, None, "https://example.com/shop/list");
         event_handlers::install(scope, None, "https://example.com/new/list");
-        run_js(scope, "(()=>{const garbage=document.createElement('section');garbage.innerHTML='<i>garbage</i>';})()");
+        crate::browser_env::run_js_checked(scope, "(()=>{const garbage=document.createElement('section');garbage.innerHTML='<i>garbage</i>';})()");
         v8::Global::new(scope, context)
     };
     for _ in 0..3 {
@@ -270,7 +279,7 @@ fn frozen_base_native_reused_context_attach_seeds_new_trusted_url() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><base href=old/>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><base href=old/>");
     let _dom = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     event_handlers::install(scope, None, "https://example.com/first/list");
     attach_document(
@@ -305,7 +314,10 @@ fn frozen_base_native_ordinary_mutations_do_not_rescan_existing_nodes() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><main id=target><div></div></main>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><main id=target><div></div></main>",
+    );
     let _dom = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     DOM.with(|dom| {
         dom.borrow_mut()
@@ -349,10 +361,13 @@ fn frozen_base_native_shadow_base_writes_leave_document_base_unchanged() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><base href=assets/><div></div>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><base href=assets/><div></div>",
+    );
     let _dom = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     event_handlers::install(scope, None, "https://example.com/shop/list");
-    run_js(scope, "globalThis.baseShadow=document.querySelector('div').attachShadow({mode:'open'});baseShadow.innerHTML='<base href=wrong/>'");
+    crate::browser_env::run_js_checked(scope, "globalThis.baseShadow=document.querySelector('div').attachShadow({mode:'open'});baseShadow.innerHTML='<base href=wrong/>'");
     event_handlers::install(scope, None, "https://example.com/new/list");
     let source = v8::String::new(scope, "(()=>{baseShadow.querySelector('base').href='other/';baseShadow.querySelector('base').target='_blank';return document.baseURI;})()").unwrap();
     let actual = v8::Script::compile(scope, source, None)
@@ -370,7 +385,7 @@ fn base_work_fixture(html: &str, check: impl FnOnce(&mut v8::PinScope)) {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     let _dom = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     event_handlers::install(scope, None, "https://example.com/shop/list");
     event_handlers::install(scope, None, "https://example.com/new/list");
@@ -482,8 +497,11 @@ fn handler_document_urls_seed_frozen_bases_and_follow_history_without_a_base() {
         },
     );
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><base href=assets/><a href=edit></a>");
-    run_js(scope, "Object.assign(location,{href:'https://example.test/shop/list',origin:'https://example.test',protocol:'https:',host:'example.test',hostname:'example.test',port:'',pathname:'/shop/list',search:'',hash:''})");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><base href=assets/><a href=edit></a>",
+    );
+    crate::browser_env::run_js_checked(scope, "Object.assign(location,{href:'https://example.test/shop/list',origin:'https://example.test',protocol:'https:',host:'example.test',hostname:'example.test',port:'',pathname:'/shop/list',search:'',hash:''})");
     assert!(auxiliary_contexts::install(
         scope,
         context,

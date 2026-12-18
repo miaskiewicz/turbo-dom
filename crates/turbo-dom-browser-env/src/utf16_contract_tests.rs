@@ -6,7 +6,7 @@ fn native_units_match_fresh_chrome_for_creation_mutation_clone_adoption_and_rang
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let source=format!("globalThis.__utf16Result=null;({}).then(value=>globalThis.__utf16Result=JSON.stringify(value),error=>globalThis.__utf16Result=String(error.stack));",include_str!("utf16_probe.js"));
     let code = v8::String::new(scope, &source).unwrap();
     v8::tc_scope!(let catch,scope);
@@ -56,7 +56,7 @@ fn utf16_coercion_uses_native_units_and_conversion_failure_is_atomic() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let source = r#"(()=>{const units=value=>Array.from({length:value.length},(_,i)=>value.charCodeAt(i));
       const text=document.createTextNode('original'),el=document.createElement('div');el.append(text);
       let calls=0;text.data={toString(){calls++;return String.fromCharCode(0xd800)}};
@@ -87,7 +87,7 @@ fn exact_surrogate_node_equality_remains_distinct_from_replacement_character() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let source = format!("JSON.stringify({})", include_str!("utf16_names_probe.js"));
     let code = v8::String::new(scope, &source).unwrap();
     v8::tc_scope!(let catch,scope);
@@ -109,7 +109,7 @@ fn native_name_id_class_and_css_string_units_match_fresh_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let source = format!("JSON.stringify({})", include_str!("utf16_lookups_probe.js"));
     let code = v8::String::new(scope, &source).unwrap();
     v8::tc_scope!(let catch,scope);
@@ -139,7 +139,7 @@ fn original_html_parser_units_and_marker_entities_match_fresh_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let global = context.global(scope);
     bind_method(scope, global, "__utf16HostParse", parse_units);
     let source = format!("JSON.stringify({})", include_str!("utf16_parser_probe.js"));
@@ -172,7 +172,7 @@ fn original_document_factories_metadata_nonce_and_names_match_fresh_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let source = format!(
         "JSON.stringify({})",
         include_str!("utf16_metadata_probe.js")
@@ -196,7 +196,7 @@ fn prepared_inline_source_keeps_real_units_through_direct_v8_compilation() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let key = v8::String::new(scope, "document").unwrap();
     let document = context
         .global(scope)
@@ -245,7 +245,7 @@ fn dom_string_parser_bom_behavior_matches_fresh_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let global = context.global(scope);
     bind_method(scope, global, "__utf16HostParse", parse_units);
     let source = format!("JSON.stringify({})", include_str!("utf16_bom_probe.js"));
@@ -270,7 +270,7 @@ fn independent_domstring_document_retains_original_units_and_prepared_script_sou
     let parent = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_independent_html(scope, "<body><p>parent</p>");
+        crate::browser_env::install_independent_html_checked(scope, "<body><p>parent</p>");
     }
     let child = v8::Context::new(scope, Default::default());
     {
@@ -283,7 +283,9 @@ fn independent_domstring_document_retains_original_units_and_prepared_script_sou
                 *unit = 0xd800;
             }
         }
-        install_independent_html_units(scope, &source);
+        crate::browser_env::with_checked_bootstrap(|| {
+            install_independent_html_units(scope, &source)
+        });
         let code = v8::String::new(scope, "JSON.stringify([document.querySelector('p').textContent.charCodeAt(0),document.querySelector('p').getAttribute('data-u').charCodeAt(0)])").unwrap();
         let result = v8::Script::compile(scope, code, None)
             .unwrap()
@@ -321,7 +323,7 @@ fn native_inline_handler_units_refresh_and_clone_sources_match_fresh_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<body>");
+    crate::browser_env::install_independent_html_checked(scope, "<body>");
     let code = v8::String::new(
         scope,
         &format!(

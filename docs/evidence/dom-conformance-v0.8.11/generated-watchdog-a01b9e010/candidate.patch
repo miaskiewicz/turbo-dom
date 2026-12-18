@@ -1,0 +1,261 @@
+diff --git a/harness/dom-wpt/harness-timeout-owner.mjs b/harness/dom-wpt/harness-timeout-owner.mjs
+new file mode 100644
+index 000000000..ceaa09dbd
+--- /dev/null
++++ b/harness/dom-wpt/harness-timeout-owner.mjs
+@@ -0,0 +1,28 @@
++const SetCtor = Set, apply = Reflect.apply;
++const {add,delete:remove,clear,forEach} = Set.prototype;
++
++// Capture only synchronous host initialization, before fixture code runs.
++export function createHarnessTimeoutOwner() {
++  const schedule = globalThis.setTimeout, cancel = globalThis.clearTimeout;
++  const owned = new SetCtor();
++  let depth = 0;
++  return {
++    setTimeout(...args) {
++      const timer = schedule(...args);
++      if (depth) apply(add,owned,[timer]);
++      return timer;
++    },
++    clearTimeout(timer) {
++      apply(remove,owned,[timer]);
++      return cancel(timer);
++    },
++    capture(run) {
++      depth++;
++      try { return run(); } finally { depth--; }
++    },
++    complete() {
++      apply(forEach,owned,[timer=>cancel(timer)]);
++      apply(clear,owned,[]);
++    },
++  };
++}
+diff --git a/harness/dom-wpt/harness-timeout-owner.test.mjs b/harness/dom-wpt/harness-timeout-owner.test.mjs
+new file mode 100644
+index 000000000..12133916f
+--- /dev/null
++++ b/harness/dom-wpt/harness-timeout-owner.test.mjs
+@@ -0,0 +1,57 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {createHarnessTimeoutOwner} from './harness-timeout-owner.mjs';
++
++test('completion cancels captured timer and preserves same-delay fixture callback', {timeout:1000}, async () => {
++  const owner=createHarnessTimeoutOwner();let watchdog=false,guestTimer;
++  owner.capture(()=>owner.setTimeout(()=>{watchdog=true},15));
++  const guest=new Promise(resolve=>{guestTimer=owner.setTimeout(function(value){assert.equal(this,guestTimer);resolve(value)},15,'fixture')});
++  owner.complete();
++  assert.equal(await guest,'fixture');
++  assert.equal(watchdog,false);
++});
++
++test('pending captured deadline stays referenced and fires before completion', {timeout:1000}, async () => {
++  const owner=createHarnessTimeoutOwner();let timer;
++  const fired=new Promise(resolve=>owner.capture(()=>{timer=owner.setTimeout(resolve,10,'deadline')}));
++  assert.equal(timer.hasRef(),true);
++  assert.equal(await fired,'deadline');
++  owner.complete();
++});
++
++test('nested capture and thrown initialization do not claim later fixture timers', {timeout:1000}, async () => {
++  const owner=createHarnessTimeoutOwner();let captured=false;
++  assert.throws(()=>owner.capture(()=>{
++    owner.capture(()=>owner.setTimeout(()=>{captured=true},15));
++    throw Error('initialization failed');
++  }),/initialization failed/);
++  const later=new Promise(resolve=>owner.setTimeout(resolve,15,'later'));
++  owner.complete();
++  assert.equal(await later,'later');
++  assert.equal(captured,false);
++});
++
++test('explicit clear retains native cancellation behavior', {timeout:1000}, async () => {
++  const owner=createHarnessTimeoutOwner();let fired=false;
++  const timer=owner.capture(()=>owner.setTimeout(()=>{fired=true},10));
++  owner.clearTimeout(timer);
++  await new Promise(resolve=>setTimeout(resolve,20));
++  assert.equal(fired,false);
++  owner.complete();owner.complete();
++});
++
++test('guest Set methods cannot receive private timer ownership state', {timeout:1000}, async () => {
++  const owner=createHarnessTimeoutOwner();let captured=false,calls=0,later;
++  const methods={add:Set.prototype.add,delete:Set.prototype.delete,clear:Set.prototype.clear,forEach:Set.prototype.forEach};
++  try {
++    for(const key of Object.keys(methods))Set.prototype[key]=function(){calls++;throw Error('guest Set hook')};
++    const cleared=owner.capture(()=>owner.setTimeout(()=>{captured=true},10));
++    owner.clearTimeout(cleared);
++    owner.capture(()=>owner.setTimeout(()=>{captured=true},10));
++    later=new Promise(resolve=>owner.setTimeout(resolve,15,'fixture'));
++    owner.complete();
++  } finally {for(const [key,value] of Object.entries(methods))Set.prototype[key]=value;}
++  assert.equal(await later,'fixture');
++  assert.equal(captured,false);
++  assert.equal(calls,0);
++});
+diff --git a/harness/dom-wpt/nodes-generated-timeout.test.mjs b/harness/dom-wpt/nodes-generated-timeout.test.mjs
+new file mode 100644
+index 000000000..f2a6ee173
+--- /dev/null
++++ b/harness/dom-wpt/nodes-generated-timeout.test.mjs
+@@ -0,0 +1,81 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {createHash} from 'node:crypto';
++import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
++import {join,dirname} from 'node:path';
++import {tmpdir} from 'node:os';
++import {fileURLToPath} from 'node:url';
++import {executeGenerated} from './nodes-generated-worker.mjs';
++import {runWorker} from './worker-process.mjs';
++
++const root=process.env.WPT_TEST_ROOT??process.env.WPT_ROOT;
++const worker=fileURLToPath(new URL('./nodes-generated-worker.mjs',import.meta.url));
++function resources(folder,names){return Object.fromEntries(names.map(name=>[name,createHash('sha256').update(readFileSync(join(folder,name))).digest('hex')]))}
++
++test('pinned generated XML CLI exits after completed report without watchdog tail',{skip:!root},async()=>{
++  const file='dom/nodes/ParentNode-querySelector-xml-capitalization.window.js';
++  const expected=resources(root,[file,'resources/testharness.js','resources/testharnessreport.js']);
++  const run=await runWorker(worker,[root,file,'/'+file.replace(/\.js$/,'.html'),JSON.stringify(expected)],{timeout:3000});
++  assert.equal(run.error,undefined,run.stderr);
++  assert.equal(run.status,0,run.stderr);
++  const result=JSON.parse(run.stdout);
++  assert.equal(result.complete.status,0);
++  assert.equal(result.results.length,3);
++  assert.ok(result.results.every(row=>[0,1].includes(row.status)));
++});
++
++test('pinned async AbortSignal fixture still completes its real timers',{skip:!root},async()=>{
++  const file='dom/abort/timeout.any.js';
++  const expected=resources(root,[file,'resources/testharness.js','resources/testharnessreport.js']);
++  const run=await runWorker(worker,[root,file,'/'+file.replace(/\.js$/,'.html'),JSON.stringify(expected)],{timeout:3000});
++  assert.equal(run.error,undefined,run.stderr);assert.equal(run.status,0,run.stderr);
++  const result=JSON.parse(run.stdout);
++  assert.equal(result.complete.status,0);
++  assert.deepEqual(result.results.map(row=>row.status),[0,0,0]);
++});
++
++test('pinned pending harness retains its real timeout until completion',{skip:!root},async()=>{
++  const harness=readFileSync(join(root,'resources/testharness.js'),'utf8');
++  const result=await executeGenerated({file:'dom/abort/timeout.any.js',harness,source:"setup({timeout_multiplier:0.002});test(()=>assert_true(false),'observed failure');async_test(()=>{},'pending');",scripts:[],resources:{}},undefined,{timeoutMs:1000});
++  assert.equal(result.complete.status,2);
++  assert.deepEqual(result.results.map(({name,status})=>[name,status]),[['observed failure',1]]);
++});
++
++test('fixture callback error after WPT completion remains visible to CLI',{skip:!root},async()=>{
++  const folder=mkdtempSync(join(tmpdir(),'generated-late-callback-'));
++  try{
++    const file='dom/nodes/NodeList-live-mutations.window.js';
++    const source="test(()=>assert_true(true),'completed');setTimeout(()=>{throw Error('late fixture callback')},30);";
++    for(const name of ['resources/testharness.js','resources/testharnessreport.js']){mkdirSync(dirname(join(folder,name)),{recursive:true});writeFileSync(join(folder,name),readFileSync(join(root,name)))}
++    mkdirSync(dirname(join(folder,file)),{recursive:true});writeFileSync(join(folder,file),source);
++    const expected=resources(folder,[file,'resources/testharness.js','resources/testharnessreport.js']);
++    const run=await runWorker(worker,[folder,file,'/'+file.replace(/\.js$/,'.html'),JSON.stringify(expected)],{timeout:3000});
++    assert.equal(run.error,undefined);
++    assert.notEqual(run.status,0,'late fixture error was swallowed');
++    assert.match(run.stderr,/late fixture callback/);
++    const result=JSON.parse(run.stdout);
++    assert.equal(result.complete.status,0);
++    assert.deepEqual(result.results.map(row=>row.status),[0]);
++  }finally{rmSync(folder,{recursive:true,force:true})}
++});
++
++
++test('fixture initialization error cancels only pinned harness watchdog',{skip:!root},async()=>{
++  const folder=mkdtempSync(join(tmpdir(),'generated-throwing-fixture-'));
++  try{
++    const file='dom/nodes/NodeList-live-mutations.window.js';
++    for(const name of ['resources/testharness.js','resources/testharnessreport.js']){mkdirSync(dirname(join(folder,name)),{recursive:true});writeFileSync(join(folder,name),readFileSync(join(root,name)))}
++    mkdirSync(dirname(join(folder,file)),{recursive:true});
++    for(const lateCallback of [false,true]){
++      writeFileSync(join(folder,file),(lateCallback?"setTimeout(()=>{throw Error('late fixture error')},30);":"")+"throw Error('fixture initialization failed');");
++      const expected=resources(folder,[file,'resources/testharness.js','resources/testharnessreport.js']);
++      const run=await runWorker(worker,[folder,file,'/'+file.replace(/\.js$/,'.html'),JSON.stringify(expected)],{timeout:3000});
++      assert.equal(run.error,undefined,run.stderr);
++      assert.notEqual(run.status,0);
++      assert.match(run.stderr,/fixture initialization failed/);
++      assert.equal(run.stdout,'');
++      if(lateCallback)assert.match(run.stderr,/late fixture error/);
++      else assert.equal(run.status,2);
++    }
++  }finally{rmSync(folder,{recursive:true,force:true})}
++});
+diff --git a/harness/dom-wpt/nodes-generated-worker.mjs b/harness/dom-wpt/nodes-generated-worker.mjs
+index 1b5e72fe6..0cc39359d 100644
+--- a/harness/dom-wpt/nodes-generated-worker.mjs
++++ b/harness/dom-wpt/nodes-generated-worker.mjs
+@@ -1,3 +1,4 @@
++import { createHarnessTimeoutOwner } from './harness-timeout-owner.mjs';
+ import {titleFor,validTitleResources,titleEvidence,TITLE_SENTINEL,consumeTitleSentinel} from './generated-title-proof.mjs';
+ import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
+ import {OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_PASSIVE_GUARD,guardObservablePassive} from './observable-passive-guard.mjs';
+@@ -93,6 +94,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
+   if(([CONSTRUCTIBLE_SOURCE,SIGNAL_GUARD_SOURCE,XML_CLONE_SOURCE,OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_MAP_SOURCE].includes(plan.file) || titleFor(plan.file)) && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified guarded plan');
+   if (plan.file === LEGACY_ACTIVATION_SOURCE && (!validLegacyResources(plan.resources) || gitBlobHash(plan.source) !== LEGACY_ACTIVATION_BLOB || plan.scripts.length || createHash('sha256').update(plan.harness).digest('hex') !== plan.resources['resources/testharness.js'])) throw new UnsupportedGenerated('unverified legacy activation plan');
+   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : titleFor(plan.file) ? '<!doctype html><html><head><title>'+titleFor(plan.file)+'</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
++  let ownedTimers;
+   try {
+     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
+     if (NPM_OBSERVER_ASYNC.includes(plan.file) && !await verifyObserverHost(create,plan.harness)) throw new UnsupportedGenerated('observer host microtask or assertion sentinel failed');
+@@ -102,10 +104,12 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
+       try { sandbox[key] = env.window[key]; } catch {}
+     }
+     const context = vm.createContext(sandbox);
++    ownedTimers = typeof plan.harness === 'string' && createHash('sha256').update(plan.harness).digest('hex') === '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' ? createHarnessTimeoutOwner() : null;
++    const initializeHarness = run => ownedTimers ? ownedTimers.capture(run) : run();
+     if (plan.file === XML_CLONE_SOURCE && (typeof env.window.DOMParser !== 'function' || context.DOMParser !== env.window.DOMParser)) throw new UnsupportedGenerated('runtime DOMParser unavailable');
+     context.self = context.window = context.parent = context.top = context.globalThis = context;
+-    context.setTimeout = setTimeout;
+-    context.clearTimeout = clearTimeout;
++    context.setTimeout = ownedTimers?.setTimeout ?? setTimeout;
++    context.clearTimeout = ownedTimers?.clearTimeout ?? clearTimeout;
+     context.setInterval = setInterval;
+     context.clearInterval = clearInterval;
+     if (plan.file === HANDLE_LOOKUP_SOURCE) {
+@@ -126,13 +130,13 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
+     }
+     const results = [];
+     let complete = null;
+-    vm.runInContext(plan.harness, context, { filename: 'resources/testharness.js', timeout: 5000 });
++    initializeHarness(() => vm.runInContext(plan.harness, context, { filename: 'resources/testharness.js', timeout: 5000 }));
+     if (typeof context.setup !== 'function' || typeof context.done !== 'function' ||
+         typeof context.add_result_callback !== 'function' || typeof context.add_completion_callback !== 'function')
+       throw new Error('invalid WPT testharness');
+-    context.setup({ explicit_done: true, ...(titleFor(plan.file) ? {output:false} : {}) });
++    initializeHarness(() => context.setup({ explicit_done: true, ...(titleFor(plan.file) ? {output:false} : {}) }));
+     context.add_result_callback(test => results.push({ name: test.name, status: test.status, message: test.message }));
+-    context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; });
++    context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; ownedTimers?.complete(); });
+     if (titleFor(plan.file)) {
+       const before=results.length;vm.runInContext(TITLE_SENTINEL,context,{filename:'generated-title-sentinel.js',timeout:5000});
+       if(!consumeTitleSentinel(results,before)) { context.done(); throw new UnsupportedGenerated('generated title assertion sentinel failed'); }
+@@ -169,6 +173,9 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
+     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+     return { file: plan.file, results, complete, resources:plan.resources, ...(titleFor(plan.file) ? {outputSuppressed:true} : {}), ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(titleFor(plan.file) ? {windowHost:titleEvidence(plan.file)} : plan.file === OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : plan.file === OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : plan.file === XML_CLONE_SOURCE ? {windowHost:{model:XML_CLONE_MODEL}} : plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(plan.file)?{abortSentinel:ABORT_PROOF_MODEL}:{})}} : plan.file === LEGACY_ACTIVATION_SOURCE ? {windowHost:{model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:'split-vm-global'}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm,listenerGuard:SIGNAL_GUARD}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+ 
++  } catch (error) {
++    ownedTimers?.complete();
++    throw error;
+   } finally { env.reset?.(); }
+ }
+ 
+diff --git a/harness/dom-wpt/nodes-generated-worker.test.mjs b/harness/dom-wpt/nodes-generated-worker.test.mjs
+index f32dc79e3..6a20634d1 100644
+--- a/harness/dom-wpt/nodes-generated-worker.test.mjs
++++ b/harness/dom-wpt/nodes-generated-worker.test.mjs
+@@ -220,3 +220,13 @@ test('handleEvent lookup rejects swallowed listener throws', async () => {
+   const create=(html)=>{const env=createEnvironment(html);env.window.EventTarget=class {addEventListener(){} removeEventListener(){} dispatchEvent(){}};return env};
+   await assert.rejects(executeGenerated({file:HANDLE_LOOKUP_SOURCE},create),/listener throws do not reach host/);
+ });
++
++
++test('unrecognized harness setup callbacks remain scheduled after completion', {timeout:1000}, async () => {
++  let notify;const fired=new Promise(resolve=>{notify=resolve});
++  const env=fakeEnv();env.globalKeys.push('mark');env.window.mark=notify;
++  const custom=harness.replace('function setup() {}',"function setup() { setTimeout(()=>mark('synthetic callback'),15); }");
++  const result=await executeGenerated({file:path,harness:custom,source:"test(()=>{},'completed');",scripts:[],resources:{}},()=>env);
++  assert.equal(result.complete.status,0);
++  assert.equal(await fired,'synthetic callback');
++});

@@ -1,0 +1,428 @@
+{
+  "Document-adoptNode": {
+    "fixture": "9ab076dbda5988a63c8773814fea332d1b4c71bbeaf2a6ba432e17709458e239",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Adopting an Element called 'x<' should work.",
+              0
+            ],
+            [
+              "Adopting an Element called ':good:times:' should work.",
+              0
+            ],
+            [
+              "Explicitly adopting a DocumentType should work.",
+              0
+            ],
+            [
+              "Adopting a Document should throw.",
+              1
+            ],
+            [
+              "Adopting an Element should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Inserting an Element into another document should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Adopting an Element should adopt its namespaced attributes.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Adopting an Element called 'x<' should work.",
+              1
+            ],
+            [
+              "Adopting an Element called ':good:times:' should work.",
+              1
+            ],
+            [
+              "Explicitly adopting a DocumentType should work.",
+              1
+            ],
+            [
+              "Adopting a Document should throw.",
+              1
+            ],
+            [
+              "Adopting an Element should adopt its Attr nodes.",
+              1
+            ],
+            [
+              "Inserting an Element into another document should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Adopting an Element should adopt its namespaced attributes.",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Adopting an Element called 'x<' should work.",
+              0
+            ],
+            [
+              "Adopting an Element called ':good:times:' should work.",
+              0
+            ],
+            [
+              "Explicitly adopting a DocumentType should work.",
+              0
+            ],
+            [
+              "Adopting a Document should throw.",
+              0
+            ],
+            [
+              "Adopting an Element should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Inserting an Element into another document should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Adopting an Element should adopt its namespaced attributes.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Adopting an Element called 'x<' should work.",
+              1
+            ],
+            [
+              "Adopting an Element called ':good:times:' should work.",
+              1
+            ],
+            [
+              "Explicitly adopting a DocumentType should work.",
+              1
+            ],
+            [
+              "Adopting a Document should throw.",
+              1
+            ],
+            [
+              "Adopting an Element should adopt its Attr nodes.",
+              1
+            ],
+            [
+              "Inserting an Element into another document should adopt its Attr nodes.",
+              0
+            ],
+            [
+              "Adopting an Element should adopt its namespaced attributes.",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Document-importNode": {
+    "fixture": "93cb3d344183b2ab2de5077a5bc83ea26d8aff65a7b450a5cc5f7475458ec3ce",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "No 'deep' argument.",
+              0
+            ],
+            [
+              "Undefined 'deep' argument.",
+              0
+            ],
+            [
+              "True 'deep' argument.",
+              0
+            ],
+            [
+              "False 'deep' argument.",
+              0
+            ],
+            [
+              "Import an Attr node with namespace/prefix correctly.",
+              0
+            ],
+            [
+              "Import a DocumentType node.",
+              0
+            ],
+            [
+              "Import a DocumentType node that has a parent.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "No 'deep' argument.",
+              1
+            ],
+            [
+              "Undefined 'deep' argument.",
+              1
+            ],
+            [
+              "True 'deep' argument.",
+              1
+            ],
+            [
+              "False 'deep' argument.",
+              1
+            ],
+            [
+              "Import an Attr node with namespace/prefix correctly.",
+              1
+            ],
+            [
+              "Import a DocumentType node.",
+              1
+            ],
+            [
+              "Import a DocumentType node that has a parent.",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "No 'deep' argument.",
+              0
+            ],
+            [
+              "Undefined 'deep' argument.",
+              0
+            ],
+            [
+              "True 'deep' argument.",
+              0
+            ],
+            [
+              "False 'deep' argument.",
+              0
+            ],
+            [
+              "Import an Attr node with namespace/prefix correctly.",
+              0
+            ],
+            [
+              "Import a DocumentType node.",
+              0
+            ],
+            [
+              "Import a DocumentType node that has a parent.",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "No 'deep' argument.",
+              1
+            ],
+            [
+              "Undefined 'deep' argument.",
+              1
+            ],
+            [
+              "True 'deep' argument.",
+              1
+            ],
+            [
+              "False 'deep' argument.",
+              1
+            ],
+            [
+              "Import an Attr node with namespace/prefix correctly.",
+              1
+            ],
+            [
+              "Import a DocumentType node.",
+              1
+            ],
+            [
+              "Import a DocumentType node that has a parent.",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Node-mutation-adoptNode": {
+    "fixture": "3a693b2c20b46ac030579175c6c67239d12a2fb9e53f204060e34d8edf5d9334",
+    "summary": {
+      "npm": {
+        "ids_match": false,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "simple append of foreign div with text",
+              0
+            ],
+            [
+              "Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": null,
+          "rows": []
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "simple append of foreign div with text",
+              0
+            ],
+            [
+              "Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "simple append of foreign div with text",
+              1
+            ],
+            [
+              "Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Element-tagName-adopt": {
+    "fixture": "c9f1b367910d034c7ca94edc5ba9f135a3acb4e0ad38183772dc79ca8b9dc38e",
+    "summary": {
+      "npm": {
+        "ids_match": false,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "tagName should not be uppercased when appended to XML document",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": null,
+          "rows": []
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "tagName should not be uppercased when appended to XML document",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "tagName should not be uppercased when appended to XML document",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

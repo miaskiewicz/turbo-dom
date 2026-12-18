@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/svg-selector-case-chrome-control.mjs",
+    "sha256": "29469e2c1f83e6bd2c9cc4ed3ea07f471373171affa52d953d71868b2a4e2db7"
+  },
+  "probe": {
+    "path": "crates/turbo-dom-browser-env/src/svg_selector_case_probe.js",
+    "sha256": "ab83a7eebf7d8e297a375f2a83e1700d29f589c2a87b616db92d529805de2112"
+  },
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "controls": [
+    {
+      "id": "foreign-attribute-selector-case",
+      "test": {
+        "kind": "direct",
+        "id": "foreign-attribute-selector-case"
+      },
+      "standardExpected": {
+        "lowercaseSelector": false
+      },
+      "chromeObserved": {
+        "lowercaseSelector": true
+      }
+    }
+  ],
+  "surface": {
+    "single": [
+      true,
+      true
+    ],
+    "initial": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ],
+    "query": [
+      1,
+      0,
+      0
+    ],
+    "removed": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ],
+    "readded": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ],
+    "units": [
+      true,
+      false
+    ],
+    "names": [
+      [
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      [
+        true,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ]
+    ],
+    "style": "rgb(1, 2, 3)",
+    "xml": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "back": [
+      true,
+      true,
+      true,
+      true
+    ]
+  }
+}

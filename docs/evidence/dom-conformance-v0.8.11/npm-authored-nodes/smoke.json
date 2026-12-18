@@ -1,0 +1,365 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Element-nextElementSibling.html",
+      "sourceSha256": "ae24a546df385d7c7d562ff45484caf1267cfe85c29cae59cb567addea897bfe",
+      "npm": {
+        "file": "dom/nodes/Element-nextElementSibling.html",
+        "results": [
+          {
+            "name": "nextElementSibling",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-nextElementSibling.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "nextElementSibling",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Element-previousElementSibling.html",
+      "sourceSha256": "9c5fb7766ab2c798461f1216c36a8a8b887893a1c98c43cefc7ccad30a087221",
+      "npm": {
+        "file": "dom/nodes/Element-previousElementSibling.html",
+        "results": [
+          {
+            "name": "previousElementSibling",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-previousElementSibling.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "previousElementSibling",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Element-siblingElement-null.html",
+      "sourceSha256": "87e8463f59a3739dad2ec7cb8d900691b35f4c277e567e11682a368dbba23553",
+      "npm": {
+        "file": "dom/nodes/Element-siblingElement-null.html",
+        "results": [
+          {
+            "name": "Null test",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-siblingElement-null.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Null test",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Element-firstElementChild-namespace.html",
+      "sourceSha256": "e97db2cb0df5196db7cfbdf8859f5542e3049a983a177cb027a732e095e37f79",
+      "npm": {
+        "file": "dom/nodes/Element-firstElementChild-namespace.html",
+        "results": [
+          {
+            "name": "firstElementChild with namespaces",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-firstElementChild-namespace.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "firstElementChild with namespaces",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-nodeName.html",
+      "sourceSha256": "31380b41b81a17e11e24f76d78f41c1fda2ce84edb03dea4a83cbdb1d510a837",
+      "npm": {
+        "file": "dom/nodes/Node-nodeName.html",
+        "results": [
+          {
+            "name": "For Element nodes, nodeName should return the same as tagName.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Text nodes, nodeName should return \"#text\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Comment nodes, nodeName should return \"#comment\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Document nodes, nodeName should return \"#document\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For DocumentType nodes, nodeName should return the name.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For DocumentFragment nodes, nodeName should return \"#document-fragment\".",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-nodeName.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "For Element nodes, nodeName should return the same as tagName.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Text nodes, nodeName should return \"#text\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Comment nodes, nodeName should return \"#comment\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For Document nodes, nodeName should return \"#document\".",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For DocumentType nodes, nodeName should return the name.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "For DocumentFragment nodes, nodeName should return \"#document-fragment\".",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-parentElement.html",
+      "sourceSha256": "a42535e6a243ce0180d6c29078aea6e458c6fc085a6a3720ce68f32b5738ae58",
+      "npm": {
+        "file": "dom/nodes/Node-parentElement.html",
+        "results": [
+          {
+            "name": "When the parent is null, parentElement should be null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (doctype)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (comment)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should return null for children of DocumentFragments (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should return null for children of DocumentFragments (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly with DocumentFragments (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly with DocumentFragments (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in disconnected subtrees (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in disconnected subtrees (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in a document (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in a document (text)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-parentElement.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "When the parent is null, parentElement should be null",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (doctype)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "When the parent is a document, parentElement should be null (comment)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should return null for children of DocumentFragments (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should return null for children of DocumentFragments (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly with DocumentFragments (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly with DocumentFragments (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in disconnected subtrees (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in disconnected subtrees (text)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in a document (element)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "parentElement should work correctly in a document (text)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

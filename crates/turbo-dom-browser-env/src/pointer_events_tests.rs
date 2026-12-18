@@ -38,7 +38,7 @@ fn run_probe(probe: &str, prelude: &str, policy: Option<PointerLockPolicy>) -> s
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -49,12 +49,12 @@ fn run_probe(probe: &str, prelude: &str, policy: Option<PointerLockPolicy>) -> s
         let global = scope.get_current_context().global(scope);
         bind_method(scope, global, "__hostPointer", test_host_pointer);
     }
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};",
     );
     capture_popover_scheduler(scope);
-    run_js(scope, prelude);
+    crate::browser_env::run_js_checked(scope, prelude);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify)",
         probe.trim().trim_end_matches(';')

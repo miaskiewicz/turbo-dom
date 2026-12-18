@@ -1,5 +1,17 @@
 // Location and History are exposed separately but share one session history per window.
-const histories = new WeakMap();
+const histories = new WeakMap(), locationReaders = new WeakMap();
+const navigationApply = Reflect.apply, navigationGet = WeakMap.prototype.get, navigationSet = WeakMap.prototype.set;
+const navigationURL = globalThis.URL;
+const navigationHref = navigationURL && Object.getOwnPropertyDescriptor(navigationURL.prototype, 'href')?.get;
+export function readLocationURL(location) {
+  const read = navigationApply(navigationGet, locationReaders, [location]);
+  return read ? navigationApply(navigationHref, read(), []) : null;
+}
+export function resolveInitialLocationURL(value) { return navigationApply(navigationHref,new navigationURL(value),[]); }
+export function initialLocationURL(value) {
+  try { return navigationApply(navigationHref, new navigationURL(value), []); }
+  catch { return undefined; }
+}
 
 function canRewrite(current, next) {
   if (current.protocol !== next.protocol || current.host !== next.host ||
@@ -12,7 +24,7 @@ function historyUrl(current, value) {
   if (value == null || value === '') return current;
   const text = String(value);
   let next;
-  try { next = new URL(text, current); } catch { /* Invalid syntax also raises SecurityError below. */ }
+  try { next = new navigationURL(text, current); } catch { /* Invalid syntax also raises SecurityError below. */ }
   if (next && canRewrite(current, next)) return next;
   const message = 'Cannot rewrite the current document URL';
   if (typeof DOMException === 'function') throw new DOMException(message, 'SecurityError');
@@ -58,14 +70,14 @@ function sessionHistory(initial, hashchange, popstate) {
 }
 
 export function makeLocation(href = 'http://localhost/', hashchange = () => {}, popstate = () => {}) {
-  const { current, history, navigate } = sessionHistory(new URL(href), hashchange, popstate);
+  const { current, history, navigate } = sessionHistory(new navigationURL(href), hashchange, popstate);
   function component(name, value) {
-    const next = new URL(current().href);
+    const next = new navigationURL(current().href);
     next[name] = value;
     navigate(next);
   }
   function fragmentNavigation(value, replace) {
-    const next = new URL(value, current());
+    const next = new navigationURL(value, current());
     // A Location assignment can navigate a fragment within the document. A full
     // document load is handled by the embedding runtime.
     if (next.href.split('#')[0] === current().href.split('#')[0]) navigate(next, replace);
@@ -85,7 +97,8 @@ export function makeLocation(href = 'http://localhost/', hashchange = () => {}, 
     reload() {},
     toString() { return current().href; },
   };
-  histories.set(location, history);
+  navigationApply(navigationSet, histories, [location, history]);
+  navigationApply(navigationSet, locationReaders, [location, current]);
   return location;
 }
 

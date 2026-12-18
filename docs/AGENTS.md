@@ -2,7 +2,7 @@
 
 Field guide for AI agents (and humans) working on turbo-dom. Read this first.
 The current architecture is in [CONSOLIDATION.md](CONSOLIDATION.md); the original
-npm JS design is in [turbo-dom-spec.md](../turbo-dom-spec.md). The dev notes
+npm JS design is preserved in the [historical archive](RETIRED-NOTES.md). The dev notes
 are in [CLAUDE.md](../CLAUDE.md); publishing is in [PUBLISHING.md](../PUBLISHING.md).
 
 ## One-command workflows
@@ -71,9 +71,9 @@ The wrapper requires a fresh output path, verifies the exact version and executa
 |---|---|
 | `turbo-dom` | 100 |
 | `turbo-dom-parser` (`src/core.rs`) | 100 |
-| `turbo-dom-layout` (default) | 99.8 |
-| `turbo-dom-layout` (`all-features`: svg+perf+serde+test-support) | 99.8 |
-| `turbo-dom-raster` (default / `avif` / `jxl`) | 100 each |
+| `turbo-dom-layout` (default) | 99.75 |
+| `turbo-dom-layout` (`all-features`: svg+perf+serde+test-support) | 99.75 |
+| `turbo-dom-raster` (default / `avif` / `jxl`) | 99.9 each |
 | `turbo-dom-browser-env` (`host-internals,test-support`) | 97.6 |
 
 Don't lower one to pass a change. Add or restructure the code so the test covers

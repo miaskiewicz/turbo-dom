@@ -11,6 +11,7 @@ const PAGE: &str = "<!doctype html><title>t</title><style>#a{color:rgb(1, 2, 3)}
 const SMOKE: &str = r"
 globalThis.__log = [];
 const a = document.getElementById('a');
+if (a.classList.forEach !== Array.prototype.forEach) throw new Error('DOMTokenList forEach realm identity');
 const p = document.createElement('p');
 p.textContent = 'new';
 a.appendChild(p);
@@ -89,7 +90,7 @@ fn a_rehydrated_snapshot_context_behaves_like_an_installed_one() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, PAGE);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
         let result = smoke(scope);
         reset();
         result
@@ -120,6 +121,10 @@ fn a_rehydrated_snapshot_context_behaves_like_an_installed_one() {
         "rehydrate + attach ran an engine script"
     );
     assert_eq!(smoke(scope), expected);
+    assert_eq!(
+        eval(scope, "String(window.a === document.getElementById('a'))"),
+        "true"
+    );
     reset();
 }
 
@@ -173,6 +178,20 @@ fn install_from_snapshot_owns_its_isolate_and_runs_no_engine_script() {
     reset();
 }
 
+#[test]
+fn event_interface_descriptor_survives_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Local::new(scope, context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert_eq!(eval(scope, "(()=>{const d=Object.getOwnPropertyDescriptor(window,'Event');return !!d&&!d.enumerable&&d.writable&&d.configurable&&d.value===Event})()"), "true");
+    }
+    reset();
+}
+
 /// A second context of a snapshot isolate (an independent document) rehydrates too: the
 /// collection-record key the snapshot carried is handed out once per isolate, so both
 /// contexts share it, and the first window keeps working.
@@ -186,12 +205,12 @@ fn a_second_snapshot_context_in_one_isolate_rehydrates() {
     let first = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, first);
-        install_with_html(scope, PAGE);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
     }
     let second = v8::Context::new(scope, Default::default());
     {
         let scope = &mut v8::ContextScope::new(scope, second);
-        install_independent_html(scope, PAGE);
+        crate::browser_env::install_independent_html_checked(scope, PAGE);
         assert_eq!(smoke(scope), expected());
     }
     {
@@ -323,8 +342,353 @@ fn the_snapshot_path_installs_a_plain_context_as_usual() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, PAGE);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
     assert_eq!(smoke(scope), expected());
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
+fn option_move_retains_selection_after_snapshot_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
+    assert_eq!(
+        eval(
+            scope,
+            r#"(()=>{const s=document.createElement('select');s.innerHTML='<option>A</option><option>B</option>';document.body.append(s);const a=s.firstElementChild;document.body.moveBefore(a,null);return JSON.stringify([a.selected,s.selectedIndex])})()"#
+        ),
+        "[true,0]"
+    );
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
+fn window_event_tracks_listener_after_snapshot_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
+    assert_eq!(
+        eval(
+            scope,
+            r#"(()=>{const bus=new EventTarget(),event=new Event('x');let seen=false;
+        bus.addEventListener('x',{get handleEvent(){seen=window.event===event;return ()=>{}}});
+        bus.dispatchEvent(event);return JSON.stringify([seen,window.event===undefined])})()"#
+        ),
+        "[true,true]"
+    );
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
+fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    {
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::install_with_html_checked(scope, PAGE);
+    }
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        crate::browser_env::install_independent_html_checked(scope, PAGE);
+    }
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let result = eval(
+        scope,
+        r#"(() => {
+      const transfer=new child.DataTransfer();
+      const clip=new child.ClipboardEvent('copy',{clipboardData:transfer});
+      const value=Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get.call(clip);
+      const event=new CompositionEvent('compose',{view:child,data:'text'});
+      const which=Object.getOwnPropertyDescriptor(UIEvent.prototype,'which').get;
+      const key=new child.KeyboardEvent('keydown',{keyCode:42});
+      Object.defineProperty(Window,Symbol.hasInstance,{configurable:true,value(){return true}});
+      let spoof=false;try{new CompositionEvent('compose',{view:{}});}catch(e){spoof=e.name==='TypeError';}
+      const cap=new child.InputDeviceCapabilities({firesTouchEvents:true});Object.setPrototypeOf(cap,null);
+      const capability=new CompositionEvent('cap',{sourceCapabilities:cap}).sourceCapabilities===cap;
+      class Sub extends ImageData {} const image=new Sub(2,3);
+      function Target(){} const foreign=Reflect.construct(ImageData,[3,2],Target);
+      const width=Object.getOwnPropertyDescriptor(ImageData.prototype,'width').get;
+      return JSON.stringify([value===transfer,event.view===child,event.data,which.call(key),spoof,!('__isWindowNative' in window),capability,image instanceof Sub,image.width,Object.getPrototypeOf(foreign)===Target.prototype,width.call(foreign),Function.prototype.toString.call(ImageData)]);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        r#"[true,true,"text",42,true,true,true,true,2,true,3,"function ImageData() { [native code] }"]"#
+    );
+    let constructors = eval(
+        scope,
+        r#"(() => {
+      const attempt = fn => {try {fn();return 'ok'} catch (error) {return error.name}};
+      const reads=[];
+      const invalid=attempt(()=>new child.Event({toString(){reads.push('type');return 'x'}}, false));
+      const called=attempt(()=>child.Event.call(Object.create(child.Event.prototype),'x'));
+      const message=attempt(()=>new child.MessageEvent('x',false));
+      const number=attempt(()=>new child.CompositionEvent('x',{detail:Object(1n)}));
+      class Sub extends child.Event {} const event=new Sub('probe');let fired=0;
+      document.body.addEventListener('probe',()=>fired++);document.body.dispatchEvent(event);
+      function Target(){} const other=Reflect.construct(child.Event,['x'],Target);
+      return JSON.stringify([invalid,reads,called,message,number,event instanceof Sub,fired,Object.getPrototypeOf(other)===Target.prototype]);
+    })()"#,
+    );
+    assert_eq!(
+        constructors,
+        r#"["TypeError",["type"],"TypeError","TypeError","TypeError",true,1,true]"#
+    );
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn snapshot_restores_private_view_transition_evidence() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><div id=a></div>"),
+    );
+    let doc = {
+        let code = v8::String::new(scope, "document").unwrap();
+        v8::Local::<v8::Object>::try_from(
+            v8::Script::compile(scope, code, None)
+                .unwrap()
+                .run(scope)
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(false)
+    );
+    crate::browser_env::run_js_checked(scope,"globalThis.vt=document.getElementById('a').startViewTransition(()=>{});vt.ready.catch(()=>{})");
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(true)
+    );
+    crate::browser_env::run_js_checked(scope, "vt.skipTransition()");
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(false)
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn snapshot_restores_svg_text_host_provider() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    crate::browser_env::run_engine_script(scope, "__tsNs.layoutSVGTextQuery=()=>7;").unwrap();
+    assert_eq!(eval(scope,"(()=>{const t=document.createElementNS('http://www.w3.org/2000/svg','text');document.body.appendChild(t);return String(t.getNumberOfChars())})()"),"7");
+    reset();
+}
+
+#[test]
+fn snapshot_restores_svg_text_whitespace_defaults() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),t=document.createElementNS(n,'text');document.body.appendChild(s);s.appendChild(t);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');return getComputedStyle(t).getPropertyValue('white-space-collapse')})()"),"preserve");
+    reset();
+}
+
+#[test]
+fn snapshot_restores_svg_group_bbox() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('width','10');r.setAttribute('height','20');r.setAttribute('transform','translate(3 4)');const b=g.getBBox();return [b.x,b.y,b.width,b.height].join(',')})()"),"8,4,10,20");
+    reset();
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn snapshot_restores_svg_oval_measure() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','6.5');return String(c.getTotalLength())})()"),"39.799076080322266");
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','3.14159');c.setAttribute('cx','0.11111');return String(c.getTotalLength())})()"),"19.235750198364258");
+    reset();
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn snapshot_restores_svg_rounded_measure() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(r);for(const [k,v] of Object.entries({width:20,height:12,rx:2.5,ry:1.5}))r.setAttribute(k,v);return String(r.getTotalLength())})()"),"60.441619873046875");
+    reset();
+}
+
+#[test]
+fn legacy_dom_error_survives_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    v8::scope!(let scope, isolate);
+    let context = v8::Local::new(scope, context);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert_eq!(
+        eval(
+            scope,
+            "(()=>{const e=new DOMError('Bad','detail');return e.name+':'+e.message})()"
+        ),
+        "Bad:detail"
+    );
+}
+
+#[test]
+fn attribute_node_prefix_replacement_matches_chrome_after_snapshot() {
+    crate::browser_env::tests::init_v8();
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/fixtures/published-controls/attr-prefix-chrome-158.json"
+    ))
+    .unwrap();
+    let mut window = install_from_snapshot(PAGE).expect("a blob");
+    let (isolate, context) = window.parts();
+    v8::scope!(let scope, isolate);
+    let context = v8::Local::new(scope, context);
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let actual: serde_json::Value =
+        serde_json::from_str(&eval(scope, include_str!("attr_prefix_chrome_probe.js"))).unwrap();
+    assert_eq!(actual, oracle["surface"]);
+}
+
+#[test]
+fn snapshot_restores_real_data_png_source_loading() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(scope,Tree::parse_with_processing_instructions("<!doctype html><body><img id=png src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA4PsfAAeaAkwMuAuvAAAAAElFTkSuQmCC'></body>"));
+    eval(
+        scope,
+        "globalThis.__pngTasks=[];setTimeout=f=>{__pngTasks.push(f);return __pngTasks.length}",
+    );
+    capture_popover_scheduler(scope);
+    eval(scope,"globalThis.png=document.getElementById('png');globalThis.__pngDone='pending';png.decode().then(()=>__pngDone='ready',e=>__pngDone=e.name)");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(
+        eval(
+            scope,
+            "JSON.stringify([png.complete,png.naturalWidth,png.naturalHeight,__pngDone])"
+        ),
+        "[true,2,1,\"pending\"]"
+    );
+    eval(scope, "__pngTasks.shift()()");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(eval(scope, "__pngDone"), "ready");
+    let document_key = v8::String::new(scope, "document").unwrap();
+    let document = context
+        .global(scope)
+        .get(scope, document_key.into())
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+    let record = get_interface_record(scope, document)
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+    let key = v8::String::new(scope, "canvasHost").unwrap();
+    let host = record.get(scope, key.into()).unwrap();
+    let key = v8::String::new(scope, "__pngHost").unwrap();
+    context.global(scope).set(scope, key.into(), host);
+    assert_eq!(eval(scope,"(()=>{const ctx=document.createElement('canvas').getContext('2d');ctx.fillStyle=ctx.createPattern(png,'repeat');ctx.fillRect(0,0,2,1);return JSON.stringify(JSON.parse(__pngHost.snapshotJSON(ctx))[0][2].__canvasPattern.rgba)})()"),"[255,0,0,255,0,77,255,255]");
     reset();
 }

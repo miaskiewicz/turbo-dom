@@ -1,0 +1,72 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    100,
+    100
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "1c2dfb43c4fdf883c178dd315e4fb6d0676feb5f3b7050c95c139b3a4d85d6f8",
+  "result": [
+    {
+      "declaration": "opacity:.5",
+      "hits": [
+        "b",
+        "inner",
+        "a",
+        "root",
+        "BODY",
+        "HTML"
+      ]
+    },
+    {
+      "declaration": "transform:translate(0px)",
+      "hits": [
+        "b",
+        "inner",
+        "a",
+        "root",
+        "BODY",
+        "HTML"
+      ]
+    },
+    {
+      "declaration": "isolation:isolate",
+      "hits": [
+        "b",
+        "inner",
+        "a",
+        "root",
+        "BODY",
+        "HTML"
+      ]
+    },
+    {
+      "declaration": "filter:blur(0px)",
+      "hits": [
+        "b",
+        "inner",
+        "a",
+        "root",
+        "BODY",
+        "HTML"
+      ]
+    },
+    {
+      "declaration": "contain:paint",
+      "hits": [
+        "b",
+        "inner",
+        "a",
+        "root",
+        "BODY",
+        "HTML"
+      ]
+    }
+  ]
+}

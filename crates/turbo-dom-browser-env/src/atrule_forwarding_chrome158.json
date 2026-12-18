@@ -1,0 +1,67 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "9d52251a5a71991e72506925b26dff031ffb465c8a95d5ff925cbe43e0304fb6",
+  "result": [
+    {
+      "type": "CSSKeyframeRule",
+      "setter": "function",
+      "received": [
+        "object",
+        "symbol",
+        "null",
+        "color:red"
+      ],
+      "outcomes": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "type": "CSSFontFaceRule",
+      "setter": "undefined",
+      "received": [],
+      "outcomes": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "type": "CSSPageRule",
+      "setter": "function",
+      "received": [
+        "object",
+        "symbol",
+        "null",
+        "color:red"
+      ],
+      "outcomes": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "type": "CSSMarginRule",
+      "setter": "function",
+      "received": [
+        "object",
+        "symbol",
+        "null",
+        "color:red"
+      ],
+      "outcomes": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ]
+    }
+  ]
+}

@@ -26,7 +26,7 @@ function elements(document) {
   return out;
 }
 
-const throws = (fn) => { try { fn(); return false; } catch (e) { assert.ok(e instanceof SyntaxError, String(e)); return true; } };
+const throws = (fn) => { try { fn(); return false; } catch (e) { assert.ok(e instanceof DOMException && e.name === 'SyntaxError', String(e)); return true; } };
 
 test('selector engine matches the P5-cov Chrome 156 selector rows (validity, matches)', () => {
   assert.ok(fixture.chrome.startsWith('156.'));

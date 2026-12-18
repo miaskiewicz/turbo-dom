@@ -1,0 +1,133 @@
+{
+  "hashes": {
+    "dom/collections/HTMLCollection-empty-name.html": "9837e0235b129c58fb0bb0332245d5f881fafa771c7052a564c5d9870e967ecc",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Empty string as a name for Document.getElementsByTagName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagName",
+            0
+          ],
+          [
+            "Empty string as a name for Document.getElementsByTagNameNS",
+            1
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagNameNS",
+            1
+          ],
+          [
+            "Empty string as a name for Document.getElementsByClassName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.getElementsByClassName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.children",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Empty string as a name for Document.getElementsByTagName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagName",
+            0
+          ],
+          [
+            "Empty string as a name for Document.getElementsByTagNameNS",
+            0
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagNameNS",
+            0
+          ],
+          [
+            "Empty string as a name for Document.getElementsByClassName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.getElementsByClassName",
+            0
+          ],
+          [
+            "Empty string as a name for Element.children",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": "harness-error",
+        "reason": "top-level fixture script failed",
+        "complete": null,
+        "rows": []
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Empty string as a name for Document.getElementsByTagName",
+            1
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagName",
+            1
+          ],
+          [
+            "Empty string as a name for Document.getElementsByTagNameNS",
+            1
+          ],
+          [
+            "Empty string as a name for Element.getElementsByTagNameNS",
+            1
+          ],
+          [
+            "Empty string as a name for Document.getElementsByClassName",
+            1
+          ],
+          [
+            "Empty string as a name for Element.getElementsByClassName",
+            1
+          ],
+          [
+            "Empty string as a name for Element.children",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

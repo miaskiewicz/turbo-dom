@@ -1738,7 +1738,7 @@
   function installPositionAxes() { for (const axis of ['x', 'y']) attribute('CSSPositionValue', axis, (self) => brand(self, brandSets.CSSPositionValue)[axis], (self, value) => { const record = brand(self, brandSets.CSSPositionValue); setterNumeric(value); if (!validTranslateXY(value)) throw fail('Must pass length or percentage to ' + axis + ' in CSSPositionValue'); record[axis] = value; }); }
   defineInterface('CSSImageValue', 'CSSStyleValue', 0, null);
   const positionValue = (x, y) => instance('CSSPositionValue', { x, y });
-  const imageValue = (text) => instance('CSSImageValue', { text });
+  const imageValue = (text) => { const image = instance('CSSImageValue', { text }); Native('image-brand', image); return image; };
   const unsupported = (text, property) => instance('CSSStyleValue', { unsupported: true, text, property });
 
   // CSSStyleValue::toString per kind.

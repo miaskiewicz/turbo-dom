@@ -6,7 +6,10 @@ fn native_named_manual_flattened_slots_and_notification_order_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><head></head><body></body>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><head></head><body></body>",
+    );
     let probe = include_str!("shadow_slots_probe.js")
         .trim()
         .trim_end_matches(';');
@@ -44,7 +47,7 @@ fn replacing_manual_assignment_releases_the_old_slot_edge_after_notification() {
         v8::scope!(let scope, &mut isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<body></body>");
         let code=v8::String::new(scope,r#"(()=>{const host=document.createElement('div');document.body.append(host);const child=document.createElement('b');host.append(child);const root=host.attachShadow({mode:'open',slotAssignment:'manual'});const slot=document.createElement('slot');root.append(slot);slot.assign(child);slot.assign();slot.remove();globalThis.retainedChild=child;return slot;})()"#).unwrap();
         let slot = v8::Local::<v8::Object>::try_from(
             v8::Script::compile(scope, code, None)
@@ -89,7 +92,7 @@ fn deep_shadow_fallback_distribution_uses_an_iterative_native_walk() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     let code=v8::String::new(scope,"globalThis.host=document.createElement('div');globalThis.root=host.attachShadow({mode:'open'});globalThis.slot=document.createElement('slot');root.append(slot);").unwrap();
     v8::Script::compile(scope, code, None)
         .unwrap()
@@ -127,7 +130,7 @@ fn host_composed_projection_uses_private_manual_edges_and_closed_shadow_roots() 
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<body></body>");
+    crate::browser_env::install_with_html_checked(scope, "<body></body>");
     fn children<'s>(
         scope: &mut v8::PinScope<'s, '_>,
         args: v8::FunctionCallbackArguments<'s>,
@@ -163,5 +166,76 @@ fn host_composed_projection_uses_private_manual_edges_and_closed_shadow_roots() 
         .unwrap()
         .is_true());
     scope.perform_microtask_checkpoint();
+    reset();
+}
+
+#[test]
+fn manual_slot_rejects_primitive_arguments_without_partial_assignment() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const host=document.createElement('div'), first=document.createElement('b'), second=document.createElement('i');
+      document.body.append(host);host.append(first,second);
+      const root=host.attachShadow({mode:'open',slotAssignment:'manual'}),slot=document.createElement('slot');root.append(slot);slot.assign(first);
+      const errors=[];
+      for(const value of [undefined,null,0,'text',true,Symbol('bad')]){
+        try{slot.assign(second,value);errors.push('accepted')}catch(error){errors.push(error.name)}
+        if(slot.assignedNodes().length!==1||slot.assignedNodes()[0]!==first||first.assignedSlot!==slot||second.assignedSlot!==null)throw Error('partial slot assignment');
+      }
+      return JSON.stringify(errors);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    assert_eq!(
+        actual.to_rust_string_lossy(scope),
+        r#"["TypeError","TypeError","TypeError","TypeError","TypeError","TypeError"]"#
+    );
+    reset();
+}
+
+#[test]
+fn host_flat_tree_queries_refuse_interruption_and_recover_without_losing_edges() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(
+        scope,
+        "<!doctype html><body><div id=host><span id=child></span></div>",
+    );
+    let source = v8::String::new(scope, "const root=document.querySelector('#host').attachShadow({mode:'closed'});root.append(document.createElement('slot'));document.querySelector('#child')").unwrap();
+    let child = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_object(scope)
+        .unwrap();
+    let parent = host_composed_parent(scope, child).unwrap();
+    assert_eq!(host_composed_children(scope, parent).unwrap(), [child]);
+    {
+        v8::tc_scope!(let catch, scope);
+        let source = v8::String::new(catch, "1").unwrap();
+        let script = v8::Script::compile(catch, source, None).unwrap();
+        catch.terminate_execution();
+        assert!(script.run(catch).is_none());
+        assert!(host_composed_parent(catch, child).is_none());
+        assert!(host_composed_children(catch, parent).is_none());
+        catch.cancel_terminate_execution();
+        catch.reset();
+    }
+    assert_eq!(host_composed_parent(scope, child), Some(parent));
+    assert_eq!(host_composed_children(scope, parent).unwrap(), [child]);
     reset();
 }

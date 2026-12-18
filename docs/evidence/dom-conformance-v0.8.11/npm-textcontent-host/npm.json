@@ -1,0 +1,478 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/cohorts/range-classic.mjs\n M harness/dom-wpt/worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/cohorts/npm-textcontent.mjs\n",
+    "trackedDiffSha256": "af9813d6ffd2fb6020ae0cf01d476a8d095ea6427f1f0638c88c461dd6af0145",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "bb9ef137936dc6c46f7fd4eb3ebe0bffb458c57f1fdf1e0d5c3f130979b4f41e"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "91ec3561788ef6a80e7d7a616ed69a8b88389295fe5d180cbf755baeb3c2b743"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "7c1e278a98990b9d1525025483b57477ecb3cbc0",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 0,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 71,
+    "classicHostFail": 10,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/Node-textContent.html",
+      "results": [
+        {
+          "name": "For an empty Element, textContent should be the empty string",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For an empty DocumentFragment, textContent should be the empty string",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For an empty Text, textContent should be the empty string",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For an empty ProcessingInstruction, textContent should be the empty string",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For an empty Comment, textContent should be the empty string",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a Text with data, textContent should be that data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a ProcessingInstruction with data, textContent should be that data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a Comment with data, textContent should be that data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For Documents created by parser, textContent should be null",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"\\nNode.textContent\\n\\n\\n\\n\\n// XXX mutation observers?\\n// XXX Range gravitation?\\n\\nvar documents, doctypes;\\nsetup(function() {\\n  documents = [\\n    [document, \\\"parser\\\"],\\n    [document.implementation.createDocument(\\\"\\\", \\\"test\\\", null), \\\"createDocument\\\"],\\n    [document.implementation.createHTMLDocument(\\\"title\\\"), \\\"createHTMLDocument\\\"],\\n  ]\\n  doctypes = [\\n    [document.doctype, \\\"parser\\\"],\\n    [document.implementation.createDocumentType(\\\"x\\\", \\\"\\\", \\\"\\\"), \\\"script\\\"],\\n  ]\\n})\\n\\n// Getting\\n// DocumentFragment, Element:\\ntest(function() {\\n  var element = document.createElement(\\\"div\\\")\\n  assert_equals(element.textContent, \\\"\\\")\\n}, \\\"For an empty Element, textContent should be the empty string\\\")\\n\\ntest(function() {\\n  assert_equals(document.createDocumentFragment().textContent, \\\"\\\")\\n}, \\\"For an empty DocumentFragment, textContent should be the empty string\\\")\\n\\ntest(function() {\\n  var el = document.createElement(\\\"div\\\")\\n  el.appendChild(document.createComment(\\\" abc \\\"))\\n  el.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n  el.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n  assert_equals(el.textContent, \\\"\\\\tDEF\\\\t\\\")\\n}, \\\"Element with children\\\")\\n\\ntest(function() {\\n  var el = document.createElement(\\\"div\\\")\\n  var child = document.createElement(\\\"div\\\")\\n  el.appendChild(child)\\n  child.appendChild(document.createComment(\\\" abc \\\"))\\n  child.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n  child.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n  assert_equals(el.textContent, \\\"\\\\tDEF\\\\t\\\")\\n}, \\\"Element with descendants\\\")\\n\\ntest(function() {\\n  var df = document.createDocumentFragment()\\n  df.appendChild(document.createComment(\\\" abc \\\"))\\n  df.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n  df.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n  assert_equals(df.textContent, \\\"\\\\tDEF\\\\t\\\")\\n}, \\\"DocumentFragment with children\\\")\\n\\ntest(function() {\\n  var df = document.createDocumentFragment()\\n  var child = document.createElement(\\\"div\\\")\\n  df.appendChild(child)\\n  child.appendChild(document.createComment(\\\" abc \\\"))\\n  child.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n  child.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n  assert_equals(df.textContent, \\\"\\\\tDEF\\\\t\\\")\\n}, \\\"DocumentFragment with descendants\\\")\\n\\n// Text, ProcessingInstruction, Comment:\\ntest(function() {\\n  assert_equals(document.createTextNode(\\\"\\\").textContent, \\\"\\\")\\n}, \\\"For an empty Text, textContent should be the empty string\\\")\\n\\ntest(function() {\\n  assert_equals(document.createProcessingInstruction(\\\"x\\\", \\\"\\\").textContent, \\\"\\\")\\n}, \\\"For an empty ProcessingInstruction, textContent should be the empty string\\\")\\n\\ntest(function() {\\n  assert_equals(document.createComment(\\\"\\\").textContent, \\\"\\\")\\n}, \\\"For an empty Comment, textContent should be the empty string\\\")\\n\\ntest(function() {\\n  assert_equals(document.createTextNode(\\\"abc\\\").textContent, \\\"abc\\\")\\n}, \\\"For a Text with data, textContent should be that data\\\")\\n\\ntest(function() {\\n  assert_equals(document.createProcessingInstruction(\\\"x\\\", \\\"abc\\\").textContent,\\n                \\\"abc\\\")\\n}, \\\"For a ProcessingInstruction with data, textContent should be that data\\\")\\n\\ntest(function() {\\n  assert_equals(document.createComment(\\\"abc\\\").textContent, \\\"abc\\\")\\n}, \\\"For a Comment with data, textContent should be that data\\\")\\n\\n// Any other node:\\ndocuments.forEach(function(argument) {\\n  var doc = argument[0], creator = argument[1]\\n  test(function() {\\n    assert_equals(doc.textContent, null)\\n  }, \\\"For Documents created by \\\" + creator + \\\", textContent should be null\\\")\\n})\\n\\ndoctypes.forEach(function(argument) {\\n  var doctype = argument[0], creator = argument[1]\\n  test(function() {\\n    assert_equals(doctype.textContent, null)\\n  }, \\\"For DocumentType created by \\\" + creator + \\\", textContent should be null\\\")\\n})\\n\\n// Setting\\n// DocumentFragment, Element:\\nvar testArgs = [\\n  [null, null],\\n  [undefined, null],\\n  [\\\"\\\", null],\\n  [42, \\\"42\\\"],\\n  [\\\"abc\\\", \\\"abc\\\"],\\n  [\\\"<b>xyz<\\\\/b>\\\", \\\"<b>xyz<\\\\/b>\\\"],\\n  [\\\"d\\\\0e\\\", \\\"d\\\\0e\\\"]\\n  // XXX unpaired surrogate?\\n]\\ntestArgs.forEach(function(aValue) {\\n  var argument = aValue[0], expectation = aValue[1]\\n  var check = function(aElementOrDocumentFragment) {\\n    if (expectation === null) {\\n      assert_equals(aElementOrDocumentFragment.textContent, \\\"\\\")\\n      assert_equals(aElementOrDocumentFragment.firstChild, null)\\n    } else {\\n      assert_equals(aElementOrDocumentFragment.textContent, expectation)\\n      assert_equals(aElementOrDocumentFragment.childNodes.length, 1,\\n                    \\\"Should have one child\\\")\\n      var firstChild = aElementOrDocumentFragment.firstChild\\n      assert_true(firstChild instanceof Text, \\\"child should be a Text\\\")\\n      assert_equals(firstChild.data, expectation)\\n    }\\n  }\\n\\n  test(function() {\\n    var el = document.createElement(\\\"div\\\")\\n    el.textContent = argument\\n    check(el)\\n  }, \\\"Element without children set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var el = document.createElement(\\\"div\\\")\\n    var text = el.appendChild(document.createTextNode(\\\"\\\"))\\n    el.textContent = argument\\n    check(el)\\n    assert_equals(text.parentNode, null,\\n                  \\\"Preexisting Text should have been removed\\\")\\n  }, \\\"Element with empty text node as child set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var el = document.createElement(\\\"div\\\")\\n    el.appendChild(document.createComment(\\\" abc \\\"))\\n    el.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n    el.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n    el.textContent = argument\\n    check(el)\\n  }, \\\"Element with children set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var el = document.createElement(\\\"div\\\")\\n    var child = document.createElement(\\\"div\\\")\\n    el.appendChild(child)\\n    child.appendChild(document.createComment(\\\" abc \\\"))\\n    child.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n    child.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n    el.textContent = argument\\n    check(el)\\n    assert_equals(child.childNodes.length, 3,\\n                  \\\"Should not have changed the internal structure of the removed nodes.\\\")\\n  }, \\\"Element with descendants set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var df = document.createDocumentFragment()\\n    df.textContent = argument\\n    check(df)\\n  }, \\\"DocumentFragment without children set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var df = document.createDocumentFragment()\\n    var text = df.appendChild(document.createTextNode(\\\"\\\"))\\n    df.textContent = argument\\n    check(df)\\n    assert_equals(text.parentNode, null,\\n                  \\\"Preexisting Text should have been removed\\\")\\n  }, \\\"DocumentFragment with empty text node as child set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var df = document.createDocumentFragment()\\n    df.appendChild(document.createComment(\\\" abc \\\"))\\n    df.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n    df.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n    df.textContent = argument\\n    check(df)\\n  }, \\\"DocumentFragment with children set to \\\" + format_value(argument))\\n\\n  test(function() {\\n    var df = document.createDocumentFragment()\\n    var child = document.createElement(\\\"div\\\")\\n    df.appendChild(child)\\n    child.appendChild(document.createComment(\\\" abc \\\"))\\n    child.appendChild(document.createTextNode(\\\"\\\\tDEF\\\\t\\\"))\\n    child.appendChild(document.createProcessingInstruction(\\\"x\\\", \\\" ghi \\\"))\\n    df.textContent = argument\\n    check(df)\\n    assert_equals(child.childNodes.length, 3,\\n                  \\\"Should not have changed the internal structure of the removed nodes.\\\")\\n  }, \\\"DocumentFragment with descendants set to \\\" + format_value(argument))\\n})\\n\\n// Text, ProcessingInstruction, Comment:\\ntest(function() {\\n  var text = document.createTextNode(\\\"abc\\\")\\n  text.textContent = \\\"def\\\"\\n  assert_equals(text.textContent, \\\"def\\\")\\n  assert_equals(text.data, \\\"def\\\")\\n}, \\\"For a Text, textContent should set the data\\\")\\n\\ntest(function() {\\n  var pi = document.createProcessingInstruction(\\\"x\\\", \\\"abc\\\")\\n  pi.textContent = \\\"def\\\"\\n  assert_equals(pi.textContent, \\\"def\\\")\\n  assert_equals(pi.data, \\\"def\\\")\\n  assert_equals(pi.target, \\\"x\\\")\\n}, \\\"For a ProcessingInstruction, textContent should set the data\\\")\\n\\ntest(function() {\\n  var comment = document.createComment(\\\"abc\\\")\\n  comment.textContent = \\\"def\\\"\\n  assert_equals(comment.textContent, \\\"def\\\")\\n  assert_equals(comment.data, \\\"def\\\")\\n}, \\\"For a Comment, textContent should set the data\\\")\\n\\n// Any other node:\\ndocuments.forEach(function(argument) {\\n  var doc = argument[0], creator = argument[1]\\n  test(function() {\\n    var root = doc.documentElement\\n    doc.textContent = \\\"a\\\"\\n    assert_equals(doc.textContent, null)\\n    assert_equals(doc.documentElement, root)\\n  }, \\\"For Documents created by \\\" + creator + \\\", setting textContent should do nothing\\\")\\n})\\n\\ndoctypes.forEach(function(argument) {\\n  var doctype = argument[0], creator = argument[1]\\n  test(function() {\\n    var props = {\\n      name: doctype.name,\\n      publicId: doctype.publicId,\\n      systemId: doctype.systemId,\\n    }\\n    doctype.textContent = \\\"b\\\"\\n    assert_equals(doctype.textContent, null)\\n    assert_equals(doctype.name, props.name, \\\"name should not change\\\")\\n    assert_equals(doctype.publicId, props.publicId, \\\"publicId should not change\\\")\\n    assert_equals(doctype.systemId, props.systemId, \\\"systemId should not change\\\")\\n  }, \\\"For DocumentType created by \\\" + creator + \\\", setting textContent should do nothing\\\")\\n})\\n\\n\\n\""
+        },
+        {
+          "name": "For Documents created by createDocument, textContent should be null",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"\""
+        },
+        {
+          "name": "For Documents created by createHTMLDocument, textContent should be null",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"title\""
+        },
+        {
+          "name": "For DocumentType created by parser, textContent should be null",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"\""
+        },
+        {
+          "name": "For DocumentType created by script, textContent should be null",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"\""
+        },
+        {
+          "name": "Element without children set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to null",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to undefined",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to \"\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to 42",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to \"abc\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to \"<b>xyz</b>\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element without children set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with empty text node as child set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with children set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element with descendants set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment without children set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with empty text node as child set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with children set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment with descendants set to \"d\\0e\"",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a Text, textContent should set the data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a ProcessingInstruction, textContent should set the data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For a Comment, textContent should set the data",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "For Documents created by parser, setting textContent should do nothing",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"a\""
+        },
+        {
+          "name": "For Documents created by createDocument, setting textContent should do nothing",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"a\""
+        },
+        {
+          "name": "For Documents created by createHTMLDocument, setting textContent should do nothing",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"a\""
+        },
+        {
+          "name": "For DocumentType created by parser, setting textContent should do nothing",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"b\""
+        },
+        {
+          "name": "For DocumentType created by script, setting textContent should do nothing",
+          "status": 1,
+          "message": "assert_equals: expected (object) null but got (string) \"b\""
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/Node-textContent.html": "7c1c6ed8d44f08026fdbf8d851147fa09ff0bec5ff0f730979fade639bd75cbe",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "classicHost": {
+        "model": "preparsed-document-output-suppressed"
+      },
+      "variant": "/dom/nodes/Node-textContent.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

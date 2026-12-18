@@ -12,37 +12,65 @@ use super::{
 };
 use crate::layout_snapshot::SourceId;
 use crate::style::{
-    ensure_default_display, presentational_declarations_of, resolve_matched_paragraph_style,
-    resolve_matched_style, CascadeOrigin, ComputedStyle, MatchedDeclaration,
+    ensure_default_display, presentational_declarations_of, resolve_layered_matched_style,
+    resolve_layered_paragraph_style, resolve_matched_paragraph_style, resolve_matched_style,
+    CascadeOrigin, ComputedStyle, LayeredMatchedDeclaration, MatchedDeclaration,
 };
 use crate::tag::{Attr, Tag};
 use crate::{StyledElement, StyledNode, StyledText};
 
-type Matched = HashMap<SourceId, Vec<MatchedDeclaration>>;
+type Matched = HashMap<SourceId, Vec<(MatchedDeclaration, Option<usize>)>>;
 
 pub(super) fn style(
     style: &LiveStyle,
     capture: &LiveCapture,
 ) -> Result<Vec<StyledNode>, LiveError> {
-    let matched = matched(style.origins)?;
+    style_with_layers(style, capture, None)
+}
+
+pub(super) fn style_with_layers(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    layers: Option<&[Vec<Option<usize>>]>,
+) -> Result<Vec<StyledNode>, LiveError> {
+    let matched = matched(style.origins, layers)?;
     let math_roots: HashSet<SourceId> = capture.math_roots.iter().copied().collect();
     let styler = Styler {
         style,
         capture,
         matched: &matched,
+        layered: layers.is_some(),
         math_roots: &math_roots,
     };
     styler.children(style.tree.tree.root(), &ComputedStyle::default())
 }
 
 /// Every pre-matched declaration by target, in origin then rule order.
-fn matched(origins: &[OriginRules]) -> Result<Matched, LiveError> {
+fn matched(
+    origins: &[OriginRules],
+    layers: Option<&[Vec<Option<usize>>]>,
+) -> Result<Matched, LiveError> {
+    if let Some(layers) = layers {
+        if layers.len() != origins.len()
+            || layers.iter().zip(origins).any(|(ranks, origin)| {
+                ranks.len() != origin.rules.len()
+                    || ranks.iter().flatten().any(|&rank| rank == usize::MAX)
+            })
+        {
+            return Err(LiveError::Embedder(
+                "native layer metadata is invalid".into(),
+            ));
+        }
+    }
     let mut matched = Matched::new();
     let mut left = MAX_DECLARATIONS;
-    for origin in origins {
+    for (origin_index, origin) in origins.iter().enumerate() {
         for (order, rule) in origin.rules.iter().enumerate() {
             let rule = rule.ok_or(LiveError::MissingScope)?;
-            push_targets(&mut matched, &mut left, (origin.origin, order), rule)?;
+            let layer = layers
+                .and_then(|ranks| ranks[origin_index][order])
+                .map(|rank| rank + 1);
+            push_targets(&mut matched, &mut left, (origin.origin, order), rule, layer)?;
         }
     }
     Ok(matched)
@@ -53,32 +81,37 @@ fn push_targets(
     left: &mut usize,
     rank: (CascadeOrigin, usize),
     rule: &PreMatched,
+    layer: Option<usize>,
 ) -> Result<(), LiveError> {
     for target in &rule.targets {
         let entry = matched.entry(target.source).or_default();
-        push_rule(entry, left, rank, rule, target)?;
+        push_rule(entry, left, rank, rule, target, layer)?;
     }
     Ok(())
 }
 
 /// One rule's declarations for one target, charged against the budget.
 fn push_rule(
-    entry: &mut Vec<MatchedDeclaration>,
+    entry: &mut Vec<(MatchedDeclaration, Option<usize>)>,
     left: &mut usize,
     (origin, order): (CascadeOrigin, usize),
     rule: &PreMatched,
     target: &MatchedTarget,
+    layer: Option<usize>,
 ) -> Result<(), LiveError> {
     for declaration in &rule.declarations {
         *left = left.checked_sub(1).ok_or(LiveError::DeclarationBudget)?;
-        entry.push(MatchedDeclaration {
-            declaration: declaration.clone(),
-            origin,
-            scope_depth: rule.depth,
-            inline: false,
-            specificity: target.specificity,
-            order,
-        });
+        entry.push((
+            MatchedDeclaration {
+                declaration: declaration.clone(),
+                origin,
+                scope_depth: rule.depth,
+                inline: false,
+                specificity: target.specificity,
+                order,
+            },
+            layer,
+        ));
     }
     Ok(())
 }
@@ -87,6 +120,7 @@ struct Styler<'s, 'a> {
     style: &'s LiveStyle<'a>,
     capture: &'s LiveCapture,
     matched: &'s Matched,
+    layered: bool,
     /// The composed `MathML` roots captured for this document; see [`LiveCapture::math_roots`].
     math_roots: &'s HashSet<SourceId>,
 }
@@ -131,7 +165,7 @@ impl Styler<'_, '_> {
         local: &str,
         depth: u32,
         inline: Option<&str>,
-    ) -> Result<Vec<crate::style::MatchedDeclaration>, LiveError> {
+    ) -> Result<(Vec<crate::style::MatchedDeclaration>, usize), LiveError> {
         let tree = self.style.tree.tree;
         let mut declarations: Vec<_> = presentational_declarations_of(tree, node, local)
             .into_iter()
@@ -158,13 +192,14 @@ impl Styler<'_, '_> {
                 declarations.extend(crate::style::mathml_descendant_declarations());
             }
         }
+        let matched_offset = declarations.len();
         declarations.extend(
             self.matched
                 .get(&self.id(node))
                 .into_iter()
                 .flatten()
                 .cloned()
-                .map(|mut matched| {
+                .map(|(mut matched, _)| {
                     matched.order += 1;
                     matched
                 }),
@@ -177,7 +212,7 @@ impl Styler<'_, '_> {
                     .map(|declaration| author(declaration, depth, true, usize::MAX)),
             );
         }
-        Ok(declarations)
+        Ok((declarations, matched_offset))
     }
 
     fn element(&self, node: Handle, parent: &ComputedStyle) -> Result<StyledElement, LiveError> {
@@ -185,8 +220,9 @@ impl Styler<'_, '_> {
         let depth = (self.style.scope_depth)(node).map_err(LiveError::Embedder)?;
         let local = tree.local_name(node).unwrap_or("");
         let inline = self.inline_style(node);
-        let declarations = self.collect_declarations(node, local, depth, inline)?;
-        let mut style = self.resolved_style(local, parent, &declarations);
+        let (declarations, matched_offset) =
+            self.collect_declarations(node, local, depth, inline)?;
+        let mut style = self.resolved_style(node, local, parent, &declarations, matched_offset);
         // Chrome's `html.css` `display: block` for known block tags
         // (miaskiewicz/turbo-dom#395): the CSS initial `display` is `inline`
         // (#375), so with no UA origin to carry the UA rule an embedder's
@@ -220,6 +256,9 @@ impl Styler<'_, '_> {
             style.set("display", "none".to_string());
         }
         self.mark_quirks(node, local, &mut style);
+        if tree.namespace_uri(node) == Some("http://www.w3.org/1999/xhtml") {
+            style.certify_html_clip_reference();
+        }
         let children = self.children(node, &style)?;
         Ok(StyledElement {
             tag: Tag::Html(local.to_string()),
@@ -232,10 +271,36 @@ impl Styler<'_, '_> {
 
     fn resolved_style(
         &self,
+        node: Handle,
         local: &str,
         parent: &ComputedStyle,
         declarations: &[MatchedDeclaration],
+        matched_offset: usize,
     ) -> ComputedStyle {
+        if self.layered {
+            let mut entries: Vec<_> = declarations
+                .iter()
+                .enumerate()
+                .map(|(index, matched)| {
+                    LayeredMatchedDeclaration {
+                        matched: matched.clone(),
+                        // Presentational hints precede all author layers.
+                        layer: (index < matched_offset && matched.origin == CascadeOrigin::Author)
+                            .then_some(0),
+                    }
+                })
+                .collect();
+            if let Some(rules) = self.matched.get(&self.id(node)) {
+                for (entry, (_, layer)) in entries[matched_offset..].iter_mut().zip(rules) {
+                    entry.layer = *layer;
+                }
+            }
+            return if self.capture.quirks && local == "p" {
+                resolve_layered_paragraph_style(parent, &entries)
+            } else {
+                resolve_layered_matched_style(parent, &entries)
+            };
+        }
         if self.capture.quirks && local == "p" {
             resolve_matched_paragraph_style(parent, declarations)
         } else {

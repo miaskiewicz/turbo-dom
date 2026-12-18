@@ -40,7 +40,14 @@ fn absolute_tree(
             // abs_item_inset's auto-axis start is a static content-edge anchor,
             // not an authored zero inset against the positioned padding box.
             if bs.inset_left == LengthPct::Auto && bs.inset_right == LengthPct::Auto {
-                style.inset.left = LengthPercentageAuto::length(root.style.padding.left);
+                style.inset.left = if bs.position == crate::layout::value::Position::Fixed
+                    && crate::layout_snapshot::fixed_containing::establishes_transform(
+                        &root.container.style,
+                    ) {
+                    LengthPercentageAuto::auto()
+                } else {
+                    LengthPercentageAuto::length(root.style.padding.left)
+                };
             }
             let leaf = tree.new_leaf_with_context(style, index);
             leaves[index] = Some(leaf);

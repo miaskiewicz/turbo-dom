@@ -5,7 +5,53 @@ use kurbo::{
     Stroke, StrokeOpts,
 };
 
+// Keep platform-only bodies out of other targets' compiler inputs. The
+// admission predicate and fail-closed results are unchanged.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use super::svg_geometry_mac_arm64::{arc_box, measurement_arc, oval_measure, rounded_rect_measure};
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+use super::svg_geometry_unsupported::{
+    arc_box, measurement_arc, oval_measure, rounded_rect_measure,
+};
+
+fn reflect_f32(center: Point, control: Point) -> Point {
+    Point::new(
+        f64::from(2.0_f32 * center.x as f32 - control.x as f32),
+        f64::from(2.0_f32 * center.y as f32 - control.y as f32),
+    )
+}
+fn quadratic_as_cubic(start: Point, control: Point, end: Point) -> PathEl {
+    fn blend(a: Point, b: Point) -> Point {
+        Point::new(
+            f64::from((a.x as f32 + 2.0_f32 * b.x as f32) * (1.0_f32 / 3.0)),
+            f64::from((a.y as f32 + 2.0_f32 * b.y as f32) * (1.0_f32 / 3.0)),
+        )
+    }
+    PathEl::CurveTo(blend(start, control), blend(end, control), end)
+}
+
 fn parse(source: &str) -> BezPath {
+    parse_with_float_inputs(source, false).unwrap_or_default()
+}
+
+fn parse_with_float_inputs(source: &str, float_inputs: bool) -> Option<BezPath> {
+    parse_with_float_mode(source, float_inputs, true)
+}
+
+fn parse_with_float_mode(
+    source: &str,
+    float_inputs: bool,
+    convert_quadratic: bool,
+) -> Option<BezPath> {
+    parse_with_arc_bounds(source, float_inputs, convert_quadratic, None)
+}
+
+fn parse_with_arc_bounds(
+    source: &str,
+    float_inputs: bool,
+    convert_quadratic: bool,
+    mut arc_bounds: Option<&mut Vec<(usize, kurbo::Rect)>>,
+) -> Option<BezPath> {
     use svgtypes::PathSegment::*;
     let mut path = BezPath::new();
     let mut current = Point::ZERO;
@@ -17,12 +63,21 @@ fn parse(source: &str) -> BezPath {
     for segment in svgtypes::PathParser::from(source) {
         let Ok(segment) = segment else { break };
         let position = |x: f64, y: f64, abs| {
-            let p = Point::new(x, y)
-                + if abs {
-                    kurbo::Vec2::ZERO
-                } else {
-                    current.to_vec2()
-                };
+            let (x, y) = if float_inputs {
+                (f64::from(x as f32), f64::from(y as f32))
+            } else {
+                (x, y)
+            };
+            let p = if abs && float_inputs {
+                Point::new(x, y)
+            } else {
+                Point::new(x, y)
+                    + if abs {
+                        kurbo::Vec2::ZERO
+                    } else {
+                        current.to_vec2()
+                    }
+            };
             Point::new(f64::from(p.x as f32), f64::from(p.y as f32))
         };
         let mut next_control = current;
@@ -54,7 +109,11 @@ fn parse(source: &str) -> BezPath {
             }
             SmoothCurveTo { abs, x2, y2, x, y } => {
                 let first = if previous == 1 {
-                    current + (current - control)
+                    if float_inputs {
+                        reflect_f32(current, control)
+                    } else {
+                        current + (current - control)
+                    }
                 } else {
                     current
                 };
@@ -63,15 +122,29 @@ fn parse(source: &str) -> BezPath {
             }
             Quadratic { abs, x1, y1, x, y } => {
                 next_control = position(x1, y1, abs);
-                (PathEl::QuadTo(next_control, position(x, y, abs)), 2)
+                let end = position(x, y, abs);
+                if float_inputs && convert_quadratic {
+                    (quadratic_as_cubic(current, next_control, end), 2)
+                } else {
+                    (PathEl::QuadTo(next_control, end), 2)
+                }
             }
             SmoothQuadratic { abs, x, y } => {
                 next_control = if previous == 2 {
-                    current + (current - control)
+                    if float_inputs {
+                        reflect_f32(current, control)
+                    } else {
+                        current + (current - control)
+                    }
                 } else {
                     current
                 };
-                (PathEl::QuadTo(next_control, position(x, y, abs)), 2)
+                let end = position(x, y, abs);
+                if float_inputs && convert_quadratic {
+                    (quadratic_as_cubic(current, next_control, end), 2)
+                } else {
+                    (PathEl::QuadTo(next_control, end), 2)
+                }
             }
             EllipticalArc {
                 abs,
@@ -84,29 +157,70 @@ fn parse(source: &str) -> BezPath {
                 y,
             } => {
                 let target = position(x, y, abs);
-                let radii = kurbo::Vec2::new(f64::from(rx as f32), f64::from(ry as f32));
-                let rotation = f64::from(x_axis_rotation as f32);
-                if !target.is_finite() || !radii.is_finite() || !rotation.is_finite() {
-                    break;
-                }
-                let arc = kurbo::SvgArc {
-                    from: current,
-                    to: target,
-                    radii,
-                    x_rotation: rotation.to_radians(),
-                    large_arc,
-                    sweep,
-                };
-                if let Some(arc) = kurbo::Arc::from_svg_arc(&arc) {
-                    // Relative tolerance bounds subdivision even at huge radii.
-                    arc.to_cubic_beziers((rx.abs().max(ry.abs()) * 1e-5).max(0.1), |a, b, p| {
-                        path.curve_to(a, b, p)
-                    });
+                if float_inputs && (rx as f32 == 0.0 || ry as f32 == 0.0 || current == target) {
+                    (PathEl::LineTo(target), 0)
+                } else if float_inputs && arc_bounds.is_some() {
+                    let b = arc_box(
+                        [current.x as f32, current.y as f32],
+                        [target.x as f32, target.y as f32],
+                        rx as f32,
+                        ry as f32,
+                        x_axis_rotation as f32,
+                        large_arc,
+                        sweep,
+                    )?;
+                    arc_bounds.as_deref_mut()?.push((
+                        path.elements().len(),
+                        kurbo::Rect::new(
+                            f64::from(b[0]),
+                            f64::from(b[1]),
+                            f64::from(b[2]),
+                            f64::from(b[3]),
+                        ),
+                    ));
+                    (PathEl::LineTo(target), 0)
+                } else if float_inputs {
+                    let curves = measurement_arc(
+                        current,
+                        target,
+                        rx as f32,
+                        ry as f32,
+                        x_axis_rotation as f32,
+                        large_arc,
+                        sweep,
+                    )?;
+                    for [a, b, p] in curves {
+                        path.curve_to(a, b, p);
+                    }
                     current = target;
                     previous = 0;
                     continue;
+                } else {
+                    let radii = kurbo::Vec2::new(f64::from(rx as f32), f64::from(ry as f32));
+                    let rotation = f64::from(x_axis_rotation as f32);
+                    if !target.is_finite() || !radii.is_finite() || !rotation.is_finite() {
+                        break;
+                    }
+                    let arc = kurbo::SvgArc {
+                        from: current,
+                        to: target,
+                        radii,
+                        x_rotation: rotation.to_radians(),
+                        large_arc,
+                        sweep,
+                    };
+                    if let Some(arc) = kurbo::Arc::from_svg_arc(&arc) {
+                        // Relative tolerance bounds subdivision even at huge radii.
+                        arc.to_cubic_beziers(
+                            (rx.abs().max(ry.abs()) * 1e-5).max(0.1),
+                            |a, b, p| path.curve_to(a, b, p),
+                        );
+                        current = target;
+                        previous = 0;
+                        continue;
+                    }
+                    (PathEl::LineTo(target), 0)
                 }
-                (PathEl::LineTo(target), 0)
             }
             ClosePath { .. } => (PathEl::ClosePath, 0),
         };
@@ -127,7 +241,28 @@ fn parse(source: &str) -> BezPath {
         previous = kind;
         path.push(element);
     }
-    path
+    Some(path)
+}
+
+/// Decode the CSS `d: path("...")` string using CSS Syntax, including CSS
+/// escapes. Invalid values and the CSS initial value have no path.
+fn css_path(source: &str) -> Option<String> {
+    use cssparser::{Parser, ParserInput, Token};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    match parser.next().ok()? {
+        Token::Function(name) if name.eq_ignore_ascii_case("path") => {}
+        _ => return None,
+    }
+    let decoded: Result<String, cssparser::ParseError<'_, ()>> =
+        parser.parse_nested_block(|nested| {
+            let value = nested.expect_string_cloned()?.to_string();
+            nested.expect_exhausted()?;
+            Ok(value)
+        });
+    let value = decoded.ok()?;
+    parser.expect_exhausted().ok()?;
+    Some(value)
 }
 
 fn closed(path: &BezPath) -> BezPath {
@@ -149,8 +284,583 @@ fn on_edge(path: &BezPath, point: Point) -> bool {
         .any(|segment| segment.nearest(point, 1e-7).distance_sq <= 1e-12)
 }
 
+// Traverse normalized paths with bounded float control-polygon subdivision.
+fn cubic_path_walk(path: &BezPath, target: Option<f32>) -> Option<(f32, Option<[f32; 2]>)> {
+    use kurbo::PathSeg;
+    fn point(p: Point) -> [f32; 2] {
+        [p.x as f32, p.y as f32]
+    }
+    fn mid(a: [f32; 2], b: [f32; 2]) -> [f32; 2] {
+        [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]
+    }
+    fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
+        (b[0] - a[0]).hypot(b[1] - a[1])
+    }
+    fn backtrack(a: [f32; 2], b: [f32; 2], offset: f32) -> [f32; 2] {
+        let dx = b[0] - a[0];
+        let dy = b[1] - a[1];
+        // Linux ARM's atan2f can round the angle one float ULP higher.
+        // Round the double angle once, as on Apple, before float backtracking.
+        #[cfg(any(
+            target_vendor = "apple",
+            all(target_os = "linux", target_arch = "aarch64")
+        ))]
+        let angle = (f64::from(dy).atan2(f64::from(dx))) as f32;
+        #[cfg(not(any(
+            target_vendor = "apple",
+            all(target_os = "linux", target_arch = "aarch64")
+        )))]
+        let angle = dy.atan2(dx);
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        let (sin, cos) = (f64::from(angle).sin() as f32, f64::from(angle).cos() as f32);
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        let (sin, cos) = (angle.sin(), angle.cos());
+        [b[0] + offset * cos, b[1] + offset * sin]
+    }
+    if target == Some(0.0) {
+        if let Some(PathEl::MoveTo(start)) = path.iter().next() {
+            return Some((0.0, Some(backtrack([0.0, 0.0], point(start), 0.0))));
+        }
+    }
+    let mut total = 0.0_f32;
+    let mut work = 0_usize;
+    let mut last = None;
+    for segment in path.segments() {
+        match segment {
+            PathSeg::Line(line) => {
+                let a = point(line.p0);
+                let b = point(line.p1);
+                total += distance(a, b);
+                last = Some(b);
+                if let Some(t) = target {
+                    if total >= t {
+                        return Some((total, Some(backtrack(a, b, t - total))));
+                    }
+                }
+            }
+            PathSeg::Cubic(curve) => {
+                let points = [
+                    point(curve.p0),
+                    point(curve.p1),
+                    point(curve.p2),
+                    point(curve.p3),
+                ];
+                let scale = points
+                    .iter()
+                    .map(|p| f64::from(p[0]) * f64::from(p[0]) + f64::from(p[1]) * f64::from(p[1]))
+                    .sum::<f64>()
+                    / 16.0;
+                last = Some(points[3]);
+                if scale < 1e-16 {
+                    continue;
+                }
+                let mut pending = vec![(points, 0_u8)];
+                let mut length = 0.0_f32;
+                while let Some((p, depth)) = pending.pop() {
+                    work += 1;
+                    if work > 1_000_000 {
+                        return None;
+                    }
+                    let polygon =
+                        distance(p[0], p[1]) + distance(p[1], p[2]) + distance(p[2], p[3]);
+                    let discrepancy = f64::from(polygon - distance(p[0], p[3]));
+                    if discrepancy * discrepancy / scale > 1e-16 && depth < 20 {
+                        let a = mid(p[0], p[1]);
+                        let b = mid(p[1], p[2]);
+                        let c = mid(p[2], p[3]);
+                        let d = mid(a, b);
+                        let e = mid(b, c);
+                        let middle = mid(d, e);
+                        pending.push(([middle, e, c, p[3]], depth + 1));
+                        pending.push(([p[0], a, d, middle], depth + 1));
+                    } else {
+                        length += polygon;
+                        if let Some(t) = target {
+                            if total + length > t {
+                                return Some((
+                                    total + length,
+                                    Some(backtrack(p[0], p[3], t - (total + length))),
+                                ));
+                            }
+                        }
+                    }
+                }
+                total += length;
+                if let Some(t) = target {
+                    if total >= t {
+                        return Some((total, last));
+                    }
+                }
+            }
+            PathSeg::Quad(_) => return None,
+        }
+    }
+    Some((total, last))
+}
+
+fn cubic_path_length(path: &BezPath) -> Option<f32> {
+    cubic_path_walk(path, None).map(|(length, _)| length)
+}
+
+// Parse bounded decimal inputs with float arithmetic before path normalization.
+// Unsupported syntax stays on the existing parser.
+fn normalize_path_numbers(source: &str) -> Option<String> {
+    if source.len() > 1_000_000 {
+        return None;
+    }
+    // Validate original syntax before adding separators, especially arc flags.
+    if svgtypes::PathParser::from(source).any(|segment| segment.is_err()) {
+        return None;
+    }
+    let input = source.as_bytes();
+    let mut output = String::with_capacity(input.len());
+    let mut i = 0;
+    let mut command = 0_u8;
+    let mut slot = 0_usize;
+    while i < input.len() {
+        let b = input[i];
+        if matches!(
+            b,
+            b'M' | b'm'
+                | b'L'
+                | b'l'
+                | b'H'
+                | b'h'
+                | b'V'
+                | b'v'
+                | b'C'
+                | b'c'
+                | b'S'
+                | b's'
+                | b'Q'
+                | b'q'
+                | b'T'
+                | b't'
+                | b'A'
+                | b'a'
+                | b'Z'
+                | b'z'
+                | b','
+                | b' '
+                | b'\t'
+                | b'\r'
+                | b'\n'
+                | b'\x0c'
+        ) {
+            output.push(b as char);
+            if output.len() > 2_000_000 {
+                return None;
+            }
+            if b.is_ascii_alphabetic() {
+                command = b.to_ascii_uppercase();
+                slot = 0;
+            }
+            i += 1;
+            continue;
+        }
+        let parameters = match command {
+            b'M' | b'L' | b'T' => 2,
+            b'H' | b'V' => 1,
+            b'C' => 6,
+            b'S' | b'Q' => 4,
+            b'A' => 7,
+            _ => return None,
+        };
+        if command == b'A' && (slot == 3 || slot == 4) {
+            if b != b'0' && b != b'1' {
+                return None;
+            }
+            output.push(b as char);
+            output.push(' ');
+            i += 1;
+            slot = (slot + 1) % parameters;
+            if output.len() > 2_000_000 {
+                return None;
+            }
+            continue;
+        }
+        let negative = b == b'-';
+        if b == b'+' || b == b'-' {
+            i += 1;
+        }
+        let mut whole = 0_f32;
+        let mut digits = 0_usize;
+        while i < input.len() && input[i].is_ascii_digit() {
+            whole = whole * 10.0 + f32::from(input[i] - b'0');
+            i += 1;
+            digits += 1;
+            if !whole.is_finite() || whole > 100_000.0 {
+                return None;
+            }
+        }
+        let mut fraction = 0_f32;
+        if i < input.len() && input[i] == b'.' {
+            i += 1;
+            let start = i;
+            let mut place = 0.1_f32;
+            while i < input.len() && input[i].is_ascii_digit() {
+                fraction += f32::from(input[i] - b'0') * place;
+                place *= 0.1_f32;
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            digits += i - start;
+        }
+        if digits == 0 {
+            return None;
+        }
+        let mut number = if negative {
+            -(whole + fraction)
+        } else {
+            whole + fraction
+        };
+        if i < input.len() && matches!(input[i], b'e' | b'E') {
+            i += 1;
+            let negative_exp = i < input.len() && input[i] == b'-';
+            if i < input.len() && matches!(input[i], b'+' | b'-') {
+                i += 1;
+            }
+            let start = i;
+            let mut exponent = 0_i32;
+            while i < input.len() && input[i].is_ascii_digit() {
+                exponent = exponent
+                    .saturating_mul(10)
+                    .saturating_add(i32::from(input[i] - b'0'));
+                if exponent > 100 {
+                    return None;
+                }
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            if negative_exp {
+                exponent = -exponent;
+            }
+            number *= 10_f64.powi(exponent) as f32;
+        }
+        if !number.is_finite() || number.abs() > 100_000.0 {
+            return None;
+        }
+        output.push_str(&number.to_string());
+        output.push(' ');
+        slot = (slot + 1) % parameters;
+        if output.len() > 2_000_000 {
+            return None;
+        }
+    }
+    Some(output)
+}
+
+fn certified_path_curves(source: &str, path: &BezPath, allow_quadratic: bool) -> bool {
+    use svgtypes::PathSegment::*;
+    fn safe(values: &[f64]) -> bool {
+        values.iter().all(|v| v.is_finite() && v.abs() <= 100_000.0)
+    }
+    let mut has_cubic = false;
+    for segment in svgtypes::PathParser::from(source) {
+        let Ok(segment) = segment else { return false };
+        let valid = match segment {
+            MoveTo { x, y, .. } | LineTo { x, y, .. } => safe(&[x, y]),
+            HorizontalLineTo { x, .. } => safe(&[x]),
+            VerticalLineTo { y, .. } => safe(&[y]),
+            CurveTo {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+                ..
+            } => {
+                has_cubic = true;
+                safe(&[x1, y1, x2, y2, x, y])
+            }
+            SmoothCurveTo { x2, y2, x, y, .. } => {
+                has_cubic = true;
+                safe(&[x2, y2, x, y])
+            }
+            Quadratic { x1, y1, x, y, .. } => {
+                has_cubic = true;
+                safe(&[x1, y1, x, y])
+            }
+            SmoothQuadratic { x, y, .. } => {
+                has_cubic = true;
+                safe(&[x, y])
+            }
+            EllipticalArc {
+                rx,
+                ry,
+                x_axis_rotation,
+                x,
+                y,
+                ..
+            } => {
+                has_cubic = true;
+                safe(&[rx, ry, x_axis_rotation, x, y])
+            }
+            ClosePath { .. } => true,
+        };
+        if !valid {
+            return false;
+        }
+    }
+    has_cubic
+        && path.iter().all(|element| match element {
+            PathEl::MoveTo(p) | PathEl::LineTo(p) => safe(&[p.x, p.y]),
+            PathEl::CurveTo(a, b, c) => safe(&[a.x, a.y, b.x, b.y, c.x, c.y]),
+            PathEl::ClosePath => true,
+            PathEl::QuadTo(a, b) => allow_quadratic && safe(&[a.x, a.y, b.x, b.y]),
+        })
+}
+
+fn enclosing_extent(low: f32, high: f32) -> f32 {
+    let size = high - low;
+    if size.abs() < f32::MIN_POSITIVE {
+        return 0.0;
+    }
+    if low + size != high && size.is_finite() && size < f32::MAX {
+        f32::from_bits(size.to_bits() + 1)
+    } else {
+        size
+    }
+}
+
+// Float extrema mirror the pinned Skia tight-bounds behavior.
+// See https://skia.googlesource.com/skia/+/3279352fdf1fbbd01a6dd024a52d3f178a6d5f07/src/core/SkGeometry.cpp
+fn float_cubic_bounds(start: Point, first: Point, second: Point, end: Point) -> kurbo::Rect {
+    let p = [
+        [start.x as f32, start.y as f32],
+        [first.x as f32, first.y as f32],
+        [second.x as f32, second.y as f32],
+        [end.x as f32, end.y as f32],
+    ];
+    let mut low = [p[0][0].min(p[3][0]), p[0][1].min(p[3][1])];
+    let mut high = [p[0][0].max(p[3][0]), p[0][1].max(p[3][1])];
+    for axis in 0..2 {
+        let (a, b, c, d) = (p[0][axis], p[1][axis], p[2][axis], p[3][axis]);
+        let qa = d - a + 3.0 * (b - c);
+        let qb = 2.0 * (a - b - b + c);
+        let qc = b - a;
+        let mut roots = [f32::NAN; 2];
+        if qa == 0.0 {
+            if qb != 0.0 {
+                roots[0] = -qc / qb;
+            }
+        } else {
+            let disc = f64::from(qb) * f64::from(qb) - 4.0 * f64::from(qa) * f64::from(qc);
+            if disc >= 0.0 {
+                let root = disc.sqrt() as f32;
+                let q = if qb < 0.0 {
+                    -(qb - root) * 0.5
+                } else {
+                    -(qb + root) * 0.5
+                };
+                roots[0] = q / qa;
+                roots[1] = qc / q;
+            }
+        }
+        for t in roots {
+            if !(t > 0.0 && t < 1.0) {
+                continue;
+            }
+            for k in 0..2 {
+                let (a, b, c, d) = (p[0][k], p[1][k], p[2][k], p[3][k]);
+                let ca = d + 3.0 * (b - c) - a;
+                let cb = 3.0 * (c - 2.0 * b + a);
+                let cc = 3.0 * (b - a);
+                let value = ((ca * t + cb) * t + cc) * t + a;
+                low[k] = low[k].min(value);
+                high[k] = high[k].max(value);
+            }
+        }
+    }
+    kurbo::Rect::new(
+        f64::from(low[0]),
+        f64::from(low[1]),
+        f64::from(high[0]),
+        f64::from(high[1]),
+    )
+}
+
+fn float_quad_bounds(start: Point, control: Point, end: Point) -> kurbo::Rect {
+    let p = [
+        [start.x as f32, start.y as f32],
+        [control.x as f32, control.y as f32],
+        [end.x as f32, end.y as f32],
+    ];
+    let mut low = [p[0][0].min(p[2][0]), p[0][1].min(p[2][1])];
+    let mut high = [p[0][0].max(p[2][0]), p[0][1].max(p[2][1])];
+    for axis in 0..2 {
+        let (a, b, c) = (p[0][axis], p[1][axis], p[2][axis]);
+        let numerator = a - b;
+        let denominator = (a - b) + (c - b);
+        if denominator == 0.0 {
+            continue;
+        }
+        let t = numerator / denominator;
+        if !(t > 0.0 && t < 1.0) {
+            continue;
+        }
+        for k in 0..2 {
+            let (a, b, c) = (p[0][k], p[1][k], p[2][k]);
+            let ca = c - 2.0 * b + a;
+            let cb = 2.0 * (b - a);
+            let value = (ca * t + cb) * t + a;
+            low[k] = low[k].min(value);
+            high[k] = high[k].max(value);
+        }
+    }
+    kurbo::Rect::new(
+        f64::from(low[0]),
+        f64::from(low[1]),
+        f64::from(high[0]),
+        f64::from(high[1]),
+    )
+}
+
+#[cfg(test)]
+fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
+    float_curve_bounds_with_arcs(path, &[])
+}
+
+fn float_curve_bounds_with_arcs(
+    path: &BezPath,
+    arc_bounds: &[(usize, kurbo::Rect)],
+) -> Option<kurbo::Rect> {
+    let mut elements = path.iter().enumerate();
+    let (_, PathEl::MoveTo(mut start)) = elements.next()? else {
+        return None;
+    };
+    let mut current = start;
+    let mut bounds = kurbo::Rect::from_points(start, start);
+    let mut drawn = false;
+    let mut contour_drawn = false;
+    let mut arc_index = 0;
+    for (index, element) in elements {
+        let (mut piece, end) = match element {
+            PathEl::MoveTo(point) => {
+                if !drawn {
+                    bounds = kurbo::Rect::from_points(point, point);
+                }
+                start = point;
+                current = point;
+                contour_drawn = false;
+                continue;
+            }
+            PathEl::LineTo(end) => (kurbo::Rect::from_points(current, end), end),
+            PathEl::QuadTo(control, end) => (float_quad_bounds(current, control, end), end),
+            PathEl::CurveTo(first, second, end) => {
+                (float_cubic_bounds(current, first, second, end), end)
+            }
+            PathEl::ClosePath => (kurbo::Rect::from_points(current, start), start),
+        };
+        if let Some((arc_position, arc_box)) = arc_bounds.get(arc_index) {
+            if *arc_position == index {
+                piece = *arc_box;
+                arc_index += 1;
+            }
+        }
+        bounds = kurbo::Rect::new(
+            bounds.x0.min(piece.x0),
+            bounds.y0.min(piece.y0),
+            bounds.x1.max(piece.x1),
+            bounds.y1.max(piece.y1),
+        );
+        current = end;
+        drawn = true;
+        contour_drawn = true;
+    }
+    if drawn && !contour_drawn {
+        bounds = bounds.union_pt(current);
+    }
+    drawn.then_some(bounds)
+}
+
+type ShapeSegment = ([f32; 2], [f32; 2], [f32; 2], bool);
+pub(super) fn conic_path_measure(
+    segments: &[ShapeSegment],
+    target: f64,
+) -> Option<(f32, [f32; 2])> {
+    let weight = std::f32::consts::FRAC_1_SQRT_2;
+    let eval = |curve: usize, t: f32| {
+        if !segments[curve].3 {
+            return [
+                segments[curve].0[0] + (segments[curve].2[0] - segments[curve].0[0]) * t,
+                segments[curve].0[1] + (segments[curve].2[1] - segments[curve].0[1]) * t,
+            ];
+        }
+        let d = 2.0 * (weight - 1.0);
+        let denominator = (-d * t + d) * t + 1.0;
+        let mut p = [0.0; 2];
+        for k in 0..2 {
+            let p0 = segments[curve].0[k];
+            let p1 = segments[curve].1[k] * weight;
+            let p2 = segments[curve].2[k];
+            let a = p2 - 2.0 * p1 + p0;
+            let b = 2.0 * (p1 - p0);
+            p[k] = ((a * t + b) * t + p0) / denominator;
+        }
+        p
+    };
+    #[derive(Clone, Copy)]
+    struct Leaf {
+        curve: usize,
+        t0: f32,
+        t1: f32,
+        d0: f32,
+        d1: f32,
+    }
+    let mut leaves = Vec::new();
+    let mut length = 0.0_f32;
+    const MAX: u32 = 0x3fffffff;
+    for curve in 0..segments.len() {
+        let mut stack = vec![(0u32, MAX, segments[curve].0, segments[curve].2, 0u8)];
+        while let Some((lo, hi, a, b, depth)) = stack.pop() {
+            let mid = (lo + hi) >> 1;
+            let t = mid as f32 / (MAX as f32);
+            let p = eval(curve, t);
+            if p.iter().any(|v| !v.is_finite()) {
+                return None;
+            }
+            let delta = (p[0] - (a[0] + b[0]) * 0.5)
+                .abs()
+                .max((p[1] - (a[1] + b[1]) * 0.5).abs());
+            if segments[curve].3 && depth < 8 && hi - lo > 1024 && delta > 0.5 {
+                stack.push((mid, hi, p, b, depth + 1));
+                stack.push((lo, mid, a, p, depth + 1));
+            } else {
+                let dx = a[0] - b[0];
+                let dy = a[1] - b[1];
+                let d = (dx * dx + dy * dy).sqrt();
+                let next = length + d;
+                if next > length {
+                    leaves.push(Leaf {
+                        curve,
+                        t0: lo as f32 / (MAX as f32),
+                        t1: hi as f32 / (MAX as f32),
+                        d0: length,
+                        d1: next,
+                    });
+                    length = next;
+                }
+            }
+        }
+    }
+    let target = (target as f32).max(0.0).min(length);
+    let leaf = leaves.iter().find(|leaf| leaf.d1 >= target)?;
+    let t = leaf.t0 + (leaf.t1 - leaf.t0) * (target - leaf.d0) / (leaf.d1 - leaf.d0);
+    let p = eval(leaf.curve, t);
+    Some((length, p))
+}
+
 struct Query<'a> {
     op: i32,
+    is_path: bool,
+    oval: Option<[f64; 4]>,
+    is_rounded: bool,
     x: f64,
     y: f64,
     width: f64,
@@ -160,6 +870,7 @@ struct Query<'a> {
     miter: f64,
     dashes: &'a str,
     offset: f64,
+    path_length: f64,
 }
 fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     if source.len() > 1_000_000 {
@@ -167,6 +878,9 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     }
     let Query {
         op,
+        is_path,
+        oval,
+        is_rounded,
         x,
         y,
         width,
@@ -176,12 +890,87 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         miter,
         dashes,
         offset,
+        path_length,
     } = query;
+    if cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && is_path
+        && (op == 0 || op == 1 || op == 4 || op == 5)
+        && source.bytes().any(|b| b == b'A' || b == b'a')
+    {
+        let mut arcs = 0_usize;
+        for item in svgtypes::PathParser::from(source) {
+            match item {
+                Ok(svgtypes::PathSegment::EllipticalArc { .. }) => {
+                    arcs += 1;
+                    if arcs > 4096 {
+                        return vec![-1.0];
+                    }
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+    }
+    if (oval.is_some() || is_rounded) && (op == 0 || op == 1) {
+        let result = if let Some(geometry) = oval {
+            oval_measure(geometry, x)
+        } else {
+            rounded_rect_measure(source, x)
+        };
+        if let Some((length, point)) = result {
+            return if op == 0 {
+                vec![f64::from(length)]
+            } else {
+                vec![f64::from(point[0]), f64::from(point[1])]
+            };
+        }
+    }
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
-    let path = parse(&source);
+    let has_arc = source.bytes().any(|b| b == b'A' || b == b'a');
+    let measurement = op == 0 || op == 1;
+    let bounding = op == 4 || op == 5;
+    let candidate = if is_path
+        && (measurement || bounding)
+        && (!has_arc || cfg!(all(target_os = "macos", target_arch = "aarch64")))
+    {
+        normalize_path_numbers(source).and_then(|normalized| {
+            let mut arc_boxes = Vec::new();
+            let path = parse_with_arc_bounds(
+                &normalized,
+                true,
+                measurement,
+                if bounding && has_arc {
+                    Some(&mut arc_boxes)
+                } else {
+                    None
+                },
+            )?;
+            (certified_path_curves(&normalized, &path, bounding)
+                && (!bounding || float_curve_bounds_with_arcs(&path, &arc_boxes).is_some()))
+            .then_some((path, arc_boxes))
+        })
+    } else {
+        None
+    };
+    let use_cubic = candidate.is_some();
+    let (path, arc_boxes) = candidate.unwrap_or_else(|| (parse(source), Vec::new()));
     let point = Point::new(x, y);
     match op {
+        0 if use_cubic => {
+            cubic_path_length(&path).map_or_else(|| vec![-1.0], |length| vec![f64::from(length)])
+        }
         0 => vec![path.perimeter(1e-6)],
+        1 if use_cubic => {
+            let Some(length) = cubic_path_length(&path) else {
+                return vec![-1.0];
+            };
+            let target = (x as f32).max(0.0).min(length);
+            match cubic_path_walk(&path, Some(target)) {
+                Some((_, Some(p))) => vec![f64::from(p[0]), f64::from(p[1])],
+                Some((_, None)) => Vec::new(),
+                None => vec![-1.0],
+            }
+        }
         1 => {
             let mut distance = x.max(0.0).min(path.perimeter(1e-6));
             let mut result = None;
@@ -214,8 +1003,76 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             vec![f64::from(inside || on_edge(&path, point))]
         }
         4 => {
-            let bounds = path.bounding_box();
-            vec![bounds.x0, bounds.y0, bounds.width(), bounds.height()]
+            let bounds = if use_cubic {
+                float_curve_bounds_with_arcs(&path, &arc_boxes).unwrap()
+            } else {
+                path.bounding_box()
+            };
+            if use_cubic {
+                vec![
+                    bounds.x0,
+                    bounds.y0,
+                    f64::from(enclosing_extent(bounds.x0 as f32, bounds.x1 as f32)),
+                    f64::from(enclosing_extent(bounds.y0 as f32, bounds.y1 as f32)),
+                ]
+            } else {
+                vec![bounds.x0, bounds.y0, bounds.width(), bounds.height()]
+            }
+        }
+        5 => {
+            let mut bounds = path.segments().next().map(|_| {
+                if use_cubic {
+                    float_curve_bounds_with_arcs(&path, &arc_boxes).unwrap()
+                } else {
+                    path.bounding_box()
+                }
+            });
+            let mut start = None;
+            let mut last_move = None;
+            let mut has_draw = false;
+            for element in path.iter() {
+                match element {
+                    PathEl::MoveTo(point) => {
+                        start = Some(point);
+                        last_move = Some(point);
+                    }
+                    PathEl::LineTo(_) | PathEl::QuadTo(_, _) | PathEl::CurveTo(_, _, _) => {
+                        has_draw = true
+                    }
+                    PathEl::ClosePath => {
+                        if let Some(point) = start {
+                            bounds = Some(bounds.map_or_else(
+                                || kurbo::Rect::from_points(point, point),
+                                |box_| box_.union_pt(point),
+                            ));
+                        }
+                    }
+                }
+            }
+            if !has_draw {
+                if let Some(point) = last_move {
+                    bounds = Some(bounds.map_or_else(
+                        || kurbo::Rect::from_points(point, point),
+                        |box_| box_.union_pt(point),
+                    ));
+                }
+            }
+            bounds.map_or_else(
+                || vec![0.0, 0.0, 0.0, 0.0, 0.0],
+                |bounds| {
+                    if use_cubic {
+                        vec![
+                            bounds.x0,
+                            bounds.y0,
+                            f64::from(enclosing_extent(bounds.x0 as f32, bounds.x1 as f32)),
+                            f64::from(enclosing_extent(bounds.y0 as f32, bounds.y1 as f32)),
+                            1.0,
+                        ]
+                    } else {
+                        vec![bounds.x0, bounds.y0, bounds.width(), bounds.height(), 1.0]
+                    }
+                },
+            )
         }
         _ if width <= 0.0 => vec![f64::from(on_edge(&path, point))],
         _ => {
@@ -251,6 +1108,31 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
                 || !style.dash_pattern.iter().any(|value| *value > 0.0)
             {
                 style.dash_pattern.clear();
+            }
+            if !style.dash_pattern.is_empty() && path_length >= 0.0 {
+                if path_length == 0.0 {
+                    style.dash_pattern.clear();
+                } else {
+                    let scale = path.perimeter(1e-6) / path_length;
+                    if !scale.is_finite() {
+                        return vec![-1.0];
+                    }
+                    if scale == 0.0 {
+                        style.dash_pattern.clear();
+                    }
+                    for dash in &mut style.dash_pattern {
+                        *dash *= scale;
+                        if !dash.is_finite() || *dash > f64::from(f32::MAX) {
+                            return vec![-1.0];
+                        }
+                    }
+                    style.dash_offset *= scale;
+                    if !style.dash_offset.is_finite()
+                        || style.dash_offset.abs() > f64::from(f32::MAX)
+                    {
+                        return vec![-1.0];
+                    }
+                }
             }
             if style.dash_pattern.len() % 2 == 1 {
                 let copy = style.dash_pattern.clone();
@@ -295,10 +1177,26 @@ pub(super) fn query(
     let evenodd = args.get(5).is_true();
     let miter = args.get(8).number_value(scope).unwrap();
     let offset = args.get(10).number_value(scope).unwrap();
+    let path_length = args.get(11).number_value(scope).unwrap();
+    let css_source = args.get(12).is_true();
+    // Check the encoded input before decoding to keep CSS inputs within the
+    // same work budget as attribute paths.
+    let decoded =
+        (css_source && source.len() <= 1_000_000).then(|| css_path(&source).unwrap_or_default());
     let values = measure(
-        &source,
+        decoded.as_deref().unwrap_or(&source),
         Query {
             op,
+            is_path: args.get(13).is_true(),
+            oval: args.get(14).is_true().then(|| {
+                [
+                    args.get(16).number_value(scope).unwrap(),
+                    args.get(17).number_value(scope).unwrap(),
+                    args.get(18).number_value(scope).unwrap(),
+                    args.get(19).number_value(scope).unwrap(),
+                ]
+            }),
+            is_rounded: args.get(15).is_true(),
             x,
             y,
             width,
@@ -308,12 +1206,231 @@ pub(super) fn query(
             miter,
             dashes: &dashes,
             offset,
+            path_length,
         },
     );
     let result = v8::Array::new(scope, values.len() as i32);
     for (index, value) in values.into_iter().enumerate() {
         let value = v8::Number::new(scope, value);
-        result.set_index(scope, index as u32, value.into());
+        // Create an own element without invoking a guest Array.prototype setter.
+        let key = v8::String::new(scope, &index.to_string()).unwrap();
+        result.create_data_property(scope, key.into(), value.into());
+    }
+    rv.set(result.into());
+}
+
+/// Find the viewport host in the node's current document realm, not the realm
+/// of a borrowed SVGGeometryElement method. Adoption can change that realm.
+fn viewport_provider<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(node) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !node_has_window_owner(scope, node) {
+        return;
+    }
+    let _dom = DomScope::for_object(scope, node);
+    let Some(root) = with_tree(Tree::root) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let Some(context) = document.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "layoutUsedSize") else {
+        return;
+    };
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, name.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let Some(value) = v8::String::new(scope, "value") else {
+        return;
+    };
+    if descriptor.has_own_property(scope, value.into()) != Some(true) {
+        return;
+    }
+    if let Some(provider) = descriptor.get(scope, value.into()) {
+        if provider.is_function() {
+            rv.set(provider);
+        }
+    }
+}
+
+fn screen_ctm_provider<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(node) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !node_has_window_owner(scope, node) {
+        return;
+    }
+    let _dom = DomScope::for_object(scope, node);
+    let Some(root) = with_tree(Tree::root) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let Some(context) = document.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "layoutSVGScreenCTM") else {
+        return;
+    };
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, name.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let Some(value) = v8::String::new(scope, "value") else {
+        return;
+    };
+    if descriptor.has_own_property(scope, value.into()) != Some(true) {
+        return;
+    }
+    if let Some(provider) = descriptor.get(scope, value.into()) {
+        if provider.is_function() {
+            rv.set(provider);
+        }
+    }
+}
+
+fn text_geometry_provider<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(node) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !node_has_window_owner(scope, node) {
+        return;
+    }
+    let _dom = DomScope::for_object(scope, node);
+    let Some(root) = with_tree(Tree::root) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let Some(context) = document.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "layoutSVGTextQuery") else {
+        return;
+    };
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, name.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let Some(value) = v8::String::new(scope, "value") else {
+        return;
+    };
+    if descriptor.has_own_property(scope, value.into()) != Some(true) {
+        return;
+    }
+    if let Some(provider) = descriptor.get(scope, value.into()) {
+        if provider.is_function() {
+            rv.set(provider);
+        }
+    }
+}
+
+fn transform_matrix(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    use svgtypes::TransformListToken::*;
+    let Ok(value) = v8::Local::<v8::String>::try_from(args.get(0)) else {
+        return;
+    };
+    if value.length() > 1_000_000 {
+        return;
+    }
+    let source = value.to_rust_string_lossy(scope);
+    if source.len() > 1_000_000 {
+        return;
+    }
+    let attribute = args.get(1).is_true();
+    if attribute
+        && source
+            .trim_end_matches([' ', '\t', '\n', '\r', '\u{c}'])
+            .ends_with(',')
+    {
+        return;
+    }
+    if attribute
+        && source
+            .as_bytes()
+            .windows(3)
+            .any(|w| w[0].is_ascii_digit() && w[1] == b'.' && !w[2].is_ascii_digit())
+    {
+        return;
+    }
+    let number = |n: f64| if attribute { f64::from(n as f32) } else { n };
+    let mut matrix = kurbo::Affine::IDENTITY;
+    for (count, item) in svgtypes::TransformListParser::from(source.as_str()).enumerate() {
+        if count >= 4096 {
+            return;
+        }
+        let Ok(item) = item else { return };
+        let next = match item {
+            Matrix { a, b, c, d, e, f } => kurbo::Affine::new([
+                number(a),
+                number(b),
+                number(c),
+                number(d),
+                number(e),
+                number(f),
+            ]),
+            Translate { tx, ty } => kurbo::Affine::translate((number(tx), number(ty))),
+            Scale { sx, sy } => kurbo::Affine::scale_non_uniform(number(sx), number(sy)),
+            Rotate { angle } => kurbo::Affine::rotate(number(angle).to_radians()),
+            SkewX { angle } => {
+                kurbo::Affine::new([1.0, 0.0, number(angle).to_radians().tan(), 1.0, 0.0, 0.0])
+            }
+            SkewY { angle } => {
+                kurbo::Affine::new([1.0, number(angle).to_radians().tan(), 0.0, 1.0, 0.0, 0.0])
+            }
+        };
+        matrix *= next;
+    }
+    let values = matrix.as_coeffs();
+    if values.iter().any(|v| !v.is_finite()) {
+        return;
+    }
+    let result = v8::Array::new(scope, 6);
+    for (index, value) in values.into_iter().enumerate() {
+        let value = v8::Number::new(scope, value);
+        let key = v8::String::new(scope, &index.to_string()).unwrap();
+        result.create_data_property(scope, key.into(), value.into());
     }
     rv.set(result.into());
 }
@@ -321,6 +1438,25 @@ pub(super) fn query(
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__svgGeometryNative", query);
+    bind_method(scope, global, "__svgTransformNative", transform_matrix);
+    bind_method(
+        scope,
+        global,
+        "__svgTextGeometryProviderNative",
+        text_geometry_provider,
+    );
+    bind_method(
+        scope,
+        global,
+        "__svgScreenCTMProviderNative",
+        screen_ctm_provider,
+    );
+    bind_method(
+        scope,
+        global,
+        "__svgViewportProviderNative",
+        viewport_provider,
+    );
     run_js(scope, include_str!("svg_geometry.js"));
 }
 

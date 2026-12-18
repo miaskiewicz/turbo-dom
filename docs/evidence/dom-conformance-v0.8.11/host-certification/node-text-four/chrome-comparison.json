@@ -1,0 +1,158 @@
+{
+  "Node-isSameNode": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "doctypes should be compared on reference",
+        0
+      ],
+      [
+        "elements should be compared on reference (namespaced element)",
+        0
+      ],
+      [
+        "elements should be compared on reference (namespaced attribute)",
+        0
+      ],
+      [
+        "processing instructions should be compared on reference",
+        0
+      ],
+      [
+        "text nodes should be compared on reference",
+        0
+      ],
+      [
+        "comments should be compared on reference",
+        0
+      ],
+      [
+        "document fragments should be compared on reference",
+        0
+      ],
+      [
+        "documents should be compared on reference",
+        0
+      ],
+      [
+        "attributes should be compared on reference",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "Node-isEqualNode": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "doctypes should be compared on name, public ID, and system ID",
+        0
+      ],
+      [
+        "elements should be compared on namespace, namespace prefix, local name, and number of attributes",
+        0
+      ],
+      [
+        "elements should be compared on attribute namespace, local name, and value",
+        0
+      ],
+      [
+        "processing instructions should be compared on target and data",
+        0
+      ],
+      [
+        "text nodes should be compared on data",
+        0
+      ],
+      [
+        "comments should be compared on data",
+        0
+      ],
+      [
+        "document fragments should not be compared based on properties",
+        0
+      ],
+      [
+        "documents should not be compared based on properties",
+        0
+      ],
+      [
+        "node equality testing should test descendant equality too",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "Text-wholeText": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "wholeText returns text of all Text nodes logically adjacent to the node, in document order.",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "Text-splitText": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Split text after end of data",
+        0
+      ],
+      [
+        "Split empty text",
+        0
+      ],
+      [
+        "Split text at beginning",
+        0
+      ],
+      [
+        "Split text at end",
+        0
+      ],
+      [
+        "Split root",
+        0
+      ],
+      [
+        "Split child",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  }
+}

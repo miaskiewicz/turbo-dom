@@ -1,0 +1,39 @@
+{
+  "base": "3323ea0e1",
+  "fix": "7639eaca33a24ad39ee7381f2f9aaf20579d5fcd",
+  "cause": "Captured RegExp.prototype.test performs a dynamic lookup of RegExp.prototype.exec. PNG source checks therefore reached page-patched exec through image and insertion paths.",
+  "change": "Call captured RegExp.prototype.exec directly and check for a non-null result. Original hostile sweep and allowlist are unchanged.",
+  "environment": "macOS arm64, cargo +1.98.0, reviewed patched SDK env from /private/tmp/pi-strict-sdk-env.sh; CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2",
+  "checks": [
+    {
+      "command": "cargo +1.98.0 test -p turbo-dom-browser-env every_member_avoids_page_patched_builtins",
+      "passed": 1,
+      "failed": 0,
+      "log": "default-hostile.log"
+    },
+    {
+      "command": "cargo +1.98.0 test -p turbo-dom-browser-env --features host-internals every_member_avoids_page_patched_builtins",
+      "passed": 1,
+      "failed": 0,
+      "log": "host-internals-hostile.log"
+    },
+    {
+      "command": "cargo +1.98.0 test -p turbo-dom-browser-env image_",
+      "passed": 45,
+      "failed": 0,
+      "log": "image-lifecycle.log"
+    },
+    {
+      "command": "cargo +1.98.0 test -p turbo-dom-browser-env --features host-internals image_",
+      "passed": 45,
+      "failed": 0,
+      "log": "host-image-lifecycle.log"
+    },
+    {
+      "command": "cargo +1.98.0 test -p turbo-dom-browser-env --features host-internals data_png",
+      "passed": 14,
+      "failed": 0,
+      "log": "png.log"
+    }
+  ]
+}

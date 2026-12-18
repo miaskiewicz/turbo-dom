@@ -122,3 +122,48 @@ fn nested_absolute_anchors_to_absolute_ancestor() {
         label[0]
     );
 }
+
+#[test]
+fn logical_sizes_and_insets_reach_static_layout() {
+    let f = lay(
+        r"<style>body{margin:0}.box{inline-size:52px;block-size:52px;background:red}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px;background:#00ff00}</style><div class=box></div><div class=placed></div>",
+        400.0,
+    );
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 52.0, 52.0]));
+    assert_eq!(rect(&f, GREEN), Some([90.0, 110.0, 20.0, 20.0]));
+}
+
+#[test]
+fn logical_size_controls_image_box() {
+    let f = lay(
+        r#"<style>body{margin:0}img{inline-size:52px;block-size:52px;background:red}</style><img src="missing.png" width="300" height="150">"#,
+        400.0,
+    );
+    let bounds = rect(&f, RED).expect("image box");
+    assert_eq!(&bounds[2..], &[52.0, 52.0]);
+}
+
+#[test]
+fn logical_box_invalid_whitespace_preserves_cascade_semantics() {
+    let html = "<style>body{margin:0}.parent{--v:1px\u{a0};width:100px}.child{width:40px;inline-size:var(--v);height:10px;background:red}.placed{position:absolute;left:40px;inset-inline-start:1px\u{a0};top:20px;width:10px;height:10px;background:#00ff00}</style><div class=parent><div class=child></div></div><div class=placed></div>";
+    let f = lay(html, 400.0);
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 100.0, 10.0]));
+    assert_eq!(rect(&f, GREEN), Some([40.0, 20.0, 10.0, 10.0]));
+}
+
+#[test]
+fn logical_limits_vertical_and_rtl_match_chrome() {
+    // Chrome for Testing 158: [[0,0,80,20],[60,20,40,70],[295,150,20,10]].
+    let html = "<style>body{margin:0}#a{inline-size:100px;min-inline-size:60px;max-inline-size:80px;block-size:10px;min-block-size:20px;max-block-size:30px;background:red}#p{writing-mode:vertical-rl;width:100px;height:100px}#b{inline-size:60px;min-inline-size:70px;max-inline-size:80px;block-size:30px;min-block-size:40px;max-block-size:50px;background:#00ff00}#q{position:absolute;left:200px;top:150px;width:120px;height:20px}#c{position:absolute;direction:rtl;inset-inline-start:5px;top:0;inline-size:20px;block-size:10px;background:blue}</style><div id=a></div><div id=p><div id=b></div></div><div id=q><div id=c></div></div>";
+    let f = lay(html, 400.0);
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 80.0, 20.0]));
+    assert_eq!(rect(&f, GREEN), Some([60.0, 20.0, 40.0, 70.0]));
+    assert_eq!(rect(&f, (0, 0, 255)), Some([295.0, 150.0, 20.0, 10.0]));
+}
+
+#[test]
+fn logical_important_geometry_matches_chrome() {
+    let html = "<style>body{margin:0}#p{position:relative;width:100px;height:80px}#x{position:absolute;width:40px!important;inline-size:52px !IMPORTANT;direction:rtl!important;direction:ltr ! IMPORTANT;inset-inline-start:5px;top:7px;block-size:10px;background:red}</style><div id=p><div id=x></div></div>";
+    let layout = lay(html, 400.0);
+    assert_eq!(rect(&layout, RED), Some([5.0, 7.0, 52.0, 10.0]));
+}

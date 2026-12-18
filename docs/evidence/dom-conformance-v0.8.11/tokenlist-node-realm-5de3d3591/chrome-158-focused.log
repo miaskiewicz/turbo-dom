@@ -1,0 +1,23 @@
+✔ same-realm route requires exact evidence and resource closure (0.953542ms)
+✔ real pinned worker runs both inventories and rejects drift (1251.118292ms)
+✔ real worker exposes product faults and refuses lost listener assertions (1147.19625ms)
+✔ saved reports need current same-realm evidence in every consumer (8.943166ms)
+✔ one pinned token-list route needs both realm and callback evidence (0.918167ms)
+✔ real token-list fixture passes all six original rows in the runtime realm (106.545041ms)
+✔ real callback and foreign-error controls reject lost or swallowed assertions (626.314459ms)
+✔ empty iteration retains actual WPT failures and altered inventory rejects (214.154375ms)
+✔ Array aliases and method replacements cannot certify a Node intrinsic realm (210.7985ms)
+✔ changed pinned bytes, extra resources and root escapes reject (462.216333ms)
+✔ old local DOMTokenList results fail closed without losing failures (1.833167ms)
+✔ proof-backed rows remain provisional (0.207584ms)
+✔ combined plan restores all three exact routes (33.060875ms)
+✔ planner labels the exact adapted local route provisional (0.068125ms)
+✔ valid proof stays provisional through comparison, oracle and uncovered reports (0.390333ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2526.264666

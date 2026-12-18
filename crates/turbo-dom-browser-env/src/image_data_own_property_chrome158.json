@@ -1,0 +1,50 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "364119b836b430fb060d7c6d06d245d036ca6c4121509ebc24e7cef1221f0673",
+  "result": [
+    {
+      "before": {
+        "pixelFormat": "rgba-unorm8",
+        "ownKeys": [
+          "data"
+        ],
+        "ownDescriptor": {
+          "valueIdentity": true,
+          "writable": false,
+          "enumerable": true,
+          "configurable": true
+        },
+        "getterIdentity": true
+      },
+      "shadow": [
+        "shadow",
+        true
+      ],
+      "after": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "before": {
+        "pixelFormat": "rgba-float16",
+        "ownKeys": [],
+        "ownDescriptor": null,
+        "getterIdentity": true
+      },
+      "shadow": [
+        "shadow",
+        true
+      ],
+      "after": [
+        true,
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

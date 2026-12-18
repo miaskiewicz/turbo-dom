@@ -1,0 +1,106 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "rust-listener-errors-probe.js",
+  "probeSha256": "f0a61703e83b97018e8ab5f80bcf383c3b640eae1068f927afc830e4b19e12a9",
+  "collector": "rust-listener-errors-chrome-control.mjs",
+  "collectorSha256": "bf4df7abfc3b78956b354c8865b1b9ed0a0836e0ec5bf87db8db8a68877d07b0",
+  "capturedAtUtc": "2026-12-16T02:18:30.717Z",
+  "result": [
+    {
+      "kind": "getter-caught",
+      "errors": [],
+      "gets": 1,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "previous-caught",
+      "errors": [],
+      "gets": 0,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "null",
+      "errors": [],
+      "gets": 0,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "missing",
+      "errors": [],
+      "gets": 0,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "getter-throws",
+      "errors": [
+        [
+          "Error",
+          false,
+          true,
+          true
+        ]
+      ],
+      "gets": 1,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "callable",
+      "errors": [],
+      "gets": 0,
+      "calls": 1,
+      "coerces": 0,
+      "receiver": true,
+      "eventArgument": true,
+      "returned": true,
+      "restored": true
+    },
+    {
+      "kind": "noncallable-object",
+      "errors": [],
+      "gets": 1,
+      "calls": 0,
+      "coerces": 0,
+      "receiver": false,
+      "eventArgument": false,
+      "returned": true,
+      "restored": true
+    }
+  ]
+}

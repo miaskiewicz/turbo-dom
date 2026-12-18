@@ -1,0 +1,170 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "text-realm-probe.js",
+  "probeSha256": "651709e97217660a73fc4765b8c4649d6872774f0946e88636599544ad19a9a2",
+  "collector": "text-realm-chrome-control.mjs",
+  "collectorSha256": "f625f09971d6014c151515d0435ae77578a8b94acde2bfa2adad2a753569ed8b",
+  "capturedAtUtc": "2026-12-15T13:23:04.658Z",
+  "result": {
+    "constructors": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "conversion": [
+      "",
+      "",
+      "null",
+      "4",
+      "TypeError",
+      "TypeError"
+    ],
+    "constructed": [
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ],
+    "subclass": [
+      true,
+      true,
+      false,
+      true,
+      "sub"
+    ],
+    "reflect": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true
+    ],
+    "cdata": [
+      true,
+      true,
+      true,
+      false,
+      "TypeError"
+    ],
+    "factories": [
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ],
+      [
+        true,
+        true,
+        false
+      ]
+    ],
+    "factoryDocuments": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "adopt": [
+      [
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      true
+    ],
+    "clone": [
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ],
+    "import": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true
+    ],
+    "split": [
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ],
+    "cdataAdopt": [
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "constructOverride": null
+  }
+}

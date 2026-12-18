@@ -1,0 +1,122 @@
+{
+  "kind": "independent small direct Observable control; no WPT battery",
+  "implementation": "uncommitted Observable follow-up based on 5c2fc122e3da639da3450cfbe462ae65d13559e1",
+  "probeSha256": "141191756099514935b6a7506bc9ec2ee3439845913bb948ee41843c6239fc96",
+  "browserVersion": "158.0.8127.88",
+  "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--js-flags=--expose-gc"
+  ],
+  "candidate": {
+    "map": [
+      0,
+      1
+    ],
+    "flatMap": [
+      1,
+      2
+    ],
+    "switchMap": [
+      1,
+      2
+    ],
+    "reportedErrors": [
+      "observer",
+      "source",
+      "late"
+    ],
+    "promiseSpecies": {
+      "error": "species accessed"
+    },
+    "promiseConstructorReads": 1,
+    "asyncFirst": 1,
+    "asyncReturnUnhandled": [
+      "return rejection"
+    ],
+    "syncDoneResult": {
+      "error": "done value read"
+    },
+    "syncDoneValueReads": 1,
+    "syncPreAbortedIteratorCalls": 0,
+    "asyncDoneResult": {
+      "value": []
+    },
+    "asyncDoneValueReads": 0,
+    "asyncPreAbortedIteratorCalls": 0,
+    "reduceUndefined": 1,
+    "externalSignalTerminal": {
+      "sameReason": true
+    },
+    "externalSignalInactive": true,
+    "externalSignalReasonMatches": true,
+    "externalSignalSubscribe": "ok",
+    "externalSignalCallbackRan": true,
+    "gc": {
+      "subscriberRetained": false,
+      "controlRetained": false,
+      "sourceAlive": true
+    }
+  },
+  "chrome": {
+    "map": [
+      0,
+      1
+    ],
+    "flatMap": [
+      1,
+      2
+    ],
+    "switchMap": [
+      1,
+      2
+    ],
+    "reportedErrors": [
+      "observer",
+      "source",
+      "late"
+    ],
+    "promiseSpecies": {
+      "value": [
+        1
+      ]
+    },
+    "promiseConstructorReads": 0,
+    "asyncFirst": 1,
+    "asyncReturnUnhandled": [
+      "return rejection"
+    ],
+    "syncDoneResult": {
+      "error": "done value read"
+    },
+    "syncDoneValueReads": 1,
+    "syncPreAbortedIteratorCalls": 0,
+    "asyncDoneResult": {
+      "value": []
+    },
+    "asyncDoneValueReads": 0,
+    "asyncPreAbortedIteratorCalls": 0,
+    "reduceUndefined": 1,
+    "externalSignalTerminal": {
+      "sameReason": true
+    },
+    "externalSignalInactive": true,
+    "externalSignalReasonMatches": true,
+    "externalSignalSubscribe": "ok",
+    "externalSignalCallbackRan": true,
+    "gc": {
+      "subscriberRetained": false,
+      "controlRetained": false,
+      "sourceAlive": true
+    }
+  },
+  "sourceSha256": {
+    "src/runtime/observable.mjs": "0689283b71b47c0d067f2acd76b36d46cdbebbd58a166d13293994c1a95d92af",
+    "src/runtime/error-reporting.mjs": "712404374039bbcecb3cd47d3915767d75bbcee755084dec2f5ff5fc8db43155",
+    "src/runtime/events.mjs": "a8c22e9bbcb9ff0ac77d85d3c60e29ad88d47d7e66e49370ca48ac31b4e11c52",
+    "src/runtime/window.mjs": "8a6eb673262c46923c86c315970c80f5a883ee180318cbe75e07cf8ecba5002c"
+  },
+  "note": "Independent probe rerun by product author; not a new independent review approval. Baseline v1 retained in observable-review-control-v1.json."
+}

@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "7c1e278a98990b9d1525025483b57477ecb3cbc0",
+  "trackedStatus": "",
+  "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "builtAtUTC": "2026-12-14T21:54:07.844631+00:00",
+  "commands": {
+    "native": "source /private/tmp/turbo-surf-v0810-sdk/env.sh; export CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true; cargo build --offline -p turbo-dom-browser-env --features host-internals --example parity_probe --example wpt_document_probe --example wpt_async_probe --example wpt_classic_probe",
+    "parser": "source /private/tmp/turbo-surf-v0810-sdk/env.sh; export CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true; ./node_modules/.bin/napi build --platform",
+    "css": "source /private/tmp/turbo-surf-v0810-sdk/env.sh; export CARGO_TARGET_DIR=/private/tmp/turbo-dom-wpt-target CARGO_NET_OFFLINE=true; cargo build --locked --release --no-default-features --features napi-bind,css-backend --target aarch64-apple-darwin; cp /private/tmp/turbo-dom-wpt-target/aarch64-apple-darwin/release/libturbo_dom_parser.dylib native-css/turbo-dom-css.darwin-arm64.node"
+  },
+  "binarySha256": {
+    "/Users/grzegorz/github-flux/turbo-dom/turbo-dom-parser.darwin-arm64.node": "bb9ef137936dc6c46f7fd4eb3ebe0bffb458c57f1fdf1e0d5c3f130979b4f41e",
+    "/Users/grzegorz/github-flux/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node": "d181920d041cb45e48005140397e248fea59e37fea0de123657e931a6546d640",
+    "/private/tmp/turbo-dom-wpt-target/debug/examples/parity_probe": "8bd09e911f0af11d836fabc1daa8d22dc6d4dbbe9ec35029cac9b215022e6564",
+    "/private/tmp/turbo-dom-wpt-target/debug/examples/wpt_document_probe": "9ebaa71f1b9aa30b90a49dee671b7b13d387bdef2b2c07f579c5b0825e94d391",
+    "/private/tmp/turbo-dom-wpt-target/debug/examples/wpt_async_probe": "c53b803a1029f866f022c33a0dee8118f04c4fe7f0805d9f9223ec33d57a3e99",
+    "/private/tmp/turbo-dom-wpt-target/debug/examples/wpt_classic_probe": "56f996caf453589437d7e0ae9674903e3c80ca1a0038f26d322cefefd0c3cbeb"
+  },
+  "sdk": {
+    "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34"
+  },
+  "generation": "Pinned V8 and tiny-skia generated into /private/tmp and compared file-by-file to ignored source trees; self-referential crate symlinks preserved. Initial npm/parser and CSS helper prebuilds failed attempting to delete V8 symlink; verified files restored before direct equivalent builds.",
+  "logs": [
+    "/private/tmp/turbo-dom-final-native-build.log",
+    "/private/tmp/turbo-dom-final-parser-direct.log",
+    "/private/tmp/turbo-dom-final-css-direct.log",
+    "/private/tmp/turbo-dom-final-parser-build.log",
+    "/private/tmp/turbo-dom-final-css-build.log"
+  ]
+}

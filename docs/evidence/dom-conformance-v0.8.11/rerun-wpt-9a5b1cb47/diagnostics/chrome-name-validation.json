@@ -1,0 +1,98 @@
+{
+  "sourceState": {
+    "dirty": false,
+    "status": "",
+    "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "9a5b1cb478e40b7f1f846b4d016c2667bd861d15",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 5,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/name-validation.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/name-validation.html": "aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "Valid and invalid characters in createElement.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid and invalid characters in createElementNS and createDocument.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid and invalid characters in setAttribute, toggleAttribute, and createAttribute.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid and invalid characters in setAttributeNS and createAttributeNS.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Valid and invalid characters in createDocumentType.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/name-validation.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

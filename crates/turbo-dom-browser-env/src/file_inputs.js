@@ -37,13 +37,13 @@
 
   // The embedder's File interface, captured before guest code (see capture_file_host).
   let host = null;
-  g.__fileInputHost = function (File) {
+  g.__fileInputHost = function (File, prepare = false) {
     if (typeof File !== 'function') return;
     const prototype = File.prototype, blob = Object.getPrototypeOf(prototype);
     const getter = (object, name) => { const descriptor = object && describe(object, name); return descriptor && typeof descriptor.get === 'function' ? descriptor.get : null; };
     const branded = getter(prototype, 'name');
     const read = (accessor, name) => accessor ? (file) => apply(accessor, file, []) : (file) => file[name];
-    host = {
+    const next = {
       File,
       isFile: branded ? (value) => { if (value === null || typeof value !== 'object') return false; try { apply(branded, value, []); return true; } catch { return false; } }
         : (value) => value instanceof File,
@@ -51,6 +51,11 @@
       // Genuine Blob.size, captured here so a guest `size` override cannot evade the quota.
       size: read(getter(blob, 'size'), 'size'),
     };
+    if (prepare) {
+      const previous = host;
+      return {commit: () => { host = next; }, rollback: () => { host = previous; }};
+    }
+    host = next;
   };
   const isFile = (value) => host !== null && host.isFile(value);
   const newFile = (parts, name, type, lastModified) => {

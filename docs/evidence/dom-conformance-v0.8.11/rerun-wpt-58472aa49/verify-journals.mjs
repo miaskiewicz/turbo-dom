@@ -1,0 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {readJournal} from '/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/run-journal.mjs';
+const expected='2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3';
+const rows=[['npm','/private/tmp/dom-npm-58472aa49.json','/private/tmp/dom-npm-58472aa49.journal'],['browserEnv','/private/tmp/dom-browserenv-58472aa49.json','/private/tmp/dom-browserenv-58472aa49.journal'],['chrome','/private/tmp/dom-chrome-58472aa49.report.json','/private/tmp/dom-chrome-58472aa49.journal.jsonl']];
+for(const [host,reportPath,journalPath] of rows){const r=JSON.parse(readFileSync(reportPath)),j=readJournal(readFileSync(journalPath,'utf8'));if(r.engine!==host||r.implementation!=='58472aa49693b454fe9426f339bc5ae14bae9c8f'||r.selection?.sha256!==expected||r.selection.variants!==401||j.state!=='recorded'||j.records.length!==401||JSON.stringify(j.records)!==JSON.stringify(r.reports))throw Error('journal/report mismatch '+host);console.log(host,JSON.stringify(r.totals));}

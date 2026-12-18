@@ -136,21 +136,28 @@ pub(crate) fn resolve_inline_svg_styles(
     tree: &mut Tree,
     css: &str,
     viewport: crate::Viewport,
+    ordered_author_css: Option<&str>,
 ) -> bool {
     let roots = svg_roots(tree);
     if roots.is_empty() {
         return false;
     }
     turbo_dom_layout::set_media_viewport_height(viewport.height as f32);
-    let styled = turbo_dom_layout::style_html_tree(
-        tree,
-        "",
-        viewport.width as f32,
-        &turbo_dom_layout::HtmlOptions {
-            linked_css: css,
-            ..Default::default()
-        },
-    );
+    let style = |tree: &Tree| {
+        turbo_dom_layout::style_html_tree(
+            tree,
+            "",
+            viewport.width as f32,
+            &turbo_dom_layout::HtmlOptions {
+                linked_css: css,
+                ..Default::default()
+            },
+        )
+    };
+    let styled = match ordered_author_css {
+        Some(css) => turbo_dom_layout::with_document_author_css(tree, css, style),
+        None => style(tree),
+    };
     let mut pending: Vec<_> = styled.iter().collect();
     while let Some(node) = pending.pop() {
         if let Some(element) = node.as_element() {
@@ -522,6 +529,7 @@ fn no_decoder_for_format(format: Option<Format>) -> bool {
         || (matches!(format, Some(Format::Jxl)) && !cfg!(feature = "jxl"))
 }
 
+#[must_use]
 pub fn decode(bytes: &[u8]) -> Option<DecodedImage> {
     if is_svg(bytes) {
         return decode_svg(bytes);

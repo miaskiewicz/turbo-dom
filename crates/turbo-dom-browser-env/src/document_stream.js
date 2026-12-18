@@ -6,7 +6,7 @@
   const StringValue=String, TypeErrorValue=TypeError, Exception=ns.DOMException;
   const EventValue=Event, descriptor=Object.getOwnPropertyDescriptor;
   const own=Object.hasOwn, create=Object.create;
-  const seedLocation=ns.seedFrameLocation;delete ns.seedFrameLocation;
+  const seedLocation=ns.seedFrameLocation,seedHostLocation=ns.seedHostLocation;delete ns.seedFrameLocation;delete ns.seedHostLocation;
   const clear=ns.clearDocumentStreamEvents; delete ns.clearDocumentStreamEvents;
   const contextDocument=g.document, previousReady=descriptor(Document.prototype,'readyState');
   const previousGetter=own(previousReady,'get')?previousReady.get:undefined, previousValue=own(previousReady,'value')?previousReady.value:undefined;
@@ -16,6 +16,7 @@
   function emit(doc,type,bubbles){const init=create(null);init.bubbles=!!bubbles;native('event',doc===g?contextDocument:doc,new EventValue(type,init),doc===g);}
   native('register',function(operation,doc,value){
     if(operation==='seedLocation'){if(seedLocation)seedLocation(value);return;}
+    if(operation==='seedHostLocation')return seedHostLocation?seedHostLocation(value):false;
     if(operation==='registerReady'){return prepareReady(doc);}
     if(operation==='clear'){clear(doc,value);return;}
     if(!native('phase',doc,value,2))return;

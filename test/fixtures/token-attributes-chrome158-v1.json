@@ -1,0 +1,4697 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "token-attributes-probe.js",
+  "probeSha256": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3",
+  "collector": "token-attributes-chrome-control.mjs",
+  "collectorSha256": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f",
+  "capturedAtUtc": "2026-12-15T21:10:24.348Z",
+  "result": {
+    "matrix": [
+      [
+        "http://www.w3.org/1999/xhtml",
+        "a",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "a",
+        "relList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "a",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "a",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "a",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "area",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "area",
+        "relList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "area",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "area",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "area",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "link",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "link",
+        "relList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "link",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "link",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "link",
+        "sizes",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "iframe",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "iframe",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "iframe",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "iframe",
+        "sandbox",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "iframe",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "output",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "output",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "output",
+        "htmlFor",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "output",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "output",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "td",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "td",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "td",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "td",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "td",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "th",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "th",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "th",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "th",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1999/xhtml",
+        "th",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "a",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "a",
+        "relList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "a",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "a",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "a",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "area",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "area",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "area",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "area",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "area",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "link",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "link",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "link",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "link",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "link",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "iframe",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "iframe",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "iframe",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "iframe",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "iframe",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "output",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "output",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "output",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "output",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "output",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "td",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "td",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "td",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "td",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "td",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "th",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "th",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "th",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "th",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/2000/svg",
+        "th",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "a",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "a",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "a",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "a",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "a",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "area",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "area",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "area",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "area",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "area",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "link",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "link",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "link",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "link",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "link",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "iframe",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "iframe",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "iframe",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "iframe",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "iframe",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "output",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "output",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "output",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "output",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "output",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "td",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "td",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "td",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "td",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "td",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "th",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "th",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "th",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "th",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://www.w3.org/1998/Math/MathML",
+        "th",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "a",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "a",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "a",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "a",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "a",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "area",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "area",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "area",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "area",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "area",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "link",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "link",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "link",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "link",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "link",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "iframe",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "iframe",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "iframe",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "iframe",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "iframe",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "output",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "output",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "output",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "output",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "output",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "td",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "td",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "td",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "td",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "td",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "th",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "http://example.com/",
+        "th",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "th",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "th",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "http://example.com/",
+        "th",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "a",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "a",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "a",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "a",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "a",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "area",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "area",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "area",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "area",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "area",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "link",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "link",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "link",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "link",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "link",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "iframe",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "iframe",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "iframe",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "iframe",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "iframe",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "output",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "output",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "output",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "output",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "output",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "td",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "td",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "td",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "td",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "td",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "th",
+        "classList",
+        true,
+        "[object DOMTokenList]"
+      ],
+      [
+        "",
+        "th",
+        "relList",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "th",
+        "htmlFor",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "th",
+        "sandbox",
+        false,
+        "[object Undefined]"
+      ],
+      [
+        "",
+        "th",
+        "sizes",
+        false,
+        "[object Undefined]"
+      ]
+    ],
+    "cases": [
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "a",
+        "property": "classList",
+        "attr": "class",
+        "constructor": "HTMLAnchorElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noopener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "opener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "alternate",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "author",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "canonical",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "external",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "help",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "license",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "manifest",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "next",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "pingback",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prerender",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prev",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "search",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "tag",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "expect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "error": "TypeError"
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "class",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "class",
+              null,
+              ""
+            ],
+            [
+              "class",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "a",
+        "property": "relList",
+        "attr": "rel",
+        "constructor": "HTMLAnchorElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": true
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": false
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": false
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": false
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": false
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "next",
+            {
+              "value": false
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": false
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": false
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": false
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "rel",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "rel",
+              null,
+              ""
+            ],
+            [
+              "rel",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "area",
+        "property": "relList",
+        "attr": "rel",
+        "constructor": "HTMLAreaElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": true
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": false
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": false
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": false
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": false
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "next",
+            {
+              "value": false
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": false
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": false
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": false
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "rel",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "rel",
+              null,
+              ""
+            ],
+            [
+              "rel",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "link",
+        "property": "relList",
+        "attr": "rel",
+        "constructor": "HTMLLinkElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": false
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": false
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": false
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": false
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": true
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": true
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": true
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": true
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": true
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": true
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": true
+            }
+          ],
+          [
+            "next",
+            {
+              "value": true
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": true
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": true
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": true
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": true
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": true
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": true
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": true
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": false
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "rel",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "rel",
+              null,
+              ""
+            ],
+            [
+              "rel",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "link",
+        "property": "sizes",
+        "attr": "sizes",
+        "constructor": "HTMLLinkElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noopener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "opener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "alternate",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "author",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "canonical",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "external",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "help",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "license",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "manifest",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "next",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "pingback",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prerender",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prev",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "search",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "tag",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "expect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "error": "TypeError"
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "sizes",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "sizes",
+              null,
+              ""
+            ],
+            [
+              "sizes",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "iframe",
+        "property": "sandbox",
+        "attr": "sandbox",
+        "constructor": "HTMLIFrameElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": false
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": false
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": false
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": false
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": false
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": false
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": false
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": false
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "next",
+            {
+              "value": false
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": false
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": false
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": true
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": true
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "sandbox",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "sandbox",
+              null,
+              ""
+            ],
+            [
+              "sandbox",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "output",
+        "property": "htmlFor",
+        "attr": "for",
+        "constructor": "HTMLOutputElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noopener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "opener",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "alternate",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "author",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "canonical",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "external",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "help",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "license",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "manifest",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "next",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "pingback",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "preload",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prerender",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "prev",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "search",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "tag",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "expect",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "error": "TypeError"
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "error": "TypeError"
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "for",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "for",
+              null,
+              ""
+            ],
+            [
+              "for",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/1999/xhtml",
+        "tag": "form",
+        "property": "relList",
+        "attr": "rel",
+        "constructor": "HTMLFormElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": true
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": false
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": false
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": false
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": false
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "next",
+            {
+              "value": false
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": false
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": false
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": false
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "rel",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "rel",
+              null,
+              ""
+            ],
+            [
+              "rel",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      },
+      {
+        "ns": "http://www.w3.org/2000/svg",
+        "tag": "a",
+        "property": "relList",
+        "attr": "rel",
+        "constructor": "SVGAElement",
+        "same": true,
+        "distinct": true,
+        "listConstructor": "DOMTokenList",
+        "global": true,
+        "supports": [
+          [
+            "",
+            {
+              "value": false
+            }
+          ],
+          [
+            "NOOPENER",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noopener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "noreferrer",
+            {
+              "value": true
+            }
+          ],
+          [
+            "opener",
+            {
+              "value": true
+            }
+          ],
+          [
+            "alternate",
+            {
+              "value": false
+            }
+          ],
+          [
+            "author",
+            {
+              "value": false
+            }
+          ],
+          [
+            "bookmark",
+            {
+              "value": false
+            }
+          ],
+          [
+            "canonical",
+            {
+              "value": false
+            }
+          ],
+          [
+            "compression-dictionary",
+            {
+              "value": false
+            }
+          ],
+          [
+            "dns-prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "external",
+            {
+              "value": false
+            }
+          ],
+          [
+            "help",
+            {
+              "value": false
+            }
+          ],
+          [
+            "icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "license",
+            {
+              "value": false
+            }
+          ],
+          [
+            "manifest",
+            {
+              "value": false
+            }
+          ],
+          [
+            "modulepreload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "next",
+            {
+              "value": false
+            }
+          ],
+          [
+            "nofollow",
+            {
+              "value": false
+            }
+          ],
+          [
+            "pingback",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preconnect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prefetch",
+            {
+              "value": false
+            }
+          ],
+          [
+            "preload",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prerender",
+            {
+              "value": false
+            }
+          ],
+          [
+            "prev",
+            {
+              "value": false
+            }
+          ],
+          [
+            "privacy-policy",
+            {
+              "value": false
+            }
+          ],
+          [
+            "search",
+            {
+              "value": false
+            }
+          ],
+          [
+            "stylesheet",
+            {
+              "value": false
+            }
+          ],
+          [
+            "tag",
+            {
+              "value": false
+            }
+          ],
+          [
+            "terms-of-service",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon",
+            {
+              "value": false
+            }
+          ],
+          [
+            "apple-touch-icon-precomposed",
+            {
+              "value": false
+            }
+          ],
+          [
+            "expect",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-downloads",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-forms",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-modals",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-orientation-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-lock",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-popups-to-escape-sandbox",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-presentation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-origin",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-scripts",
+            {
+              "value": false
+            }
+          ],
+          [
+            "ALLOW-SCRIPTS",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-storage-access-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-by-user-activation",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-top-navigation-to-custom-protocols",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-same-site-none-cookies",
+            {
+              "value": false
+            }
+          ],
+          [
+            "allow-pointer-locK",
+            {
+              "value": false
+            }
+          ]
+        ],
+        "empty": [
+          "",
+          [
+            [
+              "rel",
+              null,
+              null
+            ]
+          ]
+        ],
+        "value": [
+          " a\ta b ",
+          " a\ta b ",
+          [
+            "a",
+            "b"
+          ],
+          " a\ta b ",
+          "foreign"
+        ],
+        "add": [
+          "a b c",
+          [
+            [
+              "rel",
+              null,
+              ""
+            ],
+            [
+              "rel",
+              null,
+              " a\ta b "
+            ]
+          ]
+        ],
+        "forward": [
+          [
+            "via"
+          ],
+          "a b c",
+          "a b c"
+        ],
+        "private": {
+          "value": [
+            true,
+            "a b c private",
+            0
+          ]
+        },
+        "forged": [
+          {
+            "error": "TypeError"
+          },
+          {
+            "error": "TypeError"
+          },
+          0,
+          0
+        ]
+      }
+    ],
+    "strings": [
+      [
+        "label",
+        "HTMLLabelElement",
+        "string",
+        "null",
+        "null"
+      ],
+      [
+        "script",
+        "HTMLScriptElement",
+        "string",
+        "null",
+        "null"
+      ],
+      [
+        "template",
+        "HTMLTemplateElement",
+        "string",
+        "null",
+        "null"
+      ]
+    ],
+    "meta": [
+      [
+        "add",
+        true,
+        true,
+        true,
+        0
+      ],
+      [
+        "contains",
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        "item",
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        "length",
+        true,
+        true,
+        null,
+        null
+      ],
+      [
+        "remove",
+        true,
+        true,
+        true,
+        0
+      ],
+      [
+        "replace",
+        true,
+        true,
+        true,
+        2
+      ],
+      [
+        "supports",
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        "toggle",
+        true,
+        true,
+        true,
+        1
+      ],
+      [
+        "toString",
+        true,
+        true,
+        true,
+        0
+      ],
+      [
+        "value",
+        true,
+        true,
+        null,
+        null
+      ]
+    ],
+    "constructor": {
+      "error": "TypeError"
+    }
+  }
+}

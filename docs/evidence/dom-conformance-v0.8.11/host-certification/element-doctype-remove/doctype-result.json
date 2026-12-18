@@ -1,0 +1,118 @@
+{
+  "hashes": {
+    "dom/nodes/DocumentType-remove.html": "85c800bf2bd6eab0849db20b214e479ecb46e03ad7145b4a1d269dfe980b3083",
+    "dom/nodes/ChildNode-remove.js": "f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "doctype should support remove()",
+            0
+          ],
+          [
+            "remove() should work if doctype doesn't have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent and siblings",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "doctype should support remove()",
+            0
+          ],
+          [
+            "remove() should work if doctype doesn't have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent and siblings",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "doctype should support remove()",
+            0
+          ],
+          [
+            "remove() should work if doctype doesn't have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent",
+            1
+          ],
+          [
+            "remove() should work if doctype does have a parent and siblings",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "doctype should support remove()",
+            0
+          ],
+          [
+            "remove() should work if doctype doesn't have a parent",
+            0
+          ],
+          [
+            "remove() should work if doctype does have a parent",
+            1
+          ],
+          [
+            "remove() should work if doctype does have a parent and siblings",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "README.md": {
+    "sha256": "a5d2620fa8b84b34ea9990e65d8b15bd7717f79be8cf69093a0891b8b9a00de8",
+    "bytes": 8645
+  },
+  "audit-exact-coverage.cjs": {
+    "sha256": "a6fe3da37b612ea70859185c3612569f4f23a383dcb71cd75283d30ebf358d94",
+    "bytes": 2901
+  },
+  "author-overlay-v2-manifest.json": {
+    "sha256": "877e5cdfb3dd582a04866892c76727cbc8c213f4fbb4e74ba2eea01f63f08676",
+    "bytes": 1499
+  },
+  "author-overlay-v2.patch.gz": {
+    "sha256": "1b71ca60c7cd9317584e61c3be4d9e6512ff52d8d3b773e95481a0d4a3605492",
+    "bytes": 7809
+  },
+  "coverage-controls-chrome158.json": {
+    "sha256": "dc3d3cb911febc2f268200549978f9f4cd39bdbe6a7c35f0251f254a0e888a4b",
+    "bytes": 1032
+  },
+  "coverage-controls-focused.log": {
+    "sha256": "848a2f8d3b45e24c02111b7aa8fd31b10d98d3b7af0a897c5bb009507dfdbe00",
+    "bytes": 554
+  },
+  "coverage-replay.json": {
+    "sha256": "fbe97ffede1beaecb55de7cd9ac0919f0ad3cedb9f12c843646b3c9f8f7c64f5",
+    "bytes": 414
+  },
+  "exact-coverage.json": {
+    "sha256": "0ba391868f466a5e9d3f1661181ab585d09c7484ba08c4ced4972af20589f910",
+    "bytes": 83589
+  },
+  "existing-event-host.log": {
+    "sha256": "678e3133e3dc3b13e1c02e195da8080c730bd20c26160d5528634f8c4d41d684",
+    "bytes": 446
+  },
+  "final-normal-hook.log.gz": {
+    "sha256": "48639e2cb1dde171fbab4ca2e38ea930642763170a9f1720c706a06d44b03af1",
+    "bytes": 54100
+  },
+  "first-normal-hook.log.gz": {
+    "sha256": "935c414becfd97d050cc57f64aa51ea88e41e526fb2fd167623702447b0eb76b",
+    "bytes": 53532
+  },
+  "focused-regressions.log": {
+    "sha256": "650ef825bbbc45537a25b131caaabd74eed8eeb13b29f341b9e2f78a20ec180a",
+    "bytes": 15845
+  },
+  "overlay-v2-proof.json.gz": {
+    "sha256": "8e3e652ff6b4e522fb6caedd082b8b5cc3b5382f4b4feda1daffcd52f73c13e6",
+    "bytes": 26698
+  },
+  "prior-chrome-targeted.json.gz": {
+    "sha256": "534e0ef7f5f79d74d498d8674b4a130a532308a5016f6a5ffd096ed97d7c68ba",
+    "bytes": 3117
+  },
+  "run-overlay-proof.mjs": {
+    "sha256": "32d0478517c7de107881f30f0bb99cb541d5a482bd97b46da61aa6cdef0fa300",
+    "bytes": 5211
+  },
+  "runtime-v8-coverage.json.gz": {
+    "sha256": "5cd8dc935a8375b3873e7c18e68c1b2917d831946befed3bdc9d35a840e7f754",
+    "bytes": 174479
+  },
+  "source-verification.json": {
+    "sha256": "84bc82aa8c08d99c843f857a47f275d16b567eb5f91782c918f5b991db1ba926",
+    "bytes": 1778
+  },
+  "validation.json": {
+    "sha256": "252becd21fc7e9ef72e6c9fa62dca80caac2ece95c93e10104f24e619841e095",
+    "bytes": 5231
+  }
+}

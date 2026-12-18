@@ -1,0 +1,176 @@
+{
+  "kind": "Independent fresh raw-wire Chrome158 full frozen401 oracle",
+  "validation": {
+    "kind": "Validated fresh raw-wire Chrome158 oracle; not full DOM/spec certification",
+    "sourceCommit": "f5f396777ae7e15fb636d24b886833350330e63e",
+    "variants": 401,
+    "complete": 401,
+    "deliveryErrors": 0,
+    "harnessErrors": 0,
+    "timeouts": 0,
+    "journalRecords": 401,
+    "namedSubtests": 47048,
+    "rawNamedSubtestsByStatus": {
+      "0": 46729,
+      "1": 319
+    },
+    "deliveryModels": [
+      "cdp-fetch-response-bytes-v2"
+    ],
+    "selection": {
+      "sha256": "2a3bf3127e6f7b9f613343575af7e1a3c84dcf49a84ec6f905dbd7c4712722c3",
+      "planSha256": "74bd2a8a05d17f0a8a3f2d7e8ea4d0aebbfd93f464a0119d60877cfce94f4c4d",
+      "variants": 401
+    },
+    "reportSha256": "a4c8929b2bd36e3927becd4799b4d62ae5b06da3ce4afc1e8bb2f6c50dc6771b",
+    "journalSha256": "102e8a2a2fd9e668b718c28da5b18e899bc59fadd46dae8b909e570c0aa579ec",
+    "previousStockNotChanged": true,
+    "note": "WPT status1 results stay failures. No old stock row is relabeled or rescued."
+  },
+  "crossCommitComparisonAttempts": {
+    "kind": "Honest guarded cross-commit comparison attempts; no bypass",
+    "attempts": [
+      {
+        "candidateSource": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "candidateMode": "chrome-158",
+        "oracleHarnessSource": "f5f396777ae7e15fb636d24b886833350330e63e",
+        "command": [
+          "node",
+          "harness/dom-wpt/battery-compare.mjs",
+          "/private/tmp/stock-dual-mode-869f0c1e2/npm-chrome-158-report.json",
+          "/private/tmp/chrome-wire-401-f5f396777/chrome-report.json"
+        ],
+        "returnCode": 1,
+        "candidateReportSha256": "95f832a65ec131c6016f34847916da77c5d0dd0763146846fe314b4d4b820628",
+        "oracleReportSha256": "a4c8929b2bd36e3927becd4799b4d62ae5b06da3ce4afc1e8bb2f6c50dc6771b",
+        "sameFrozenPairs": true,
+        "candidatePlanSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+        "oraclePlanSha256": "74bd2a8a05d17f0a8a3f2d7e8ea4d0aebbfd93f464a0119d60877cfce94f4c4d",
+        "guardRefusal": true,
+        "stdoutBytes": 0,
+        "stderr": "file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:26\n  if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');\n                                                     ^\n\nError: common WPT selection mismatch\n    at compareBattery (file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:26:54)\n    at cli (file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:93:16)\n    at file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:112:90\n\nNode.js v26.11.0\n",
+        "note": "No header, mode, source identity or plan hash was rewritten. No comparison tally emitted."
+      },
+      {
+        "candidateSource": "869f0c1e285677dbab493d1d51c7a67891d25dd4",
+        "candidateMode": "chrome-158",
+        "oracleHarnessSource": "f5f396777ae7e15fb636d24b886833350330e63e",
+        "command": [
+          "node",
+          "harness/dom-wpt/battery-compare.mjs",
+          "/private/tmp/stock-dual-mode-869f0c1e2/browserEnv-chrome-158-report.json",
+          "/private/tmp/chrome-wire-401-f5f396777/chrome-report.json"
+        ],
+        "returnCode": 1,
+        "candidateReportSha256": "5f9539891f651d7092bc4affaa23e190d68cfa300123073ea0e323ebe78a75cb",
+        "oracleReportSha256": "a4c8929b2bd36e3927becd4799b4d62ae5b06da3ce4afc1e8bb2f6c50dc6771b",
+        "sameFrozenPairs": true,
+        "candidatePlanSha256": "f29ec7c806d5a68cd1716727084fac3580db45b1498af1c5f5f086488fe720fe",
+        "oraclePlanSha256": "74bd2a8a05d17f0a8a3f2d7e8ea4d0aebbfd93f464a0119d60877cfce94f4c4d",
+        "guardRefusal": true,
+        "stdoutBytes": 0,
+        "stderr": "file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:26\n  if (!sameSelectedReports(candidate, chrome)) throw new Error('common WPT selection mismatch');\n                                                     ^\n\nError: common WPT selection mismatch\n    at compareBattery (file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:26:54)\n    at cli (file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:93:16)\n    at file:///Users/grzegorz/.codex/worktrees/dual-mode-wpt/turbo-dom/harness/dom-wpt/battery-compare.mjs:112:90\n\nNode.js v26.11.0\n",
+        "note": "No header, mode, source identity or plan hash was rewritten. No comparison tally emitted."
+      }
+    ]
+  },
+  "rawArchiveSha256": "ab8b721d545da5b2ce09ce32d1767b763c4ec7d6fad819632a14123d8c031e9d",
+  "rawFiles": {
+    "summary.json": {
+      "sha256": "db3c1af0e538f002bc3703d5abe6b7b84f24a42e65563def2814ad29d8ec0754",
+      "bytes": 619
+    },
+    "chrome-journal.jsonl": {
+      "sha256": "102e8a2a2fd9e668b718c28da5b18e899bc59fadd46dae8b909e570c0aa579ec",
+      "bytes": 8875351
+    },
+    "frozen-selection.json": {
+      "sha256": "5b55a4492eb6a252360bc2e9d6552de4a386a4d1e6a60fff086b7aa716710191",
+      "bytes": 55833
+    },
+    "cross-commit-comparison-attempts.json": {
+      "sha256": "ced40af2345294c3bc1713198705ebdf7bd1383f0cddbef59794efa9b0d1f4e8",
+      "bytes": 3562
+    },
+    "chrome-report.json": {
+      "sha256": "a4c8929b2bd36e3927becd4799b4d62ae5b06da3ce4afc1e8bb2f6c50dc6771b",
+      "bytes": 12989188
+    },
+    "commands.json": {
+      "sha256": "4beab958e464c0fd6b4d43ecbb7a920d291042a9e7fef4b6d33c9724c4bdb5de",
+      "bytes": 2888
+    },
+    "npm-chrome-158-cross-commit.stderr": {
+      "sha256": "60028101ce7d500351e1e36a1932e8e089d4e397c6a918e1370ed17fb557dcca",
+      "bytes": 674
+    },
+    "chrome-version.txt": {
+      "sha256": "63dca0f1647a1f1bd48310e5b6d4fec603b420d808d4756a3ddba5f9d555a9ea",
+      "bytes": 41
+    },
+    "before-identity.json": {
+      "sha256": "bb82f2eb938d778a7e94d6016789a671506d1b851e76563adcb2a97a0f8cf438",
+      "bytes": 44311
+    },
+    "browserEnv-chrome-158-cross-commit.stderr": {
+      "sha256": "60028101ce7d500351e1e36a1932e8e089d4e397c6a918e1370ed17fb557dcca",
+      "bytes": 674
+    },
+    "validation.json": {
+      "sha256": "815a2bfc0c3dd68d43008917266bcd3b0d19e0ffc211f6f5c4d52384685c8c7a",
+      "bytes": 939
+    },
+    "preflight-validation.json": {
+      "sha256": "fa6b0929b6cac1d54a3190b1c9461d3ab38e2033fb612c96534e9c601d4c6a9a",
+      "bytes": 445
+    },
+    "preflight.json": {
+      "sha256": "74bd2a8a05d17f0a8a3f2d7e8ea4d0aebbfd93f464a0119d60877cfce94f4c4d",
+      "bytes": 1642346
+    },
+    "browserEnv-chrome-158-cross-commit.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "after-identity.json": {
+      "sha256": "dfe23c608c4941d22e0e3928f27ef4eafb471ec2e9b79194b5c8e8e8eb78905c",
+      "bytes": 44480
+    },
+    "npm-chrome-158-cross-commit.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "logs/chrome.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "logs/preflight.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "logs/chrome-version.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "controller.log": {
+      "sha256": "a08edabb4f0890c260765dc773bef07f5ffc1b3fbba06f8ad17272772cbf5e2c",
+      "bytes": 3715
+    },
+    "validation.log": {
+      "sha256": "815a2bfc0c3dd68d43008917266bcd3b0d19e0ffc211f6f5c4d52384685c8c7a",
+      "bytes": 939
+    }
+  },
+  "scripts": {
+    "controller.py": "424bc5ffef94569648260751100221218a66a60394c07de325877038781d94e7",
+    "validate.mjs": "13f05b3376f471b722595879d3fce528b58256cb6dc7b244e0550440e07bcda9"
+  },
+  "stockArchiveCommit": "03587ede5",
+  "stockUnchanged": true,
+  "limits": [
+    "Chrome vendor executable pinned, not locally built. No product-host rebuild claimed for Chrome-only oracle.",
+    "319 named WPT failures remain failures; this is a valid browser oracle, not standards perfection.",
+    "127 old stock receipt rejections remain unchanged; this is a separate source/run.",
+    "Cross-commit comparisons refused source-bound preflight plan identity; no bypass or header rewrite."
+  ]
+}

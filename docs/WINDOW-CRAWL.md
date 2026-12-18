@@ -131,3 +131,12 @@ The diagnostic has 4,390 raw differences and 248 unmeasured paths; these are not
 independent bug counts. Constructor and instance behavior still require explicit
 probes, such as [SVG geometry](SVG-GEOMETRY.md). Alias traversal can move a shared
 defect to a different path after one interface is fixed.
+
+## Constructed specimens
+
+Pass `--specimens` to `probe` to inspect a bounded set of constructed events, ImageData, DOMMatrix and
+WritableStream instances along with simple behavior results. Construction failures are
+retained as errors. This is a starting set, not a full inventory; use
+`--root-expression` for additional specimens. The two options cannot be combined.
+Run the same generated probe in Chrome and the production host before treating
+its diff as a product defect.

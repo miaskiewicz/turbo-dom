@@ -1,0 +1,362 @@
+[
+  {
+    "file": "dom/ranges/Range-mutations-deleteData.html",
+    "mode": "chrome-158",
+    "budget": 55000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/chrome-158-Range-mutations-deleteData/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/chrome-158-Range-mutations-deleteData/fixture.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+      "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+    ],
+    "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+    "elapsedMs": 20602.762082999998,
+    "loadBefore": [
+      2.6201171875,
+      2.58251953125,
+      4.7509765625
+    ],
+    "loadAfter": [
+      2.74658203125,
+      2.60986328125,
+      4.70947265625
+    ],
+    "freeBefore": 52650278912,
+    "freeAfter": 52707721216,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "chrome-158",
+        "control": "pi-replacement-character",
+        "accepted": false
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 564,
+    "pass": 564,
+    "fail": 0,
+    "stdoutSha256": "05075a3120c1737222a703c7bab6d4fc4b7ea2b697c3acd3ff1a542df8f7612d",
+    "stderrSha256": "6b2f122a74831a360cab7d6595b2da96cf57941f9b6b79fdf6c1540e4a3afa28",
+    "baselineResultSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96",
+    "canonicalResultsSha256": "d042540da61fc4a814a0d2c99299220e90e4f4a29674a17a695c2c1fd871cf3b"
+  },
+  {
+    "file": "dom/ranges/Range-mutations-appendData.html",
+    "mode": "spec",
+    "budget": 30000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-appendData/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-appendData/fixture.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-mutations-appendData.html": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+      "907c71ae2a1b7702fa4752063fe1a724a5f57a7631e88fdb0a3eacf3290cb939"
+    ],
+    "htmlSha256": "532c1634e6ceb7d77de73bf26d86f8f1502d8778dd64d3fe31d452dc34be6f51",
+    "elapsedMs": 10224.056790999999,
+    "loadBefore": [
+      2.74658203125,
+      2.60986328125,
+      4.70947265625
+    ],
+    "loadAfter": [
+      3.09033203125,
+      2.69384765625,
+      4.7021484375
+    ],
+    "freeBefore": 52710195200,
+    "freeAfter": 52912816128,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "spec",
+        "control": "pi-replacement-character",
+        "accepted": true
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 384,
+    "pass": 384,
+    "fail": 0,
+    "stdoutSha256": "f48aec1bd9d16478e523cbe42861ed127febfc7effa6b0df5a68232a1a1b6dfc",
+    "stderrSha256": "db4e425ba233c86ab79bc63691005c823703a29023f58980a264f5ac4b39aa8b",
+    "baselineResultSha256": "f6e17e3fe300a7641432ecd10774bf0fafc79a211cbf42960d3295fafe963976",
+    "canonicalResultsSha256": "a122469b7d53f475acbc6f08c000d986750c1b4edee2fb1fff1a2848f0375982"
+  },
+  {
+    "file": "dom/ranges/Range-mutations-deleteData.html",
+    "mode": "spec",
+    "budget": 55000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-deleteData/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-deleteData/fixture.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-mutations-deleteData.html": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+      "09cf0ff5209ed564b073358e64633cb4d38bf275cc69b3c20771dfd29cf9c242"
+    ],
+    "htmlSha256": "08a177545ff020684b307a6f2133f9f3a2776b2e6b5e09fe903baab758368247",
+    "elapsedMs": 19443.722625,
+    "loadBefore": [
+      3.09033203125,
+      2.69384765625,
+      4.7021484375
+    ],
+    "loadAfter": [
+      2.6943359375,
+      2.6259765625,
+      4.642578125
+    ],
+    "freeBefore": 52912979968,
+    "freeAfter": 52971257856,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "spec",
+        "control": "pi-replacement-character",
+        "accepted": true
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 564,
+    "pass": 564,
+    "fail": 0,
+    "stdoutSha256": "05075a3120c1737222a703c7bab6d4fc4b7ea2b697c3acd3ff1a542df8f7612d",
+    "stderrSha256": "db4e425ba233c86ab79bc63691005c823703a29023f58980a264f5ac4b39aa8b",
+    "baselineResultSha256": "f76b126efd64aa2d7fae66182e75e7f6c2210aa5fe14979084e8f927885a0c96",
+    "canonicalResultsSha256": "d042540da61fc4a814a0d2c99299220e90e4f4a29674a17a695c2c1fd871cf3b"
+  },
+  {
+    "file": "dom/ranges/Range-mutations-insertData.html",
+    "mode": "spec",
+    "budget": 30000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-insertData/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-insertData/fixture.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-mutations-insertData.html": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+      "01939bf454fdfc738c8736504b40b5e9a90ebe093b8181e5231915fe638afb75"
+    ],
+    "htmlSha256": "ea8e0c1f14f59d476facec96022440a2ce7aa73893b165ea2da39e85d5b81ce0",
+    "elapsedMs": 10219.334332999999,
+    "loadBefore": [
+      2.6943359375,
+      2.6259765625,
+      4.642578125
+    ],
+    "loadAfter": [
+      2.43359375,
+      2.57177734375,
+      4.599609375
+    ],
+    "freeBefore": 52971257856,
+    "freeAfter": 53062205440,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "spec",
+        "control": "pi-replacement-character",
+        "accepted": true
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 382,
+    "pass": 382,
+    "fail": 0,
+    "stdoutSha256": "7da6449c13478e8cd882536f61d15fd316441927d17a9af360b0ed2c6196df9d",
+    "stderrSha256": "db4e425ba233c86ab79bc63691005c823703a29023f58980a264f5ac4b39aa8b",
+    "baselineResultSha256": "39621ce8fde6bc7e0f9e5278aa617233951ccdf0296f21c1dc74edfd146b2d2f",
+    "canonicalResultsSha256": "e7e37bfdd85ad217682fdaa74d6c586589bca11f12f5300348de792c35e48306"
+  },
+  {
+    "file": "dom/ranges/Range-mutations-splitText.html",
+    "mode": "spec",
+    "budget": 12000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-splitText/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-mutations-splitText/fixture.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-mutations-splitText.html": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "dom/ranges/Range-mutations.js": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f",
+      "bffe85122e3fd36121776fb28f554ce5c154fecd25afae3db4d17db214ca93ef"
+    ],
+    "htmlSha256": "d7e5d8f98d8057f7b2f1e3b6dd3e094b91834de957d1172fecd56328a282327e",
+    "elapsedMs": 1827.5566250000047,
+    "loadBefore": [
+      2.43359375,
+      2.57177734375,
+      4.599609375
+    ],
+    "loadAfter": [
+      2.318359375,
+      2.54541015625,
+      4.578125
+    ],
+    "freeBefore": 53065187328,
+    "freeAfter": 53055094784,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "spec",
+        "control": "pi-replacement-character",
+        "accepted": true
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 116,
+    "pass": 116,
+    "fail": 0,
+    "stdoutSha256": "5145df25bb3e63cf0e7052e0af1141421da13f49cdac2cee74b8ffab90cd7183",
+    "stderrSha256": "db4e425ba233c86ab79bc63691005c823703a29023f58980a264f5ac4b39aa8b",
+    "baselineResultSha256": "2e1d86d52b1545d7e88a1d8af8b9b8a5d827754e15d2c02e0494860feea7aed5",
+    "canonicalResultsSha256": "7b5410e540337e842e54a9e3a3883ed8f61429523600bcb3b59445d05a482be8"
+  },
+  {
+    "file": "dom/ranges/Range-set.html",
+    "mode": "spec",
+    "budget": 12000,
+    "args": [
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-set/scripts.json",
+      "/private/tmp/pi-range-combined-227-range-wpt-v1/spec-Range-set/fixture.html",
+      "--stage-range-origin",
+      "http://wpt.test/dom/ranges/Range-set.html"
+    ],
+    "binarySha256": "93b952e224d7ce9fdc4e3c661d1f402a88fccfddb4a551afbfce574873097e39",
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "scriptsSha256": [
+      "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3",
+      "94265654a0473cf3304e26ffa6c36de5483eda5e79a6c96d1b0ce5770bb3d9fd"
+    ],
+    "htmlSha256": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+    "elapsedMs": 2584.0452920000025,
+    "loadBefore": [
+      2.318359375,
+      2.54541015625,
+      4.578125
+    ],
+    "loadAfter": [
+      2.318359375,
+      2.54541015625,
+      4.578125
+    ],
+    "freeBefore": 53058764800,
+    "freeAfter": 53053489152,
+    "exitCode": 0,
+    "signal": null,
+    "error": null,
+    "parseError": null,
+    "modeRows": [
+      {
+        "engine": "browserEnv",
+        "mode": "spec",
+        "control": "pi-replacement-character",
+        "accepted": true
+      }
+    ],
+    "modeValid": true,
+    "tailValid": true,
+    "resultsEqual": true,
+    "valid": true,
+    "results": 10920,
+    "pass": 10920,
+    "fail": 0,
+    "stdoutSha256": "04524f59590774bf3d52fc787c910891c7e538381f9b2c6dcdfec5c49bc9fa98",
+    "stderrSha256": "db4e425ba233c86ab79bc63691005c823703a29023f58980a264f5ac4b39aa8b",
+    "baselineResultSha256": "e761138286bb91e0396e53ff2a62ef7a25458f1952543eecfa4583488ed2dccd",
+    "canonicalResultsSha256": "5607cb449027f22431703cae0d5a15a1415c6e72aae30ef1b3679f57394c16eb"
+  }
+]

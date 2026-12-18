@@ -14,7 +14,7 @@
   const apply = Reflect.apply, construct = Reflect.construct, define = Object.defineProperty, getOwn = Object.getOwnPropertyDescriptor, getProto = Object.getPrototypeOf, setProto = Object.setPrototypeOf, create = Object.create;
   const ErrorType = TypeError, StringValue = String, NumberValue = Number, WeakMapType = WeakMap, MathMin = Math.min, MathFloor = Math.floor, MathAbs = Math.abs;
   const wmGet = WeakMap.prototype.get, wmSet = WeakMap.prototype.set, wmDelete = WeakMap.prototype.delete;
-  const isPrototypeOf = Object.prototype.isPrototypeOf, sliceF = String.prototype.slice, iteratorSymbol = Symbol.iterator;
+  const sliceF = String.prototype.slice, iteratorSymbol = Symbol.iterator;
   const wget = (m, k) => apply(wmGet, m, [k]), wset = (m, k, v) => apply(wmSet, m, [k, v]), wdelete = (m, k) => apply(wmDelete, m, [k]);
   const sub = (s, a, b) => apply(sliceF, s, b === undefined ? [a] : [a, b]);
   const push = (a, v) => define(a, a.length, { __proto__: null, value: v, writable: true, enumerable: true, configurable: true });
@@ -56,22 +56,12 @@
   }
   const requireNew = (target, name) => { if (!target) throw new ErrorType("Failed to construct '" + name + "': Please use the 'new' operator, this DOM object constructor cannot be called as a function."); };
 
-  // ---- DOMRect access (resolved on first use: embedders install the geometry interfaces late) ---------
-  let rect = null;
-  function rects() {
-    if (rect !== null) return rect;
-    const Rect = g.DOMRect, Read = g.DOMRectReadOnly;
-    const x = lookup(Rect.prototype, 'x');
-    rect = create(null);
-    rect.Rect = Rect;
-    rect.prototype = Rect.prototype;
-    rect.read = name => { const d = lookup(Read.prototype, name); return d && d.get ? value => apply(d.get, value, []) : value => value[name]; };
-    rect.x = rect.read('x'); rect.y = rect.read('y'); rect.width = rect.read('width'); rect.height = rect.read('height');
-    // Only DOMRect (not DOMRectReadOnly) has the x setter's mutable brand; writing the current value back is unobservable.
-    rect.brand = x && x.set ? value => { try { apply(x.set, value, [apply(x.get, value, [])]); return true; } catch (error) { return false; } } : value => value !== null && typeof value === 'object' && apply(isPrototypeOf, Rect.prototype, [value]);
-    return rect;
-  }
-  const copyRect = value => { const r = rects(); return [r.x(value), r.y(value), r.width(value), r.height(value)]; };
+  // The fallback constructor is handed over during bootstrap, before page script.
+  // Host rectangles use their native private record/factory; public accessors never run.
+  let Rect;
+  ns.captureEditContextRect = constructor => { Rect = constructor; delete ns.captureEditContextRect; };
+  const copyRect = value => native('rectSnapshot', value);
+  const createRect = bounds => native('rectCreate', bounds) || construct(Rect, bounds);
 
   // ---- EditContext ----------------------------------------------------------------------------------
   const states = new WeakMapType(), attachments = new WeakMapType();
@@ -116,8 +106,8 @@
   const operation = name => ['EditContext', name];
   method(EditContextPrototype, 'attachedElements', function () { const s = stateOf(this), out = []; if (s.element !== null) push(out, s.element); return out; }, 0);
   method(EditContextPrototype, 'characterBounds', function () {
-    const s = stateOf(this), out = [], r = rects();
-    for (let i = 0; i < s.bounds.length; i++) { const b = s.bounds[i]; push(out, construct(r.Rect, [b[0], b[1], b[2], b[3]])); }
+    const s = stateOf(this), out = [];
+    for (let i = 0; i < s.bounds.length; i++) { const b = s.bounds[i]; push(out, createRect(b)); }
     return out;
   }, 0);
   method(EditContextPrototype, 'updateCharacterBounds', function (rangeStart, characterBounds) {
@@ -125,15 +115,16 @@
     requireArguments(2, arguments, operation('updateCharacterBounds'));
     const start = unsignedLong(rangeStart);
     if (characterBounds === null || (typeof characterBounds !== 'object' && typeof characterBounds !== 'function') || typeof characterBounds[iteratorSymbol] !== 'function') throw fail('execute', operation('updateCharacterBounds'), 'The provided value cannot be converted to a sequence.');
-    const r = rects(), copies = [];
-    for (const value of characterBounds) { if (!r.brand(value)) throw fail('execute', operation('updateCharacterBounds'), "Failed to convert value to 'DOMRect'."); push(copies, copyRect(value)); }
+    const copies = [];
+    for (const value of characterBounds) { const copy = copyRect(value); if (!copy) throw fail('execute', operation('updateCharacterBounds'), "Failed to convert value to 'DOMRect'."); push(copies, copy); }
     s.boundsStart = start; s.bounds = copies;
   }, 2);
   for (const name of ['updateControlBounds']) method(EditContextPrototype, name, function (bounds) {
     const s = stateOf(this);
     requireArguments(1, arguments, operation(name));
-    if (!rects().brand(bounds)) throw fail('execute', operation(name), "parameter 1 is not of type 'DOMRect'.");
-    if (name === 'updateControlBounds') s.control = copyRect(bounds); else s.selection = copyRect(bounds);
+    const copy = copyRect(bounds);
+    if (!copy) throw fail('execute', operation(name), "parameter 1 is not of type 'DOMRect'.");
+    if (name === 'updateControlBounds') s.control = copy; else s.selection = copy;
   }, 1);
   method(EditContextPrototype, 'updateSelection', function (start, end) {
     const s = stateOf(this);
@@ -144,8 +135,9 @@
   for (const name of ['updateSelectionBounds']) method(EditContextPrototype, name, function (bounds) {
     const s = stateOf(this);
     requireArguments(1, arguments, operation(name));
-    if (!rects().brand(bounds)) throw fail('execute', operation(name), "parameter 1 is not of type 'DOMRect'.");
-    if (name === 'updateControlBounds') s.control = copyRect(bounds); else s.selection = copyRect(bounds);
+    const copy = copyRect(bounds);
+    if (!copy) throw fail('execute', operation(name), "parameter 1 is not of type 'DOMRect'.");
+    if (name === 'updateControlBounds') s.control = copy; else s.selection = copy;
   }, 1);
   method(EditContextPrototype, 'updateText', function (rangeStart, rangeEnd, text) {
     const s = stateOf(this);

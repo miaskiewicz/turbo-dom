@@ -21,7 +21,9 @@ fn invisible(style: &ComputedStyle) -> bool {
     matches!(
         style
             .get("visibility")
-            .map(|v| v.trim().to_ascii_lowercase())
+            .map(|v| v
+                .trim_matches([' ', '\t', '\n', '\r', '\u{c}'])
+                .to_ascii_lowercase())
             .as_deref(),
         Some("hidden" | "collapse")
     )
@@ -196,6 +198,20 @@ mod tests {
             hidden,
             HashSet::from([NodeId(101), NodeId(102), NodeId(103)])
         );
+    }
+
+    #[test]
+    fn invalid_non_css_whitespace_does_not_hide() {
+        for value in ["hidden\u{a0}", "hidden\u{b}"] {
+            assert!(!invisible(&ComputedStyle::from_pairs([(
+                "visibility",
+                value
+            )])));
+        }
+        assert!(invisible(&ComputedStyle::from_pairs([(
+            "visibility",
+            "\thidden\n"
+        )])));
     }
 
     #[test]

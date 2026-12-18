@@ -226,3 +226,67 @@ test("nonrendering records are skipped and malformed required facts refuse", () 
 	delete missing.records[1].id;
 	assert.throws(() => projectComposedScene(missing, limits), /missing id/);
 });
+
+test('composition rejects invalid root, node and assignment facts', () => {
+  const cases = [
+    ['invalid source ID', x => { x.roots[0].id = -1; }],
+    ['duplicate root', x => { x.roots.push({...x.roots[0]}); }],
+    ['foreign physical root', x => { x.records[1].parent = null; }],
+    ['invalid physical parent kind', x => { x.records[1].kind = 'text'; }],
+    ['duplicate or foreign node', x => { x.records.push({...x.records[1]}); }],
+    ['missing root record', x => { x.roots.push({id:9,host:1,parentScope:0}); }],
+    ['foreign shadow host', x => { x.roots[1].host = 2; }],
+    ['foreign document root', x => { x.records[0].kind = 'shadow'; }],
+    ['foreign assigned slot', x => { x.records[2].assignedSlot = 1; }],
+    ['foreign or duplicate slot metadata', x => { x.slotAssignments = [{slot:99,assigned:[],complete:true}]; }],
+    ['contradictory element assignment', x => { delete x.records[2].assignedSlot; x.slotAssignments = [{slot:5,assigned:[2],complete:true}]; }],
+    ['foreign or duplicate assigned node', x => { x.slotAssignments = [{slot:5,assigned:[99],complete:true}]; }],
+  ];
+  for (const [reason, change] of cases) {
+    const input=fixture(); change(input);
+    assert.throws(() => projectComposedScene(input, limits), error => error instanceof SharedCompositionUnavailable && error.message.includes(reason), reason);
+  }
+  for (const value of [-1, NaN, Infinity, '2', null])
+    assert.throws(() => projectComposedScene(fixture(), {...limits,maxRoots:value}), /invalid maxRoots/);
+});
+
+test('composition rejects malformed array and identifier descriptors', () => {
+  for (const bad of [-1, 0x100000000, 1.5, '1', NaN]) {
+    const input=fixture();input.records[1].id=bad;
+    assert.throws(()=>projectComposedScene(input,limits),/invalid source ID/);
+  }
+  for (const list of [{length:-1},{length:1.5},{length:'1'}]) {
+    const input=fixture();input.roots=list;
+    assert.throws(()=>projectComposedScene(input,limits),/invalid list/);
+  }
+  const missing=fixture();delete missing.records[1].parent;
+  assert.throws(()=>projectComposedScene(missing,limits),/missing parent/);
+  const input=fixture();let reads=0;
+  Object.defineProperty(input.records[1],'parent',{get(){reads++;return 0;}});
+  assert.throws(()=>projectComposedScene(input,limits),/accessor parent/);
+  assert.equal(reads,0);
+});
+
+test('composition rejects missing roots and forged slot ownership', () => {
+  const empty={roots:[],records:[]};
+  assert.throws(()=>projectComposedScene(empty,limits),/missing document root/);
+  const duplicate=fixture();
+  duplicate.slotAssignments=[{slot:5,assigned:[2],complete:true},{slot:5,assigned:[],complete:true}];
+  assert.throws(()=>projectComposedScene(duplicate,limits),/foreign or duplicate slot metadata/);
+  const nonElement=fixture();
+  nonElement.slotAssignments=[{slot:5,assigned:[0],complete:true}];
+  assert.throws(()=>projectComposedScene(nonElement,limits),/foreign or duplicate assigned node/);
+  const detached=fixture();detached.records[3].shadowRootId=99;
+  assert.throws(()=>projectComposedScene(detached,limits),/foreign owned shadow root/);
+});
+
+test('composition rejects more than one document and foreign shadow roots',()=>{
+  const two=fixture();
+  two.roots.push({id:9,host:null,parentScope:null});
+  two.records.push(node(9,null,9,{kind:'document'}));
+  assert.throws(()=>projectComposedScene(two,limits),/foreign document root/);
+  const wrongKind=fixture();wrongKind.records[4].kind='element';
+  assert.throws(()=>projectComposedScene(wrongKind,limits),/foreign shadow host/);
+  const absent=fixture();absent.records[1].shadowRootId=null;
+  assert.throws(()=>projectComposedScene(absent,limits),/foreign shadow host/);
+});

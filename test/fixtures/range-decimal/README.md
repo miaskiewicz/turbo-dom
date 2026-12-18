@@ -1,0 +1,12 @@
+These controls were captured independently in Chrome 158.0.8127.88.
+The unit test checks the capture source hash and consumes `rows` without changing browser results. Public DOM setters run the same controls.
+
+To recapture, set `TURBO_CHROME_PATH` to a Chrome executable and `TURBO_PLAYWRIGHT_MODULE` to playwright-core (or install playwright-core), then run `node test/fixtures/range-decimal/capture.cjs`. An optional first argument selects the output JSON path.
+
+Arithmetic controls cover positive/negative ties, offsets from min and initial value, clamping, an interval without a fitting step, inverted bounds, default/invalid steps, step-any, large finite and subnormal values, and raw decimal near-ties that binary64 rounds prematurely, and a 10,000-zero decimal value.
+
+`serializationFollowUp` preserves separately observed formatting/precision controls. They are outside this arithmetic fix and are tracked in https://github.com/miaskiewicz/turbo-dom/issues/689 (v0.9.0). In particular, ordinary step-any serialization and large decimal formatting still differ from Chrome. No corresponding browser result was replaced or hidden in a passing test. The huge fractional-base case changes from the previous plain `100000000000000000000` to raw exact `100000000000000000001`, while Chrome returns `1e+20`; both runtime strings convert to the same binary64 number, but their spelling/precision remains a documented gap.
+
+The integer/default grid and ordinary step-any path remain fast. Before the extra long-input hardening, a six-block local 100,000-call before/after microbenchmark measured integer around 153–172 ns/call, step-any around 165–183 ns/call, and the repaired fractional grid around 1.68–1.77 us/call versus the incorrect prior 0.21–0.24 us/call. That earlier source added roughly 1.5 us for a fractional assignment. Final-source repeats were visibly contended (including a concurrent normal commit gate); their raw measurements are retained in the local receipt and do not support an exact final-source latency claim. No end-to-end application performance result is claimed.
+
+Textual trailing zeros are stripped before BigInt construction. A repeated-BigInt-division normalization would be quadratic for long equivalent inputs. The hardened path measured about 0.084 ms for 10,000 trailing zeros and 0.61 ms for 100,000 (previous floating path 0.016/0.108 ms respectively), with all cases producing `0.5`.

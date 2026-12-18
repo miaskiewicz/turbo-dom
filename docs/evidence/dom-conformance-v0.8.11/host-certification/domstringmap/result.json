@@ -1,0 +1,133 @@
+{
+  "hashes": {
+    "dom/collections/domstringmap-supported-property-names.html": "8594fa9030a6139d5bad9bd592c9382f76ba096060758854e3d7e551422ff6ac",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, empty data attribute",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, data attribute trailing hyphen",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, multiple data attributes",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on dataset in JS",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on element in JS",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, empty data attribute",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, data attribute trailing hyphen",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, multiple data attributes",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on dataset in JS",
+            0
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on element in JS",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, empty data attribute",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, data attribute trailing hyphen",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, multiple data attributes",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on dataset in JS",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on element in JS",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, empty data attribute",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, data attribute trailing hyphen",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, multiple data attributes",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on dataset in JS",
+            1
+          ],
+          [
+            "Object.getOwnPropertyNames on DOMStringMap, attribute set on element in JS",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

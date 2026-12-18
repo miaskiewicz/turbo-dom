@@ -1,0 +1,379 @@
+{
+  "12": {
+    "fixture": "42389b807d17fbdb14d5d353a285c3afc619aaa829643504ec58724dc63303c2",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": []
+      }
+    }
+  },
+  "13": {
+    "fixture": "a4716508cb445b0f9b369c13b69e5eb4831cbcf8cb90fcbc696b28eb486fba32",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "element.getElementsByClassName(): adding an element"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "element.getElementsByClassName(): adding an element"
+        ]
+      }
+    }
+  },
+  "14": {
+    "fixture": "31d75a0ab2ea548509b2af41285f71d895f6cbcdb79a1e7216933482fd174b5d",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [
+          "document.getElementsByClassName(): case-insensitive (quirks mode)"
+        ],
+        "new_failures": [
+          "Unicode-case should be sensitive even in quirks mode."
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 2,
+        "normal_failures": [],
+        "new_failures": [
+          "document.getElementsByClassName(): case-insensitive (quirks mode)",
+          "Unicode-case should be sensitive even in quirks mode."
+        ]
+      }
+    }
+  },
+  "15": {
+    "fixture": "5f7230681813a49b67bffd00e5afc4c145992d19fe2a282da6be3dde350999bc",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "document.getElementsByClassName(array): \"a\\n\""
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "document.getElementsByClassName(array): \"a\\n\""
+        ]
+      }
+    }
+  },
+  "16": {
+    "fixture": "51669fbd975e1684523b49be00528663ff00d94adeacd16e52b4dc50a309a263",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "document.getElementsByClassName(array): \"b\",\"a\""
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "document.getElementsByClassName(array): \"b\",\"a\""
+        ]
+      }
+    }
+  },
+  "17": {
+    "fixture": "53080bb4b03955590c24130cc8b6e6823b67cbd3deecadc34ee3ab8b114d37be",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "document.getElementsByClassName(array): \"b a\""
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "document.getElementsByClassName(array): \"b a\""
+        ]
+      }
+    }
+  },
+  "18": {
+    "fixture": "15fa5c40db5865df2d1cdf25a92fd2dc73e0fb7087103f41547270099ff1b36b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "element.getElementsByClassName(array): \"a\", \"b\""
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "element.getElementsByClassName(array): \"a\", \"b\""
+        ]
+      }
+    }
+  },
+  "19": {
+    "fixture": "371db7d4f7957559820eabebbe2888cc9485cd917b22773bca18765200c342a8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "get elements in document"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "get elements in document"
+        ]
+      }
+    }
+  },
+  "20": {
+    "fixture": "dc3a6d82b56ae8321696eec58a378140f2a13aa31be33ecc1842cfafd73a53c1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "get elements in document then add element to collection"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "get elements in document then add element to collection"
+        ]
+      }
+    }
+  },
+  "21": {
+    "fixture": "f610c82ec08259a94f3a99ee0bdc76348e40c4a2c43b83163752693c0f53d270",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "delete element from collection"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "delete element from collection"
+        ]
+      }
+    }
+  },
+  "22": {
+    "fixture": "530266ce8fcce14661aca85a09f4dc343e58fe85801ae7304d2d80ace28d2b90",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "move item in collection order"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "move item in collection order"
+        ]
+      }
+    }
+  },
+  "23": {
+    "fixture": "00b048403e623203e9067e091f4e2cf3f979bf95d871f8efa5bc92964680118b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "multiple defined classes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "multiple defined classes"
+        ]
+      }
+    }
+  },
+  "24": {
+    "fixture": "2101233503a0dffe9619ff32ae39af2b22eabe9167a906b9093755c67d88c464",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "handle unicode chars"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "handle unicode chars"
+        ]
+      }
+    }
+  },
+  "25": {
+    "fixture": "7c14324cd24648715175366e41a613df042e567629bd81d7e683324ee4379ea7",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "verify spacing is handled correctly"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "verify spacing is handled correctly"
+        ]
+      }
+    }
+  },
+  "26": {
+    "fixture": "05dc7c7b006c1cbba93d7fd4a45aa78cb68ebbde8d4f5e6daef618e14e73812d",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "multiple class attributes"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "multiple class attributes"
+        ]
+      }
+    }
+  },
+  "27": {
+    "fixture": "2833a179fc60407d7319cb898010b42bd4099505aab915e3b46d8d8bb9153079",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "generic element listed"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "generic element listed"
+        ]
+      }
+    }
+  },
+  "28": {
+    "fixture": "f83b4fe0ee199cf2ad36a2781ff991c5cfbd7d1f299065eaaa6c1494317f03b2",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "generic element listed"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "generic element listed"
+        ]
+      }
+    }
+  },
+  "29": {
+    "fixture": "03008072d2a77ffe8c32a8a43fc73fabf58d06077c0cf79a5b1e001572643129",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "get class from children of element"
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "get class from children of element"
+        ]
+      }
+    }
+  }
+}

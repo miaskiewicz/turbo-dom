@@ -1,0 +1,33 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "bb2483c69e2be70e16b0c46bf8a205e9e26d086e53358903f81f386185984467",
+  "result": {
+    "before": [
+      0,
+      3
+    ],
+    "old": [
+      0,
+      3
+    ],
+    "fresh": [
+      1,
+      3
+    ],
+    "oldAfterMutation": [
+      0,
+      3
+    ],
+    "freshAfterMutation": [
+      1,
+      3
+    ],
+    "sameList": false
+  }
+}

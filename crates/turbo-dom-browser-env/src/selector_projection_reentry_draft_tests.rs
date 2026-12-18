@@ -18,7 +18,10 @@ fn pending_projection_case(setup: &str) {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body><main id=root></main></body>");
+        crate::browser_env::install_with_html_checked(
+            scope,
+            "<!doctype html><body><main id=root></main></body>",
+        );
         let global = scope.get_current_context().global(scope);
         let mark = v8::Function::new(scope, mark_pseudo_reentry).unwrap();
         let key = v8::String::new(scope, "__markProjectionDraft").unwrap();
@@ -176,7 +179,7 @@ fn projection_email_multiple_ignores_author_string_split_protocol() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(
+        crate::browser_env::install_with_html_checked(
             scope,
             "<!doctype html><input id=email type=email multiple value='bad,bad'>",
         );
@@ -210,7 +213,7 @@ fn projection_stationary_receiver_restarts_are_bounded_and_recover() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><main><section id=a><input type=checkbox checked></section><section id=b></section></main>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><main><section id=a><input type=checkbox checked></section><section id=b></section></main>");
         let hook = object(scope, "(() => { globalThis.attempts = 0; return () => { attempts++; const a=document.getElementById('a'), b=document.getElementById('b'); a.parentNode.insertBefore(b, b.nextSibling===a ? a.nextSibling : a); }; })()");
         let hook = v8::Local::<v8::Function>::try_from(hook).unwrap();
         SELECTOR_REWRITE_TEST_HOOK
@@ -241,7 +244,7 @@ fn projection_revision_marker_does_not_add_a_lifecycle_checkpoint() {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
         assert_eq!(
             run(
                 scope,

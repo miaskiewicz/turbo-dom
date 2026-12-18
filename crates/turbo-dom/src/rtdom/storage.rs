@@ -581,7 +581,9 @@ impl Tree {
                     self.character_payload_bytes(node)
                 }
                 NewNode::ProcessingInstruction(data) => {
-                    data.target.payload_bytes() + self.character_payload_bytes(node)
+                    data.target.payload_bytes()
+                        + self.character_payload_bytes(node)
+                        + processing_instruction_cache_bytes(data)
                 }
                 NewNode::Doctype(data) => {
                     data.name.payload_bytes()
@@ -702,12 +704,26 @@ fn attribute_bytes(attr: &super::AttributeData) -> usize {
         + attr.qualified_name.len()
         + attr.value.len()
 }
+fn processing_instruction_cache_bytes(data: &super::ProcessingInstructionData) -> usize {
+    data.attributes.borrow().as_ref().map_or(0, |attrs| {
+        attrs.1.iter().fold(0usize, |total, (name, value)| {
+            total
+                .saturating_add(std::mem::size_of::<(Vec<u16>, Vec<u16>)>())
+                .saturating_add(name.len().saturating_add(value.len()).saturating_mul(2))
+        })
+    })
+}
+
 fn node_bytes(node: &NewNode) -> usize {
     match node {
         NewNode::Element { name, .. } => name.payload_bytes(),
         NewNode::Attribute { data, .. } => native_attribute_bytes(data),
         NewNode::Text(s) | NewNode::CData(s) | NewNode::Comment(s) => s.payload_bytes(),
-        NewNode::ProcessingInstruction(p) => p.target.payload_bytes() + p.data.payload_bytes(),
+        NewNode::ProcessingInstruction(p) => {
+            p.target.payload_bytes()
+                + p.data.payload_bytes()
+                + processing_instruction_cache_bytes(p)
+        }
         NewNode::Doctype(d) => {
             d.name.payload_bytes() + d.public_id.payload_bytes() + d.system_id.payload_bytes()
         }

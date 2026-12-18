@@ -1,0 +1,31 @@
+{
+  "sourceSha256": "d05eac24bed174581cdb8722b943f066aaa3d4d62c9a9da940b986dc817c0a68",
+  "oldBinarySha256": "402adc62659670a21d934399a2fe70590000a51af481efdca6c1157d99a328a9",
+  "candidateBinarySha256": "2332e2e80ad0b5d5f50abf2256a395fb56adc5b358aa02fc1920cffaa200fc0a",
+  "old": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "tail": null,
+    "setup": [
+      11,
+      "#text"
+    ]
+  },
+  "candidate": {
+    "resources": {
+      "dom/ranges/Range-set.html": "be7f731024702b653db2f7ff91a580a89560279c2b5162b96e574af6baf9b6de",
+      "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "dom/common.js": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    "tail": "one-lf-after-final-script-v1",
+    "setup": [
+      10,
+      "SCRIPT"
+    ]
+  }
+}

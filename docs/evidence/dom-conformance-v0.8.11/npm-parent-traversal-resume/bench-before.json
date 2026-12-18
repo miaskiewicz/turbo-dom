@@ -1,0 +1,38 @@
+{
+  "node": "v26.11.0",
+  "runtime": "file:///Users/grzegorz/github-flux/turbo-dom/src/runtime/index.mjs",
+  "sourceSha256": "2f0350dcda222687dc89cb2c71bf66b1b4eb2b6734f83bd4bf9be5aedc3d9f17",
+  "note": "Seven medians of5000 scalar reads after100 warmups. Existing methods allow before/after comparison. Newly added getters have no old implementation; Element sibling and Document.documentElement are local references. Size controls leading Document comments and pairs of non-element siblings.",
+  "rows": [
+    {
+      "size": 1,
+      "operation": "existingDocumentElement",
+      "ms": 0.000029608400000000755
+    },
+    {
+      "size": 1,
+      "operation": "existingElementNextSibling",
+      "ms": 0.00002194159999999954
+    },
+    {
+      "size": 64,
+      "operation": "existingDocumentElement",
+      "ms": 0.00006073339999999945
+    },
+    {
+      "size": 64,
+      "operation": "existingElementNextSibling",
+      "ms": 0.00015070820000000112
+    },
+    {
+      "size": 512,
+      "operation": "existingDocumentElement",
+      "ms": 0.0003756168000000002
+    },
+    {
+      "size": 512,
+      "operation": "existingElementNextSibling",
+      "ms": 0.0011810667999999993
+    }
+  ]
+}

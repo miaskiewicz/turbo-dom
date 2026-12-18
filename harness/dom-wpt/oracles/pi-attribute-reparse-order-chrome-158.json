@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/order-chrome-control.cjs",
+    "sha256": "9dc25bce1b683d7f0e58a288e33113c892d36a5b002948e7f55076ea7c2a040f"
+  },
+  "capturedOutput": {
+    "path": "crates/turbo-dom/src/rtdom/pi_order_chrome158.json",
+    "sha256": "2fd02d8cbd78028960089d2e620483f49a25089093a476414439905fd45fcb02"
+  },
+  "controls": [
+    {
+      "id": "parsed-name-order",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-reparse-order"
+      },
+      "standardExpected": [
+        "a",
+        "x",
+        "c"
+      ],
+      "chromeObserved": [
+        "c",
+        "a",
+        "x"
+      ]
+    }
+  ]
+}

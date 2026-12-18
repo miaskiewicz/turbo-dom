@@ -1,0 +1,65 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-14",
+  "errors": [],
+  "probeSha256": "281cf945197a863fa4fa07845157e97839c19f2754dd7b34044a47c3af20c1aa",
+  "result": {
+    "initial": [
+      10,
+      20,
+      100,
+      40
+    ],
+    "hiddenChild": [
+      10,
+      20,
+      10,
+      20
+    ],
+    "invisible": [
+      10,
+      20,
+      10,
+      20
+    ],
+    "hiddenGroup": [
+      10,
+      20,
+      10,
+      20
+    ],
+    "hiddenViewport": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "detached": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "calls": 0
+  }
+}

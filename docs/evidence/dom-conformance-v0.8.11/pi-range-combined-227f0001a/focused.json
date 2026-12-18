@@ -1,0 +1,77 @@
+[
+  {
+    "label": "normal-mode",
+    "args": [
+      "/private/tmp/pi-range-combined-227-artifacts-v1/native_tests",
+      "conformance_tests",
+      "--nocapture"
+    ],
+    "snapshotEnvironment": false,
+    "outerTimeoutSeconds": 180,
+    "elapsedSeconds": 3.2541980419991887,
+    "returncode": 0,
+    "timeout": false,
+    "stdoutSha256": "88f3911b8d5c1914f49c37c7af219cbe9caa0062e3f476c50750218d2c537858",
+    "stderrSha256": "5489df9c7bf50adc4cc7e4fe1a912039e369d339be7eca4b1277820f57147f85"
+  },
+  {
+    "label": "snapshot-mode",
+    "args": [
+      "/private/tmp/pi-range-combined-227-artifacts-v1/native_tests",
+      "conformance_tests",
+      "--nocapture"
+    ],
+    "snapshotEnvironment": true,
+    "outerTimeoutSeconds": 180,
+    "elapsedSeconds": 0.462568792001548,
+    "returncode": 0,
+    "timeout": false,
+    "stdoutSha256": "3d07269559e4a7ff2a88c5f68e786c9bf067509d1477d5f79cba1686067319e1",
+    "stderrSha256": "5489df9c7bf50adc4cc7e4fe1a912039e369d339be7eca4b1277820f57147f85"
+  },
+  {
+    "label": "normal-ownership",
+    "args": [
+      "/private/tmp/pi-range-combined-227-artifacts-v1/native_tests",
+      "dom_ownership_scale_tests",
+      "--nocapture"
+    ],
+    "snapshotEnvironment": false,
+    "outerTimeoutSeconds": 180,
+    "elapsedSeconds": 3.2769628329988336,
+    "returncode": 0,
+    "timeout": false,
+    "stdoutSha256": "b33c3dc5ffa936a1fd542ecdd8222657077fc6077f1e7aa3aac1f9e4cee99444",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "snapshot-ownership",
+    "args": [
+      "/private/tmp/pi-range-combined-227-artifacts-v1/native_tests",
+      "dom_ownership_scale_tests",
+      "--nocapture"
+    ],
+    "snapshotEnvironment": true,
+    "outerTimeoutSeconds": 180,
+    "elapsedSeconds": 3.214027833997534,
+    "returncode": 0,
+    "timeout": false,
+    "stdoutSha256": "e2d35bb516dc52228c8edf209f07483d24b7d38d94973b7aebf136038fb56a3d",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "label": "deep-adoption",
+    "args": [
+      "/private/tmp/pi-range-combined-227-artifacts-v1/native_tests",
+      "native_deep_adoption_snapshot",
+      "--nocapture"
+    ],
+    "snapshotEnvironment": false,
+    "outerTimeoutSeconds": 180,
+    "elapsedSeconds": 5.178596791000018,
+    "returncode": 0,
+    "timeout": false,
+    "stdoutSha256": "da173bdde50dcf8aeeb99f2d9b940657703a603b66423385fbe26ffd74f4a899",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -29,7 +29,7 @@ pub(super) fn page_json(html: &str, source: &str) -> String {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     v8::tc_scope!(let scope, scope);
     let code = v8::String::new(scope, &format!("JSON.stringify({source})")).unwrap();
     let value = v8::Script::compile(scope, code, None)
@@ -127,7 +127,7 @@ fn inline_handlers_without_a_base_compile_as_about_blank() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><div id=d onclick=\"globalThis.where = new Error().stack.split('\\n')[1].trim()\"></div>",
     );
@@ -158,7 +158,7 @@ fn terminated(html: &str, source: &str, after: &str) -> String {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     let global = context.global(scope);
     bind_method(scope, global, "__terminate", terminate_now);
     {
@@ -253,7 +253,7 @@ fn inline_handler_policy_runs_at_set_and_at_first_compile() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><div id=d></div>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><div id=d></div>");
     let policy = function(
         scope,
         "((doc, el, kind, code) => { if (kind === 'script-src-attr') \
@@ -303,7 +303,7 @@ fn js_assignment_after_set_attribute_wins_over_content_attribute_body() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><div id=d></div>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><div id=d></div>");
     let code = v8::String::new(
         scope,
         "(() => { globalThis.seen = []; \
@@ -351,7 +351,10 @@ fn inline_handler_repeated_source_preserves_compiled_function_and_policy_reports
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><div id=d onclick='return 7'></div>");
+    crate::browser_env::install_with_html_checked(
+        scope,
+        "<!doctype html><div id=d onclick='return 7'></div>",
+    );
     let policy = function(
         scope,
         "((doc, el, kind) => { if (kind === 'script-src-attr') globalThis.calls++; return true; })",
@@ -395,7 +398,7 @@ fn inline_handler_host_base_is_used_by_default_form_actions() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_with_html(scope, "<!doctype html><form id=f></form>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><form id=f></form>");
     let policy = function(scope, "(() => true)");
     for (base, expected) in [
         (

@@ -1,0 +1,93 @@
+{
+  "kind": "one-fixture genuine npm Node-main token-list host; provisional",
+  "sourceCommit": "5de3d35912e3ffb112d6662dfd69cc303230f40c",
+  "baseCommit": "7f3c4bcaa",
+  "sourceFiles": {
+    "harness/dom-wpt/battery-plan.mjs": "a9be884b68dd911a1c42281d31b6463a7e085abe3735a58e1e7354ee62256476",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "e476f399085c5580f984d3d82cd722ac754cbfa1c5c08b373fc55c1e7593cf87",
+    "harness/dom-wpt/dispatch.mjs": "de4660f1001aeb798b41f55b08a017506cd8a839053ecacc2ef56a571f77b229",
+    "harness/dom-wpt/npm-event-same-realm-worker.mjs": "bdc85e7d9c1afe2b0ceb2f6b6639ad40bd40624446752d5a16b80d3471772c33",
+    "harness/dom-wpt/npm-tokenlist-same-realm.mjs": "69afe719a33f58ef60abb25320d563bed5de9739c64aba7adcb7dc6f68a05fbc",
+    "harness/dom-wpt/npm-tokenlist-same-realm.test.mjs": "c8c75bf1ef736246a0b2db0f9fad10810f9c0d15e74912b9464d8dbc854c0080",
+    "harness/dom-wpt/tokenlist-iteration-hold.test.mjs": "90e44ae2817cd9ca93f92175ab0839c9dab2b92a6fbf298539f90a6d3a920b69",
+    "harness/dom-wpt/uncovered-report.mjs": "6412745a9b8ef2ca0d976b1e80fe3a15a5d7365f9b504b64a552309c331c0e28",
+    "harness/dom-wpt/tokenlist-iteration-proof.mjs": "bdf37d7324505e9e62204d59792ce1c717b780560ddd99dbc89f5a945c18da3c",
+    "harness/dom-wpt/npm-authored-host.mjs": "7c6b56e8afe79cdccd45c6d0c1a5b6ce05463ddb69b8b8601c6310d4278fe548",
+    "harness/dom-wpt/npm-event-same-realm.mjs": "3f63fd44944809c9c5d03ecd4fd042a060e16a7230710f477e9ba23fb2033092",
+    "harness/dom-wpt/npm-conformance-runtime.mjs": "ae664c8c621b9e71fb9e6877686b56b7b263b882f564186316ffcf1ce1bc9ec8"
+  },
+  "artifacts": {
+    "README.md": "a7b909addd1d85b7fd227884a9c66adc357626de61d5e3245c0cc37075147882",
+    "chrome-158-controls.json.gz": "a98b3b7d3305912ef23eb4c02d8d96a48dfc4aea2643e73fbb5b97a90f6665e8",
+    "chrome-158-focused.log": "4234af083231ba629eeeb90e314c0973fb5576eb94b5e21978a870083dd6065f",
+    "coverage-auditor.cjs": "ffd9e6da7bf1cf0945362dc2ff21d55e27e5c0010a02dd2f6848d1006e8a650a",
+    "diagnostic-results.json.gz": "4bb0b2d646e9f4b9f270afe777cdc75ac74363046b84130ca4576a4536053f15",
+    "diagnostic.mjs": "26622ef2525e1ac06d2460831aff1d8c95e546acf8c9046512bde06e8be119a4",
+    "exact-coverage.json": "1e4401e4c83dceec65819e66fa2be9f84b0eec21d0e0bb423d32786deb0a09eb",
+    "harness-suite.log": "be8b891104a987a21742c1165158663bcaa75c821da9988925f34282364f9430",
+    "inventory.json.gz": "03ec92c2a95c0b413d938ad0894f80651c9c58301548c4d407deb1d3dc277f7d",
+    "merged-v8cov.json.gz": "ea78b3b642af5e45fcbb4456cfa295ba933de224b9b2fdabd5173c0414d2c090",
+    "normal-commit.log.gz": "77a5dbf525ab4d002ec44621217098b1fb0e9887f6d4bd6a023822c150d0f2bb",
+    "spec-controls.json.gz": "043a765189da647f41ad9eeace538d2074b2f320495cf1241e23f6df576c1331",
+    "spec-focused.log": "23a50e66ff92b283e73d2e77e6d6fb31f366e6ea1dbae204573cc234181b23e8"
+  },
+  "focusedPerMode": {
+    "tests": 15,
+    "pass": 15,
+    "fail": 0,
+    "skipped": 0
+  },
+  "harnessSuite": {
+    "tests": 842,
+    "pass": 572,
+    "fail": 0,
+    "skipped": 270
+  },
+  "normalGate": {
+    "tests": 2323,
+    "pass": 2320,
+    "fail": 0,
+    "skipped": 1,
+    "todo": 2,
+    "coverageTotals": {
+      "totalLineCount": 25858,
+      "totalBranchCount": 19000,
+      "totalFunctionCount": 4398,
+      "coveredLineCount": 25858,
+      "coveredBranchCount": 18522,
+      "coveredFunctionCount": 4398,
+      "coveredLinePercent": 100,
+      "coveredBranchPercent": 97.48421052631578,
+      "coveredFunctionPercent": 100
+    },
+    "exactBranchCheck": {
+      "coveredTimes1000": "18522000",
+      "totalTimes973": "18487000",
+      "passed": true
+    },
+    "profiles": 420,
+    "allMeasuredSourceHashesMatchCommit": true
+  },
+  "diagnostic": {
+    "runtimeSource": "7f3c4bcaa",
+    "runtimeUnchangedAtFinal": true,
+    "programSha256": "26622ef2525e1ac06d2460831aff1d8c95e546acf8c9046512bde06e8be119a4",
+    "suffix": "v1c",
+    "rawAndGuardedPerMode": {
+      "rows": 6,
+      "pass": 6,
+      "complete": 0
+    },
+    "faults": [
+      "drop-callback",
+      "swallow-callback",
+      "drop-entries"
+    ]
+  },
+  "limits": [
+    "one fixture; separate Window and Node global remain provisional",
+    "270 full harness integration skips remain unverified here",
+    "reporter resource identity retained, script not executed",
+    "no fresh Chrome, full401 battery or browser-global parity claim"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "sourceCommit": "c0dd77e96",
+  "fault": "actual scoped EventTarget.prototype.when returns a real inert Observable; original source unchanged",
+  "preloadSha256": "f51c6594da4f92da73460d5f572afed2c1fa54019427c25bdc2e3716163ec60f",
+  "reports": [
+    {
+      "mode": "chrome-158",
+      "command": [
+        "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+        "--import",
+        "/private/tmp/observable-default-noop-when-preload-v1.mjs",
+        "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+        "/private/tmp/wpt-e4262470",
+        "dom/observable/tentative/observable-map.any.js",
+        "{\"dom/observable/tentative/observable-map.any.js\": \"da0b81ddcdf6be7ca772013b6d3e3f98b3e2b00edd40c9eb58e8c3718b0a4a67\", \"resources/testharness.js\": \"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\", \"resources/testharnessreport.js\": \"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+      ],
+      "exit": 0,
+      "stderr": "",
+      "attestation": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"chrome-158\",\"control\":\"pi-replacement-character\",\"accepted\":false}\n",
+      "observed": {
+        "file": "dom/observable/tentative/observable-map.any.js",
+        "outcome": "unsupported",
+        "reason": "Observable listener proof failed",
+        "resources": {
+          "dom/observable/tentative/observable-map.any.js": "da0b81ddcdf6be7ca772013b6d3e3f98b3e2b00edd40c9eb58e8c3718b0a4a67",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [],
+        "complete": null
+      },
+      "witness": [
+        {
+          "stage": "fault-installed",
+          "actualScopedPrototype": true
+        },
+        {
+          "stage": "fault-call",
+          "type": "same-realm",
+          "branded": true
+        }
+      ]
+    },
+    {
+      "mode": "spec",
+      "command": [
+        "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+        "--import",
+        "/private/tmp/observable-default-noop-when-preload-v1.mjs",
+        "/Users/grzegorz/.codex/worktrees/npm-observable-default-host/turbo-dom/harness/dom-wpt/npm-event-same-realm-worker.mjs",
+        "/private/tmp/wpt-e4262470",
+        "dom/observable/tentative/observable-map.any.js",
+        "{\"dom/observable/tentative/observable-map.any.js\": \"da0b81ddcdf6be7ca772013b6d3e3f98b3e2b00edd40c9eb58e8c3718b0a4a67\", \"resources/testharness.js\": \"7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa\", \"resources/testharnessreport.js\": \"3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae\"}"
+      ],
+      "exit": 0,
+      "stderr": "",
+      "attestation": "{\"stage\":\"collection-backend\",\"engine\":\"npm\",\"backend\":\"auto\",\"interface\":\"HTMLCollection\",\"control\":\"genuine-native-wrapper\",\"accepted\":true}\n{\"stage\":\"dom-conformance\",\"engine\":\"npm\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+      "observed": {
+        "file": "dom/observable/tentative/observable-map.any.js",
+        "outcome": "unsupported",
+        "reason": "Observable listener proof failed",
+        "resources": {
+          "dom/observable/tentative/observable-map.any.js": "da0b81ddcdf6be7ca772013b6d3e3f98b3e2b00edd40c9eb58e8c3718b0a4a67",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [],
+        "complete": null
+      },
+      "witness": [
+        {
+          "stage": "fault-installed",
+          "actualScopedPrototype": true
+        },
+        {
+          "stage": "fault-call",
+          "type": "same-realm",
+          "branded": true
+        }
+      ]
+    }
+  ]
+}

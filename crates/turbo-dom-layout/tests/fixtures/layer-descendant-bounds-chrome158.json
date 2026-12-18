@@ -1,0 +1,22 @@
+{
+  "browser": "158.0.8127.88",
+  "fixtureSha256": "23145c3091142abe5ebc17d4ea325e5ba4b64794283506cb33ee5bb732251791",
+  "probeSha256": "0e170503af6704cdfedab09a993fdf9921ad354cf428d9af0f0a06f89b90fd81",
+  "result": {
+    "parent": [
+      0,
+      0,
+      20,
+      10
+    ],
+    "child": [
+      45,
+      20,
+      20,
+      10
+    ],
+    "hit": [
+      "HTML"
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "20024a3d8e65d2dd6b4ad0cb136a74a4874069a5f5d5c16515b9e79190220951",
+  "result": {
+    "snapshot": {
+      "item": "function",
+      "isList": true,
+      "array": false,
+      "same": false,
+      "old": 2,
+      "new": 3
+    },
+    "xml": [
+      [
+        "Test",
+        1
+      ],
+      [
+        "test",
+        1
+      ],
+      [
+        "aB",
+        1
+      ],
+      [
+        "ab",
+        0
+      ],
+      [
+        "root > Test",
+        1
+      ],
+      [
+        "root > test",
+        1
+      ],
+      [
+        "Test > kid",
+        1
+      ],
+      [
+        "test > kid",
+        0
+      ]
+    ],
+    "svg": [
+      [
+        "linearGradient",
+        1
+      ],
+      [
+        "lineargradient",
+        1
+      ],
+      [
+        "LINEARGRADIENT",
+        1
+      ]
+    ],
+    "htmlNs": [
+      [
+        "DiV",
+        0
+      ],
+      [
+        "div",
+        0
+      ],
+      [
+        "DIV",
+        0
+      ]
+    ],
+    "host": [
+      [
+        ":host",
+        0
+      ],
+      [
+        ":host > article",
+        1
+      ],
+      [
+        ":host(section) > article",
+        1
+      ],
+      [
+        ":host(div) > article",
+        0
+      ],
+      [
+        ":scope > article",
+        0
+      ],
+      [
+        ":host b",
+        1
+      ],
+      [
+        "section > article",
+        0
+      ]
+    ],
+    "quirks": {
+      "mode": "BackCompat",
+      "classes": [
+        [
+          "A a",
+          2
+        ],
+        [
+          "a",
+          2
+        ],
+        [
+          "A",
+          2
+        ],
+        [
+          "K",
+          1
+        ],
+        [
+          "K",
+          1
+        ]
+      ]
+    }
+  }
+}

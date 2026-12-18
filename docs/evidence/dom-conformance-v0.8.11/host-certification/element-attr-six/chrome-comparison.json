@@ -1,0 +1,134 @@
+{
+  "hasAttribute": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "hasAttribute should check for attribute presence, irrespective of namespace",
+        0
+      ],
+      [
+        "hasAttribute should work with all attribute casings",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "hasAttributes": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "element.hasAttributes() must return false when the element does not have attribute.",
+        0
+      ],
+      [
+        "element.hasAttributes() must return true when the element has attribute.",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "removeAttribute": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is not in a namespace",
+        0
+      ],
+      [
+        "removeAttribute should remove the first attribute, irrespective of namespace, when the first attribute is in a namespace",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": true
+    }
+  },
+  "setAttribute-crbug-1138487": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Attributes first seen in mixed ASCII case should not be corrupted.",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "setAttribute": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "setAttribute should change the first attribute, irrespective of namespace",
+        0
+      ],
+      [
+        "setAttribute should lowercase before setting",
+        0
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": true,
+      "native": true
+    }
+  },
+  "setAttributeNodeNS": {
+    "resource_match": true,
+    "chrome_outcome": "complete",
+    "chrome_rows": [
+      [
+        "Replacing an attribute prefix preserves name lookup order with namespacedFirst=false",
+        1
+      ],
+      [
+        "Replacing an attribute prefix preserves name lookup order with namespacedFirst=true",
+        1
+      ],
+      [
+        "Replacing an attribute prefix preserves other attributes with the old qualified name",
+        1
+      ]
+    ],
+    "normal_ids_equal": {
+      "npm": true,
+      "native": true
+    },
+    "normal_statuses_equal": {
+      "npm": false,
+      "native": false
+    }
+  }
+}

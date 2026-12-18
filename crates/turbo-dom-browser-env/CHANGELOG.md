@@ -2,6 +2,30 @@
 
 Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
+## [0.8.11] - Unreleased
+
+- Resolve verified image pixels lazily and copy admitted same-size image/video draws into canvas readback. Unsupported composition withholds exact pixel evidence; hosts still own decode, scheduling and source-generation invalidation.
+- Resolve touch compatibility hits from live state and honor disabled-button and modal inert boundaries. Guest dispatch does not become trusted.
+- Keep final source coverage pending under the corrected LLVM mapper. A configured floor or an earlier report does not establish a final-source pass; see the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+
+- Add linked offscreen placeholders and paint-driven canvas capture with frame requests, owned VideoFrames, origin-clean and teardown checks. Native render/serializer integration is required; worker transfer and arbitrary clone graphs remain unsupported.
+- Add `host_touch` with bounded live contacts, trusted pointer/touch dispatch, cancellation, compatibility defaults and retirement checks. Hosts retain hit testing, routing, activation/focus and gesture policy; initial shadow-tree hits remain unsupported.
+- Add canonical bare/worker URL and codec installation with private serializer brands; worker installation now returns `WorkerGlobalScopeInstallError`. Add a zero-area virtual Screen without a physical orientation service.
+
+- Discover bounded PNG requests through native parser insertion and adoption, including HTML insertion, Range fragments, shadow roots and inert/template activation. Keep incremental streams and detached-clone/cache-hit timing outside this contract.
+
+- Capture private event conversion intrinsics so replacing guest globals cannot redirect native conversion.
+- Add genuine bounded OffscreenCanvas and VideoFrame sources with transfer/copy/close lifetime checks, and admitted data-URL PNG pixel decoding including bounded transparency, alpha and Adam7 cases. Refuse unproved conversions and invalidate host pixels on source changes; general media/network providers remain unsupported.
+
+- Improve event constructor and MessageEvent source conversion, Path2D copy branding, TextDecoder streaming and encoding support, observer margins and counter descriptors.
+- Extend bounded SVG geometry, animated lengths and SMIL sampling. General SVG and animation work remains in [#667](https://github.com/miaskiewicz/turbo-dom/issues/667); remaining counter math is tracked in [#669](https://github.com/miaskiewicz/turbo-dom/issues/669).
+- Validate CanvasImageSource brands and host-published state. Real pixel providers and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673); genuine ServiceWorker MessageEvent sources remain unsupported.
+
+- Add isolated DOM policy and document/frame propagation, current-standard PI parsing/escaping, target-owner adoption caches, XML clone base handling and bounded listener/collection fixes. Keep observed Chrome divergences in the registry.
+- Reduce ownership bookkeeping for proven data-only changes and detached node factories while retaining lifecycle checks. Historical measurements do not certify later source.
+
+The sealed [five-run `1b6451543` measurement](../../docs/evidence/dom-conformance-v0.8.11/full-mode-1b6451543/README.md) completes 401 variants in both native profiles. Raw Chrome-mode matches include shared WPT failures; strict expected failures remain FAIL. Provisional host, broader mutation and foreign-platform validation remain open. See the [release notes](../../docs/RELEASE-v0.8.11.md) for all limits and deferred work.
+
 ## 0.8.10 — 2026-12-09
 
 - Avoid the default key-order merge map and overlay deep copies. Reuse the native element namespace within each computed-style cascade; retain adoption and hostile-property checks. Work-count tests show 87 fewer map allocations and 32 fewer namespace calls per 16 controlled style rebuilds; these are not whole-suite speed claims.

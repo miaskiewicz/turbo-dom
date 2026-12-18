@@ -100,7 +100,7 @@ hashes. Preserve and verify each binding with its own build receipt.
 The isolated turbo-test release graph was rebuilt with this archive and binding;
 the resulting binary SHA256 `239b0cad1b93a04e669e3b0c7af3f77ae0fd048fc79094e31c30fe488cbcd82f`
 is identical to the binary that passed the full payroll and UI design suites
-recorded in `tools/parity/evidence/fast-api-300-feasibility.md`. The rebuild
+recorded in [historical checkpoint notes](../../tools/parity/README.md#historical-checkpoint-notes). The rebuild
 log SHA256 is `59c6fa925814a48fe1a73b75d521c5965ecfd4116fb00d9e553f3ec6130b3d03`.
 Other downstream consumer gates remain separate. Linux x64 and Windows x64
 still require source builds and runtime gates; Linux arm64 browser-env and

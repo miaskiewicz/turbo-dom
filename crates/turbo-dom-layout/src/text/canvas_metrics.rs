@@ -72,18 +72,47 @@ fn spacing(
     segment: &str,
     glyphs: &[super::ShapedGlyph],
     index: usize,
+    rtl_clusters: Option<&[usize]>,
     options: CanvasTextOptions,
 ) -> f64 {
     let start = glyphs[index].cluster as usize;
     let end = match glyphs.get(index + 1) {
         Some(next) if next.cluster as usize == start => return 0.0,
-        Some(next) => next.cluster as usize,
-        None => segment.len(),
+        Some(next) if rtl_clusters.is_none() => next.cluster as usize,
+        _ => rtl_clusters
+            .and_then(|clusters| {
+                clusters
+                    .get(clusters.partition_point(|&cluster| cluster <= start))
+                    .copied()
+            })
+            .unwrap_or(segment.len()),
     };
     let text = segment.get(start.min(end)..start.max(end)).unwrap_or("");
-    let chars = text.chars().count() as f32;
+    let chars = if rtl_clusters.is_some() {
+        text.chars()
+            .filter(|ch| ('\u{05d0}'..='\u{05ea}').contains(ch))
+            .count() as f32
+    } else {
+        text.chars().count() as f32
+    };
     let spaces = text.matches(' ').count() as f32;
     f64::from(options.letter_spacing * chars + options.word_spacing * spaces)
+}
+
+fn canvas_segment_options(segment: &str, options: CanvasTextOptions) -> CanvasTextOptions {
+    let arabic_only = segment.chars().next().is_some_and(|ch| {
+        ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{064a}').contains(&ch)
+    }) && segment.chars().all(|ch| {
+        ('\u{0621}'..='\u{063a}').contains(&ch) || ('\u{0641}'..='\u{065f}').contains(&ch)
+    });
+    if arabic_only {
+        CanvasTextOptions {
+            letter_spacing: 0.0,
+            ..options
+        }
+    } else {
+        options
+    }
 }
 
 impl FontFace {
@@ -112,14 +141,22 @@ impl FontFace {
             _ => super::canvas_words(text).collect(),
         };
         for segment in segments {
-            let glyphs = self.canvas_shape(segment, options.shaping);
+            let segment_options = canvas_segment_options(segment, options);
+            let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
+            let rtl_clusters = self.canvas_rtl_clusters(segment, options, &glyphs);
             for (index, glyph) in glyphs.iter().enumerate() {
                 if let Some(rect) = self.glyph_ink(glyph, pen as f32, font_size) {
                     ink = Some(union(ink, rect));
                 }
                 pen += advances[index];
-                pen += spacing(segment, &glyphs, index, options);
+                pen += spacing(
+                    segment,
+                    &glyphs,
+                    index,
+                    rtl_clusters.as_deref(),
+                    segment_options,
+                );
             }
         }
         let [left, right, ascent, descent] = ink.unwrap_or_default();
@@ -135,6 +172,36 @@ impl FontFace {
             font_descent: font.descent,
             em_ascent,
             em_descent,
+        }
+    }
+
+    fn canvas_rtl_clusters(
+        &self,
+        segment: &str,
+        options: CanvasTextOptions,
+        glyphs: &[super::ShapedGlyph],
+    ) -> Option<Vec<usize>> {
+        if options.letter_spacing != 0.0
+            && segment.len() <= 8192
+            && segment
+                .chars()
+                .next()
+                .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            && (options.shaping != CanvasShaping::NoKerning
+                || !segment
+                    .chars()
+                    .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
+                || self.canvas_hebrew_marks_no_kern_safe(segment))
+            && segment.chars().all(|ch| {
+                ('\u{05d0}'..='\u{05ea}').contains(&ch) || ('\u{05b0}'..='\u{05bd}').contains(&ch)
+            })
+        {
+            let mut clusters: Vec<_> = glyphs.iter().map(|glyph| glyph.cluster as usize).collect();
+            clusters.sort_unstable();
+            clusters.dedup();
+            Some(clusters)
+        } else {
+            None
         }
     }
 
@@ -164,16 +231,95 @@ impl FontFace {
         Some(f32::from(self.glyph_advance(glyph)) * self.scale(font_size))
     }
 
-    fn canvas_shape(&self, text: &str, shaping: CanvasShaping) -> Vec<super::ShapedGlyph> {
-        if shaping != CanvasShaping::NoKerning {
-            return self.shape(text).to_vec();
+    fn canvas_shape(&self, text: &str, options: CanvasTextOptions) -> Vec<super::ShapedGlyph> {
+        if options.shaping != CanvasShaping::NoKerning {
+            return self.shape_shared(text).to_vec();
         }
+        let mut glyphs = self.no_kern_glyphs(text);
+        if self.hebrew_marks_visual_order(text, &glyphs) == Some(true) {
+            glyphs.reverse();
+            return glyphs;
+        }
+        if !text.is_empty()
+            && text
+                .chars()
+                .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            && glyphs
+                .first()
+                .zip(glyphs.last())
+                .is_some_and(|(first, last)| first.cluster < last.cluster)
+        {
+            // Preserve order within clusters while reversing their visual order.
+            let mut start = 0;
+            while start < glyphs.len() {
+                let mut end = start + 1;
+                while end < glyphs.len() && glyphs[end].cluster == glyphs[start].cluster {
+                    end += 1;
+                }
+                glyphs[start..end].reverse();
+                start = end;
+            }
+            glyphs.reverse();
+        }
+        glyphs
+    }
+
+    fn no_kern_glyphs(&self, text: &str) -> Vec<super::ShapedGlyph> {
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(text);
         let no_kern =
             rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
         let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
         super::collect_glyphs(&shaped)
+    }
+
+    fn hebrew_marks_visual_order(&self, text: &str, glyphs: &[super::ShapedGlyph]) -> Option<bool> {
+        if text.len() > 8192
+            || !text
+                .chars()
+                .next()
+                .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            || !text
+                .chars()
+                .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch))
+            || !text.chars().all(|ch| {
+                ('\u{05d0}'..='\u{05ea}').contains(&ch) || ('\u{05b0}'..='\u{05bd}').contains(&ch)
+            })
+        {
+            return None;
+        }
+        let normal = self.shape_shared(text);
+        if glyphs.len() != normal.len() {
+            return None;
+        }
+        let same = |a: &super::ShapedGlyph, b: &super::ShapedGlyph| {
+            a.glyph_id == b.glyph_id
+                && a.cluster == b.cluster
+                && a.x_offset == b.x_offset
+                && a.y_offset == b.y_offset
+        };
+        if glyphs.iter().zip(normal.iter()).all(|(a, b)| same(a, b)) {
+            Some(false)
+        } else if glyphs
+            .iter()
+            .rev()
+            .zip(normal.iter())
+            .all(|(a, b)| same(a, b))
+        {
+            Some(true)
+        } else {
+            None
+        }
+    }
+
+    /// Whether Hebrew marks retain normal glyph order and offsets when kerning is disabled.
+    #[must_use]
+    pub fn canvas_hebrew_marks_no_kern_safe(&self, text: &str) -> bool {
+        if text.len() > 8192 {
+            return false;
+        }
+        self.hebrew_marks_visual_order(text, &self.no_kern_glyphs(text))
+            .is_some()
     }
 
     /// The glyph's outline box at pen position `pen`, or `None` for a glyph without ink.
@@ -209,6 +355,21 @@ impl FontFace {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_segment_options_change_only_pure_arabic_letter_spacing() {
+        let options = super::CanvasTextOptions {
+            letter_spacing: 2.0,
+            word_spacing: 3.0,
+            shaping: super::CanvasShaping::NoKerning,
+        };
+        let arabic = super::canvas_segment_options("اب", options);
+        assert_eq!(arabic.letter_spacing, 0.0);
+        assert_eq!(arabic.word_spacing, options.word_spacing);
+        assert_eq!(arabic.shaping, options.shaping);
+        assert_eq!(super::canvas_segment_options("ابA", options), options);
+        assert_eq!(super::canvas_segment_options("", options), options);
+    }
+
     use super::{CanvasTextMetrics, FontFace};
 
     fn inter() -> FontFace {
@@ -303,6 +464,27 @@ mod tests {
     }
 
     #[test]
+    fn hebrew_no_kern_reversal_requires_matching_offsets() {
+        let face = serif();
+        let text = "בְּג";
+        let mut glyphs = face.no_kern_glyphs(text);
+        assert_eq!(face.hebrew_marks_visual_order(text, &glyphs), Some(true));
+        glyphs[0].x_offset += 1;
+        assert_eq!(face.hebrew_marks_visual_order(text, &glyphs), None);
+        assert!(!face.canvas_hebrew_marks_no_kern_safe("בג"));
+        let noto_path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/fonts/noto-sans-hebrew/NotoSansHebrew-Regular.ttf"
+        );
+        let noto =
+            FontFace::from_bytes(std::fs::read(noto_path).unwrap(), "Noto", 400, false).unwrap();
+        assert_eq!(
+            noto.hebrew_marks_visual_order(text, &noto.no_kern_glyphs(text)),
+            Some(false)
+        );
+    }
+
+    #[test]
     fn x_height_reads_the_os2_table() {
         let x = inter().x_height_px(16.0);
         assert!(x > 7.0 && x < 9.5, "{x}");
@@ -323,5 +505,130 @@ mod tests {
     fn ideographic_advance_reads_the_water_glyph() {
         let face = crate::test_support::ic_fixture_face();
         assert_eq!(face.ideographic_advance_px(10.0), Some(9.0));
+    }
+
+    #[test]
+    fn spacing_follows_logical_hebrew_clusters_and_ignores_marks() {
+        use super::{spacing, CanvasTextOptions};
+        let glyph = |cluster| crate::text::ShapedGlyph {
+            glyph_id: 1,
+            x_advance: 0,
+            x_offset: 0,
+            y_offset: 0,
+            cluster,
+        };
+        let options = CanvasTextOptions {
+            letter_spacing: 2.0,
+            word_spacing: 7.0,
+            ..CanvasTextOptions::default()
+        };
+        // Visual order is reversed; two glyphs share the marked first letter.
+        let glyphs = [glyph(4), glyph(0), glyph(0)];
+        let clusters = [0, 4];
+        assert_eq!(spacing("בְג", &glyphs, 0, Some(&clusters), options), 2.0);
+        assert_eq!(spacing("בְג", &glyphs, 1, Some(&clusters), options), 0.0);
+        assert_eq!(spacing("בְג", &glyphs, 2, Some(&clusters), options), 2.0);
+        let glyphs = [glyph(0), glyph(1)];
+        assert_eq!(spacing("a ", &glyphs, 0, None, options), 2.0);
+        assert_eq!(spacing("a ", &glyphs, 1, None, options), 9.0);
+    }
+
+    #[test]
+    fn hebrew_canvas_spacing_counts_letters_under_all_shaping_modes() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        let face = serif();
+        for shaping in [
+            CanvasShaping::WordByWord,
+            CanvasShaping::WholeRun,
+            CanvasShaping::NoKerning,
+        ] {
+            for text in ["בג", "בְּג"] {
+                let base = CanvasTextOptions {
+                    shaping,
+                    ..CanvasTextOptions::default()
+                };
+                let spaced = CanvasTextOptions {
+                    letter_spacing: 2.0,
+                    ..base
+                };
+                let plain = face.canvas_text_metrics_with(text, 16.0, base);
+                let measured = face.canvas_text_metrics_with(text, 16.0, spaced);
+                assert_eq!(measured.width - plain.width, 4.0, "{text} {shaping:?}");
+                assert_eq!(
+                    (measured.font_ascent, measured.font_descent),
+                    (plain.font_ascent, plain.font_descent)
+                );
+                assert!(measured.ink_right.is_finite());
+            }
+        }
+        assert!(!face.canvas_hebrew_marks_no_kern_safe(&"ב".repeat(4097)));
+        let mut glyphs = face.no_kern_glyphs("בְּג");
+        glyphs.pop();
+        assert_eq!(face.hebrew_marks_visual_order("בְּג", &glyphs), None);
+    }
+
+    #[test]
+    fn arabic_joined_run_ignores_letter_spacing_but_mixed_run_does_not() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        let face = serif();
+        for shaping in [
+            CanvasShaping::WordByWord,
+            CanvasShaping::WholeRun,
+            CanvasShaping::NoKerning,
+        ] {
+            let base = CanvasTextOptions {
+                shaping,
+                ..CanvasTextOptions::default()
+            };
+            let spaced = CanvasTextOptions {
+                letter_spacing: 2.0,
+                ..base
+            };
+            let width = |text, options| face.canvas_text_metrics_with(text, 16.0, options).width;
+            assert_eq!(width("سلام", spaced), width("سلام", base));
+            // Latin first keeps logical clusters increasing for this suppression check.
+            assert_eq!(width("aس", spaced) - width("aس", base), 4.0);
+        }
+    }
+
+    #[test]
+    fn no_kern_hebrew_keeps_multiple_substitution_glyphs_in_one_cluster() {
+        use super::{CanvasShaping, CanvasTextOptions};
+        // Repo-authored box font: ccmp maps aleph to two 500/1000-em glyphs.
+        let face = FontFace::from_bytes(
+            include_bytes!("../../assets/fonts/ic-fixture/HebrewCluster.ttf").to_vec(),
+            "Hebrew Cluster",
+            400,
+            false,
+        )
+        .unwrap();
+        let glyphs = face.shape_shared("אב");
+        assert_eq!(glyphs.len(), 3);
+        assert_eq!(glyphs.iter().filter(|glyph| glyph.cluster == 0).count(), 2);
+        let raw = face.no_kern_glyphs("אב");
+        assert_eq!(
+            raw.iter().map(|glyph| glyph.cluster).collect::<Vec<_>>(),
+            [0, 0, 2]
+        );
+        let options = CanvasTextOptions {
+            letter_spacing: 2.0,
+            shaping: CanvasShaping::NoKerning,
+            ..CanvasTextOptions::default()
+        };
+        let visual = face.canvas_shape("אב", options);
+        assert_eq!(
+            visual.iter().map(|glyph| glyph.cluster).collect::<Vec<_>>(),
+            [2, 0, 0]
+        );
+        assert_eq!(
+            visual
+                .iter()
+                .map(|glyph| (glyph.glyph_id, glyph.cluster))
+                .collect::<Vec<_>>(),
+            [(6, 2), (5, 0), (7, 0)]
+        );
+        let metrics = face.canvas_text_metrics_with("אב", 20.0, options);
+        assert_eq!(metrics.width, 34.0);
+        assert!(metrics.ink_right > 20.0);
     }
 }

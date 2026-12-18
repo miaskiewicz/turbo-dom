@@ -136,3 +136,51 @@ fn metadata_shadows_are_owned_and_hint_count_is_bounded() {
         Err(RenderError::BudgetExceeded)
     ));
 }
+
+#[test]
+fn polygon_sidecar_changes_invalidate_equal_bounds() {
+    let viewport = crate::Viewport {
+        width: 32,
+        height: 32,
+    };
+    let html = |path: &str| {
+        format!("<body style='margin:0'><div style='width:30px;height:30px;background:red;clip-path:polygon({path})'></div></body>")
+    };
+    let capture = |path: &str| {
+        PreparedPaintScene::from_html(
+            &html(path),
+            "",
+            viewport,
+            &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        )
+        .unwrap()
+    };
+    let owner = SceneOwner::new();
+    let canvas = CanvasDescriptor {
+        width: 32,
+        height: 32,
+        scale: 1.0,
+        background: Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
+        },
+    };
+    let old = PreparedScene::new(&owner, Rc::new(capture("0 0, 100% 0, 0 100%")), canvas).unwrap();
+    let next = PreparedScene::new(
+        &owner,
+        Rc::new(capture("100% 100%, 100% 0, 0 100%")),
+        canvas,
+    )
+    .unwrap();
+    let config = RetainedRenderConfig::default();
+    let old_items = crate::retained_damage::items(&old, config).unwrap();
+    let next_items = crate::retained_damage::items(&next, config).unwrap();
+    let mut stats = RenderWorkStats::default();
+    assert!(matches!(
+        crate::retained_damage::compare(&old, &old_items, &next, &next_items, &mut stats).unwrap(),
+        crate::retained_damage::Damage::Full(FullRepaintReason::ResourcesChanged)
+    ));
+}

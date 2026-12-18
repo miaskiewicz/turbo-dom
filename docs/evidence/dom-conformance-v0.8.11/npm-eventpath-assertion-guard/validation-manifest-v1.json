@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "sourceCommit": "0f25314e6",
+  "baseCommit": "9f0db0b9f",
+  "source": "dom/eventPathRemoved.html",
+  "variant": "/dom/eventPathRemoved.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sources": {
+    "harness/dom-wpt/cohorts/npm-window-events.mjs": "b391de68ff63de90a827a8720988eb1167ce2279f1574e3715411513a7ca4a98",
+    "harness/dom-wpt/npm-exact-vm-assertion-guard.mjs": "d6e729d13165396ff3b2ac9cb1fd84544b7e1ec0d9b20574a120c03c3ab311b9",
+    "harness/dom-wpt/npm-exact-vm-assertion-guard.test.mjs": "10c48ca8589bab1f62d3dc454adb7abd3caa31f3057587ba249c1bb2c40d18ff",
+    "harness/dom-wpt/worker.mjs": "e5f15e0ff1e673886a48d3d19530ee38fd190ee31a0749badf0bbc3f11bb075b",
+    "harness/dom-wpt/assertion-delivery-proof.mjs": "3f7e29a2088080ab6726dc695f6a92a973567c0c91c2918a4ec58fe00cf5bbbd",
+    "harness/dom-wpt/npm-assertion-execution.mjs": "cb2dba67fad7a7345ac73f7275223df1ece99633055f35500b39d97d24b69b6e"
+  },
+  "archiveSha256": "af9877d89805771ff3853c508361c37d43c5a5df7a1470ab9be03d0a030fa294",
+  "entries": {
+    "controls/historical-exact-before-after.json": "101fe2eec0838b718772b085c1558fb01b29143f3e6b34d65f22b314aced5fdb",
+    "controls/current-15-workers.json": "926f9ed6d5206a8f4b10bd30f9e4fae9c772b7696ef92a82e7dfa896d6ac55ba",
+    "controls/custom-before-recaptured-v2.json": "6ecd1cb9f53fd59d35e5156f9c96b2c1f81fa6b3a37f10be404e8e72e879ef51",
+    "controls/custom-legacy-after-unexecuted.json": "c9594f3d7bb31a2fc97fd029f31aa40acf487cb2f4de2856a5f743afb682475e",
+    "scripts/historical-preload-unchanged.mjs": "237b1b1e14a484c731619111f8b0a2ac4fb5327fbc62d0038eae96c93d2fd90c",
+    "scripts/historical-before-after-replay.mjs": "9bf3246bc74f5db90dcf6f1882b81489fcac2c0a00188ebf67bb803b8ee456d4",
+    "scripts/custom-replay.mjs": "0ea9a0b666736068d6df8aa453e32dffa84a7e18ee328286465e1f28c316dfae",
+    "logs/historical-exact-before-after.log": "9954cd6faf625baaa57260e24368999dc5eafd4d20c4740d1736c8d669f2932d",
+    "logs/initial-custom-before.log": "f69cca84e872e493a4a439190ae40a147c008d3555e5fe8a562eb51dc25fd2fd",
+    "logs/custom-before-recaptured-v2.log": "f69cca84e872e493a4a439190ae40a147c008d3555e5fe8a562eb51dc25fd2fd",
+    "logs/custom-legacy-after-unexecuted.log": "f05df6ad1dfa19635e70677b42ee2d48e4ab52cd31a78c8c3371e08e8378c49f",
+    "logs/focused-six-pass.log": "3d997c16335939674a7e42aa9dd1386dc73c09bab6517a0b1e3034af72d062b2",
+    "logs/enabled-full-harness-pass.log": "9cd890ce6a4de2eff24b4fae9aa63d82ccac1e8a96563c34d934b5b43f52a82d",
+    "logs/normal-commit-pass.log": "40b725961f049e32adb464b39a22b413fd306bf93c5b329e79fe30c1d60d55df",
+    "scripts/enabled-full-harness.py": "52b2abcca037183397f45b13aa587eb3a044e0aaea7ce295b5ede20a878f23a1",
+    "before-source-9f0/harness/dom-wpt/worker.mjs": "114cfa3cf47bf48eba6955bd2e200c72a53a1627945dd913825631d236c680e3",
+    "before-source-9f0/harness/dom-wpt/cohorts/npm-window-events.mjs": "df4628eaf39dc9769608a3a2cdb6914d419be9a65e9dfeefab5af5ca686efb1c",
+    "controls/pinned-Chrome-baseline-row.json": "efa5b3daadb600058e269a82db7aca300e01eda0cfd41627585f3f154adc0573"
+  },
+  "historicalPreloadSha256": "237b1b1e14a484c731619111f8b0a2ac4fb5327fbc62d0038eae96c93d2fd90c",
+  "beforeWorkerSha256": "114cfa3cf47bf48eba6955bd2e200c72a53a1627945dd913825631d236c680e3",
+  "historicalReplay": {
+    "modes": [
+      "chrome-158",
+      "spec"
+    ],
+    "before": {
+      "workers": 2,
+      "appliedEach": 1,
+      "noopCallsEach": 4,
+      "rawStatusEach": 0,
+      "outcome": "complete"
+    },
+    "after": {
+      "workers": 2,
+      "appliedEach": 1,
+      "noopCallsEach": 4,
+      "rawStatusEach": 0,
+      "outcome": "harness-error"
+    }
+  },
+  "focused": {
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "skip": 0,
+    "subprocesses": 15,
+    "sourceIntegrityOnlySubprocesses": 3
+  },
+  "enabledFullHarness": {
+    "tests": 1058,
+    "pass": 1046,
+    "fail": 0,
+    "explicitExternalSkips": 12,
+    "processScopedCaffeinate": "-i"
+  },
+  "normalHook": {
+    "tests": 2525,
+    "pass": 2522,
+    "fail": 0,
+    "skip": 1,
+    "todo": 2,
+    "lines": 100,
+    "functions": 100,
+    "printedBranches": 97.37,
+    "requiredNative": true
+  },
+  "classificationChanged": false,
+  "originalWptOrHelperBodyChanged": false,
+  "full401BatteryOrFullMutationSweep": false
+}

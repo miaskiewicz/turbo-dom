@@ -61,6 +61,8 @@
   const requestPrefix = "Failed to execute 'requestFullscreen' on 'Element': ";
   const navigationUIs = { auto: 1, show: 1, hide: 1 };
   const ScreenType = g.Screen;
+  const screenWidth = typeof ScreenType === 'function' && Object.getOwnPropertyDescriptor(ScreenType.prototype, 'width');
+  const isScreen = value => { if (!screenWidth || typeof screenWidth.get !== 'function') return false; try { apply(screenWidth.get, value, []); return true; } catch (_) { return false; } };
   function convertOptions(options) {
     if (options === undefined || options === null) return null;
     if (typeof options !== 'object' && typeof options !== 'function') return "The provided value is not of type 'FullscreenOptions'.";
@@ -71,7 +73,7 @@
       if (navigationUIs[value] !== 1) return "Failed to read the 'navigationUI' property from 'FullscreenOptions': The provided value '" + value + "' is not a valid enum value of type FullscreenNavigationUI.";
     }
     const screen = options.screen;
-    if (screen !== undefined && !(typeof ScreenType === 'function' && screen instanceof ScreenType)) return "Failed to read the 'screen' property from 'FullscreenOptions': Failed to convert value to 'Screen'.";
+    if (screen !== undefined && !isScreen(screen)) return "Failed to read the 'screen' property from 'FullscreenOptions': Failed to convert value to 'Screen'.";
     return null;
   }
   // https://fullscreen.spec.whatwg.org/#fullscreen-element-ready-check, Chrome's order.

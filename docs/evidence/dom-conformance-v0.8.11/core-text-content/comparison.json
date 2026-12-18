@@ -1,0 +1,2491 @@
+{
+  "schema": 1,
+  "suite": "native-tree-dom-html-chrome-comparison",
+  "cases": [
+    {
+      "id": "dom-node-move",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-pre-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "identity": true,
+        "left": [
+          "a",
+          "c"
+        ],
+        "parent": true,
+        "right": [
+          "b"
+        ],
+        "self_before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "siblings": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "self_before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "left": [
+          "a",
+          "c"
+        ],
+        "right": [
+          "b"
+        ],
+        "identity": true,
+        "parent": true,
+        "siblings": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "identity": true,
+        "left": [
+          "a",
+          "c"
+        ],
+        "parent": true,
+        "right": [
+          "b"
+        ],
+        "self_before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "siblings": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-fragment-insert",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "drained": true,
+        "fragment_parent": true,
+        "order": [
+          "a",
+          "b",
+          "end"
+        ],
+        "parents": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "a",
+          "b",
+          "end"
+        ],
+        "drained": true,
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_parent": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "drained": true,
+        "fragment_parent": true,
+        "order": [
+          "a",
+          "b",
+          "end"
+        ],
+        "parents": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-selectors-after-mutation",
+      "spec": "https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "after_removal": [
+          "b"
+        ],
+        "changed": [
+          "c",
+          "b"
+        ],
+        "detached": true,
+        "first": [
+          "a"
+        ],
+        "original": [
+          "a",
+          "c"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "original": [
+          "a",
+          "c"
+        ],
+        "changed": [
+          "c",
+          "b"
+        ],
+        "first": [
+          "a"
+        ],
+        "detached": true,
+        "after_removal": [
+          "b"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "after_removal": [
+          "b"
+        ],
+        "changed": [
+          "c",
+          "b"
+        ],
+        "detached": true,
+        "first": [
+          "a"
+        ],
+        "original": [
+          "a",
+          "c"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-namespaced-attributes",
+      "spec": "https://dom.spec.whatwg.org/#concept-element-attributes-change",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "after": [
+          "new",
+          null,
+          "plain"
+        ],
+        "before": [
+          "one",
+          "two",
+          "plain"
+        ],
+        "count": 2
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          "one",
+          "two",
+          "plain"
+        ],
+        "after": [
+          "new",
+          null,
+          "plain"
+        ],
+        "count": 2
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "after": [
+          "new",
+          null,
+          "plain"
+        ],
+        "before": [
+          "one",
+          "two",
+          "plain"
+        ],
+        "count": 2
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-characterdata-utf16",
+      "spec": "https://dom.spec.whatwg.org/#interface-characterdata",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "adjacent": true,
+        "left": [
+          65,
+          55357
+        ],
+        "middle": [
+          55357,
+          56832
+        ],
+        "replacement": [
+          120,
+          66
+        ],
+        "right": [
+          56832,
+          66
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "middle": [
+          55357,
+          56832
+        ],
+        "left": [
+          65,
+          55357
+        ],
+        "right": [
+          56832,
+          66
+        ],
+        "replacement": [
+          120,
+          66
+        ],
+        "adjacent": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "adjacent": true,
+        "left": [
+          65,
+          55357
+        ],
+        "middle": [
+          55357,
+          56832
+        ],
+        "replacement": [
+          120,
+          66
+        ],
+        "right": [
+          56832,
+          66
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "html-fragment-serialization",
+      "spec": "https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "inner": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>",
+        "outer": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "inner": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>",
+        "outer": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "inner": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>",
+        "outer": "<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "html-contextual-innerhtml",
+      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-innerhtml",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "cell": "A",
+        "select": "<option>One</option><option>Two</option>",
+        "table": "<tr><td>A</td></tr>"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "table": "<tr><td>A</td></tr>",
+        "select": "<option>One</option><option>Two</option>",
+        "cell": "A"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "cell": "A",
+        "select": "<option>One</option><option>Two</option>",
+        "table": "<tr><td>A</td></tr>"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-selector-errors",
+      "spec": "https://dom.spec.whatwg.org/#scope-match-a-selectors-string",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "invalid": true,
+        "match": 1,
+        "missing": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "match": 1,
+        "invalid": true,
+        "missing": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "invalid": true,
+        "match": 1,
+        "missing": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-cycle-detach",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-ensure-pre-insertion-validity",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "cycle_rejected": true,
+        "detached": true,
+        "identity": true,
+        "restored": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "cycle_rejected": true,
+        "detached": true,
+        "identity": true,
+        "restored": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "cycle_rejected": true,
+        "detached": true,
+        "identity": true,
+        "restored": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-replace-children",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-replace-all",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "order": [
+          "c",
+          "a"
+        ],
+        "removed": true,
+        "same": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "c",
+          "a"
+        ],
+        "removed": true,
+        "same": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "order": [
+          "c",
+          "a"
+        ],
+        "removed": true,
+        "same": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attr-ownership-errors",
+      "spec": "https://dom.spec.whatwg.org/#concept-element-attributes-set-value",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "attached": true,
+        "detached": true,
+        "in_use": "InUseAttributeError",
+        "new_owner": true,
+        "value": "one",
+        "wrong_remove": "NotFoundError"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "attached": true,
+        "in_use": "InUseAttributeError",
+        "wrong_remove": "NotFoundError",
+        "detached": true,
+        "new_owner": true,
+        "value": "one"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "attached": true,
+        "detached": true,
+        "in_use": "InUseAttributeError",
+        "new_owner": true,
+        "value": "one",
+        "wrong_remove": "NotFoundError"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attr-node-identity",
+      "spec": "https://dom.spec.whatwg.org/#concept-attribute-change",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": true,
+        "removed": true,
+        "same": true,
+        "value": "new"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "same": true,
+        "value": "new",
+        "detached": true,
+        "removed": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": true,
+        "removed": true,
+        "same": true,
+        "value": "new"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-lone-surrogate-data",
+      "spec": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "before": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "content": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "head": [
+          55296
+        ],
+        "tail": [
+          66,
+          67,
+          56320
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "head": [
+          55296
+        ],
+        "tail": [
+          66,
+          67,
+          56320
+        ],
+        "content": [
+          55296,
+          66,
+          67,
+          56320
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "before": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "content": [
+          55296,
+          66,
+          67,
+          56320
+        ],
+        "head": [
+          55296
+        ],
+        "tail": [
+          66,
+          67,
+          56320
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-selector-structural",
+      "spec": "https://www.w3.org/TR/selectors-4/#structural-pseudos",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "after": [
+          "a"
+        ],
+        "before": [
+          "c"
+        ],
+        "closest": true,
+        "not": [
+          "d"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          "c"
+        ],
+        "not": [
+          "d"
+        ],
+        "after": [
+          "a"
+        ],
+        "closest": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "after": [
+          "a"
+        ],
+        "before": [
+          "c"
+        ],
+        "closest": true,
+        "not": [
+          "d"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-element-namespace",
+      "spec": "https://dom.spec.whatwg.org/#dom-document-createelementns",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "circle_name": "circle",
+        "circle_ns": "http://www.w3.org/2000/svg",
+        "parent": true,
+        "svg_ns": "http://www.w3.org/2000/svg"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "svg_ns": "http://www.w3.org/2000/svg",
+        "circle_ns": "http://www.w3.org/2000/svg",
+        "circle_name": "circle",
+        "parent": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "circle_name": "circle",
+        "circle_ns": "http://www.w3.org/2000/svg",
+        "parent": true,
+        "svg_ns": "http://www.w3.org/2000/svg"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "html-table-tree-builder",
+      "spec": "https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intable",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "cells": [
+          "one",
+          "two"
+        ],
+        "inner": "<tbody><tr><td>one</td><td>two</td></tr></tbody>"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "inner": "<tbody><tr><td>one</td><td>two</td></tr></tbody>",
+        "cells": [
+          "one",
+          "two"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "cells": [
+          "one",
+          "two"
+        ],
+        "inner": "<tbody><tr><td>one</td><td>two</td></tr></tbody>"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "html-raw-and-void",
+      "spec": "https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "comment": "note",
+        "inner": "<br><script>a<b&&c>d</script><!--note-->"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "inner": "<br><script>a<b&&c>d</script><!--note-->",
+        "comment": "note"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "comment": "note",
+        "inner": "<br><script>a<b&&c>d</script><!--note-->"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-mutation-record-order",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-remove",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "added": true,
+        "count": 2,
+        "insert_target": true,
+        "next": true,
+        "previous": true,
+        "remove_target": true,
+        "removed": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 2,
+        "remove_target": true,
+        "removed": true,
+        "previous": true,
+        "next": true,
+        "insert_target": true,
+        "added": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "added": true,
+        "count": 2,
+        "insert_target": true,
+        "next": true,
+        "previous": true,
+        "remove_target": true,
+        "removed": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-insertion-matrix",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-pre-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "failures": [],
+        "sequences": 64
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "sequences": 64,
+        "failures": []
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "failures": [],
+        "sequences": 64
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "html-escaping-matrix",
+      "spec": "https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "failures": [],
+        "values": 10
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "values": 10,
+        "failures": []
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "failures": [],
+        "values": 10
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-split-text-record-order",
+      "spec": "https://dom.spec.whatwg.org/#concept-text-split",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "adjacent": true,
+        "character_first": true,
+        "count": 2,
+        "head": [
+          65,
+          55357
+        ],
+        "insert_second": true,
+        "tail": [
+          56832,
+          66
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "head": [
+          65,
+          55357
+        ],
+        "tail": [
+          56832,
+          66
+        ],
+        "adjacent": true,
+        "count": 2,
+        "character_first": true,
+        "insert_second": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "adjacent": true,
+        "character_first": true,
+        "count": 2,
+        "head": [
+          65,
+          55357
+        ],
+        "insert_second": true,
+        "tail": [
+          56832,
+          66
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-adjacent-text-mutations",
+      "spec": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "adjacent": true,
+        "first": [
+          66,
+          67,
+          56320
+        ],
+        "old_values": [
+          [
+            55296,
+            65,
+            56320
+          ],
+          [
+            55296,
+            66,
+            67,
+            56320
+          ]
+        ],
+        "second": [
+          90
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "first": [
+          66,
+          67,
+          56320
+        ],
+        "second": [
+          90
+        ],
+        "adjacent": true,
+        "old_values": [
+          [
+            55296,
+            65,
+            56320
+          ],
+          [
+            55296,
+            66,
+            67,
+            56320
+          ]
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "adjacent": true,
+        "first": [
+          66,
+          67,
+          56320
+        ],
+        "old_values": [
+          [
+            55296,
+            65,
+            56320
+          ],
+          [
+            55296,
+            66,
+            67,
+            56320
+          ]
+        ],
+        "second": [
+          90
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-characterdata-boundaries",
+      "spec": "https://dom.spec.whatwg.org/#dom-characterdata-substringdata",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "empty_at_end": [],
+        "empty_at_start": [],
+        "single_surrogate": [
+          55357
+        ],
+        "tail_clamped": [
+          56832,
+          66
+        ],
+        "unchanged": [
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "empty_at_start": [],
+        "empty_at_end": [],
+        "tail_clamped": [
+          56832,
+          66
+        ],
+        "single_surrogate": [
+          55357
+        ],
+        "unchanged": [
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "empty_at_end": [],
+        "empty_at_start": [],
+        "single_surrogate": [
+          55357
+        ],
+        "tail_clamped": [
+          56832,
+          66
+        ],
+        "unchanged": [
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-characterdata-split-edges",
+      "spec": "https://dom.spec.whatwg.org/#concept-text-split",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "attached_head": [
+          65,
+          55357,
+          56832
+        ],
+        "attached_order": true,
+        "attached_parent": true,
+        "attached_tail": [],
+        "detached_head": [],
+        "detached_parents": [
+          true,
+          true
+        ],
+        "detached_tail": [
+          55296,
+          66
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "attached_head": [
+          65,
+          55357,
+          56832
+        ],
+        "attached_tail": [],
+        "attached_order": true,
+        "attached_parent": true,
+        "detached_head": [],
+        "detached_tail": [
+          55296,
+          66
+        ],
+        "detached_parents": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "attached_head": [
+          65,
+          55357,
+          56832
+        ],
+        "attached_order": true,
+        "attached_parent": true,
+        "attached_tail": [],
+        "detached_head": [],
+        "detached_parents": [
+          true,
+          true
+        ],
+        "detached_tail": [
+          55296,
+          66
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-characterdata-replace-edges",
+      "spec": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "appended": [
+          55296,
+          65,
+          55357,
+          56832,
+          66,
+          56320
+        ],
+        "clamped_replacement": [
+          55296,
+          65,
+          88
+        ],
+        "prefix": [
+          55296,
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "prefix": [
+          55296,
+          65,
+          55357,
+          56832,
+          66
+        ],
+        "appended": [
+          55296,
+          65,
+          55357,
+          56832,
+          66,
+          56320
+        ],
+        "clamped_replacement": [
+          55296,
+          65,
+          88
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "appended": [
+          55296,
+          65,
+          55357,
+          56832,
+          66,
+          56320
+        ],
+        "clamped_replacement": [
+          55296,
+          65,
+          88
+        ],
+        "prefix": [
+          55296,
+          65,
+          55357,
+          56832,
+          66
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-fragments-duplicates",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-convert-nodes-into-node",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "fragment_first": {
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true,
+          "order": [
+            "b",
+            "a",
+            "x"
+          ]
+        },
+        "node_first": {
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true,
+          "order": [
+            "a",
+            "b",
+            "x"
+          ]
+        },
+        "replace": {
+          "added": [
+            "b",
+            "a"
+          ],
+          "c_detached": true,
+          "order": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ]
+        }
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "fragment_first": {
+          "order": [
+            "b",
+            "a",
+            "x"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true
+        },
+        "node_first": {
+          "order": [
+            "a",
+            "b",
+            "x"
+          ],
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true
+        },
+        "replace": {
+          "order": [
+            "b",
+            "a"
+          ],
+          "added": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ],
+          "c_detached": true
+        }
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "fragment_first": {
+          "added": [
+            "b",
+            "a"
+          ],
+          "drained": true,
+          "order": [
+            "b",
+            "a",
+            "x"
+          ]
+        },
+        "node_first": {
+          "added": [
+            "a",
+            "b"
+          ],
+          "drained": true,
+          "order": [
+            "a",
+            "b",
+            "x"
+          ]
+        },
+        "replace": {
+          "added": [
+            "b",
+            "a"
+          ],
+          "c_detached": true,
+          "order": [
+            "b",
+            "a"
+          ],
+          "removed": [
+            "c"
+          ]
+        }
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-duplicate-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-convert-nodes-into-node",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "added": [
+          "b",
+          "a"
+        ],
+        "order": [
+          "b",
+          "a",
+          "x"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "b",
+          "a",
+          "x"
+        ],
+        "added": [
+          "b",
+          "a"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "added": [
+          "b",
+          "a"
+        ],
+        "order": [
+          "b",
+          "a",
+          "x"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-before-viable",
+      "spec": "https://dom.spec.whatwg.org/#dom-childnode-before",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "order": [
+          "b",
+          "a",
+          "c",
+          "d"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-after-viable",
+      "spec": "https://dom.spec.whatwg.org/#dom-childnode-after",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "order": [
+          "b",
+          "c",
+          "d",
+          "a",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-replace-self-moves",
+      "spec": "https://dom.spec.whatwg.org/#dom-childnode-replacewith",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "order": [
+          "b",
+          "d",
+          "a",
+          "c",
+          "e"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-child-detached-noop",
+      "spec": "https://dom.spec.whatwg.org/#dom-childnode-replacewith",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "parents": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-detached-subtree",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-remove",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": true,
+        "lookup_absent": true,
+        "order": [
+          "a",
+          "c"
+        ],
+        "restored": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "detached": true,
+        "lookup_absent": true,
+        "restored": [
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "c"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": true,
+        "lookup_absent": true,
+        "order": [
+          "a",
+          "c"
+        ],
+        "restored": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-empty-fragment-insert",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "fragment_detached": true,
+        "fragment_empty": true,
+        "neighbors": [
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "b"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "order": [
+          "a",
+          "b"
+        ],
+        "fragment_empty": true,
+        "fragment_detached": true,
+        "neighbors": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "fragment_detached": true,
+        "fragment_empty": true,
+        "neighbors": [
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "b"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-fragment-transfer",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "after": [
+          "b",
+          "a"
+        ],
+        "before": [
+          "b",
+          "a"
+        ],
+        "fragment_empty": true,
+        "parents": [
+          true,
+          true
+        ],
+        "sources_empty": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          "b",
+          "a"
+        ],
+        "after": [
+          "b",
+          "a"
+        ],
+        "sources_empty": [
+          true,
+          true
+        ],
+        "parents": [
+          true,
+          true
+        ],
+        "fragment_empty": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "after": [
+          "b",
+          "a"
+        ],
+        "before": [
+          "b",
+          "a"
+        ],
+        "fragment_empty": true,
+        "parents": [
+          true,
+          true
+        ],
+        "sources_empty": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-replace-children-empty",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-replace-all",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": [
+          true,
+          true
+        ],
+        "empty": true,
+        "lookups_absent": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "empty": true,
+        "detached": [
+          true,
+          true
+        ],
+        "lookups_absent": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": [
+          true,
+          true
+        ],
+        "empty": true,
+        "lookups_absent": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-text-content-empty",
+      "spec": "https://dom.spec.whatwg.org/#dom-node-textcontent",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": [
+          true,
+          true
+        ],
+        "empty": true,
+        "text": ""
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "empty": true,
+        "text": "",
+        "detached": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": [
+          true,
+          true
+        ],
+        "empty": true,
+        "text": ""
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-fragment-mutation-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "count": 2,
+        "fragment_neighbors": [
+          true,
+          true
+        ],
+        "fragment_removed": true,
+        "fragment_target": true,
+        "root_added": true,
+        "root_neighbors": [
+          true,
+          true
+        ],
+        "root_target": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 2,
+        "fragment_target": true,
+        "fragment_removed": true,
+        "fragment_neighbors": [
+          true,
+          true
+        ],
+        "root_target": true,
+        "root_added": true,
+        "root_neighbors": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "count": 2,
+        "fragment_neighbors": [
+          true,
+          true
+        ],
+        "fragment_removed": true,
+        "fragment_target": true,
+        "root_added": true,
+        "root_neighbors": [
+          true,
+          true
+        ],
+        "root_target": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attribute-mutation-old-values",
+      "spec": "https://dom.spec.whatwg.org/#concept-element-attributes-change",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "count": 3,
+        "final_values": [
+          null,
+          "b"
+        ],
+        "names": [
+          "data-a",
+          "data-b",
+          "data-a"
+        ],
+        "old_values": [
+          "old",
+          null,
+          "new"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-b",
+          "data-a"
+        ],
+        "old_values": [
+          "old",
+          null,
+          "new"
+        ],
+        "final_values": [
+          null,
+          "b"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "count": 3,
+        "final_values": [
+          null,
+          "b"
+        ],
+        "names": [
+          "data-a",
+          "data-b",
+          "data-a"
+        ],
+        "old_values": [
+          "old",
+          null,
+          "new"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-character-mutation-old-values",
+      "spec": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "count": 3,
+        "final_value": "Zc",
+        "old_values": [
+          "ab",
+          "abc",
+          "aZc"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "abc",
+          "aZc"
+        ],
+        "final_value": "Zc"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "count": 3,
+        "final_value": "Zc",
+        "old_values": [
+          "ab",
+          "abc",
+          "aZc"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attribute-same-value-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-element-attributes-change",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "count": 3,
+        "final_value": null,
+        "names": [
+          "data-a",
+          "data-a",
+          "data-a"
+        ],
+        "old_values": [
+          "one",
+          "one",
+          "one"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 3,
+        "targets": [
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "data-a",
+          "data-a",
+          "data-a"
+        ],
+        "old_values": [
+          "one",
+          "one",
+          "one"
+        ],
+        "final_value": null
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "count": 3,
+        "final_value": null,
+        "names": [
+          "data-a",
+          "data-a",
+          "data-a"
+        ],
+        "old_values": [
+          "one",
+          "one",
+          "one"
+        ],
+        "targets": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-character-same-value-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "count": 2,
+        "final_value": "ab",
+        "old_values": [
+          "ab",
+          "ab"
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 2,
+        "targets": [
+          true,
+          true
+        ],
+        "old_values": [
+          "ab",
+          "ab"
+        ],
+        "final_value": "ab"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "count": 2,
+        "final_value": "ab",
+        "old_values": [
+          "ab",
+          "ab"
+        ],
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-empty-fragment-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "empty_count": 0,
+        "fragment_detached": true,
+        "positive_added": true,
+        "positive_count": 1,
+        "positive_target": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "empty_count": 0,
+        "positive_count": 1,
+        "positive_target": true,
+        "positive_added": true,
+        "fragment_detached": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "empty_count": 0,
+        "fragment_detached": true,
+        "positive_added": true,
+        "positive_count": 1,
+        "positive_target": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-self-insert-records",
+      "spec": "https://dom.spec.whatwg.org/#concept-node-pre-insert",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "added": true,
+        "count": 2,
+        "neighbors": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "removed": true,
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "count": 2,
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "targets": [
+          true,
+          true
+        ],
+        "removed": true,
+        "added": true,
+        "neighbors": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "added": true,
+        "count": 2,
+        "neighbors": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "order": [
+          "a",
+          "b",
+          "c"
+        ],
+        "removed": true,
+        "targets": [
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attr-ns-prefix-identity",
+      "spec": "https://dom.spec.whatwg.org/#dom-element-setattributens",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": true,
+        "new_identity": true,
+        "new_name": "q:flag",
+        "old_value": "two",
+        "updated": {
+          "fresh": null,
+          "name": "p:flag",
+          "old": "two",
+          "prefix": "p",
+          "same": true,
+          "value": "two"
+        }
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "updated": {
+          "same": true,
+          "name": "p:flag",
+          "prefix": "p",
+          "value": "two",
+          "old": "two",
+          "fresh": null
+        },
+        "detached": true,
+        "new_identity": true,
+        "new_name": "q:flag",
+        "old_value": "two"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": true,
+        "new_identity": true,
+        "new_name": "q:flag",
+        "old_value": "two",
+        "updated": {
+          "fresh": null,
+          "name": "p:flag",
+          "old": "two",
+          "prefix": "p",
+          "same": true,
+          "value": "two"
+        }
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-attr-empty-namespace",
+      "spec": "https://dom.spec.whatwg.org/#dom-element-setattributens",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "detached": true,
+        "detached_value": "two",
+        "removed": true,
+        "same": true,
+        "value": "two"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "same": true,
+        "value": "two",
+        "removed": true,
+        "detached": true,
+        "detached_value": "two"
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "detached": true,
+        "detached_value": "two",
+        "removed": true,
+        "same": true,
+        "value": "two"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-detached-scope-selectors",
+      "spec": "https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "before": [
+          "a",
+          "b"
+        ],
+        "closest": true,
+        "detached": [
+          "a",
+          "b"
+        ],
+        "document_after": [
+          "outside"
+        ],
+        "matches": true,
+        "reordered": [
+          "b",
+          "a"
+        ],
+        "root_excluded": true
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          "a",
+          "b"
+        ],
+        "document_after": [
+          "outside"
+        ],
+        "detached": [
+          "a",
+          "b"
+        ],
+        "matches": true,
+        "closest": true,
+        "reordered": [
+          "b",
+          "a"
+        ],
+        "root_excluded": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "before": [
+          "a",
+          "b"
+        ],
+        "closest": true,
+        "detached": [
+          "a",
+          "b"
+        ],
+        "document_after": [
+          "outside"
+        ],
+        "matches": true,
+        "reordered": [
+          "b",
+          "a"
+        ],
+        "root_excluded": true
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-selector-static-order",
+      "spec": "https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "after": [
+          "c",
+          "a"
+        ],
+        "before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "removed_detached": true,
+        "snapshot_after": [
+          "a",
+          "b",
+          "c"
+        ],
+        "snapshot_identity": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "after": [
+          "c",
+          "a"
+        ],
+        "snapshot_after": [
+          "a",
+          "b",
+          "c"
+        ],
+        "snapshot_identity": [
+          true,
+          true,
+          true
+        ],
+        "removed_detached": true
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "after": [
+          "c",
+          "a"
+        ],
+        "before": [
+          "a",
+          "b",
+          "c"
+        ],
+        "removed_detached": true,
+        "snapshot_after": [
+          "a",
+          "b",
+          "c"
+        ],
+        "snapshot_identity": [
+          true,
+          true,
+          true
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-nested-text-content",
+      "spec": "https://dom.spec.whatwg.org/#dom-node-textcontent",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "root_text": "beforeinnerendafter",
+        "span_text": "innerend",
+        "values": [
+          null,
+          "before",
+          "skip",
+          "ignored"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "root_text": "beforeinnerendafter",
+        "span_text": "innerend",
+        "values": [
+          null,
+          "before",
+          "skip",
+          "ignored"
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "root_text": "beforeinnerendafter",
+        "span_text": "innerend",
+        "values": [
+          null,
+          "before",
+          "skip",
+          "ignored"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-template-text-content",
+      "spec": "https://dom.spec.whatwg.org/#dom-node-textcontent",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "root_text": "onetwo",
+        "template_text": ""
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "root_text": "onetwo",
+        "template_text": ""
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "root_text": "onetwo",
+        "template_text": ""
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-replace-text-content",
+      "spec": "https://dom.spec.whatwg.org/#dom-node-textcontent",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "children": 1,
+        "detached": [
+          true,
+          true
+        ],
+        "first_type": 3,
+        "lookups_absent": [
+          true,
+          true,
+          true
+        ],
+        "nested_identity": true,
+        "text": "new<&"
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "text": "new<&",
+        "children": 1,
+        "first_type": 3,
+        "detached": [
+          true,
+          true
+        ],
+        "nested_identity": true,
+        "lookups_absent": [
+          true,
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "children": 1,
+        "detached": [
+          true,
+          true
+        ],
+        "first_type": 3,
+        "lookups_absent": [
+          true,
+          true,
+          true
+        ],
+        "nested_identity": true,
+        "text": "new<&"
+      },
+      "declaredExpectedMatchesChrome": true
+    },
+    {
+      "id": "dom-character-text-content-identity",
+      "spec": "https://dom.spec.whatwg.org/#dom-node-textcontent",
+      "classification": "match",
+      "nativeStatus": "pass",
+      "nativeActual": {
+        "identities": true,
+        "parents": [
+          true,
+          true
+        ],
+        "root_text": "new text",
+        "values": [
+          "new text",
+          "new comment"
+        ]
+      },
+      "chromeStatus": "ok",
+      "chromeActual": {
+        "values": [
+          "new text",
+          "new comment"
+        ],
+        "root_text": "new text",
+        "identities": true,
+        "parents": [
+          true,
+          true
+        ]
+      },
+      "chromeError": null,
+      "nativeExpected": {
+        "identities": true,
+        "parents": [
+          true,
+          true
+        ],
+        "root_text": "new text",
+        "values": [
+          "new text",
+          "new comment"
+        ]
+      },
+      "declaredExpectedMatchesChrome": true
+    }
+  ],
+  "mismatches": 0,
+  "expectationDisagreements": 0,
+  "unsupported": [
+    "Web IDL exceptions and cross-document ownership belong to browser bindings",
+    "MutationObserver microtask delivery and events are not Tree API operations",
+    "This targeted battery is not the full WHATWG DOM or WPT corpus"
+  ]
+}

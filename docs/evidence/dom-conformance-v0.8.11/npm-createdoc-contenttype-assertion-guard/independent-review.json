@@ -1,0 +1,47 @@
+{
+  "verdict": "merge clear for exact contentType createDocument VM entry",
+  "commit": "d9634dd35",
+  "sourceHashes": {
+    "harness/dom-wpt/npm-exact-vm-assertion-guard.mjs": "0f3188e055f0fe4181af3332b7c26bed098973fad94aee194377a941d0c92297",
+    "harness/dom-wpt/createdoc-contenttype-assertion-guard.test.mjs": "107a40b12a21d3264c988e09794b056ee1b3709bd16b6c3f1f04e19d5541fc83",
+    "test/createdoc-contenttype-assertion-guard.test.mjs": "9dd37ff77b04f90f4266c16501d1e65ad3ccc20bb916079c8329a4a83252ad1e"
+  },
+  "unchangedShared": [
+    "harness/dom-wpt/worker.mjs",
+    "harness/dom-wpt/cohorts/npm-window-events.mjs"
+  ],
+  "reviewScope": "Read-onlysource+savedactualcontrols; no competing test run during full/normalgate",
+  "actualControls": {
+    "workers": 17,
+    "VMTargetCalls": 1,
+    "NodeMainTargetCalls": 0,
+    "helperParsingContextGenuineVm": true,
+    "vmObjectDiffersFromNodeMain": true,
+    "targetIsSpecialNodeMainDocumentFixture": false,
+    "originalFactoryFault": "actualoriginal factory returns owned genuine SVGDocument withimage/svg+xml;unhiddenoriginalWPTFAILstayscomplete+validproof",
+    "hiddenFault": "samefactory fault plus1noopcall keepsrawPASS butharness-error",
+    "earlyReplacement": "actualhelperpostcompile alterationrejectsbeforefixture,assertcalls0honestlyrecorded",
+    "other": "emptybodyregistrationreject;knownprivateToptoJSON0hook;post-outputdrop canonicalproofalonecannotadmitmissingrow"
+  },
+  "historical": {
+    "preloadSha256": "237b1b1e14a484c731619111f8b0a2ac4fb5327fbc62d0038eae96c93d2fd90c",
+    "beforeWorkers": 4,
+    "afterWorkers": 4,
+    "faultPerMode": "applied1/calls1;beforecompletePASS1,afterharness-errorrawPASS1;healthycompleteunchanged"
+  },
+  "gate": {
+    "fullV3Total": 1062,
+    "fullV3Pass": 1050,
+    "fullV3Fail": 0,
+    "fullV3OptionalSkips": 12,
+    "normalTotal": 2529,
+    "normalPass": 2526,
+    "normalFail": 0,
+    "normalSkip": 1,
+    "normalTodo": 2,
+    "lines": 100,
+    "functions": 100,
+    "branchesPrinted": 97.38
+  },
+  "limits": "One exactsource/resources/rowcount only; assertiondelivery/finalstate samples andpreexistingprovisionalVMtopology. No Node-main routechange,wholehost/sandbox/transientmutation/full401 certification or new nativebuild."
+}

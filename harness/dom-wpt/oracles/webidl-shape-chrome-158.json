@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "documentUnscopablesObservation": {
+    "present": true,
+    "keys": [
+      "append",
+      "fullscreen",
+      "prepend",
+      "replaceChildren"
+    ],
+    "writable": false,
+    "enumerable": false,
+    "configurable": true
+  },
+  "collector": {
+    "path": "scripts/webidl-shape-chrome-control.mjs",
+    "sha256": "8f586df6e5dcc637f476fc5d47901990270da682f5295044bcd468d2e0706f5b"
+  },
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "controls": [
+    {
+      "id": "pi-constructor",
+      "test": {
+        "kind": "direct",
+        "id": "pi-constructor"
+      },
+      "standardExpected": {
+        "length": 1,
+        "error": null,
+        "target": "probe",
+        "data": "a=\"b\""
+      },
+      "chromeObserved": {
+        "length": 0,
+        "error": "TypeError"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "pi-current-standard-probe.js",
+  "probeSha256": "5face8b530b6a44233e474679811804c2008c9fe9f1f3eae84477eb710038635",
+  "collector": "pi-current-standard-chrome-control.mjs",
+  "collectorSha256": "2887e105656d0278e4c4f1d5114d815c0fdad3b5f01cae4e4bd6177998c9a371",
+  "capturedAtUtc": "2026-12-15T18:46:01.487Z",
+  "result": {
+    "rows": [
+      {
+        "kind": "html",
+        "parsed": "x y z ",
+        "serialized": "a=\"\t\n\r&nbsp;&amp;&lt;&gt;&quot;\"",
+        "draftName": "\u0000",
+        "draftToggle": true
+      },
+      {
+        "kind": "xml",
+        "parsed": "x y z ",
+        "serialized": "a=\"&#9;&#10;&#13; &amp;&lt;&gt;&quot;\"",
+        "draftName": "\u0000",
+        "draftToggle": true
+      }
+    ],
+    "htmlTerminator": "a=\""
+  }
+}

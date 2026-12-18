@@ -154,6 +154,26 @@ pub fn document_fallback_base(context: v8::Local<v8::Context>) -> Option<String>
     state(context).map(|record| record.base_url.borrow().clone())
 }
 
+/// Keep a managed Window's URL in sync after a same-document history change.
+pub(super) fn commit_same_document_url(
+    scope: &mut v8::PinScope,
+    context: v8::Local<v8::Context>,
+    url: &str,
+) {
+    let Some(record) = state(context) else {
+        return;
+    };
+    if !current_record(scope, context, &record) {
+        return;
+    }
+    let mut current = record.url.borrow_mut();
+    let mut base = record.base_url.borrow_mut();
+    if *base == *current {
+        *base = url.to_owned();
+    }
+    *current = url.to_owned();
+}
+
 fn state(context: v8::Local<v8::Context>) -> Option<Rc<State>> {
     context.get_slot::<Slot>().map(|slot| Rc::clone(&slot.0))
 }
@@ -346,6 +366,7 @@ pub fn install_nested(
         .borrow_mut()
         .push(Rc::downgrade(&record));
     context.set_slot(Rc::new(Slot(record)));
+    super::inherit_dom_conformance(parent_context, context);
     install_registered_surface(scope, context)
 }
 
@@ -453,6 +474,7 @@ pub fn commit_navigation(
     {
         return false;
     }
+    super::inherit_dom_conformance(previous, current);
     *record.context.borrow_mut() = v8::Weak::new(scope, current);
     *record.url.borrow_mut() = url.to_owned();
     *record.base_url.borrow_mut() = url.to_owned();
@@ -491,6 +513,7 @@ pub fn commit_isolated_navigation(
     {
         return false;
     }
+    super::inherit_dom_conformance(previous, current);
     let record = Rc::new(State {
         id: previous_record.id,
         creation_source: previous_record.creation_source,
@@ -523,6 +546,10 @@ pub fn commit_isolated_navigation(
 
 fn install_surface(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) -> bool {
     let scope = &mut v8::ContextScope::new(scope, context);
+    let mode = context
+        .get_slot::<super::DomConformance>()
+        .map_or(super::DomConformance::default(), |mode| *mode);
+    super::set_dom_conformance(scope, mode);
     if !super::auxiliary_window_proxy::install_document(scope, context) {
         return false;
     }
@@ -1030,6 +1057,7 @@ pub fn open<'s>(
                 return None;
             }
         }
+        super::inherit_dom_conformance(source, context);
         if !install_registered_surface(scope, context) {
             (host.close)(scope, context);
             super::host_internals::retire_context(context);
@@ -1319,5 +1347,106 @@ mod tests {
         assert_eq!(features["width"], "400");
         assert_eq!(features["height"], "300");
         assert!(!features.contains_key("screenx"));
+    }
+
+    #[test]
+    fn unmanaged_contexts_are_not_admitted_as_auxiliary_documents() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let first = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, first);
+        let second = v8::Context::new(scope, Default::default());
+        assert!(!install(scope, first, "https://example.test/", None));
+        assert!(!install_nested(
+            scope,
+            second,
+            first,
+            "https://example.test/child",
+            &[],
+            None
+        ));
+        assert!(!run_init_scripts(scope, first));
+        assert!(!matches_child_name(scope, second, first, &[]));
+        commit_same_document_url(scope, first, "https://example.test/#ignored");
+        assert_eq!(document_url(first), None);
+        assert_eq!(document_fallback_base(first), None);
+        assert_eq!(identity(first), None);
+    }
+
+    fn selected_context_host<'s>(
+        _: &mut v8::PinScope<'s, '_>,
+        _: v8::Local<'s, v8::Context>,
+        selected: Option<v8::Local<'s, v8::Context>>,
+        _: &OpenRequest,
+    ) -> Option<v8::Local<'s, v8::Context>> {
+        selected
+    }
+
+    fn close_selected_context(_: &mut v8::PinScope, _: v8::Local<v8::Context>) -> bool {
+        true
+    }
+
+    #[test]
+    fn real_nested_context_parent_target_preserves_identity_and_init_admission() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let bootstrap = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, bootstrap);
+        let parent = crate::browser_env::auxiliary_window_proxy::create_context(scope, None);
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        crate::browser_env::with_checked_bootstrap(|| {
+            initialize_document(scope, "<!doctype html><body>parent</body>")
+        });
+        let host = Some(AuxiliaryHost {
+            open: selected_context_host,
+            close: close_selected_context,
+        });
+        assert!(install(scope, parent, "https://example.test/", host));
+        let child = crate::browser_env::auxiliary_window_proxy::create_context(scope, None);
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            crate::browser_env::with_checked_bootstrap(|| {
+                initialize_document(scope, "<!doctype html><body>child</body>")
+            });
+        }
+        assert!(install_nested(
+            scope,
+            child,
+            parent,
+            "https://example.test/child",
+            &units("frame"),
+            host
+        ));
+        assert!(!install_nested(
+            scope,
+            child,
+            parent,
+            "https://example.test/child",
+            &units("frame"),
+            host
+        ));
+        assert!(matches_child_name(scope, child, parent, &units("frame")));
+        assert!(!matches_child_name(scope, child, parent, &units("other")));
+        assert!(run_init_scripts(scope, child));
+        assert!(!run_init_scripts(scope, child));
+        let request = request(
+            "https://example.test/child",
+            &[],
+            units("_parent"),
+            &[],
+            OpenSource::Script,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(open(scope, child, &request), Some(parent.global(scope)));
+        assert!(retire(scope, child));
+        assert!(!run_init_scripts(scope, child));
+        assert!(open(scope, child, &request).is_none());
+        assert_eq!(is_closed(child), Some(true));
+        crate::browser_env::reset();
     }
 }

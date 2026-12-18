@@ -1,0 +1,62 @@
+{
+  "core": [
+    "dom/nodes/attributes.html",
+    "dom/nodes/Comment-constructor.html",
+    "dom/nodes/Text-constructor.html",
+    "dom/nodes/Document-createElement.html",
+    "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+    "dom/nodes/Document-createElement-namespace.html",
+    "dom/nodes/Node-appendChild.html",
+    "dom/nodes/Node-removeChild.html",
+    "dom/nodes/Node-parentNode.html",
+    "dom/nodes/Node-isConnected.html",
+    "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+    "dom/nodes/Node-normalize.html",
+    "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+    "dom/nodes/ParentNode-querySelector-All.html",
+    "dom/nodes/Element-matches.html",
+    "dom/nodes/Element-webkitMatchesSelector.html",
+    "dom/nodes/insert-adjacent.html",
+    "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+    "dom/nodes/remove-next-sibling-during-replace-with.html",
+    "dom/nodes/remove-unscopable.html",
+    "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+  ],
+  "observer": [
+    "dom/nodes/MutationObserver-attributes.html",
+    "dom/nodes/MutationObserver-callback-arguments.html",
+    "dom/nodes/MutationObserver-callback-tricky.html",
+    "dom/nodes/MutationObserver-characterData.html",
+    "dom/nodes/MutationObserver-childList.html",
+    "dom/nodes/MutationObserver-disconnect.html",
+    "dom/nodes/moveBefore/mutation-observer.html",
+    "dom/nodes/MutationObserver-inner-outer.html",
+    "dom/nodes/MutationObserver-sanity.html",
+    "dom/nodes/MutationObserver-textContent.html"
+  ],
+  "range": [
+    "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+    "dom/nodes/getElementsByClassName-30.htm",
+    "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+    "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+    "dom/nodes/moveBefore/live-range-updates.html",
+    "dom/ranges/Range-mutations-replaceData.html",
+    "dom/ranges/Range-selectNode.html",
+    "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+  ],
+  "event": [
+    "dom/events/Event-timestamp-high-resolution.html",
+    "dom/observable/tentative/observable-toArray.any.js",
+    "dom/events/Event-dispatch-click.html",
+    "dom/events/element-click.html",
+    "dom/events/event-disabled-dynamic.html",
+    "dom/observable/tentative/observable-some.any.js",
+    "dom/events/EventTarget-dispatchEvent.html",
+    "dom/events/passive-by-default.html",
+    "dom/events/passive-by-default-non-node.html"
+  ],
+  "abort": [
+    "dom/events/event-global.html",
+    "dom/events/event-global-event-targets.html"
+  ]
+}

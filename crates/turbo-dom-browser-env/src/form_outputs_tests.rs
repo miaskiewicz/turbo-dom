@@ -27,7 +27,7 @@ fn meter_progress_and_output_reflection_match_chrome_156() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, probe).unwrap();
     let value = v8::Script::compile(scope, source, None)

@@ -1,0 +1,23 @@
+✔ real comparator rejects independent integrity mutations (1.600333ms)
+✔ audit exposes lost generic frame evidence without certifying host (0.300833ms)
+✔ unused claimed host evidence stays visible as unguarded (0.137333ms)
+✔ Chrome failures cannot count as independently assessed controls (0.138333ms)
+✔ full report selection guard runs before local mutation (0.18675ms)
+✔ all native abort assertion hosts have a planner boundary (0.057791ms)
+✔ Range origin and tail aliases have guarded canonical copies (0.089833ms)
+✔ XML contextual fragment alias has a guarded canonical copy (0.043875ms)
+✔ suppressed name-validation output remains provisional for real pass and fail (0.306083ms)
+✔ native classic suppression markers reject missing and false claims (0.170541ms)
+✔ native output suppression changes rendered report while preserving real results (401.424833ms)
+✔ native File host route requires pinned source and provisional evidence (0.672792ms)
+✔ File host proof rejects absent and fake providers before fixture runs (1.485166ms)
+✔ native File host guard catches omitted tests and swallowed assertions (775.943291ms)
+✔ native File host passes and failures stay provisional (3.095917ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 904.161791

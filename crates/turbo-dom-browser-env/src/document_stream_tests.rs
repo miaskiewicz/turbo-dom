@@ -6,7 +6,7 @@ fn created_document_has_genuine_stream_methods() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let source=v8::String::new(scope,"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');return ['open','write','writeln','close'].map(k=>typeof d[k]);})())").unwrap();
     let actual = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -23,7 +23,7 @@ fn created_and_iframe_streams_match_chrome() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     eprintln!("V8 runtime: {}", v8::V8::get_version());
     v8::tc_scope!(let scope,scope);
     let source = v8::String::new(scope, include_str!("document_stream_probe.js")).unwrap();
@@ -102,7 +102,7 @@ fn run(source: &str) -> String {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let result = evaluate(scope, source);
     reset();
     result
@@ -178,9 +178,9 @@ fn parser_mutations_update_observers_and_live_collections() {
 fn retained_frame_document_and_borrowed_methods_keep_native_ownership() {
     assert_eq!(
         run(
-            r#"JSON.stringify((()=>{const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,open=Document.prototype.open,write=Document.prototype.write;frame.remove();open.call(d);write.call(d,'<p id=a>child');d.close();return [d.defaultView===w,d instanceof w.Document,d.open===w.Document.prototype.open,d.open!==Document.prototype.open,d.getElementById('a').ownerDocument===d,document.getElementById('a')===null];})())"#
+            r#"JSON.stringify((()=>{const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,ChildDocument=w.Document,open=Document.prototype.open,write=Document.prototype.write;const before=[d.defaultView===w,frame.contentWindow===w];frame.remove();const removed=[d.defaultView===null,d.defaultView===w,frame.contentWindow===null];open.call(d);write.call(d,'<p id=a>child');d.close();return {before,removed,after:[d.defaultView===w,d.defaultView===null,typeof w.Document,d instanceof ChildDocument,d.open===ChildDocument.prototype.open,d.open!==Document.prototype.open,d.getElementById('a').ownerDocument===d,document.getElementById('a')===null]};})())"#
         ),
-        r#"[true,true,true,true,true,true]"#
+        r#"{"before":[true,true],"removed":[true,false,true],"after":[false,true,"function",true,true,true,true,true]}"#
     );
 }
 #[test]
@@ -190,7 +190,7 @@ fn trusted_html_keeps_brand_and_mixed_input_enforces_policy_once() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let code = v8::String::new(
         scope,
         "(op,...args)=>{if(op==='sink'){sinkCalls.push(args);return false;}return true;}",
@@ -231,7 +231,7 @@ fn host_replacement_retires_open_parser_without_changing_owner() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(scope,"globalThis.hostState='loading';Object.defineProperty(document,'readyState',{get(){return hostState},configurable:true});'ok'");
     let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     let root = with_tree(Tree::root).unwrap();
@@ -255,7 +255,7 @@ fn paused_parser_pins_detached_native_nodes_across_storage_collection() {
         v8::scope!(let scope,&mut isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        install_independent_html(scope, "<!doctype html><body></body>");
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
         evaluate(scope,"globalThis.streamDoc=document.implementation.createHTMLDocument('');streamDoc.open();streamDoc.write('<main id=detached>one');streamDoc.body.firstChild.remove();'ok'");
         let key = v8::String::new(scope, "streamDoc").unwrap();
         let doc = context.global(scope).get(scope, key.into()).unwrap();
@@ -318,7 +318,10 @@ fn installed_nested_context_uses_the_same_guest_stream() {
         },
     );
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>parent</body>",
+    );
     assert!(auxiliary_contexts::install(
         scope,
         parent,
@@ -329,7 +332,10 @@ fn installed_nested_context_uses_the_same_guest_stream() {
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>old</body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>old</body>",
+        );
     }
     assert!(auxiliary_contexts::install_nested(
         scope,
@@ -406,7 +412,7 @@ fn close_mutation_consumer_cannot_discard_a_reentrant_stream() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(
         scope,
         "document.open();document.write('<p>old<!--pending');'ok'",
@@ -447,7 +453,7 @@ fn registered_readiness_checks_descriptors_without_author_accessors() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>keep</body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>keep</body>");
     evaluate(scope,"globalThis.calls=0;Object.defineProperty(document,'readyState',{get(){calls++;return 'host'},configurable:false});'ok'");
     let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
     let root = with_tree(Tree::root).unwrap();
@@ -466,12 +472,18 @@ fn injected_native_frame_window_keeps_its_genuine_document() {
     v8::scope!(let scope,isolate);
     let parent = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, parent);
-    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>parent</body>",
+    );
     let child = v8::Context::new(scope, Default::default());
     child.set_security_token(parent.get_security_token(scope));
     {
         let scope = &mut v8::ContextScope::new(scope, child);
-        install_independent_html(scope, "<!doctype html><body>original</body>");
+        crate::browser_env::install_independent_html_checked(
+            scope,
+            "<!doctype html><body>original</body>",
+        );
     }
     let ns = crate_surface::engine_namespace(scope).unwrap();
     let name = v8::String::new(scope, "testNS").unwrap();
@@ -577,7 +589,10 @@ fn host_stream_entrypoints_reject_non_document_nodes() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>original</body>",
+    );
     let source = v8::String::new(scope, "document.body").unwrap();
     let body = v8::Script::compile(scope, source, None)
         .unwrap()
@@ -619,7 +634,10 @@ fn open_rejects_reentrant_host_insertion_without_losing_new_content() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body>original</body>");
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body>original</body>",
+    );
     let callback=v8::String::new(scope,"(()=>{let once=false;return ()=>{if(!once&&!document.documentElement){once=true;document.appendChild(document.createElement('replacement'));}}})()").unwrap();
     let callback = v8::Script::compile(scope, callback, None)
         .unwrap()
@@ -644,7 +662,7 @@ fn implicit_adoption_rechecks_parser_roots_after_fragment_notifications() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     evaluate(scope,"globalThis.donor=document;globalThis.destination=document.implementation.createHTMLDocument('');donor.open();donor.write('<main id=active>one');globalThis.active=donor.getElementById('active');globalThis.fragment=donor.createDocumentFragment();globalThis.box=donor.createElement('section');fragment.appendChild(box);'ok'");
     let source = v8::String::new(scope, "donor").unwrap();
     let doc = v8::Script::compile(scope, source, None)
@@ -673,7 +691,7 @@ fn parser_ranges_survive_native_registry_persistence_and_rehydration() {
     v8::scope!(let scope,isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     assert_eq!(
         evaluate(
             scope,
@@ -718,7 +736,7 @@ fn stream_close_events_do_not_read_inherited_event_options() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, "<!doctype html><body></body>");
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
     let probe = include_str!("../tests/oracles/stream-event-init-round1/probe.js");
     let expected: serde_json::Value = serde_json::from_str(include_str!(
         "../tests/oracles/stream-event-init-round1/chrome158.json"
@@ -749,7 +767,7 @@ fn adversarial_lifecycle_captured_intrinsics_preserve_focus_and_range() {
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(
+    crate::browser_env::install_independent_html_checked(
         scope,
         "<!doctype html><body><input id=a><input id=b><p id=p>one</p></body>",
     );
@@ -866,4 +884,502 @@ fn document_open_handler_cleanup_uses_captured_null_descriptor() {
         })())"#),
         r#"[true,true,1,0,1,null,true]"#
     );
+}
+
+#[test]
+fn host_parser_lifecycle_is_guarded_and_retired_by_document_open() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let document_key = v8::String::new(scope, "document").unwrap();
+    let document = context
+        .global(scope)
+        .get(scope, document_key.into())
+        .unwrap();
+    let document = v8::Local::<v8::Object>::try_from(document).unwrap();
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    let token = begin_host_parser(scope, document).expect("live parser document");
+    assert_eq!(evaluate(scope, "document.readyState"), "loading");
+    assert!(begin_host_parser(scope, document).is_none());
+    assert!(!advance_host_parser(scope, document, token, true));
+    assert!(advance_host_parser(scope, document, token, false));
+    assert_eq!(evaluate(scope, "document.readyState"), "interactive");
+    assert!(!advance_host_parser(scope, document, token, false));
+    assert!(advance_host_parser(scope, document, token, true));
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    assert!(!advance_host_parser(scope, document, token, true));
+    assert!(host_parser_is_current(scope, document, token));
+    evaluate(scope, "document.open(); 'ok'");
+    assert!(!host_parser_is_current(scope, document, token));
+    assert!(!advance_host_parser(scope, document, token, false));
+    reset();
+}
+
+#[test]
+fn host_parser_token_rejects_inert_and_reinstalled_documents() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let token = begin_host_parser(scope, doc).unwrap();
+    let inert_key = v8::String::new(
+        scope,
+        "globalThis.inert=document.implementation.createHTMLDocument(''); inert",
+    )
+    .unwrap();
+    let inert = v8::Script::compile(scope, inert_key, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let inert = v8::Local::<v8::Object>::try_from(inert).unwrap();
+    assert!(begin_host_parser(scope, inert).is_none());
+    assert!(!host_parser_is_current(scope, inert, token));
+    install_independent_html_checked(scope, "<!doctype html><body>replacement</body>");
+    let replacement = context.global(scope).get(scope, key.into()).unwrap();
+    let replacement = v8::Local::<v8::Object>::try_from(replacement).unwrap();
+    assert!(!host_parser_is_current(scope, doc, token));
+    assert!(!host_parser_is_current(scope, replacement, token));
+    assert!(!advance_host_parser(scope, replacement, token, false));
+    reset();
+}
+
+#[test]
+fn host_parser_token_does_not_cross_snapshot_restore() {
+    tests::init_v8();
+    let old = {
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<!doctype html><body></body>");
+        let key = v8::String::new(scope, "document").unwrap();
+        let doc = context.global(scope).get(scope, key.into()).unwrap();
+        let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+        let token = begin_host_parser(scope, doc).unwrap();
+        reset();
+        token
+    };
+    let blob = startup_snapshot::build().expect("every callback is registered");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(std::borrow::Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(!host_parser_is_current(scope, doc, old));
+    let token = begin_host_parser(scope, doc).unwrap();
+    assert_eq!(evaluate(scope, "document.readyState"), "loading");
+    assert!(advance_host_parser(scope, doc, token, false));
+    assert!(advance_host_parser(scope, doc, token, true));
+    reset();
+}
+
+#[test]
+fn checked_host_dispatch_rejects_missing_record_and_failed_window_dispatch() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let global = context.global(scope);
+    let make = v8::String::new(scope, "new Event('x')").unwrap();
+    let event = v8::Script::compile(scope, make, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let event = v8::Local::<v8::Object>::try_from(event).unwrap();
+    let record = context.remove_slot::<EventRecordAccessor>().unwrap();
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    context.set_slot(record);
+    let dispatcher = context.remove_slot::<HostEventDispatcher>().unwrap();
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    let text = v8::String::new(scope, "(()=>{})").unwrap();
+    let noop = v8::Script::compile(scope, text, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let noop = v8::Local::<v8::Function>::try_from(noop).unwrap();
+    context.set_slot(std::rc::Rc::new(HostEventDispatcher(v8::Weak::new(
+        scope, noop,
+    ))));
+    assert!(dispatch_host_event_checked(scope, event, global).is_none());
+    let text = v8::String::new(scope, "(()=>{throw Error('dispatcher')})").unwrap();
+    let throwing = v8::Script::compile(scope, text, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let throwing = v8::Local::<v8::Function>::try_from(throwing).unwrap();
+    context.set_slot(std::rc::Rc::new(HostEventDispatcher(v8::Weak::new(
+        scope, throwing,
+    ))));
+    {
+        v8::tc_scope!(let scope, scope);
+        assert!(dispatch_host_event_checked(scope, event, global).is_none());
+        assert!(scope.has_caught());
+        scope.reset();
+    }
+    context.set_slot(dispatcher);
+    assert_eq!(
+        dispatch_host_event_checked(scope, event, global),
+        Some(false)
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_seeded_location_tracks_document_history_base_and_opener() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let template = crate::host_internals::auxiliary_window_template(scope);
+    let context = v8::Context::new(
+        scope,
+        v8::ContextOptions {
+            global_template: Some(template),
+            ..Default::default()
+        },
+    );
+    let origin = v8::String::new(scope, "http://wpt.test").unwrap();
+    context.set_security_token(origin.into());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let url = "http://wpt.test/dom/ranges/Range-set.html";
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(crate::host_internals::install_auxiliary_context(
+        scope, context, url, None
+    ));
+    evaluate(
+        scope,
+        "history.replaceState(null,'','?intermediate=1'); 'ok'",
+    );
+    assert_eq!(
+        crate::host_internals::auxiliary_document_url(context).as_deref(),
+        Some("http://wpt.test/dom/ranges/Range-set.html?intermediate=1")
+    );
+    evaluate(
+        scope,
+        "history.replaceState(null,'','Range-set.html'); 'ok'",
+    );
+    let result = evaluate(
+        scope,
+        r#"JSON.stringify((()=>{const a=document.createElement('a');a.href='asset?q=1#x';const before=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href,document.cloneNode(false).URL,document.implementation.createHTMLDocument('').URL,window.opener===null];history.replaceState(null,'','?changed=1#h');const changed=[document.URL,document.documentURI,document.baseURI,location.href,location.origin,a.href];history.replaceState(null,'','Range-set.html');const base=document.createElement('base');base.href='../base/';document.head.append(base);const withBase=[document.URL,document.baseURI,a.href];base.remove();return [before,changed,withBase,[document.URL,document.baseURI,a.href]]})())"#,
+    );
+    assert_eq!(
+        result,
+        r#"[["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x","http://wpt.test/dom/ranges/Range-set.html","about:blank",true],["http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test/dom/ranges/Range-set.html?changed=1#h","http://wpt.test","http://wpt.test/dom/ranges/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/base/","http://wpt.test/dom/base/asset?q=1#x"],["http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/Range-set.html","http://wpt.test/dom/ranges/asset?q=1#x"]]"#
+    );
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const d=Object.getOwnPropertyDescriptor(window,'opener');let fake;try{d.get.call({});fake='ok'}catch(e){fake=e.name}const a=[d.get.name,d.set.name,d.enumerable,d.configurable,fake];window.opener=window;const d1=Object.getOwnPropertyDescriptor(window,'opener'),b=[window.opener===window,!!d1.get,!!d1.set,Object.hasOwn(d1,'value'),d1.enumerable,d1.configurable];window.opener=null;const d2=Object.getOwnPropertyDescriptor(window,'opener');return [a,b,[window.opener===null,!!d2.get,!!d2.set,Object.hasOwn(d2,'value'),d2.enumerable,d2.configurable]]})())"#
+        ),
+        r#"[["get opener","set opener",true,true,"TypeError"],[true,false,false,true,true,true],[true,false,false,true,true,true]]"#
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_location_seed_rejects_bad_inputs_and_poisoned_accessors() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let url = "http://wpt.test/dom/ranges/Range-set.html";
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "not a URL"
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "file:///tmp/x"
+    ));
+    let fake = v8::Object::new(scope);
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, fake, url
+    ));
+    evaluate(scope, "globalThis.calls=0;globalThis.saved=Object.getOwnPropertyDescriptor(location,'href');Object.defineProperty(location,'href',{configurable:true,get(){calls++;throw Error('getter')},set(){calls++;throw Error('setter')}});'ok'");
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(evaluate(scope, "String(calls)"), "0");
+    evaluate(scope, "Object.defineProperty(location,'href',saved);globalThis.globalLocation=Object.getOwnPropertyDescriptor(window,'location');Object.defineProperty(window,'location',{configurable:true,get(){calls++;throw Error('global getter')}});'ok'");
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(evaluate(scope, "String(calls)"), "0");
+    evaluate(
+        scope,
+        "Object.defineProperty(window,'location',globalLocation);'ok'",
+    );
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(
+        evaluate(scope, "document.URL+'|'+location.href"),
+        format!("{url}|{url}")
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_location_seed_survives_document_open() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let url = "http://wpt.test/dom/ranges/Range-set.html";
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(evaluate(scope, "document.open();document.write('<p>new</p>');document.close();document.URL+'|'+document.baseURI+'|'+location.href"), format!("{url}|{url}|{url}"));
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_location_seed_works_after_snapshot_restore_and_rejects_reinstall() {
+    tests::init_v8();
+    let blob = startup_snapshot::build().expect("every callback is registered");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(std::borrow::Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
+    );
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let url = "http://wpt.test/dom/ranges/Range-set.html";
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert_eq!(
+        evaluate(scope, "document.URL+'|'+location.href"),
+        format!("{url}|{url}")
+    );
+    install_independent_html_checked(scope, "<!doctype html><body>replacement</body>");
+    let replacement = context.global(scope).get(scope, key.into()).unwrap();
+    let replacement = v8::Local::<v8::Object>::try_from(replacement).unwrap();
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope, doc, url
+    ));
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        replacement,
+        url
+    ));
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+fn coverage_frame_response(url: &str) -> Option<crate::host_internals::FrameDocument> {
+    let (source, mime_type) = match url {
+        "https://streams.example/child.html" => (
+            "<!doctype html><p id=loaded>html</p><iframe id=nested src='/child.xml'></iframe>",
+            "text/html",
+        ),
+        "https://streams.example/child.xml" => ("<root><item>xml</item></root>", "application/xml"),
+        "https://streams.example/denied" => ("private response", "text/plain"),
+        _ => return None,
+    };
+    Some(crate::host_internals::FrameDocument {
+        source: source.into(),
+        mime_type: mime_type.into(),
+        encoding: "UTF-8".into(),
+    })
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_frame_loader_preserves_html_xml_urls_and_nested_loader_inheritance() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{
+      const frame=document.createElement('iframe');frame.src='/child.html';document.body.append(frame);
+      const html=frame.contentDocument,nested=html.getElementById('nested'),xml=nested.contentDocument;
+      const blank=document.createElement('iframe');blank.src='about:blank';document.body.append(blank);
+      return [html.contentType,html.getElementById('loaded').textContent,html.URL,xml.contentType,xml.documentElement.localName,xml.querySelector('item').textContent,xml.URL,blank.contentDocument.URL,document.URL];
+    })())"#
+        ),
+        r#"["text/html","html","https://streams.example/child.html","application/xml","root","xml","https://streams.example/child.xml","about:blank","https://streams.example/base/index.html"]"#
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn unsupported_host_frame_response_fails_closed_without_a_child_document() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"String((()=>{
+      const frame=document.createElement('iframe');frame.src='/denied';document.body.append(frame);
+      let denied=false;try{denied=frame.contentDocument===null}catch(_){denied=true}
+      return denied&&document.body.textContent==='parent'&&document.URL==='https://streams.example/base/index.html';
+    })())"#
+        ),
+        "true"
+    );
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn host_location_admission_rejects_foreign_context_and_retired_frame_documents() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    let source = v8::String::new(scope, "globalThis.frame=document.createElement('iframe');document.body.append(frame);frame.contentDocument").unwrap();
+    let child = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let child = v8::Local::<v8::Object>::try_from(child).unwrap();
+    assert!(!crate::host_internals::seed_primary_document_location(
+        scope,
+        child,
+        "https://streams.example/child.html"
+    ));
+    let child_context = child.get_creation_context(scope).unwrap();
+    assert_eq!(
+        evaluate(scope, "frame.remove();document.body.textContent"),
+        "parent"
+    );
+    {
+        let scope = &mut v8::ContextScope::new(scope, child_context);
+        assert!(!crate::host_internals::seed_primary_document_location(
+            scope,
+            child,
+            "https://streams.example/child.html"
+        ));
+    }
+    let source = v8::String::new(scope, "document.body").unwrap();
+    let body = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let body = v8::Local::<v8::Object>::try_from(body).unwrap();
+    assert!(begin_host_parser(scope, body).is_none());
+    assert_eq!(evaluate(scope, "document.readyState"), "complete");
+    reset();
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn standalone_file_host_accepts_blank_frames_and_rejects_loaded_frame_composition() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>parent</body>");
+    assert!(install_blob_file_form_data_host(scope));
+    let key = v8::String::new(scope, "document").unwrap();
+    let doc = context.global(scope).get(scope, key.into()).unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    assert!(crate::host_internals::seed_primary_document_location(
+        scope,
+        doc,
+        "https://streams.example/base/index.html"
+    ));
+    crate::host_internals::set_frame_document_loader(context, Some(coverage_frame_response));
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"String((()=>{
+      const blank=document.createElement('iframe');document.body.append(blank);
+      const child=blank.contentWindow;
+      if(new child.File(['abc'],'child.txt').size!==3||blank.contentDocument.URL!=='about:blank')return false;
+      const loaded=document.createElement('iframe');loaded.src='/child.html';document.body.append(loaded);
+      let denied=false;try{denied=loaded.contentDocument===null}catch(_){denied=true}
+      return denied&&new File(['parent'],'parent.txt').size===6&&document.body.textContent==='parent';
+    })())"#
+        ),
+        "true"
+    );
+    reset();
 }

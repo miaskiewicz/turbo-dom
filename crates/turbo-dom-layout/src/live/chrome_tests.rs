@@ -915,3 +915,320 @@ fn aspect_ratio_percentage_descendants_match_chrome_156() {
         }
     }
 }
+
+#[test]
+fn logical_box_invalid_whitespace_matches_chrome() {
+    let html = "<style>body{margin:0}.parent{--v:1px\u{a0};width:100px}.child{width:40px;inline-size:var(--v);height:10px}.placed{position:absolute;left:40px;inset-inline-start:1px\u{a0};top:20px;width:10px;height:10px}</style><div class=parent><div class=child data-cid=child></div></div><div class=placed data-cid=placed></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("child", [0.0, 0.0, 100.0, 10.0]),
+        ("placed", [40.0, 20.0, 10.0, 10.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
+fn logical_limits_vertical_and_rtl_match_chrome() {
+    // Chrome for Testing 158: [[0,0,80,20],[60,20,40,70],[295,150,20,10]].
+    let html = "<style>body{margin:0}#a{inline-size:100px;min-inline-size:60px;max-inline-size:80px;block-size:10px;min-block-size:20px;max-block-size:30px}#p{writing-mode:vertical-rl;width:100px;height:100px}#b{inline-size:60px;min-inline-size:70px;max-inline-size:80px;block-size:30px;min-block-size:40px;max-block-size:50px}#q{position:absolute;left:200px;top:150px;width:120px;height:20px}#c{position:absolute;direction:rtl;inset-inline-start:5px;top:0;inline-size:20px;block-size:10px}</style><div id=a></div><div id=p><div id=b></div></div><div id=q><div id=c></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (selector, expected) in [
+        ("#a", [0.0, 0.0, 80.0, 20.0]),
+        ("#b", [60.0, 20.0, 40.0, 70.0]),
+        ("#c", [295.0, 150.0, 20.0, 10.0]),
+    ] {
+        let handle = tree.query_selector(selector).unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
+fn logical_svg_and_image_sizes_match_chrome() {
+    // Chrome for Testing 158: [[0,0,22,22],[0,22,52,52]].
+    let html = "<style>body{margin:0}svg{display:block;inline-size:22px;block-size:22px}img{display:block;inline-size:52px;block-size:52px}</style><svg data-cid=svg width=400 height=400></svg><img data-cid=img width=300 height=150>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("svg", [0.0, 0.0, 22.0, 22.0]),
+        ("img", [0.0, 22.0, 52.0, 52.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
+fn logical_important_geometry_matches_chrome() {
+    // Chrome for Testing 158: [5,7,52,10].
+    let html = "<style>body{margin:0}#p{position:relative;width:100px;height:80px}#x{position:absolute;width:40px!important;inline-size:52px !IMPORTANT;direction:rtl!important;direction:ltr ! IMPORTANT;inset-inline-start:5px;top:7px;block-size:10px}</style><div id=p><div id=x></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    let handle = tree.query_selector("#x").unwrap();
+    let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [5.0, 7.0, 52.0, 10.0]
+    );
+}
+
+#[test]
+fn logical_and_physical_boxes_match_issue_662_chrome_control() {
+    // Chrome for Testing 158, issue #662's exact four-box control.
+    let html = "<style>body{margin:0}.test{inline-size:52px;block-size:52px;background:red}.physical{width:52px;height:52px;background:blue}.logical-inset{position:absolute;inset-inline-start:90px;top:110px;width:20px;height:20px}.physical-inset{position:absolute;left:90px;top:150px;width:20px;height:20px}</style><div class=test></div><div class=physical></div><div class=logical-inset></div><div class=physical-inset></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (selector, expected) in [
+        (".test", [0.0, 0.0, 52.0, 52.0]),
+        (".physical", [0.0, 52.0, 52.0, 52.0]),
+        (".logical-inset", [90.0, 110.0, 20.0, 20.0]),
+        (".physical-inset", [90.0, 150.0, 20.0, 20.0]),
+    ] {
+        let handle = tree.query_selector(selector).unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
+fn logical_box_properties_reach_live_geometry() {
+    let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("box", [0.0, 0.0, 52.0, 52.0]),
+        ("placed", [90.0, 110.0, 20.0, 20.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
+fn logical_box_flow_matches_chrome_158() {
+    use sha2::{Digest, Sha256};
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/logical_box_chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(fixture["browser"], "158.0.8127.88");
+    assert_eq!(
+        fixture["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/logical-box-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in fixture["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let css = case["css"].as_str().unwrap();
+        let (tree, snapshot, styles) = layout_with_fonts(
+            html,
+            css,
+            (400.0, 220.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let handle = tree.query_selector("#c").unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.01,
+                "{}: {rect:?}",
+                case["id"]
+            );
+        }
+    }
+}
+
+#[test]
+fn logical_box_revert_matches_chrome_158() {
+    use sha2::{Digest, Sha256};
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/logical_revert_chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(fixture["browser"], "158.0.8127.88");
+    assert_eq!(
+        fixture["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/logical-revert-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in fixture["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let css = case["css"].as_str().unwrap();
+        let (tree, snapshot, styles) = layout_with_fonts(
+            html,
+            css,
+            (400.0, 220.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let handle = tree.query_selector("#c").unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.01,
+                "{}: {rect:?}",
+                case["id"]
+            );
+        }
+    }
+}
+
+#[test]
+fn redundant_individual_transforms_hit_like_chrome158() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-identity-chrome158.json"
+    ))
+    .unwrap();
+    for case in oracle["cases"].as_array().unwrap() {
+        let declaration = case["declaration"].as_str().unwrap();
+        let html = format!("<style>body{{margin:0}}#p{{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);{declaration}}}#c{{position:fixed;left:5px;top:7px;width:20px;height:10px}}</style><div id=p><div id=c></div></div>");
+        let (tree, snapshot, styles) = layout_with_fonts(
+            &html,
+            css_of(&html),
+            (200.0, 200.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let child = source_id(DOCUMENT, tree.get_element_by_id("c").unwrap());
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [60.0, 60.0])
+                .unwrap()
+                .first(),
+            Some(&child),
+            "{declaration}"
+        );
+        assert_eq!(case["hit"], "c");
+    }
+}
+
+#[test]
+fn redundant_individual_transforms_scroll_and_clip_like_chrome158() {
+    use crate::cssom_view::scroll;
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-identity-chrome158.json"
+    ))
+    .unwrap();
+    let html = "<style>body{margin:0;height:500px}#p{position:absolute;left:40px;top:30px;width:100px;height:80px;overflow:hidden;transform:translate(10px,20px);translate:0px;rotate:0deg;scale:1}#c{position:fixed;left:95px;top:7px;width:20px;height:10px}</style><div id=p><div id=c></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    let child = source_id(DOCUMENT, tree.get_element_by_id("c").unwrap());
+    let rect = metrics::element_geometry(&snapshot, child).unwrap().bounds;
+    for (key, offsets) in [
+        ("initial", BTreeMap::new()),
+        (
+            "scrolled",
+            BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+        ),
+    ] {
+        let shift = scroll::scroll_translation(&snapshot, &styles, child, &offsets).unwrap();
+        let actual = [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ];
+        let expected = oracle[key]["rect"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| n.as_f64().unwrap() as f32)
+            .collect::<Vec<_>>();
+        assert_eq!(actual.as_slice(), expected);
+        for (index, x) in [147.0, 155.0].into_iter().enumerate() {
+            let hits = hit::elements_at_point(
+                &snapshot,
+                &styles,
+                &offsets,
+                [x, f64::from(actual[1] + 3.0)],
+            )
+            .unwrap();
+            assert_eq!(
+                hits.first() == Some(&child),
+                oracle[key]["hits"][index] == "c"
+            );
+        }
+    }
+}

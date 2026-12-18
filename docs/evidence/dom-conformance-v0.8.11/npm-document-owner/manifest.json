@@ -1,0 +1,13 @@
+{
+  "baseline": "bc12ae6ec3988a9a7b1d0eb2c55c0d9cb55a2530",
+  "wpt": "e4262470e942d456c363f674c6b5eec749845aca",
+  "files": {
+    "chrome-158-Node-properties.html.json": "72a67222831d9a51a7835b37527b580a62a50112dce147ac900098aa8b647309",
+    "identity.json": "4e3df9c2b4918e587c22b5caf39122876a29ac1c6fcbdee7a09d586db35d28c5",
+    "spec-Node-properties.html.json": "ee49c81b75ff419775432f6992afa19909e4ecebf8583397c9661b224b1197cf",
+    "summary.json": "f1347f7d3273750bf8c1d5f779ac6a19e5720a50df25d60b99372146d171b6d6",
+    "build.log": "3a60292e258fecf046d17b3dc2a0f52f5ac0224a14bb619d8421d5d123981823",
+    "first-commit-gate.log": "0adf55982a832ed8e0dcd6353fa0d230c37435077c7a6782158190132788e466"
+  },
+  "rawSha256": "93014b68083d3e02fc3a451886296e0e695c155752e08b1bb42ade63cd7e4b96"
+}

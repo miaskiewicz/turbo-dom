@@ -1,0 +1,173 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "legacy-element-constructor-probe.js",
+  "probeSha256": "eefedc037975faf0d31ff0eba2af571b5f6a9ba21e7f2f96319308270c29799f",
+  "collector": "legacy-element-constructor-chrome-control.mjs",
+  "collectorSha256": "5a6664340350b7b5a34363f7fdb189679217579485ba9e024c9840d5c8a25219",
+  "capturedAtUtc": "2026-12-16T00:07:48.717Z",
+  "result": {
+    "rows": [
+      {
+        "tag": "dir",
+        "name": "HTMLDirectoryElement",
+        "good": [
+          "created",
+          "dir",
+          true,
+          true
+        ],
+        "wrong": [
+          "TypeError"
+        ],
+        "autonomous": [
+          "TypeError"
+        ],
+        "base": [
+          "TypeError"
+        ]
+      },
+      {
+        "tag": "font",
+        "name": "HTMLFontElement",
+        "good": [
+          "created",
+          "font",
+          true,
+          true
+        ],
+        "wrong": [
+          "TypeError"
+        ],
+        "autonomous": [
+          "TypeError"
+        ],
+        "base": [
+          "TypeError"
+        ]
+      },
+      {
+        "tag": "frame",
+        "name": "HTMLFrameElement",
+        "good": [
+          "created",
+          "frame",
+          true,
+          true
+        ],
+        "wrong": [
+          "TypeError"
+        ],
+        "autonomous": [
+          "TypeError"
+        ],
+        "base": [
+          "TypeError"
+        ]
+      },
+      {
+        "tag": "frameset",
+        "name": "HTMLFrameSetElement",
+        "good": [
+          "created",
+          "frameset",
+          true,
+          true
+        ],
+        "wrong": [
+          "TypeError"
+        ],
+        "autonomous": [
+          "TypeError"
+        ],
+        "base": [
+          "TypeError"
+        ]
+      },
+      {
+        "tag": "param",
+        "name": "HTMLParamElement",
+        "good": [
+          "created",
+          "param",
+          true,
+          true
+        ],
+        "wrong": [
+          "TypeError"
+        ],
+        "autonomous": [
+          "TypeError"
+        ],
+        "base": [
+          "TypeError"
+        ]
+      }
+    ],
+    "foreign": {
+      "direct": [
+        "TypeError"
+      ],
+      "created": [
+        "created",
+        "font",
+        true,
+        false
+      ],
+      "parsed": [
+        "created",
+        "font",
+        true,
+        false
+      ]
+    },
+    "shared": {
+      "direct": [
+        "created",
+        "font",
+        true,
+        true
+      ],
+      "a": [
+        "created",
+        "font",
+        true,
+        true
+      ],
+      "b": [
+        "created",
+        "font",
+        true,
+        false
+      ]
+    },
+    "nested": [
+      "created",
+      "font",
+      true,
+      true
+    ],
+    "nestedResult": [
+      true,
+      false,
+      [
+        "TypeError"
+      ]
+    ],
+    "beforePrototype": [
+      "TypeError"
+    ],
+    "prototypeGets": 1
+  }
+}

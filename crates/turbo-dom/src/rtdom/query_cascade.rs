@@ -290,7 +290,7 @@ const NEVER_PSEUDO_CLASSES: &[&str] = &[
     "volume-locked",
     "xr-overlay",
 ];
-const NEVER_FUNCTIONAL_PSEUDO_CLASSES: &[&str] = &["host", "host-context"];
+const NEVER_FUNCTIONAL_PSEUDO_CLASSES: &[&str] = &["host-context"];
 
 /// Pseudo-elements Chrome 156 accepts without an argument (any `::-webkit-*` name is
 /// accepted too).
@@ -955,11 +955,27 @@ fn check_compound(compound: &mut Compound, nested: bool) -> Result<(), SelectorE
     Ok(())
 }
 
+fn check_host_argument(compound: &mut Compound) -> Result<(), SelectorError> {
+    check_compound(compound, true)?;
+    let mut argument = Complex {
+        first: compound.clone(),
+        rest: Vec::new(),
+    };
+    if !compound_only(&mut argument, false) {
+        return Err(invalid("complex selector inside :host()"));
+    }
+    *compound = argument.first;
+    Ok(())
+}
+
 fn check_pseudo(pseudo: &mut Pseudo) -> Result<(), SelectorError> {
     match pseudo {
         Pseudo::Unknown(unknown) => *pseudo = cascade_pseudo(unknown)?,
         // a DOM-API extension (the JS runtime's `:selected`); not a CSS pseudo-class
         Pseudo::Selected => return Err(SelectorError::UnknownPseudoClass("selected".into())),
+        Pseudo::HostArgument(compound) => {
+            check_host_argument(compound)?;
+        }
         Pseudo::Is(list) | Pseudo::Where(list) => forgive(list),
         Pseudo::Not(list) | Pseudo::NthChildOf(_, _, list) | Pseudo::NthLastChildOf(_, _, list) => {
             // never empty: the shared parser makes a pseudo with an empty, unplaceable or
@@ -1377,6 +1393,7 @@ fn compound_specificity(c: &Compound) -> Spec {
 fn pseudo_specificity(p: &Pseudo) -> Spec {
     match p {
         Pseudo::Where(_) => Spec::default(),
+        Pseudo::HostArgument(compound) => CLASS + compound_specificity(compound),
         Pseudo::Is(list) | Pseudo::Not(list) => max_specificity(list),
         Pseudo::Has(list) => max_specificity(list.iter().map(|r| &r.complex)),
         Pseudo::NthChildOf(_, _, list) | Pseudo::NthLastChildOf(_, _, list) => {
@@ -1592,6 +1609,40 @@ mod tests {
         }
         let parsed = parse_for_supports(" :is(p, .x) ").unwrap();
         assert_eq!(parsed.specificity(), (0, 1, 0));
+    }
+
+    #[test]
+    fn functional_host_selector_uses_compound_grammar_and_specificity() {
+        let cases = [
+            (":host(.on)", true),
+            (":HOST(.on)", true),
+            (":host(.on,.b)", false),
+            (":host(.on .b)", false),
+            (":host(:bogus)", false),
+            (":host(:host(.on))", true),
+            (":host(:is(.on,.b))", true),
+            (":host(:not(.on .b))", false),
+        ];
+        for (source, expected) in cases {
+            assert_eq!(parse_for_supports(source).is_ok(), expected, "{source}");
+            let units: Vec<u16> = source.encode_utf16().collect();
+            assert_eq!(
+                parse_for_cascade_units(&units).is_ok(),
+                expected,
+                "{source}"
+            );
+        }
+        assert_eq!(spec(":host(.on)"), (0, 2, 0));
+        assert_eq!(spec(":host(#target)"), (1, 1, 0));
+        assert_eq!(spec(":host(:where(#target))"), (0, 1, 0));
+        let tree = Tree::parse("<div class=on></div>");
+        let element = tree.query_selector("div").unwrap();
+        let selector = parse_for_cascade(":host(.on)").unwrap();
+        assert!(!match_for_cascade(
+            &LiveNavigator(&tree),
+            element,
+            &selector.selectors()[0]
+        ));
     }
 
     #[test]
@@ -2074,6 +2125,7 @@ mod css_scope_controls {
         let nav = super::super::ScopedNavigator {
             live: super::super::LiveNavigator(&tree),
             scope: root,
+            shadow_root: None,
         };
         for (source, expected) in [
             (".target", true),

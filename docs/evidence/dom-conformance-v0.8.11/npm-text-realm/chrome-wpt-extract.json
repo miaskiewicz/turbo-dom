@@ -1,0 +1,620 @@
+{
+  "note": "Exact selected existing Chrome report rows. This is not a new browser run. Raw parent archives remain at the recorded local paths.",
+  "archives": [
+    {
+      "path": "/private/tmp/chrome-adoption.json",
+      "sha256": "e0066853ea3398a52c860720572f42d1606ce752942b268be3291d57fa3c2b43"
+    },
+    {
+      "path": "/private/tmp/dom-full-6a146a0049/chrome-report.json",
+      "sha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564"
+    }
+  ],
+  "reports": [
+    {
+      "archive": "/private/tmp/chrome-adoption.json",
+      "archiveSha256": "e0066853ea3398a52c860720572f42d1606ce752942b268be3291d57fa3c2b43",
+      "report": {
+        "file": "dom/nodes/adoption.window.js",
+        "variant": "/dom/nodes/adoption.window.html",
+        "resources": {
+          "dom/nodes/adoption.window.js": "f011662ea8cb1ce846cac7d37db78a8403349c331d57924b3de37f57d97b4180",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "appendChild() and DocumentFragment with host",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "adoptNode() and DocumentFragment with host",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "appendChild() and DocumentFragment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "adoptNode() and DocumentFragment",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "appendChild() and ShadowRoot",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "adoptNode() and ShadowRoot",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "type": "testharness",
+        "outcome": "complete",
+        "execution": {
+          "script": "/Users/grzegorz/.codex/worktrees/npm-adoption/turbo-dom/harness/dom-wpt/generated-chrome-worker.mjs",
+          "pid": 57489,
+          "timeoutMs": 15000,
+          "startedAt": "2026-12-15T13:08:38.292Z",
+          "finishedAt": "2026-12-15T13:08:38.875Z",
+          "wallElapsedMs": 583,
+          "elapsedMs": 582,
+          "firstOutputMs": 534,
+          "stdoutBytes": 907,
+          "stderrBytes": 0,
+          "trace": [
+            {
+              "stage": "started",
+              "elapsedMs": 0,
+              "pid": 57489
+            },
+            {
+              "stage": "child-start",
+              "elapsedMs": 110,
+              "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+              "detached": true
+            },
+            {
+              "stage": "exit",
+              "elapsedMs": 523,
+              "code": 0,
+              "usage": {
+                "userCPUTime": 191999,
+                "systemCPUTime": 40171,
+                "maxRSS": 128832,
+                "sharedMemorySize": 0,
+                "unsharedDataSize": 0,
+                "unsharedStackSize": 0,
+                "minorPageFault": 8730,
+                "majorPageFault": 96,
+                "swappedOut": 0,
+                "fsRead": 0,
+                "fsWrite": 0,
+                "ipcSent": 78,
+                "ipcReceived": 65,
+                "signalsCount": 0,
+                "voluntaryContextSwitches": 19,
+                "involuntaryContextSwitches": 1267
+              }
+            }
+          ],
+          "traceTruncated": false,
+          "hostStart": {
+            "loadAverage": [
+              4.22705078125,
+              4.75,
+              4.90771484375
+            ],
+            "freeMemoryBytes": 64176504832
+          },
+          "hostEnd": {
+            "loadAverage": [
+              4.22705078125,
+              4.75,
+              4.90771484375
+            ],
+            "freeMemoryBytes": 64050085888
+          },
+          "cleanup": {
+            "scope": "process-group",
+            "graceMs": 100,
+            "pipeCloseLimitMs": 250,
+            "detachedChildrenObserved": 1,
+            "detachedCleanup": "worker-exit-hooks",
+            "errors": []
+          },
+          "status": 0,
+          "signal": null,
+          "errorCode": null
+        }
+      }
+    },
+    {
+      "archive": "/private/tmp/dom-full-6a146a0049/chrome-report.json",
+      "archiveSha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564",
+      "report": {
+        "file": "dom/nodes/Document-adoptNode.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Document-adoptNode.html": "9ab076dbda5988a63c8773814fea332d1b4c71bbeaf2a6ba432e17709458e239",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Adopting an Element called 'x<' should work.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Adopting an Element called ':good:times:' should work.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Explicitly adopting a DocumentType should work.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Adopting a Document should throw.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Adopting an Element should adopt its Attr nodes.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Inserting an Element into another document should adopt its Attr nodes.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Adopting an Element should adopt its namespaced attributes.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Document-adoptNode.html",
+        "type": "testharness",
+        "outcome": "complete",
+        "execution": {
+          "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+          "pid": 23412,
+          "timeoutMs": 15000,
+          "startedAt": "2026-12-15T12:49:33.610Z",
+          "finishedAt": "2026-12-15T12:49:34.082Z",
+          "wallElapsedMs": 472,
+          "elapsedMs": 472,
+          "firstOutputMs": 429,
+          "stdoutBytes": 1061,
+          "stderrBytes": 0,
+          "trace": [
+            {
+              "stage": "started",
+              "elapsedMs": 0,
+              "pid": 23412
+            },
+            {
+              "stage": "child-start",
+              "elapsedMs": 103,
+              "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+              "detached": true
+            },
+            {
+              "stage": "exit",
+              "elapsedMs": 412,
+              "code": 0,
+              "usage": {
+                "userCPUTime": 190533,
+                "systemCPUTime": 38775,
+                "maxRSS": 129056,
+                "sharedMemorySize": 0,
+                "unsharedDataSize": 0,
+                "unsharedStackSize": 0,
+                "minorPageFault": 8731,
+                "majorPageFault": 95,
+                "swappedOut": 0,
+                "fsRead": 0,
+                "fsWrite": 0,
+                "ipcSent": 77,
+                "ipcReceived": 60,
+                "signalsCount": 0,
+                "voluntaryContextSwitches": 0,
+                "involuntaryContextSwitches": 1213
+              }
+            }
+          ],
+          "traceTruncated": false,
+          "hostStart": {
+            "loadAverage": [
+              5.42431640625,
+              5.49755859375,
+              6.68115234375
+            ],
+            "freeMemoryBytes": 62376935424
+          },
+          "hostEnd": {
+            "loadAverage": [
+              5.06982421875,
+              5.4228515625,
+              6.6474609375
+            ],
+            "freeMemoryBytes": 62376935424
+          },
+          "cleanup": {
+            "scope": "process-group",
+            "graceMs": 100,
+            "pipeCloseLimitMs": 250,
+            "detachedChildrenObserved": 1,
+            "detachedCleanup": "worker-exit-hooks",
+            "errors": []
+          },
+          "status": 0,
+          "signal": null,
+          "errorCode": null
+        }
+      }
+    },
+    {
+      "archive": "/private/tmp/dom-full-6a146a0049/chrome-report.json",
+      "archiveSha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564",
+      "report": {
+        "file": "dom/nodes/Document-importNode.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Document-importNode.html": "93cb3d344183b2ab2de5077a5bc83ea26d8aff65a7b450a5cc5f7475458ec3ce",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "No 'deep' argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Undefined 'deep' argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "True 'deep' argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "False 'deep' argument.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Import an Attr node with namespace/prefix correctly.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Import a DocumentType node.",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Import a DocumentType node that has a parent.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Document-importNode.html",
+        "type": "testharness",
+        "outcome": "complete",
+        "execution": {
+          "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+          "pid": 24064,
+          "timeoutMs": 15000,
+          "startedAt": "2026-12-15T12:49:45.196Z",
+          "finishedAt": "2026-12-15T12:49:45.663Z",
+          "wallElapsedMs": 467,
+          "elapsedMs": 467,
+          "firstOutputMs": 423,
+          "stdoutBytes": 919,
+          "stderrBytes": 0,
+          "trace": [
+            {
+              "stage": "started",
+              "elapsedMs": 0,
+              "pid": 24064
+            },
+            {
+              "stage": "child-start",
+              "elapsedMs": 100,
+              "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+              "detached": true
+            },
+            {
+              "stage": "exit",
+              "elapsedMs": 409,
+              "code": 0,
+              "usage": {
+                "userCPUTime": 189124,
+                "systemCPUTime": 38381,
+                "maxRSS": 128704,
+                "sharedMemorySize": 0,
+                "unsharedDataSize": 0,
+                "unsharedStackSize": 0,
+                "minorPageFault": 8714,
+                "majorPageFault": 97,
+                "swappedOut": 0,
+                "fsRead": 0,
+                "fsWrite": 0,
+                "ipcSent": 77,
+                "ipcReceived": 63,
+                "signalsCount": 0,
+                "voluntaryContextSwitches": 0,
+                "involuntaryContextSwitches": 1284
+              }
+            }
+          ],
+          "traceTruncated": false,
+          "hostStart": {
+            "loadAverage": [
+              4.99755859375,
+              5.392578125,
+              6.6220703125
+            ],
+            "freeMemoryBytes": 62438244352
+          },
+          "hostEnd": {
+            "loadAverage": [
+              4.99755859375,
+              5.392578125,
+              6.6220703125
+            ],
+            "freeMemoryBytes": 62438244352
+          },
+          "cleanup": {
+            "scope": "process-group",
+            "graceMs": 100,
+            "pipeCloseLimitMs": 250,
+            "detachedChildrenObserved": 1,
+            "detachedCleanup": "worker-exit-hooks",
+            "errors": []
+          },
+          "status": 0,
+          "signal": null,
+          "errorCode": null
+        }
+      }
+    },
+    {
+      "archive": "/private/tmp/dom-full-6a146a0049/chrome-report.json",
+      "archiveSha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564",
+      "report": {
+        "file": "dom/nodes/Node-mutation-adoptNode.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Node-mutation-adoptNode.html": "3a693b2c20b46ac030579175c6c67239d12a2fb9e53f204060e34d8edf5d9334",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "simple append of foreign div with text",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Adopting an element into a different document update's the element's owner doc as well as the owner docs of it's attributes",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Node-mutation-adoptNode.html",
+        "type": "testharness",
+        "outcome": "complete",
+        "execution": {
+          "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+          "pid": 27557,
+          "timeoutMs": 15000,
+          "startedAt": "2026-12-15T12:50:49.301Z",
+          "finishedAt": "2026-12-15T12:50:49.771Z",
+          "wallElapsedMs": 470,
+          "elapsedMs": 470,
+          "firstOutputMs": 426,
+          "stdoutBytes": 686,
+          "stderrBytes": 0,
+          "trace": [
+            {
+              "stage": "started",
+              "elapsedMs": 0,
+              "pid": 27557
+            },
+            {
+              "stage": "child-start",
+              "elapsedMs": 101,
+              "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+              "detached": true
+            },
+            {
+              "stage": "exit",
+              "elapsedMs": 412,
+              "code": 0,
+              "usage": {
+                "userCPUTime": 187337,
+                "systemCPUTime": 37492,
+                "maxRSS": 128880,
+                "sharedMemorySize": 0,
+                "unsharedDataSize": 0,
+                "unsharedStackSize": 0,
+                "minorPageFault": 8725,
+                "majorPageFault": 96,
+                "swappedOut": 0,
+                "fsRead": 0,
+                "fsWrite": 0,
+                "ipcSent": 77,
+                "ipcReceived": 61,
+                "signalsCount": 0,
+                "voluntaryContextSwitches": 0,
+                "involuntaryContextSwitches": 1233
+              }
+            }
+          ],
+          "traceTruncated": false,
+          "hostStart": {
+            "loadAverage": [
+              4.8955078125,
+              5.2607421875,
+              6.478515625
+            ],
+            "freeMemoryBytes": 65954070528
+          },
+          "hostEnd": {
+            "loadAverage": [
+              4.8955078125,
+              5.2607421875,
+              6.478515625
+            ],
+            "freeMemoryBytes": 66015920128
+          },
+          "cleanup": {
+            "scope": "process-group",
+            "graceMs": 100,
+            "pipeCloseLimitMs": 250,
+            "detachedChildrenObserved": 1,
+            "detachedCleanup": "worker-exit-hooks",
+            "errors": []
+          },
+          "status": 0,
+          "signal": null,
+          "errorCode": null
+        }
+      }
+    },
+    {
+      "archive": "/private/tmp/dom-full-6a146a0049/chrome-report.json",
+      "archiveSha256": "34a05a321115d6e80d1810b1ddabeb903e1bca35e396084429352381d2fdd564",
+      "report": {
+        "file": "dom/nodes/Element-tagName-adopt.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/Element-tagName-adopt.html": "c9f1b367910d034c7ca94edc5ba9f135a3acb4e0ad38183772dc79ca8b9dc38e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "tagName should not be uppercased when appended to XML document",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/Element-tagName-adopt.html",
+        "type": "testharness",
+        "outcome": "complete",
+        "execution": {
+          "script": "/Users/grzegorz/github-flux/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+          "pid": 25598,
+          "timeoutMs": 15000,
+          "startedAt": "2026-12-15T12:50:13.429Z",
+          "finishedAt": "2026-12-15T12:50:13.896Z",
+          "wallElapsedMs": 467,
+          "elapsedMs": 466,
+          "firstOutputMs": 414,
+          "stdoutBytes": 545,
+          "stderrBytes": 0,
+          "trace": [
+            {
+              "stage": "started",
+              "elapsedMs": 0,
+              "pid": 25598
+            },
+            {
+              "stage": "child-start",
+              "elapsedMs": 100,
+              "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+              "detached": true
+            },
+            {
+              "stage": "exit",
+              "elapsedMs": 408,
+              "code": 0,
+              "usage": {
+                "userCPUTime": 187042,
+                "systemCPUTime": 37841,
+                "maxRSS": 128880,
+                "sharedMemorySize": 0,
+                "unsharedDataSize": 0,
+                "unsharedStackSize": 0,
+                "minorPageFault": 8723,
+                "majorPageFault": 96,
+                "swappedOut": 0,
+                "fsRead": 0,
+                "fsWrite": 0,
+                "ipcSent": 77,
+                "ipcReceived": 58,
+                "signalsCount": 0,
+                "voluntaryContextSwitches": 0,
+                "involuntaryContextSwitches": 1287
+              }
+            }
+          ],
+          "traceTruncated": false,
+          "hostStart": {
+            "loadAverage": [
+              4.13330078125,
+              5.15185546875,
+              6.49853515625
+            ],
+            "freeMemoryBytes": 62421123072
+          },
+          "hostEnd": {
+            "loadAverage": [
+              4.13330078125,
+              5.15185546875,
+              6.49853515625
+            ],
+            "freeMemoryBytes": 62417027072
+          },
+          "cleanup": {
+            "scope": "process-group",
+            "graceMs": 100,
+            "pipeCloseLimitMs": 250,
+            "detachedChildrenObserved": 1,
+            "detachedCleanup": "worker-exit-hooks",
+            "errors": []
+          },
+          "status": 0,
+          "signal": null,
+          "errorCode": null
+        }
+      }
+    }
+  ]
+}

@@ -17,7 +17,8 @@ pub struct SourceStyle {
     /// Effective CSS zoom: the product of computed factors along the flat tree.
     pub zoom: f32,
 }
-/// Every element's [`SourceStyle`] by source.
+/// Every element's [`SourceStyle`] by source. A snapshot and its styles describe
+/// one captured tree; hosts must invalidate both after live-tree mutation.
 pub type SourceStyles = BTreeMap<SourceId, SourceStyle>;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -134,6 +135,7 @@ fn is_zero_scroll_source(
 }
 
 fn is_scroll_fragment(
+    snapshot: &LayoutSnapshot,
     fragment: &crate::layout_snapshot::SnapshotFragment,
     styles: &SourceStyles,
     id: SourceId,
@@ -141,7 +143,7 @@ fn is_scroll_fragment(
     matches!(
         fragment.kind,
         GeometryKind::BorderBox | GeometryKind::TextLineContainer
-    ) && contained(styles, fragment, id)
+    ) && contained(snapshot, styles, fragment, id)
 }
 
 fn clip_blockers(
@@ -279,6 +281,7 @@ pub fn scroll_metrics(
     styles: &SourceStyles,
     id: SourceId,
 ) -> Result<ScrollMetrics, String> {
+    verify_will_change_chain(snapshot, styles, snapshot.will_change_owner_ids())?;
     let (source, first, used) = match scroll_metrics_preconditions(snapshot, styles, id) {
         Ok(tuple) => tuple,
         Err(result) => return result,
@@ -329,7 +332,7 @@ where
     let mut bottom = padding.y + padding.height;
     for &index in &source.descendant_fragment_indices {
         let fragment = &snapshot.fragments()[index];
-        if !is_scroll_fragment(fragment, styles, id) {
+        if !is_scroll_fragment(snapshot, fragment, styles, id) {
             continue;
         }
         let (blocked_x, blocked_y) = clip_blockers(fragment, styles, id);
@@ -469,6 +472,7 @@ fn own_line_extent(
 /// its containing block at or inside the element, never an outer block or the
 /// viewport.
 fn contained(
+    snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
     fragment: &crate::layout_snapshot::SnapshotFragment,
     id: SourceId,
@@ -493,16 +497,14 @@ fn contained(
         else {
             continue;
         };
-        if index > 0
-            && (has_value(&entry.style, "position", "absolute") && !absolute
-                || has_value(&entry.style, "position", "fixed") && !fixed)
-        {
+        if escapes_scroll_containment(index, &entry.style, absolute, fixed) {
             return false;
         }
         let transformed = entry
             .style
             .get("transform")
-            .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"));
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"))
+            || will_change_owner(snapshot, *source);
         absolute |= transformed
             || !has_value(&entry.style, "position", "static")
                 && entry.style.get("position").is_some();
@@ -511,53 +513,85 @@ fn contained(
     true
 }
 
+fn escapes_scroll_containment(
+    index: usize,
+    style: &ComputedStyle,
+    absolute: bool,
+    fixed: bool,
+) -> bool {
+    index > 0
+        && (has_value(style, "position", "absolute") && !absolute
+            || has_value(style, "position", "fixed") && !fixed)
+}
+
 pub fn scroll_translation(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
     id: SourceId,
     offsets: &BTreeMap<SourceId, [f64; 2]>,
 ) -> Result<[f32; 2], String> {
+    scroll_translation_impl(snapshot, styles, id, offsets, false)
+}
+
+pub(super) fn scroll_translation_verified(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+) -> Result<[f32; 2], String> {
+    scroll_translation_impl(snapshot, styles, id, offsets, true)
+}
+
+fn scroll_translation_impl(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    verified: bool,
+) -> Result<[f32; 2], String> {
     let source = snapshot.source(id).ok_or("native scroll source missing")?;
     if source.excluded_from_layout {
         return Ok([0.0; 2]);
     }
-    let fragment = source
-        .fragment_indices
-        .iter()
-        .map(|&i| &snapshot.fragments()[i])
-        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
-        .or_else(|| {
-            snapshot
-                .text_runs()
+    let fragment = scroll_source_fragment(snapshot, source, id)?;
+    if !verified {
+        verify_will_change_chain(
+            snapshot,
+            styles,
+            fragment
+                .source_ancestors
                 .iter()
-                .find(|run| run.source_id == Some(id) || run.source_ancestors.contains(&id))
-                .map(|run| &snapshot.fragments()[run.fragment_index])
-        })
-        .ok_or("native scroll requires placed source provenance")?;
+                .copied()
+                .chain(std::iter::once(id)),
+        )?;
+    }
     let position = fragment
         .used_box
         .map_or(Position::Static, |used| used.position);
-    if position == Position::Fixed {
+    let fixed_cb = scroll_fixed_container(snapshot, styles, id, fragment, position);
+    if position == Position::Fixed && fixed_cb.is_none() {
         return Ok([0.0; 2]);
     }
-    let viewport = if fixed_ancestor(styles, &fragment.source_ancestors, id) {
+    let viewport = if fixed_ancestor(snapshot, styles, &fragment.source_ancestors, id) {
         [0.0; 2]
     } else {
         offsets.get(&VIEWPORT).copied().unwrap_or([0.0; 2])
     };
-    let containing = if position == Position::Absolute {
-        fragment.source_ancestors.iter().rposition(|ancestor| {
-            styles.get(ancestor).is_some_and(|style| {
-                style.style.get("display") != Some("contents")
-                    && style
-                        .style
-                        .get("position")
-                        .is_some_and(|value| value != "static")
-            })
-        })
-    } else {
-        Some(fragment.source_ancestors.len())
-    };
+    let containing = scroll_containing_index(snapshot, styles, fragment, position, fixed_cb);
+    scroll_fragment_translation(
+        snapshot, styles, id, fragment, offsets, containing, viewport,
+    )
+}
+
+fn scroll_fragment_translation(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    containing: Option<usize>,
+    viewport: [f64; 2],
+) -> Result<[f32; 2], String> {
     let mut translation =
         accumulate_ancestor_scroll(snapshot, offsets, &fragment.source_ancestors, containing)?;
     // The initial containing block scrolls with the identity viewport matrix.
@@ -571,6 +605,81 @@ pub fn scroll_translation(
         offsets,
     )?;
     Ok([translation[0] - x, translation[1] - y])
+}
+
+fn scroll_fixed_container(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    position: Position,
+) -> Option<usize> {
+    if position == Position::Fixed
+        && styles
+            .get(&id)
+            .is_none_or(|entry| entry.style.get("-internal-top-layer").is_none())
+    {
+        transformed_fixed_container(snapshot, styles, &fragment.source_ancestors)
+    } else {
+        None
+    }
+}
+
+fn scroll_source_fragment<'a>(
+    snapshot: &'a LayoutSnapshot,
+    source: &crate::layout_snapshot::SnapshotSource,
+    id: SourceId,
+) -> Result<&'a crate::layout_snapshot::SnapshotFragment, String> {
+    let fragment = source
+        .fragment_indices
+        .iter()
+        .map(|&i| &snapshot.fragments()[i])
+        .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+        .or_else(|| {
+            snapshot
+                .text_runs()
+                .iter()
+                .find(|run| run.source_id == Some(id) || run.source_ancestors.contains(&id))
+                .map(|run| &snapshot.fragments()[run.fragment_index])
+        })
+        .ok_or("native scroll requires placed source provenance")?;
+    Ok(fragment)
+}
+
+fn scroll_containing_index(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    fragment: &crate::layout_snapshot::SnapshotFragment,
+    position: Position,
+    fixed_cb: Option<usize>,
+) -> Option<usize> {
+    if position == Position::Fixed {
+        fixed_cb
+    } else if position == Position::Absolute {
+        fragment.source_ancestors.iter().rposition(|ancestor| {
+            styles.get(ancestor).is_some_and(|style| {
+                style.style.get("display") != Some("contents")
+                    && (style
+                        .style
+                        .get("position")
+                        .is_some_and(|value| value != "static")
+                        || crate::layout_snapshot::fixed_containing::establishes_transform(
+                            &style.style,
+                        )
+                        || will_change_owner(snapshot, *ancestor)
+                        || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                            &style.style,
+                            crate::layout::value::display_of(&style.style),
+                            style
+                                .parent
+                                .and_then(|id| styles.get(&id))
+                                .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
+                        ))
+            })
+        })
+    } else {
+        Some(fragment.source_ancestors.len())
+    }
 }
 
 /// Accumulate scroll offsets from each eligible source ancestor, transformed
@@ -761,13 +870,118 @@ fn has_value(style: &ComputedStyle, property: &str, value: &str) -> bool {
         .is_some_and(|actual| actual.trim().eq_ignore_ascii_case(value))
 }
 
-// A fixed box (and everything it contains) stays attached to the viewport.
-fn fixed_ancestor(styles: &SourceStyles, ancestors: &[SourceId], own: SourceId) -> bool {
-    ancestors.iter().any(|ancestor| {
+// A transform establishes the fixed containing block; such descendants scroll
+// with that block rather than staying attached to the viewport.
+pub(super) fn verify_will_change_chain(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    ancestors: impl IntoIterator<Item = SourceId>,
+) -> Result<(), String> {
+    for id in ancestors {
+        let Some(certificate) = snapshot
+            .will_change_owner_certificate(id)
+            .or_else(|| snapshot.grid_owner_certificate(id))
+        else {
+            continue;
+        };
+        verify_owner_chain(styles, &certificate.chain, !certificate.siblings.is_empty())?;
+        verify_owner_siblings(styles, &certificate.siblings)?;
+    }
+    Ok(())
+}
+
+fn verify_owner_chain(
+    styles: &SourceStyles,
+    chain: &[(SourceId, ComputedStyle)],
+    has_siblings: bool,
+) -> Result<(), String> {
+    let mut parent = None;
+    for (source, expected) in chain {
+        let entry = styles
+            .get(source)
+            .ok_or("native will-change source evidence missing")?;
+        if entry.parent != parent
+            || (has_siblings
+                && (expected.native_source_order().is_none()
+                    || entry.style.native_source_order() != expected.native_source_order()))
+            || !entry.style.has_cascade_provenance()
+            || !entry.style.iter().eq(expected.iter())
+        {
+            return Err("native will-change source evidence changed".into());
+        }
+        parent = Some(*source);
+    }
+    Ok(())
+}
+
+fn verify_owner_siblings(
+    styles: &SourceStyles,
+    siblings: &[(SourceId, SourceId, ComputedStyle)],
+) -> Result<(), String> {
+    for (source, expected_parent, expected) in siblings {
+        let entry = styles
+            .get(source)
+            .ok_or("native flex sibling evidence missing")?;
+        if entry.parent != Some(*expected_parent)
+            || expected.native_source_order().is_none()
+            || entry.style.native_source_order() != expected.native_source_order()
+            || !entry.style.has_cascade_provenance()
+            || !entry.style.iter().eq(expected.iter())
+        {
+            return Err("native flex sibling evidence changed".into());
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn will_change_owner(snapshot: &LayoutSnapshot, id: SourceId) -> bool {
+    snapshot.will_change_owner_certificate(id).is_some()
+}
+
+fn transformed_fixed_container(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    ancestors: &[SourceId],
+) -> Option<usize> {
+    for (index, ancestor) in ancestors.iter().enumerate().rev() {
+        let Some(entry) = styles.get(ancestor) else {
+            continue;
+        };
+        if !has_value(&entry.style, "display", "contents")
+            && (crate::layout_snapshot::fixed_containing::establishes_transform(&entry.style)
+                || will_change_owner(snapshot, *ancestor)
+                || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                    &entry.style,
+                    crate::layout::value::display_of(&entry.style),
+                    entry
+                        .parent
+                        .and_then(|id| styles.get(&id))
+                        .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
+                ))
+        {
+            return Some(index);
+        }
+        if entry.style.get("-internal-top-layer").is_some() {
+            return None;
+        }
+    }
+    None
+}
+
+fn fixed_ancestor(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    ancestors: &[SourceId],
+    own: SourceId,
+) -> bool {
+    ancestors.iter().enumerate().any(|(index, ancestor)| {
         *ancestor != own
             && styles.get(ancestor).is_some_and(|entry| {
                 !has_value(&entry.style, "display", "contents")
                     && has_value(&entry.style, "position", "fixed")
+                    && (entry.style.get("-internal-top-layer").is_some()
+                        || transformed_fixed_container(snapshot, styles, &ancestors[..index])
+                            .is_none())
             })
     })
 }
@@ -851,7 +1065,9 @@ fn viewport_rtl(styles: &SourceStyles, root: SourceId) -> bool {
         .is_some_and(|entry| has_value(&entry.style, "direction", "rtl"))
 }
 
+#[allow(clippy::too_many_arguments)] // Carries viewport bounds and snapshot evidence.
 fn extend_viewport_bounds(
+    snapshot: &LayoutSnapshot,
     fragment: &crate::layout_snapshot::SnapshotFragment,
     styles: &SourceStyles,
     root: SourceId,
@@ -868,7 +1084,12 @@ fn extend_viewport_bounds(
     }
     let own = fragment.source_id.unwrap_or(root);
     let position = fragment.used_box.map(|used| used.position);
-    if position == Some(Position::Fixed) || fixed_ancestor(styles, &fragment.source_ancestors, own)
+    if (position == Some(Position::Fixed)
+        && (styles
+            .get(&own)
+            .is_some_and(|entry| entry.style.get("-internal-top-layer").is_some())
+            || transformed_fixed_container(snapshot, styles, &fragment.source_ancestors).is_none()))
+        || fixed_ancestor(snapshot, styles, &fragment.source_ancestors, own)
     {
         return;
     }
@@ -955,6 +1176,7 @@ pub fn viewport_metrics(
     root: SourceId,
     size: [f32; 2],
 ) -> Result<ScrollMetrics, String> {
+    verify_will_change_chain(snapshot, styles, snapshot.will_change_owner_ids())?;
     let source = snapshot
         .source(root)
         .ok_or("native scroll source missing")?;
@@ -969,6 +1191,7 @@ pub fn viewport_metrics(
     {
         let fragment = &snapshot.fragments()[index];
         extend_viewport_bounds(
+            snapshot,
             fragment,
             styles,
             root,
@@ -1776,6 +1999,34 @@ mod tests {
         assert_eq!(
             viewport_metrics(&snapshot, &styles, SourceId(3), [1.0, 1.0]).unwrap_err(),
             "native scroll source missing"
+        );
+    }
+}
+
+#[cfg(test)]
+mod focused_missing_style_tests {
+    use super::*;
+
+    #[test]
+    fn focused_fixed_container_does_not_infer_missing_ancestor_style() {
+        let (tree, snapshot, mut styles) = crate::live::testing::layout(
+            "<body><div id=owner style='transform:translate(1px,0px)'>text</div></body>",
+            "",
+            (100.0, 100.0),
+            Some(1.0),
+        );
+        let owner = crate::live::source_id(
+            crate::live::testing::DOCUMENT,
+            tree.query_selector("#owner").unwrap(),
+        );
+        assert_eq!(
+            transformed_fixed_container(&snapshot, &styles, &[owner]),
+            Some(0)
+        );
+        styles.remove(&owner);
+        assert_eq!(
+            transformed_fixed_container(&snapshot, &styles, &[owner]),
+            None
         );
     }
 }

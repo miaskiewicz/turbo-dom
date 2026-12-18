@@ -44,10 +44,15 @@ CRATE_SRC=crates/turbo-dom-browser-env/src
 EXCLUDES="bin bundler.rs coverage.rs coverage_branch.rs esm_cjs.rs graph.rs launcher.rs napi_host.rs runner.rs transform.rs runtime.js lib.rs"
 # Moved files edited semantically after the move (path: reason).
 SEMANTIC_EDITS="
+interest_invokers_tests.rs: SVG anchor interface is exposed while interestForElement remains absent (a019e4e7a)
 dom_implementation.rs: 0.8.0 turbo-dom#297 cc <= 15 helper extraction (behaviour-preserving)
 xpath_provider/README.md: 0.7.0 turbo-dom#185 documents fragment/shadow-root contexts and the empty namespace axis
 cssom_parser.rs: zoom_value + helpers moved to turbo_dom::rtdom::css_values (re-exported here)
 interceptor_mode.rs: frame read placed behind the native-sdk-frame-read feature scaffolding
+browser_env.rs: host callback exception reporting is exposed to the bounded WPT timer adapter
+browser_env.rs: checked host event dispatch and guarded host parser lifecycle support the bounded classic WPT adapter
+browser_env.rs: queueMicrotask uses the V8 microtask queue, checks Window receivers, and reports callback errors to the callback realm
+custom_elements.rs: missing source columns in error messages map to zero without overflow
 browser_env.rs: module docs name the turbo-dom crate and drop the retired TURBO_RUST_DOM gate; P5b turbo-dom#20 native functions take a call-without-new message, named definers pass V8's should-throw mode; P5b turbo-surf#32 installs html_image.js + its tests; P5b-X2 turbo-dom#24 clones keep the custom element state; P5b-X3 turbo-surf#36 computed-defaults control test module; P5b-X5 turbo-dom#43 setters are [CEReactions] scopes and fragment-parser setters report their parsed elements; P5b-X5 turbo-dom#44 validate_namespace_name splits strictly on ':'; P5b-X6 turbo-dom#66 shadow-events and turbo-dom#74 html-track control test modules; P5b-X6 turbo-dom#66 dispatchEvent builds the shadow-crossing event path; P5b-X6 turbo-dom#74 <track> wraps as HTMLTrackElement and installs html_track.js
 custom_elements.js: P5b-X2 turbo-dom#24 reports custom element states to the tree (:defined); P5b-X5 turbo-dom#42/#43 queued upgrades, parsed-element upgrades, connected-only insertion upgrades, upgrade(root) per registry; P5b-X6 turbo-dom#74 constructors keep their interface constants and throw Chrome's Failed to construct message
 custom_elements.rs: P5b-X2 turbo-dom#24 __customElementState native + the :defined Chrome 156 control test; P5b-X5 turbo-dom#43 parser_inserted / event_mark (parsed elements' upgrades ahead of a setter's removals)
@@ -426,7 +431,7 @@ browser_env.js: 0.8.8 turbo-dom#589 Chrome-proven hidden-until-found UA content 
 animations.js: 0.8.8 turbo-dom#589 private native flat-path/current closures, captured and removed by check_visibility.js
 "
 # Crate-owned files under src/ that were not part of the move.
-OWNED="lib.rs crate_surface.rs host_internals.rs test_support.rs css_snapshot.rs option_factory_probe.js option_factory_cases.json option_factory_chrome156.json html_image.js html_image_tests.rs html_image_probe.js html_image_cases.json html_image_chrome156.json custom_elements_defined_probe.js custom_elements_defined_cases.json custom_elements_defined_chrome156.json computed_defaults_probe.js computed_defaults_cases.json computed_defaults_chrome156.json computed_defaults_tests.rs dom_reactions_names_probe.js dom_reactions_names_cases.json dom_reactions_names_chrome156.json dom_reactions_tests.rs dom_adoption_reactions_probe.js dom_adoption_reactions_cases.json dom_adoption_reactions_chrome156.json shadow_events_probe.js shadow_events_cases.json shadow_events_chrome156.json shadow_events_tests.rs html_track_probe.js html_track_cases.json html_track_chrome156.json html_track_tests.rs html_track.js"
+OWNED="queue_microtask_tests.rs lib.rs crate_surface.rs host_internals.rs test_support.rs css_snapshot.rs option_factory_probe.js option_factory_cases.json option_factory_chrome156.json html_image.js html_image_tests.rs html_image_probe.js html_image_cases.json html_image_chrome156.json custom_elements_defined_probe.js custom_elements_defined_cases.json custom_elements_defined_chrome156.json computed_defaults_probe.js computed_defaults_cases.json computed_defaults_chrome156.json computed_defaults_tests.rs dom_reactions_names_probe.js dom_reactions_names_cases.json dom_reactions_names_chrome156.json dom_reactions_tests.rs dom_adoption_reactions_probe.js dom_adoption_reactions_cases.json dom_adoption_reactions_chrome156.json shadow_events_probe.js shadow_events_cases.json shadow_events_chrome156.json shadow_events_tests.rs html_track_probe.js html_track_cases.json html_track_chrome156.json html_track_tests.rs html_track.js"
 OWNED="$OWNED patched_builtins_members_probe.js patched_builtins_members_chrome156.json patched_builtins_sweep_probe.js patched_builtins_sweep_chrome156.json patched_builtins_sweep_known.txt"
 OWNED="$OWNED image_data.rs image_data_probe.js image_data_chrome156.json image_data_tests.rs"
 OWNED="$OWNED canvas_style_probe.js canvas_style_chrome156.json canvas_style_tests.rs canvas_state_probe.js canvas_state_chrome156.json canvas_measure_text_probe.js canvas_measure_text_chrome156.json canvas_measure_text_tests.rs canvas_text.rs canvas_text_metrics_interface_probe.js canvas_text_metrics_interface_chrome156.json canvas_text_attributes_probe.js canvas_text_attributes_chrome156.json canvas_spacing_units_probe.js canvas_spacing_units_chrome156.json canvas_ic_unit_probe.js canvas_ic_unit_chrome156.json"
@@ -472,7 +477,7 @@ OWNED="$OWNED css_cascade_specificity_probe.js css_cascade_specificity_chrome156
 OWNED="$OWNED inline_style_reuse_probe.js inline_style_reuse_chrome156.json"
 OWNED="$OWNED viewport_cssom_tests.rs custom_property_colors_probe.js custom_property_colors_chrome156.json computed_custom_properties_probe.js computed_custom_properties_chrome156.json match_media_probe.js match_media_chrome156.json iframe_viewport_probe.js iframe_viewport_chrome156.json iframe_media_probe.js iframe_media_chrome156.json iframe_cascade_probe.js iframe_cascade_chrome156.json"
 OWNED="$OWNED html_media_events_probe.js html_media_events_cases.json html_media_events_chrome156.json html_media_events_tests.rs"
-OWNED="$OWNED html_reflections.js html_media.js html_media.rs interface_parity_probe.js interface_parity_cases.json interface_parity_chrome156.json interface_parity_tests.rs create_event_probe.js create_event_cases.json create_event_chrome156.json css_supports_probe.js css_supports_cases.json css_supports_chrome156.json css_supports_tests.rs"
+OWNED="$OWNED html_reflections.js canvas_media_sink_chrome158.json canvas_lazy_image_chrome158.json canvas_draw_source_chrome158.json html_media.js html_media.rs interface_parity_probe.js interface_parity_cases.json interface_parity_chrome156.json interface_parity_tests.rs create_event_probe.js create_event_cases.json create_event_chrome156.json css_supports_probe.js css_supports_cases.json css_supports_chrome156.json css_supports_tests.rs"
 OWNED="$OWNED listener_errors_probe.js listener_errors_chrome156.json"
 OWNED="$OWNED worker_context_tests.rs"
 # turbo-dom#338 (tree-counting math, shape()) and #340 (Animation rangeStart / rangeEnd) Chrome 156 controls.
@@ -547,7 +552,7 @@ OWNED="$OWNED trusted_html_parser_options_cases.json trusted_html_parser_options
 OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_caret_tests.rs"
 # 0.8.10 gap/misc crate-owned additions (VisualViewport stub, HTMLModElement + HTMLFrameElement /
 # HTMLFrameSetElement mappings, and their Chrome 158 control) — authored here, never in the move.
-OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs"
+OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs screen.js screen_probe.js screen_chrome158.json screen_tests.rs screen_realms_probe.js screen_realms_chrome158.json"
 # 0.8.10 browser-env gap modules + the Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) —
 # authored in this repo, never part of the move. Each ships its module source, a committed probe,
 # a real-Chrome-158 control, and a Rust test; the 158 key-order overlay control rides alongside.
@@ -559,11 +564,90 @@ OWNED="$OWNED canvas_objects_probe.js canvas_objects_chrome158.json canvas_objec
 OWNED="$OWNED css_atrules_probe.js css_atrules_chrome158.json css_atrules_tests.rs"
 OWNED="$OWNED chrome158_surface.js chrome158_surface.rs chrome158_surface_probe.js chrome158_surface_chrome158.json chrome158_surface_tests.rs key_order_chrome158.json"
 OWNED="$OWNED fragment_stream.rs parity_backfill_probe.js parity_backfill_chrome158.json"
-OWNED="$OWNED svg_geometry_tests.rs svg_geometry.rs svg_geometry.js svg_geometry_probe.js svg_geometry_chrome158.json branch_coverage.rs window_release_probe.js window_release_chrome158.json"
+OWNED="$OWNED svg_geometry_tests.rs svg_geometry.rs svg_geometry.js svg_geometry_probe.js svg_geometry_chrome158.json svg_ctm_probe.js svg_ctm_chrome158.json branch_coverage.rs window_release_probe.js window_release_chrome158.json"
+OWNED="$OWNED svg_lengths.js svg_length_tests.rs svg_length_probe.js svg_length_chrome158.json svg_length_edges_probe.js svg_length_edges_chrome158.json svg_length_extra_probe.js svg_length_extra_chrome158.json svg_length_realms_probe.js svg_length_realms_chrome158.json svg_length_grammar_probe.js svg_length_grammar_chrome158.json svg_length_relative_probe.js svg_length_relative_chrome158.json svg_length_display_probe.js svg_length_display_chrome158.json svg_length_zero_basis_probe.js svg_length_zero_basis_chrome158.json svg_length_use_image_probe.js svg_length_use_image_chrome158.json svg_length_relative_poison_probe.js svg_length_relative_poison_chrome158.json"
+OWNED="$OWNED svg_matrix.js svg_matrix_tests.rs svg_matrix_core_probe.js svg_matrix_core_chrome158.json svg_matrix_edges_probe.js svg_matrix_edges_chrome158.json svg_matrix_numeric_probe.js svg_matrix_numeric_chrome158.json svg_matrix_realms_probe.js svg_matrix_realms_chrome158.json svg_matrix_poison_probe.js svg_matrix_poison_chrome158.json"
 OWNED="$OWNED css_noop_mutations_probe.js css_noop_mutations_chrome158.json css_value_equality_tests.rs"
 OWNED="$OWNED cssom_view_fallback.js layout_fallback_probe.js layout_fallback_chrome158.json"
 OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs html_tables.js key_order_chrome158_probe.js fast_read_lifecycle.rs"
 OWNED="$OWNED key_order_deep_chrome158.json key_order_deep_chrome158_probe.js"
+
+# 0.8.11 crate-authored event and CSSOM controls (#648 and setter forwarding).
+# Added here after the original turbo-test move: d43c2b8f, f17b1262,
+# d899b7a5 and b27f2715, respectively.
+OWNED="$OWNED clipboard_event_chrome158.json clipboard_event_probe.js legacy_event_tests.rs"
+OWNED="$OWNED composition_dictionary_chrome158.json composition_dictionary_probe.js composition_event_chrome158_v2.json composition_event_probe.js"
+OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_style_forwarding_shadow_chrome158.json css_style_forwarding_shadow_probe.js image_data_own_property_chrome158.json image_data_own_property_probe.js image_data_realms_648_chrome158.json image_data_realms_648_probe.js image_data_float_realms_648_chrome158.json image_data_float_realms_648_probe.js"
+# Crate-authored ImageData shape and specimen controls (#656); 68e9f619,
+# 52825d16 and 69c62c5d.
+OWNED="$OWNED image_data_constructor_chrome158.json image_data_constructor_probe.js image_data_getter_chrome158.json image_data_getter_probe.js image_data_specimen_chrome158.json image_data_specimen_probe.js"
+# Crate-authored SVG CSS path and pathLength controls (#650); 89db40c0, c733fffc.
+OWNED="$OWNED svg_css_path_chrome158_v3.json svg_css_path_probe.js svg_path_length_chrome158.json svg_path_length_probe.js"
+# Release-authored constructor conversion controls (#648); absent from the pinned runner tree
+# (a32c11d7, b48eb96b, 2c564ae5, 57869761).
+OWNED="$OWNED clipboard_dictionary_chrome158.json clipboard_dictionary_probe.js composition_number_chrome158.json composition_number_probe.js"
+OWNED="$OWNED event_constructor_chrome158.json event_constructor_probe.js message_dictionary_chrome158.json message_dictionary_probe.js"
+# Release-authored frame and event controls, absent from the pinned runner tree
+# (acc2939b, 94223d64, 1da193c2, b78110ce).
+OWNED="$OWNED frame_removal.rs input_capabilities_chrome158.json input_capabilities_probe.js"
+OWNED="$OWNED top_layer_order_chrome158.json top_layer_order_probe.js ui_capabilities_chrome158.json ui_capabilities_probe.js"
+# Release-authored SVG geometry controls (#650), added after the original move
+# (3b47dfdc, 82d16c34, 34ea4915, 3be3e963, f9e7ccb7, a4148208,
+# 1d2f64a5, 21f3df02, f3ebba23, 78e9ac28, 9d0b290d, 74f623f6, 572ed72a).
+# Crate-authored cubic traversal control (79653ce6).
+OWNED="$OWNED canvas_capture_chrome158.json canvas_capture_probe.js canvas_pattern_brands_chrome158.json canvas_pattern_brands_probe.js canvas_source_rects_chrome158.json canvas_source_rects_probe.js canvas_video_source_chrome158.json canvas_video_source_probe.js image_bitmap.js image_bitmap_probe.js image_bitmap_chrome158.json image_bitmap_resize_probe.js image_bitmap_resize_chrome158.json image_bitmap_alpha_probe.js image_bitmap_alpha_chrome158.json offscreen_canvas.js offscreen_canvas_probe.js offscreen_canvas_chrome158.json video_frame.js video_frame_probe.js video_frame_chrome158.json video_frame_offscreen_probe.js video_frame_offscreen_chrome158.json video_frame_alpha_probe.js video_frame_alpha_chrome158.json"
+OWNED="$OWNED counter_descriptor_whitespace_chrome158.json counter_descriptor_whitespace_probe.js"
+OWNED="$OWNED cdata_split_chrome158.json cdata_split_probe.js"
+OWNED="$OWNED xml_attribute_lookup_chrome158.json xml_attribute_lookup_probe.js"
+OWNED="$OWNED xml_toggle_chrome158.json xml_toggle_probe.js"
+OWNED="$OWNED svg_cubic_length_chrome158.json svg_cubic_length_probe.js"
+OWNED="$OWNED svg_css_path_chrome158_v4.json svg_dash_units_chrome158.json svg_dash_units_chrome158_v2.json svg_dash_units_probe.js"
+OWNED="$OWNED svg_group_bbox_chrome158.json svg_group_bbox_probe.js svg_group_paths_chrome158.json svg_group_paths_probe.js"
+OWNED="$OWNED svg_group_shapes_chrome158.json svg_group_shapes_probe.js svg_group_transforms_chrome158.json svg_group_transforms_probe.js"
+OWNED="$OWNED message_channel.js message_channel.rs svg_arc_bbox_chrome158.json svg_arc_bbox_probe.js svg_arc_curve_chrome158.json svg_arc_curve_probe.js"
+OWNED="$OWNED svg_curve_bbox_chrome158.json svg_curve_bbox_probe.js svg_multicontour_bbox_chrome158.json svg_multicontour_bbox_probe.js"
+OWNED="$OWNED svg_group_affine_shapes_chrome158.json svg_group_affine_shapes_probe.js svg_group_affine_translated_chrome158.json svg_group_affine_translated_probe.js"
+OWNED="$OWNED svg_group_affine_monomial_chrome158.json svg_group_affine_monomial_probe.js"
+OWNED="$OWNED svg_group_affine_chain_chrome158.json svg_group_affine_chain_probe.js"
+OWNED="$OWNED svg_group_affine_branch_chrome158.json svg_group_affine_branch_probe.js"
+OWNED="$OWNED svg_group_singular_chrome158.json svg_group_singular_probe.js"
+OWNED="$OWNED svg_group_fractional_chrome158.json svg_group_fractional_probe.js svg_group_dyadic_chrome158.json svg_group_dyadic_probe.js"
+OWNED="$OWNED svg_group_dyadic_parent_chrome158.json svg_group_dyadic_parent_probe.js"
+OWNED="$OWNED svg_oval_measure_chrome158.json svg_oval_measure_probe.js"
+OWNED="$OWNED svg_rounded_measure_chrome158.json svg_rounded_measure_probe.js"
+OWNED="$OWNED svg_oval_decimal_chrome158.json svg_oval_decimal_probe.js"
+OWNED="$OWNED canvas_capture_chrome158.json canvas_capture_probe.js canvas_pattern_brands_chrome158.json canvas_pattern_brands_probe.js canvas_source_rects_chrome158.json canvas_source_rects_probe.js canvas_video_source_chrome158.json canvas_video_source_probe.js image_bitmap.js image_bitmap_probe.js image_bitmap_chrome158.json image_bitmap_resize_probe.js image_bitmap_resize_chrome158.json image_bitmap_alpha_probe.js image_bitmap_alpha_chrome158.json offscreen_canvas.js offscreen_canvas_probe.js offscreen_canvas_chrome158.json video_frame.js video_frame_probe.js video_frame_chrome158.json video_frame_offscreen_probe.js video_frame_offscreen_chrome158.json video_frame_alpha_probe.js video_frame_alpha_chrome158.json"
+OWNED="$OWNED svg_host_viewport_chrome158.json svg_host_viewport_chrome158_v2.json svg_host_viewport_chrome158_v3.json svg_host_viewport_chrome158_v4.json svg_host_viewport_probe.js"
+OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v2.json svg_invalid_viewbox_chrome158_v3.json svg_invalid_viewbox_probe.js"
+OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_paint_chrome158.json svg_length_paint_probe.js"
+
+# Crate-authored checkable activation controls, pinned to Chrome 158.
+OWNED="$OWNED checkable_activation_tests.rs checkable-adoption-chrome.json checkable-adoption-probe.js checkable-cancel-adoption-chrome.json checkable-cancel-adoption-probe.js"
+OWNED="$OWNED checkable-morphed-cancel-probe.js checkable-morphed-cancel-chrome.json"
+OWNED="$OWNED checkable-input-adoption-chrome.json checkable-input-adoption-probe.js checkable-radio-peer-cancel-chrome.json checkable-radio-peer-cancel-probe.js"
+OWNED="$OWNED checkable-reentry-chrome.json checkable-reentry-probe.js checkable-transition-chrome.json checkable-transition-probe.js"
+OWNED="$OWNED detached-checkable-chrome.json detached-checkable-probe.js detached-checkable-edges-chrome.json detached-checkable-edges-probe.js"
+
+# Bounded paused SVG animation sampling and its Chrome control (#650).
+OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json svg_smil_realms_probe.js svg_smil_realms_chrome158.json svg_smil_lifecycle_probe.js svg_smil_lifecycle_chrome158.json svg_smil_live_probe.js svg_smil_live_chrome158.json svg_smil_repeat_probe.js svg_smil_repeat_chrome158.json"
+# Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
+OWNED="$OWNED message_ports_dictionary_probe.js message_ports_dictionary_chrome158.json"
+OWNED="$OWNED message_extra_dictionary_probe.js message_extra_dictionary_chrome158.json"
+OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
+
+# Crate-authored host integrations, regression tests and Chrome controls.
+OWNED="$OWNED blob_file_host.js blob_file_host.rs form_data_host.js form_data_host.rs form_data_host_tests.rs"
+OWNED="$OWNED frame_identity.rs iframe_identity_tests.rs observable.js observable_calls.rs observable_tests.rs pi_attributes.js pi_attributes.rs"
+OWNED="$OWNED checkable_activation_tests.rs checkable-adoption-chrome.json checkable-adoption-probe.js checkable-cancel-adoption-chrome.json checkable-cancel-adoption-probe.js"
+OWNED="$OWNED checkable-input-adoption-chrome.json checkable-input-adoption-probe.js checkable-radio-peer-cancel-chrome.json checkable-radio-peer-cancel-probe.js"
+OWNED="$OWNED checkable-reentry-chrome.json checkable-reentry-probe.js checkable-transition-chrome.json checkable-transition-probe.js"
+OWNED="$OWNED detached-checkable-chrome.json detached-checkable-probe.js detached-checkable-edges-chrome.json detached-checkable-edges-probe.js"
+OWNED="$OWNED counter_deep_math_chrome158.json counter_deep_math_probe.js counter_nonfinite_chrome158.json counter_nonfinite_probe.js"
+OWNED="$OWNED create_attribute_case_chrome158.json create_attribute_case_probe.js select_move_chrome158.json select_move_probe.js"
+OWNED="$OWNED text_setter_nullish_chrome158.json text_setter_nullish_probe.js treewalker_filter_values_chrome158.json treewalker_filter_values_probe.js"
+
+# Crate-authored Chrome probes and File host frame controls.
+OWNED="$OWNED attr_prefix_chrome_probe.js create_document_undefined_chrome158.json create_document_undefined_probe.js dom_error_probe.js file_host_frame_chrome158.json file_host_frame_probe.js svg_selector_case_probe.js"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
@@ -573,6 +657,14 @@ if [ "${1:-}" = "--turbo-test" ]; then
 fi
 mode=${1:-current}
 rev=${2:-}
+
+# 0.8.11 crate-owned native host, PNG, and conformance source closures.
+OWNED="$OWNED canvas_guard_tests.rs event_host_contract_tests.rs touch_device.rs touch_device_tests.rs touch_device_probe.js touch_device_chrome158.json touch_gate_probe.js touch_gate_chrome158.json touch_modal_chrome158.json"
+OWNED="$OWNED image_png.rs image_png.js image_png_probe.js image_png_chrome158.json image_png_gray_probe.js image_png_gray_chrome158.json image_png_palette_probe.js image_png_palette_chrome158.json image_png_rgb_key_probe.js image_png_rgb_key_chrome158.json image_png_alpha_probe.js image_png_alpha_chrome158.json image_png_16_probe.js image_png_16_chrome158.json image_png_interlace_probe.js image_png_interlace_chrome158.json image_png_insertion_probe.js image_png_insertion_chrome158.json image_source_lifecycle_probe.js image_source_lifecycle_chrome158.json"
+OWNED="$OWNED platform_clone_probe.js platform_clone_chrome158.json worker_platform_probe.js worker_platform_chrome158.json text_decoder_fatal_probe.js text_decoder_fatal_chrome158.json performance_replaceable_chrome158.json storage_event_capture_chrome158.json fragment_target.rs"
+OWNED="$OWNED cssom_parser_boundary_tests.rs css_policy_boundary_tests.rs frame_conformance_tests.rs frame_lifecycle_coverage_tests.rs conformance_tests.rs incoming_node_contract_tests.rs browser_public_paths_tests.rs event_listener_boundary_tests.rs"
+
+OWNED="$OWNED browser_env/svg_geometry_mac_arm64.rs browser_env/svg_geometry_unsupported.rs"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/verify-copied.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
@@ -626,6 +718,7 @@ current)
   # they are excluded from the comparison below.
   for path in $OWNED; do
     if [ -f "$work/rev/$CRATE_SRC/$path" ] && [ "$path" != lib.rs ]; then
+      mkdir -p "$(dirname "$derived/$path")"
       cp "$work/rev/$CRATE_SRC/$path" "$derived/$path"
     fi
   done

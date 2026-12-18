@@ -1,0 +1,133 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collectorSha256": "b0b10f4c993207630e557d6898c03c3fe04cd97b9d1ad5b28ffd0ad13bf484da",
+  "result": {
+    "before": [
+      0,
+      2,
+      0,
+      0,
+      false,
+      false,
+      false
+    ],
+    "beforePlaying": false,
+    "first": [
+      4,
+      2,
+      8,
+      4,
+      false,
+      false,
+      true
+    ],
+    "red": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "disabledWithoutPaint": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "black": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "enabledWithoutPaint": [
+      0,
+      0,
+      0,
+      255
+    ],
+    "blue": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "seen": [
+      [
+        8,
+        4,
+        1,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      [
+        8,
+        4,
+        2,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      [
+        8,
+        4,
+        3,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ]
+    ],
+    "shown": [
+      4,
+      2,
+      8,
+      4,
+      false,
+      false,
+      true
+    ],
+    "ended": [
+      4,
+      1,
+      8,
+      4,
+      false,
+      false,
+      true
+    ],
+    "events": [
+      "play",
+      "waiting",
+      "loadstart",
+      "resize",
+      "loadedmetadata",
+      "loadeddata",
+      "canplay",
+      "playing",
+      "canplaythrough",
+      "resize"
+    ],
+    "reset": [
+      0,
+      0,
+      0,
+      0,
+      true,
+      false,
+      false
+    ]
+  }
+}

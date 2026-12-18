@@ -70,6 +70,29 @@ fn unterminated_comment_consumes_rest() {
 }
 
 #[test]
+fn layer_statements_do_not_swallow_following_rules() {
+    let sheet = parse_stylesheet("@layer base, theme; .a { width:80px } @layer base { .a { width:30px } } .b { height:20px }");
+    assert_eq!(sheet.at_rules.len(), 2);
+    assert_eq!(sheet.at_rules[0].name, "layer");
+    assert_eq!(sheet.at_rules[0].prelude, "base, theme");
+    assert_eq!(sheet.at_rule_position(0), 0);
+    assert_eq!(sheet.at_rule_position(1), 1);
+    assert_eq!(sheet.rules.len(), 2);
+    assert_eq!(sheet.rules[0].selectors.prelude(), ".a");
+    assert_eq!(sheet.rules[1].selectors.prelude(), ".b");
+    let sheet = parse_stylesheet("@import url('data:text/css;abc'); .c { width:5px }");
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.at_rules[0].name, "import");
+    assert_eq!(sheet.rules[0].selectors.prelude(), ".c");
+    let sheet = parse_stylesheet(r"@import url('a\'b;c'); #next { width:6px }");
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.rules[0].selectors.prelude(), "#next");
+    let sheet = parse_stylesheet("@import url(data:text/css;abc); [data-x='a;b'] { width:7px }");
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.rules[0].selectors.prelude(), "[data-x='a;b']");
+}
+
+#[test]
 fn nested_braces_in_at_rule_stay_intact() {
     let sheet = parse_stylesheet("@media print { .a { color: red } }");
     assert_eq!(sheet.rules.len(), 0);
@@ -158,6 +181,91 @@ fn root_pseudo_matches_html_element() {
 fn styled_html(html: &str, cascade: &turbo_dom_layout::style::Cascade) -> Vec<StyledNode> {
     let nodes = turbo_dom_layout::test_support::literal::parse_html(html).unwrap();
     common::style_nodes(&nodes, cascade)
+}
+
+#[test]
+fn static_layer_order_and_logical_rollback() {
+    let css = "@layer a,b; @layer b { #box { inline-size:30px } } @layer a { #box { width:20px } }";
+    let render = |css: &str| {
+        let cascade = build_cascade(css, "", TokenSet::new());
+        let styled = styled_html("<div id=box></div>", &cascade);
+        prop(&styled, "box", "width").unwrap()
+    };
+    assert_eq!(render(css), "30px");
+    assert_eq!(render("@layer a,b; @layer b { #box { width:30px!important } } @layer a { div { inline-size:20px!important } }"), "20px");
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:30px }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:revert-layer }"),
+        "20px"
+    );
+    assert_eq!(
+        render("@layer a { @layer child { #box { width:20px } } #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(render("@layer a { @layer child { #box { width:20px!important } } #box { inline-size:30px!important } }"), "20px");
+    assert_eq!(
+        render("@layer { #box { width:20px } } @layer { #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } @layer b { #box { inline-size:revert-layer } }"),
+        "20px"
+    );
+    let cascade = build_cascade("@layer a { #box { width:20px } }", "", TokenSet::new())
+        .for_document("@layer a,b; @layer b { #box { width:30px } }");
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("30px"));
+}
+
+#[test]
+fn layer_names_reject_whitespace_around_dots() {
+    use turbo_dom_layout::style::parse_layer_names;
+    assert!(parse_layer_names("a .b").is_none());
+    assert!(parse_layer_names("a. b").is_none());
+    assert_eq!(
+        parse_layer_names("a , b"),
+        Some(vec![vec!["a".into()], vec!["b".into()]])
+    );
+    assert_eq!(
+        parse_layer_names(r"\61 .b"),
+        Some(vec![vec!["a".into(), "b".into()]])
+    );
+}
+
+#[test]
+fn layers_in_container_rules_still_set_global_order() {
+    let css = "@container (min-width:10000px) { @layer b { #box { width:99px } } } @layer a,b; @layer a { #box { width:10px } } @layer b { #box { width:20px } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("10px"));
+}
+
+#[test]
+fn layered_rules_beat_presentational_hints_and_roll_back_all_properties() {
+    let css = "@layer a,b; @layer a { #x { width:20px; color:red; --tone:green } } @layer b { #x { color:revert-layer; --tone:revert-layer } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<table id=x width=50></table>", &cascade);
+    assert_eq!(prop(&styled, "x", "width").as_deref(), Some("20px"));
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+    assert_eq!(prop(&styled, "x", "--tone").as_deref(), Some("green"));
+    let css = "@layer a { #x { color:red } } @layer b { #x { color:var(--missing,revert-layer) } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=x></div>", &cascade);
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+}
+
+#[test]
+fn unlayered_rule_after_layer_statement_still_applies() {
+    let cascade = build_cascade(
+        "@layer base, theme; #box { width:80px }",
+        "",
+        TokenSet::new(),
+    );
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("80px"));
 }
 
 fn token(extends: &[&str], css: &str) -> turbo_dom_layout::style::StyleToken {
@@ -364,8 +472,8 @@ fn var_references_inside_functions_fallbacks_and_unclosed() {
     assert_eq!(prop(&styled, "c", "width").as_deref(), Some("10px"));
     assert_eq!(
         prop(&styled, "d", "height").as_deref(),
-        Some("var(--w"),
-        "an unclosed var() is kept verbatim"
+        Some("10px"),
+        "CSS closes the function at EOF for computed values"
     );
     assert_eq!(
         prop(&styled, "e", "width").as_deref(),
@@ -374,8 +482,8 @@ fn var_references_inside_functions_fallbacks_and_unclosed() {
     );
     assert_eq!(
         prop(&styled, "f", "width").as_deref(),
-        Some("5px"),
-        "a self-reference falls back"
+        None,
+        "a self-cycle invalidates the custom property"
     );
 }
 
@@ -515,4 +623,35 @@ fn flex_flow_expands_at_its_cascade_position() {
             "{css}"
         );
     }
+}
+
+#[test]
+fn media_preferences_and_unknown_features() {
+    use turbo_dom_layout::{with_media_environment, ColorScheme, MediaEnvironment};
+    let css = "@media (prefers-color-scheme:light){.light{a:b}} \
+        @media (prefers-color-scheme:dark){.dark{a:b}} \
+        @media (forced-colors:active){.active{a:b}} \
+        @media (forced-colors:none){.none{a:b}} \
+        @media ((prefers-color-scheme:dark) or (forced-colors:active)){.group{a:b}} \
+        @media (future-feature:yes){.unknown{a:b}} \
+        @media not (future-feature:yes){.notunknown{a:b}} \
+        @media print, screen and (min-width:100px){.list{a:b}}";
+    let read = || {
+        build_cascade(css, "", TokenSet::default())
+            .rules
+            .iter()
+            .filter(|rule| rule.level == 1)
+            .map(|rule| rule.rule.selectors.prelude().to_string())
+            .collect::<Vec<_>>()
+    };
+    turbo_dom_layout::set_media_viewport_width(400.0);
+    assert_eq!(read(), [".light", ".none", ".list"]);
+    let env = MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: true,
+    };
+    with_media_environment(env, || {
+        assert_eq!(read(), [".dark", ".active", ".group", ".list"]);
+    });
+    assert_eq!(read(), [".light", ".none", ".list"]);
 }

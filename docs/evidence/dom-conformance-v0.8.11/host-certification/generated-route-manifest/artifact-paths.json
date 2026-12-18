@@ -1,0 +1,10 @@
+{
+  "npmParser":"/private/tmp/dom-401-d365-artifacts/turbo-dom-parser.darwin-arm64.node",
+  "npmCss":"/private/tmp/dom-401-d365-artifacts/turbo-dom-css.darwin-arm64.node",
+  "native":"/private/tmp/dom-401-d365-artifacts/parity_probe",
+  "nativeDocument":"/private/tmp/dom-401-d365-artifacts/wpt_document_probe",
+  "nativeClassic":"/private/tmp/dom-401-d365-artifacts/wpt_classic_probe",
+  "nativeAsync":"/private/tmp/dom-401-d365-artifacts/wpt_async_probe",
+  "chrome":"/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "playwright":"/Users/grzegorz/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core"
+}

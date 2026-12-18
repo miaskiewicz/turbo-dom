@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "kind": "bounded native synthetic load and assertion delivery; not host certification",
+  "sourceCommit": "294f0dee593b0c9b82958b3d57283b25d2a62d74",
+  "sourceTree": "da16422d9dc90f2c8af7137fd9f0c830e27591b7",
+  "sourceSha256": {
+    "harness/dom-wpt/battery-compare.test.mjs": "b855b67b0e5e47dface7390fe7b60a2ec2161cc626a69df48a1068b98b753be1",
+    "harness/dom-wpt/battery-run.test.mjs": "c90e0d72731d44ea393841575ed2db06a77428e906995cadeb1dd29a2de3bb27",
+    "harness/dom-wpt/browser-env-document.mjs": "7644b4632a5770a6499b096f871a761b29201ce8a2c8d8e3978afea950f1b89b",
+    "harness/dom-wpt/cohorts/range-shadow-tentative.mjs": "4c06ee0221f265d30c4943ed91620ffe47feb4a643a9fd600b2bb36c09f9c22a",
+    "harness/dom-wpt/conformance-mode.mjs": "aed206caa79febdaadd0a79a2a8c891f28654520c90d9543ee0219d6ce0d8be6",
+    "harness/dom-wpt/failure-oracle.test.mjs": "070d466a828d9f6549e96f2785646e636fee6e29b73b055a0d98804871c69c2b",
+    "harness/dom-wpt/generated-window.mjs": "dd0f6b88af591d314ae1003fefd3af81c9fe15b52a0591c76b20e1e8bdc5faf1",
+    "harness/dom-wpt/native-classic-assertion-proof.mjs": "77d14c9e0f3b7f994923239c2432faf6ce480a32d113decc641f0496dcf39a37",
+    "harness/dom-wpt/native-load-proof.mjs": "e002b282823cbec6b6fae604cfc648d2c2f32298186299279f51ad4bffa343b2",
+    "harness/dom-wpt/native-load-proof.test.mjs": "43f96aed343ea92dfb3c99c97acaf2ca2e823b706aaaa8bb4338a82c26b67332",
+    "harness/dom-wpt/npm-classic-assertion-proof.mjs": "a0c348e2a7ca8a3ccdaed2228dc195008dceaa42d3338bb9e0639798b06d90e4",
+    "harness/dom-wpt/probe-timeout.mjs": "dd9e5155b8e4e845bb67fb95b387eab40c4df07d43cd32bba8b9153fc7f35a8e",
+    "harness/dom-wpt/range-load-evidence.mjs": "d64a67c701443c0869f50dbaeaa114f20c5c4eedf8574a6362bba2a9fa9f870f",
+    "harness/dom-wpt/range-shadow-native-worker.mjs": "47684e8707351e84922d42f94d62402638f35b33dcfdbbcaa5ade3b97d70f9bd",
+    "harness/dom-wpt/range-shadow-query.mjs": "998a46e9fd7bc80cb3e400f802bf1413d13153feb6f24f16665cff5923f246df",
+    "harness/dom-wpt/range-shadow-query.test.mjs": "59ee33a79b132cd0ac1a836dac27d61f77a29327cef5d8afd59a6166ca64bc23",
+    "harness/dom-wpt/ranges-load-worker.mjs": "38edf6474268db239144087e4e5d87c1367cc07dcdd36011cc66b9933d4ded1d",
+    "harness/dom-wpt/ranges-load-worker.test.mjs": "a2fb3a2c472e155cce4f8dc1427b00bb62a26cd95b149fdbf305a5eed419ecfa",
+    "harness/dom-wpt/resource-snapshot.mjs": "5648093916959e8a0e48305467391c5014899c1c898600875210db8429f43b60",
+    "harness/dom-wpt/test-support/native-load-receipt.mjs": "1178711676653d70c66c126fef0344f82d13c952d270da07cf25b80039ecfc1c",
+    "harness/dom-wpt/uncovered-report.test.mjs": "51de37c48888e187ca14f7aa3232a08fd1b9416d9a918fa18e4188a89f06cffa",
+    "harness/dom-wpt/worker-process.mjs": "a02deb8ade77a167ce343c350a52828fa499e51c9a8b9f2a329dd4e3d92ea66d",
+    "harness/dom-wpt/worker-trace.cjs": "ab6826bd61590beb14ccc3df62158adaa10465115569d5c4304588005cf0e925"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "probeSource": "f5f396777ae7e15fb636d24b886833350330e63e",
+  "probeSha256": "1af686adc19f6795d6af62f2d6355eb5040673b6dfc722fbd32d36c0c6073786",
+  "baselineArchive": "../full-mode-candidates-f5f396777/raw-files.json.gz",
+  "baselineArchiveSha256": "c498e66c16189604ed5b4a3fc461bff82d5fcc6cdfa2d4c81a69d1b7b1de5390",
+  "runs": 24,
+  "originalRows": 274,
+  "capturedHostFailureRows": 216,
+  "assertionExpectedRows": [
+    {
+      "name": "__npm_classic_assert_equals__",
+      "status": 1,
+      "message": "assert_equals: expected 2 but got 1"
+    },
+    {
+      "name": "__npm_classic_assert_false__",
+      "status": 1,
+      "message": "assert_false: expected false got true"
+    },
+    {
+      "name": "__npm_classic_assert_in_array__",
+      "status": 1,
+      "message": "assert_in_array: value 1 not in array [2]"
+    },
+    {
+      "name": "__npm_classic_assert_not_equals__",
+      "status": 1,
+      "message": "assert_not_equals: got disallowed value 1"
+    },
+    {
+      "name": "__npm_classic_assert_readonly__",
+      "status": 1,
+      "message": "assert_readonly: descriptor [[Writable]] expected false got true"
+    },
+    {
+      "name": "__npm_classic_assert_throws_dom__",
+      "status": 1,
+      "message": "assert_throws_dom: function \"()=>{}\" did not throw"
+    },
+    {
+      "name": "__npm_classic_assert_throws_exactly__",
+      "status": 1,
+      "message": "assert_throws_exactly: function \"()=>{throw {}}\" threw object \"[object Object]\" but we expected it to throw object \"[object Object]\""
+    },
+    {
+      "name": "__npm_classic_assert_true__",
+      "status": 1,
+      "message": "assert_true: expected true got false"
+    },
+    {
+      "name": "__npm_classic_assert_unreached__",
+      "status": 1,
+      "message": "assert_unreached: Reached unreachable code"
+    }
+  ],
+  "assertionSourceSha256": "9949709c4430b6b4eb541b998b9fec5b136e7136dc662c7b161ffc344a4196ee",
+  "files": {
+    "native-records.json.gz": {
+      "sha256": "a84b839b8e146e2a195cfdcd2977c3cd347ec4eaebf61227b0ef252398f0dc2a",
+      "bytes": 12134,
+      "unpackedSha256": "17bc08a8af15b57d661abbb19ceaaa8c40ae03d022db85a74d490a55ec06e866",
+      "unpackedBytes": 299537
+    },
+    "capture.mjs": {
+      "sha256": "181a3244a1b23b1dd2d241c71f4e0f77c183f4f604134cd8fb09bad927d77cae",
+      "bytes": 3477
+    },
+    "real-focused.log.gz": {
+      "sha256": "881012a7bf013c8d83de3bea609c093314f176c70823d29f7bd9450d894d0311",
+      "bytes": 330,
+      "unpackedSha256": "ab490bc06e73323c0aed5a967091320d455345a7feabf9fcdb2e066ae6b7989e",
+      "unpackedBytes": 502
+    },
+    "consumer-initial-failed.log.gz": {
+      "sha256": "68f1ed6ace265d43e80caf433760ff699f5ef019fd1836f215786bc6507c3e1e",
+      "bytes": 5691,
+      "unpackedSha256": "9dde08f6333bf853abf5a1120cd6b8a9bcaa0ea8d09962059981964c17280525",
+      "unpackedBytes": 20933
+    },
+    "consumer-final.log.gz": {
+      "sha256": "b234bf449526d03b7cfb801fe318ef950c3da194177124bf8af1d0e68118828b",
+      "bytes": 5347,
+      "unpackedSha256": "54aa8822967d45f3f87fe7e498c3bca1bc93342f2cafbaf58f115484781f0a62",
+      "unpackedBytes": 20059
+    },
+    "normal-gate.log.gz": {
+      "sha256": "490c2b29ed37418417c8e13ba93d3ada5b46c0f6011d17e36615556fd5518fc6",
+      "bytes": 63317,
+      "unpackedSha256": "ed5cd882b202674adfc94c75e04522115e8c1105d3ee876767262590e0b54d8a",
+      "unpackedBytes": 207768
+    },
+    "source-files.json.gz": {
+      "sha256": "3be31d274124eccb87a914bd88ba652cc5021a17d5b869439bbe69e499943ed6",
+      "bytes": 47912,
+      "unpackedSha256": "614860d616385e26bdc3719879e3516e9bd7a55c5fd331c401212d631ad5449b",
+      "unpackedBytes": 303381
+    }
+  },
+  "limitations": [
+    "Pre-parsed document; synthetic untrusted load; no browser navigation or parser-time certification.",
+    "Frozen f5 native probe, separately pinned from new harness source; no new native build.",
+    "Exact original arrays match retained f5 runs; no new Chrome process or all-401 certification.",
+    "Remaining host inventory and no-known-adaptation review are unproven."
+  ],
+  "loadSourceSha256": "a702255511f2f75df8805cb0d2b6c9255d3db4376c32c7839b63fe307e051228"
+}

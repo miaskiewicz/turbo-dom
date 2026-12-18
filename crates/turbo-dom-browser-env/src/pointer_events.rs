@@ -1,9 +1,9 @@
-//! Pointer capture for the mouse pointer (id 1) and a document's pointer lock.
+//! Pointer capture for mouse (id 1) and touch, plus document pointer lock.
 //!
 //! Native per-document state: the mouse pointer's active buttons state, its pending and
 //! active pointer capture target overrides, and the lock element with its pending flag.
-//! Only the embedder's trusted input driver ([`host_pointer`]) presses buttons, processes
-//! pending capture and reads the event-retargeting overrides; guest `dispatchEvent` never
+//! Only the embedder's trusted input drivers ([`host_pointer`], [`host_touch`]) press buttons, process
+//! pending capture and read the event-retargeting overrides; guest `dispatchEvent` never
 //! moves any of it. Pointer lock grants need embedder evidence ([`PointerLockPolicy`]): a
 //! realm without it never has transient activation, so its requests are refused exactly
 //! like Chrome refuses a gesture-less request.
@@ -11,6 +11,7 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct State {
+    pub(super) touch: touch_device::Device,
     /// A trusted press of the mouse pointer is down (Chrome's active buttons state).
     buttons: bool,
     /// The pending pointer capture target override; `hasPointerCapture` reads it.
@@ -32,7 +33,8 @@ pub struct PointerLockPolicy {
 
 /// The JS task that queues a trusted `pointerlockchange`/`pointerlockerror` at a document.
 struct LockEvents(v8::Weak<v8::Function>);
-fn_slots!([LockEvents]);
+pub(super) struct TouchFactory(pub(super) v8::Weak<v8::Function>);
+fn_slots!([LockEvents, TouchFactory]);
 
 fn with_state<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
     DOM.with(|dom| dom.borrow_mut().as_mut().map(|dom| f(&mut dom.pointer)))
@@ -75,6 +77,9 @@ pub(super) fn disconnect(scope: &mut v8::PinScope, root: Handle, include_root: b
         {
             state.pending = None;
         }
+        state
+            .touch
+            .disconnect(tree.root(), |node| within(tree, node, root, include_root));
         let removed = state
             .lock
             .is_some_and(|node| within(tree, node, root, include_root));
@@ -191,15 +196,46 @@ fn native<'s>(
                 .as_ref()
                 .is_some_and(|dom| dom.browsing_context)
         })),
-        "buttons" => rv.set_bool(read(|state| state.buttons).unwrap_or(false)),
+        "active" => {
+            let id = args.get(2).int32_value(scope).unwrap();
+            rv.set_bool(read(|state| id == 1 || state.touch.active(id)).unwrap_or(false));
+        }
+        "buttons" => {
+            let id = args.get(2).int32_value(scope).unwrap();
+            rv.set_bool(
+                read(|state| {
+                    if id == 1 {
+                        state.buttons
+                    } else {
+                        state.touch.pressed(id)
+                    }
+                })
+                .unwrap_or(false),
+            );
+        }
         "pending" => {
-            let pending = read(|state| state.pending).flatten();
+            let id = args.get(2).int32_value(scope).unwrap();
+            let pending = read(|state| {
+                if id == 1 {
+                    state.pending
+                } else {
+                    state.touch.pending(id)
+                }
+            })
+            .flatten();
             let value = wrap_opt(scope, pending);
             rv.set(value);
         }
         "set-pending" => {
             let node = element_arg(scope, args.get(2));
-            with_state(|state| state.pending = node);
+            let id = args.get(3).int32_value(scope).unwrap();
+            with_state(|state| {
+                if id == 1 {
+                    state.pending = node;
+                } else {
+                    state.touch.set_pending(id, node);
+                }
+            });
         }
         "lock" => {
             let lock = read(|state| state.lock).flatten();
@@ -300,6 +336,7 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__pointerNative", native);
     run_js(scope, include_str!("pointer_events.js"));
+    capture_bootstrap_callback::<TouchFactory>(scope, global, "__touchDeviceFactory");
     let key = v8::String::new(scope, "__pointerLockEvents").unwrap();
     if let Some(function) = global
         .get(scope, key.into())

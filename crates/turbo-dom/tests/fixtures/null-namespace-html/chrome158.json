@@ -1,0 +1,411 @@
+{
+  "schemaVersion": 2,
+  "selectorEncoding": "selectorUnits are authoritative; ill-formed scalar display is null with selectorEscapedUtf16",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "node": "v26.11.0",
+  "mode": "normal-headed-fresh-profile-direct-cdp",
+  "probeSha256": "ee2c7feb895832ec285ecb3b75e7f842cd62a0b0533ec652765d13da3899cae8",
+  "collectorSha256": "fbadb275a9a3608f823e8feef1863d3d88fd49c8e212a261a7a6dfdc0c45790b",
+  "fixtureHtmlSha256": "64ba54dbc746843d6d885cfe9dfaa05e187d92125db950ee5c11d887751d9c60",
+  "flags": [
+    "--remote-debugging-port=0",
+    "--user-data-dir=<fresh-profile>",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "about:blank"
+  ],
+  "errors": [],
+  "result": {
+    "fixtureHtml": "<main><input id=\"null-upper\" type=\"HIDDEN\" data-eq=\"AbC\"></input><input id=\"null-lower\" type=\"hidden\" data-eq=\"abc\"></input></main>",
+    "documentContentType": "text/html",
+    "namespace": null,
+    "cases": [
+      {
+        "selector": "[type=hidden]",
+        "selectorUnits": [
+          91,
+          116,
+          121,
+          112,
+          101,
+          61,
+          104,
+          105,
+          100,
+          100,
+          101,
+          110,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": false
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[TYPE=hidden]",
+        "selectorUnits": [
+          91,
+          84,
+          89,
+          80,
+          69,
+          61,
+          104,
+          105,
+          100,
+          100,
+          101,
+          110,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": false
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[type=HIDDEN]",
+        "selectorUnits": [
+          91,
+          116,
+          121,
+          112,
+          101,
+          61,
+          72,
+          73,
+          68,
+          68,
+          69,
+          78,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": false
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[TYPE=HIDDEN]",
+        "selectorUnits": [
+          91,
+          84,
+          89,
+          80,
+          69,
+          61,
+          72,
+          73,
+          68,
+          68,
+          69,
+          78,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": false
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[type=hidden i]",
+        "selectorUnits": [
+          91,
+          116,
+          121,
+          112,
+          101,
+          61,
+          104,
+          105,
+          100,
+          100,
+          101,
+          110,
+          32,
+          105,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper",
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[TYPE=hidden i]",
+        "selectorUnits": [
+          91,
+          84,
+          89,
+          80,
+          69,
+          61,
+          104,
+          105,
+          100,
+          100,
+          101,
+          110,
+          32,
+          105,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper",
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[data-eq=abc]",
+        "selectorUnits": [
+          91,
+          100,
+          97,
+          116,
+          97,
+          45,
+          101,
+          113,
+          61,
+          97,
+          98,
+          99,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": false
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[DATA-EQ=abc]",
+        "selectorUnits": [
+          91,
+          68,
+          65,
+          84,
+          65,
+          45,
+          69,
+          81,
+          61,
+          97,
+          98,
+          99,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": false
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[data-eq=abc i]",
+        "selectorUnits": [
+          91,
+          100,
+          97,
+          116,
+          97,
+          45,
+          101,
+          113,
+          61,
+          97,
+          98,
+          99,
+          32,
+          105,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper",
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      },
+      {
+        "selector": "[DATA-EQ=abc i]",
+        "selectorUnits": [
+          91,
+          68,
+          65,
+          84,
+          65,
+          45,
+          69,
+          81,
+          61,
+          97,
+          98,
+          99,
+          32,
+          105,
+          93
+        ],
+        "all": {
+          "value": [
+            "null-upper",
+            "null-lower"
+          ]
+        },
+        "matches": [
+          {
+            "id": "null-upper",
+            "result": {
+              "value": true
+            }
+          },
+          {
+            "id": "null-lower",
+            "result": {
+              "value": true
+            }
+          }
+        ]
+      }
+    ],
+    "xmlCases": []
+  }
+}

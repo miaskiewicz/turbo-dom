@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "f745bda034c0717cb86d85b5f71fa9cb9ca494be",
+  "fullRunSource": "5dc23323ef021a8c10cd3c2c97059c10d691994c",
+  "originalWptVariants": 1,
+  "modes": [
+    "chrome-158",
+    "spec"
+  ],
+  "actualWorkerRuns": 14,
+  "baselineOriginalNamedPassEachMode": 3,
+  "guardFaultsRejectedEachMode": 4,
+  "runtimeFaultPreservedAsWptFailureEachMode": 1,
+  "pendingCallbackPreservedAsTimeoutEachMode": 1,
+  "testFilePass": 3,
+  "testFileSkip": 0,
+  "limits": [
+    "Post-freeze targeted proof only; no full f745 battery.",
+    "Full5dc packet remains unchanged and does not include this later guard.",
+    "Runtime/native binaries reused from5dc with exact source equivalence; not fresh f745 builds.",
+    "Direct helper/registration/final-state scope; not exhaustive or continuous whole-body integrity."
+  ]
+}

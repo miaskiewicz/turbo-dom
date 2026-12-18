@@ -1,0 +1,6 @@
+{"loops":1000,"baseMedianMs":5.2729790000000065,"nextMedianMs":5.731729000000016,"sum":40000}
+{"loops":1000,"baseMedianMs":5.4063124999999985,"nextMedianMs":5.859041500000004,"sum":40000}
+{"loops":1000,"baseMedianMs":5.327916999999999,"nextMedianMs":5.690708499999992,"sum":40000}
+{"loops":1000,"baseMedianMs":5.413729500000002,"nextMedianMs":5.886082999999999,"sum":40000}
+{"loops":1000,"baseMedianMs":5.450041999999982,"nextMedianMs":5.806646000000001,"sum":40000}
+{"loops":1000,"baseMedianMs":5.3985415,"nextMedianMs":5.775645500000003,"sum":40000}

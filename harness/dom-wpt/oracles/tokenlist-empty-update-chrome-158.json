@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/token-attributes-chrome-control.mjs",
+    "sha256": "fa084326e0517d287985517a3f3e142e87ea60472acc067eb9aaf0df6bcf971f"
+  },
+  "rawControl": {
+    "path": "test/fixtures/token-attributes-chrome158-v1.json",
+    "sha256": "131d422edfc78fadfb35ee7bdbfa585de82efcb0bc59681eaa7dc65146edbb36",
+    "probeSha256": "8de1db16af6b11f883c731a132b0930ac45ee207a351b619c390d896125213c3"
+  },
+  "controls": [
+    {
+      "id": "empty-update",
+      "test": {
+        "kind": "direct",
+        "id": "tokenlist-empty-update"
+      },
+      "standardExpected": [
+        null,
+        []
+      ],
+      "chromeObserved": [
+        "",
+        [
+          [
+            "class",
+            null,
+            null
+          ]
+        ]
+      ]
+    }
+  ]
+}

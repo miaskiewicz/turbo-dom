@@ -1,0 +1,31 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+const [repoArg,outArg]=process.argv.slice(2),repo=resolve(repoArg),out=resolve(outArg);
+const mod=async file=>import(pathToFileURL(resolve(repo,'harness/dom-wpt',file)));
+const [{readJournal},{selectedListDigest,sameSelectedReports},{summarizeBatteryReports},{validModeEvidence},{validChromeDelivery},{frameRequirements,validFrameModeEvidence}]=await Promise.all([mod('run-journal.mjs'),mod('common-selection.mjs'),mod('battery-run.mjs'),mod('conformance-mode.mjs'),mod('chrome-delivery.mjs'),mod('frame-realm-document.mjs')]);
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const eq=(a,b,why)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(why)};
+const reports={},result={kind:'Frozen stock 401 validation; raw named-subtest observations are not full DOM/host certification',runs:{}};
+for(const label of ['chrome','npm-chrome-158','browserEnv-chrome-158','npm-spec','browserEnv-spec']) {
+ const bytes=readFileSync(resolve(out,label+'-report.json')),report=JSON.parse(bytes),jBytes=readFileSync(resolve(out,label+'-journal.jsonl')),journal=readJournal(jBytes.toString('utf8'));
+ if(journal.state!=='recorded'||journal.records.length!==401||report.reports.length!==401||report.sourceState.dirty)throw Error('missing/dirty full run '+label);
+ eq(journal.records,report.reports,'journal reports '+label);eq(journal.footer.totals,report.totals,'journal totals '+label);eq(summarizeBatteryReports(journal.header.variants,report.reports,report.engine),report.totals,'summary '+label);
+ if(selectedListDigest(report.reports,true)!==report.selection.sha256)throw Error('selected digest '+label);
+ const countable=report.reports.filter(row=>['complete','incomplete'].includes(row.outcome));
+ if(report.engine==='chrome') {if(countable.some(row=>!validChromeDelivery(row)))throw Error('countable invalid Chrome receipt');}
+ else {for(const row of countable){if(row.domConformance!==report.domConformance||!validModeEvidence(row.execution,report.engine,report.domConformance))throw Error('invalid mode receipt '+label+' '+row.variant);const plan=report.engine==='browserEnv'?frameRequirements(row.file):null;if(plan&&!validFrameModeEvidence(row.frameHost,plan,report.domConformance))throw Error('invalid child mode '+row.variant);}}
+ const modeControls=report.reports.flatMap(row=>row.execution?.trace?.filter(t=>t.stage==='dom-conformance')??[]);
+ result.runs[label]={sourceCommit:report.implementation,domConformance:report.domConformance,selection:report.selection,reportSha256:hash(bytes),journalSha256:hash(jBytes),journalRecords:journal.records.length,modeControls:modeControls.length,invalidCountableModeControls:0,deliveryGuardRejected:report.reports.filter(row=>row.reason==='missing or invalid Chrome delivery evidence').length,outcomes:report.reports.reduce((a,r)=>(a[r.outcome]=(a[r.outcome]??0)+1,a),{}),rawNamedSubtestsByStatus:report.reports.flatMap(r=>r.results).reduce((a,t)=>(a[t.status]=(a[t.status]??0)+1,a),{}),diagnostics:report.reports.filter(row=>row.outcome!=='complete').map(row=>({variant:row.variant,outcome:row.outcome,reason:row.reason??row.error??null}))};
+ if(report.domConformance==='spec'){const score=JSON.parse(readFileSync(resolve(out,label+'-strict-score.json')));if(score.candidateSha256!==hash(bytes)||score.domConformance!=='spec')throw Error('wrong strict score '+label);result.runs[label].strictCounts=score.counts;result.runs[label].observedCounts=score.observedCounts;}
+ reports[label]=report;
+}
+for(const [label,report]of Object.entries(reports))if(!sameSelectedReports(report,reports.chrome))throw Error('source/URL set differs '+label);
+for(const label of ['npm-chrome-158','browserEnv-chrome-158']) {
+ const candidate=reports[label],baseline=new Map(reports.chrome.reports.map(row=>[row.variant,row])),variants=[],subtests=[];
+ for(const row of candidate.reports){const chrome=baseline.get(row.variant);if(!chrome||row.file!==chrome.file)throw Error('missing raw pair');if(row.outcome!=='complete'||chrome.outcome!=='complete'){variants.push({variant:row.variant,outcome:'unpaired',candidate:row.outcome,chrome:chrome.outcome});continue;}const resources=r=>JSON.stringify(Object.entries(r.resources).sort());if(resources(row)!==resources(chrome)){variants.push({variant:row.variant,outcome:'unpaired',reason:'resource mismatch'});continue;}const unique=rows=>new Set(rows.map(t=>t.name)).size===rows.length;if(!unique(row.results)||!unique(chrome.results)){variants.push({variant:row.variant,outcome:'unpaired',reason:'duplicate names'});continue;}const tests=new Map(chrome.results.map(t=>[t.name,t]));if(tests.size!==row.results.length||row.results.some(t=>!tests.has(t.name))){variants.push({variant:row.variant,outcome:'unpaired',reason:'different subtest names/count'});continue;}variants.push({variant:row.variant,outcome:'paired',subtests:row.results.length});for(const test of row.results){const other=tests.get(test.name);subtests.push({variant:row.variant,name:test.name,candidateStatus:test.status,chromeStatus:other.status,agreement:test.status===other.status});}}
+ const counts={pairedVariants:variants.filter(r=>r.outcome==='paired').length,unpairedVariants:variants.filter(r=>r.outcome!=='paired').length,namedPairs:subtests.length,sameStatus:subtests.filter(r=>r.agreement).length,differentStatus:subtests.filter(r=>!r.agreement).length,bothWptFail:subtests.filter(r=>r.candidateStatus===1&&r.chromeStatus===1).length};
+ writeFileSync(resolve(out,label+'-raw-status-pairs.json'),JSON.stringify({kind:'Raw status pairs for completed variants with valid delivery; provisional host models remain unqualified',domConformance:'chrome-158',note:'All baseline status1 rows remain present. Untrusted Chrome receipt rows remain unpaired; this is not parity certification.',counts,variants,subtests},null,2)+'\n');result.runs[label].rawPairs=counts;result.runs[label].qualifiedChromeCounts=JSON.parse(readFileSync(resolve(out,label+'-vs-chrome.json'))).counts;
+}
+writeFileSync(resolve(out,'run-validation.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result,null,2));

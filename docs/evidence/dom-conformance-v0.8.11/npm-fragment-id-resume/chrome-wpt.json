@@ -1,0 +1,179 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M scripts/agent/chrome-oracle-probes.json\n M src/runtime/dom.mjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-fragment-id-resume/bench.mjs\n?? scripts/fragment-id-chrome-control.mjs\n?? test/fixtures/fragment-id-probe.js\n?? test/fragment-get-element-by-id.test.mjs\n",
+    "trackedDiffSha256": "81305ce021f63fa71b960f3b0c81c632cb34b02c8af3ed8815d1818b97b079bd",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "39c7601eef943852e64f85a372e61289f6debc5e0514a728030c860e838a6e3f"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "a41a76a746dae4c45a1dba08ef422a9c9c0948fbe23ea014dc337c3d37ef73be"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "29907fced7b15eabf680af1bff77b79d09d92990",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 6,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/DocumentFragment-getElementById.html",
+      "browserVersion": "158.0.8127.88",
+      "resources": {
+        "dom/nodes/DocumentFragment-getElementById.html": "9eb982ef8c553a2ab31064bf5da248585bc44de2d4b162c518c5f7d645f4a3d9",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "results": [
+        {
+          "name": "The method must exist",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "It must return null when there are no matches",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "It must return the first element when there are matches",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Empty string ID values",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "It must return the first element when there are matches, using a template",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "It must work when called on a ShadowRoot",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "variant": "/dom/nodes/DocumentFragment-getElementById.html",
+      "type": "testharness",
+      "outcome": "complete",
+      "execution": {
+        "script": "/Users/grzegorz/.codex/worktrees/npm-tagname-ns-resume/turbo-dom/harness/dom-wpt/chrome-worker.mjs",
+        "pid": 35174,
+        "timeoutMs": 15000,
+        "startedAt": "2026-12-15T12:07:15.085Z",
+        "finishedAt": "2026-12-15T12:07:15.722Z",
+        "wallElapsedMs": 637,
+        "elapsedMs": 637,
+        "firstOutputMs": 582,
+        "stdoutBytes": 949,
+        "stderrBytes": 0,
+        "trace": [
+          {
+            "stage": "started",
+            "elapsedMs": 0,
+            "pid": 35174
+          },
+          {
+            "stage": "child-start",
+            "elapsedMs": 106,
+            "executable": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            "detached": true
+          },
+          {
+            "stage": "exit",
+            "elapsedMs": 575,
+            "code": 0,
+            "usage": {
+              "userCPUTime": 204146,
+              "systemCPUTime": 46417,
+              "maxRSS": 128992,
+              "sharedMemorySize": 0,
+              "unsharedDataSize": 0,
+              "unsharedStackSize": 0,
+              "minorPageFault": 8729,
+              "majorPageFault": 96,
+              "swappedOut": 0,
+              "fsRead": 0,
+              "fsWrite": 0,
+              "ipcSent": 77,
+              "ipcReceived": 60,
+              "signalsCount": 0,
+              "voluntaryContextSwitches": 2,
+              "involuntaryContextSwitches": 1843
+            }
+          }
+        ],
+        "traceTruncated": false,
+        "hostStart": {
+          "loadAverage": [
+            4.89013671875,
+            7.5205078125,
+            10.6513671875
+          ],
+          "freeMemoryBytes": 66166554624
+        },
+        "hostEnd": {
+          "loadAverage": [
+            4.89013671875,
+            7.5205078125,
+            10.6513671875
+          ],
+          "freeMemoryBytes": 65887698944
+        },
+        "cleanup": {
+          "scope": "process-group",
+          "graceMs": 100,
+          "pipeCloseLimitMs": 250,
+          "detachedChildrenObserved": 1,
+          "detachedCleanup": "worker-exit-hooks",
+          "errors": []
+        },
+        "status": 0,
+        "signal": null,
+        "errorCode": null
+      }
+    }
+  ]
+}

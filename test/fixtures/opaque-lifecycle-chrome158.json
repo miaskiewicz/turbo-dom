@@ -1,0 +1,249 @@
+{
+  "version": "158.0.8127.88",
+  "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "1a6d8073181998c22cca404153b7ea125ae8132a8184dd812eadefc5017e419a",
+  "result": [
+    [
+      "input",
+      "overlap",
+      "XY",
+      [
+        2,
+        2,
+        true
+      ],
+      [
+        2,
+        2,
+        true
+      ]
+    ],
+    [
+      "input",
+      "dirty default",
+      [
+        2,
+        2,
+        true
+      ],
+      [
+        2,
+        2,
+        true
+      ]
+    ],
+    [
+      "input",
+      "reset",
+      "new default",
+      [
+        0,
+        0,
+        true
+      ],
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "input",
+      "clean default",
+      "revised",
+      [
+        1,
+        4,
+        false
+      ]
+    ],
+    [
+      "input",
+      "parent textContent",
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "input",
+      "detached adoption",
+      [
+        0,
+        3,
+        false
+      ]
+    ],
+    [
+      "textarea",
+      "overlap",
+      "abXYef",
+      [
+        1,
+        4,
+        false
+      ],
+      [
+        2,
+        6,
+        false
+      ]
+    ],
+    [
+      "textarea",
+      "dirty default",
+      [
+        1,
+        4,
+        false
+      ],
+      [
+        2,
+        6,
+        false
+      ]
+    ],
+    [
+      "textarea",
+      "reset",
+      "new default",
+      [
+        0,
+        0,
+        true
+      ],
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "textarea",
+      "clean default",
+      "revised",
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "textarea",
+      "parent textContent",
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "textarea",
+      "detached adoption",
+      [
+        0,
+        3,
+        false
+      ]
+    ],
+    [
+      "namespaced type",
+      [
+        1,
+        3,
+        false
+      ]
+    ],
+    [
+      "same normalized type",
+      [
+        1,
+        3,
+        false
+      ]
+    ],
+    [
+      "new type",
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "removed type",
+      [
+        0,
+        0,
+        true
+      ]
+    ],
+    [
+      "own state poison",
+      [
+        1,
+        3,
+        false
+      ]
+    ],
+    [
+      "reentered conversion",
+      [
+        4,
+        7,
+        false
+      ]
+    ],
+    [
+      "detached geometry",
+      "[object DOMRectList]",
+      0,
+      null,
+      0,
+      {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    ],
+    [
+      "rect-list receiver and required index",
+      [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "accepted"
+      ]
+    ],
+    [
+      "rect-list generic traversal",
+      "values",
+      false,
+      [
+        "first",
+        "missing",
+        "third"
+      ]
+    ],
+    [
+      "disconnected geometry",
+      0,
+      {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    ]
+  ]
+}

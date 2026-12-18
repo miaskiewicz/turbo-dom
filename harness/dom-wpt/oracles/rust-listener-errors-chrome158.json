@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/rust-listener-errors-chrome-control.mjs",
+    "sha256": "bf4df7abfc3b78956b354c8865b1b9ed0a0836e0ec5bf87db8db8a68877d07b0"
+  },
+  "rawControl": {
+    "path": "test/fixtures/rust-listener-errors-chrome158.json",
+    "sha256": "7656638c1e61c112114ec0ba87856344d760592a1909b30299f9e8f8210161c2"
+  },
+  "controls": [
+    {
+      "id": "event-listener-noncallable-operation",
+      "test": {
+        "kind": "direct",
+        "id": "event-listener-noncallable-operation"
+      },
+      "chromeObserved": {
+        "kind": "getter-caught",
+        "errors": [],
+        "gets": 1,
+        "calls": 0,
+        "coerces": 0,
+        "receiver": false,
+        "eventArgument": false,
+        "returned": true,
+        "restored": true
+      },
+      "standardExpected": {
+        "kind": "getter-caught",
+        "errors": [
+          [
+            "TypeError",
+            true,
+            false,
+            true
+          ]
+        ],
+        "gets": 1,
+        "calls": 0,
+        "coerces": 0,
+        "receiver": false,
+        "eventArgument": false,
+        "returned": true,
+        "restored": true
+      }
+    }
+  ]
+}

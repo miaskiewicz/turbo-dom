@@ -1,0 +1,85 @@
+{
+  "hashes": {
+    "dom/nodes/Document-doctype.html": "5e522f6414df7b172eafb419013d48fb5bc7a247cdcbe587b5c01eb81fdb1672",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Window document with doctype",
+            0
+          ],
+          [
+            "new Document()",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Window document with doctype",
+            0
+          ],
+          [
+            "new Document()",
+            0
+          ]
+        ]
+      }
+    },
+    "fault": {
+      "npm": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Window document with doctype",
+            1
+          ],
+          [
+            "new Document()",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "outcome": null,
+        "reason": null,
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "rows": [
+          [
+            "Window document with doctype",
+            1
+          ],
+          [
+            "new Document()",
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -258,3 +258,33 @@ fn prepared_scene_retains_scale_transparency_and_metadata_after_inputs_drop() {
     assert!(scene.svg().unwrap().contains("width=\"60\" height=\"60\""));
     assert_eq!(scene.png().unwrap(), png);
 }
+
+#[test]
+fn viewport_height_flex_footer_and_full_page_overflow() {
+    let viewport = Viewport {
+        width: 400,
+        height: 220,
+    };
+    let assets = ImageAssets::new();
+    let mut options = ScreenshotOptions::default();
+    // Box shadow requests source recording; test both capture paths.
+    for shadow in ["", "box-shadow:0 0 1px red;"] {
+        let html = format!("<!doctype html><style>html,body{{height:100%;margin:0}}.page{{height:100%;display:flex;flex-direction:column}}main{{flex:1}}footer{{height:40px;flex-shrink:0;background:red;{shadow}}}</style><div class=page><main>hello</main><footer></footer></div>");
+        for full_page in [false, true] {
+            options.full_page = full_page;
+            let png = screenshot_png_with_options(&html, "", viewport, &assets, &options).unwrap();
+            let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+            let top = pixels.pixel(5, 20).unwrap();
+            let bottom = pixels.pixel(5, 200).unwrap();
+            assert_eq!((top.red(), top.green(), top.blue()), (255, 255, 255));
+            assert_eq!((bottom.red(), bottom.green(), bottom.blue()), (255, 0, 0));
+            assert_eq!(pixels.height(), 220);
+        }
+    }
+    let html = "<!doctype html><style>html,body{height:100%;margin:0}.page{height:100%;display:flex;flex-direction:column}main{flex:1}footer{height:40px;flex-shrink:0;background:red}.overflow{height:300px;background:blue}</style><div class=page><main></main><footer></footer></div><div class=overflow></div>";
+    options.full_page = true;
+    let png = screenshot_png_with_options(html, "", viewport, &assets, &options).unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    assert_eq!(pixels.height(), 520);
+    assert_eq!(pixels.pixel(5, 500).unwrap().blue(), 255);
+}

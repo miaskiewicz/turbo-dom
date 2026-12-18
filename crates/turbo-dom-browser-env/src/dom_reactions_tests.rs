@@ -47,7 +47,7 @@ fn run(probe: &str, cases: &str, control: &str) -> (serde_json::Value, serde_jso
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
-    install_independent_html(scope, html);
+    crate::browser_env::install_independent_html_checked(scope, html);
     let mut source = probe.trim().trim_end_matches(';').to_owned();
     if let Some(start) = source.find("new DOMParser().parseFromString(") {
         let end = start + source[start..].find("'text/html')").unwrap() + "'text/html')".len();

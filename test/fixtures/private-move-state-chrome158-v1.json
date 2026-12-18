@@ -1,0 +1,112 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.62.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "private-move-state-probe.js",
+  "probeSha256": "a1fe1167b033dfdb3480e4fc5002ad5343f61eb896aef16d1cc04a97ef52d7df",
+  "collector": "private-move-state-chrome-control.mjs",
+  "collectorSha256": "8ff9af1c006799be6d84e6022d5ad9fe9a5af01bb9a9aea2b35e147393b3383c",
+  "capturedAtUtc": "2026-12-15T15:00:24.455Z",
+  "result": {
+    "ranges": [
+      [
+        "input",
+        false,
+        "moveBefore",
+        "none",
+        1,
+        3,
+        true
+      ],
+      [
+        "input",
+        false,
+        "appendChild",
+        "none",
+        1,
+        3,
+        true
+      ],
+      [
+        "input",
+        true,
+        "moveBefore",
+        "none",
+        0,
+        0,
+        true
+      ],
+      [
+        "input",
+        true,
+        "appendChild",
+        "none",
+        0,
+        0,
+        true
+      ],
+      [
+        "textarea",
+        false,
+        "moveBefore",
+        "none",
+        1,
+        3,
+        true
+      ],
+      [
+        "textarea",
+        false,
+        "appendChild",
+        "none",
+        1,
+        3,
+        true
+      ],
+      [
+        "textarea",
+        true,
+        "moveBefore",
+        "none",
+        0,
+        0,
+        true
+      ],
+      [
+        "textarea",
+        true,
+        "appendChild",
+        "none",
+        0,
+        0,
+        true
+      ]
+    ],
+    "getters": [
+      [
+        "option-selected",
+        "none",
+        0,
+        true,
+        true
+      ],
+      [
+        "radio-checked",
+        "none",
+        0,
+        true,
+        true
+      ]
+    ]
+  }
+}

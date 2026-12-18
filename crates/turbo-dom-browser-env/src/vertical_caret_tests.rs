@@ -65,11 +65,11 @@ fn run_steps(geometry: &serde_json::Value) -> serde_json::Value {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "monospace", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
@@ -79,7 +79,7 @@ fn run_steps(geometry: &serde_json::Value) -> serde_json::Value {
         "__geomJSON",
         &serde_json::to_string(geometry).unwrap(),
     );
-    run_js(scope, INSTALL_SEAM);
+    crate::browser_env::run_js_checked(scope, INSTALL_SEAM);
     let steps: serde_json::Value = serde_json::from_str(STEPS).unwrap();
     let mut results = Vec::new();
     for step in steps.as_array().unwrap() {
@@ -175,14 +175,14 @@ fn with_doc(
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "monospace", 16.0));
-    install_with_html(scope, html);
-    run_js(
+    crate::browser_env::install_with_html_checked(scope, html);
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
     capture_popover_scheduler(scope);
     if !provider.is_empty() {
-        run_js(scope, provider);
+        crate::browser_env::run_js_checked(scope, provider);
     }
     let document = {
         let global = scope.get_current_context().global(scope);

@@ -1,0 +1,31 @@
+--- a/src/runtime/observable.mjs
++++ b/src/runtime/observable.mjs
+@@ -3,6 +3,9 @@
+ import { eventCreationWindow, isEventTarget, isWindowEventTarget, addWindowEventListener, removeWindowEventListener } from './events.mjs';
+ import { signalAborted, signalReason, signalSubscription as addSignalSubscription } from './abort-signal-state.mjs';
+ 
++// Experimental source integration only; not a package dependency.
++import {loadPromiseHost} from '../../experiments/promise-host-seam/host.mjs';
++const proofPromiseHost=loadPromiseHost();
+ let hostIsPromise;
+ if (typeof globalThis.AbortSignal === 'function') {
+   try { hostIsPromise = (await import('node:util/types')).isPromise; } catch {}
+@@ -11,7 +14,7 @@
+ const records = new WeakMap(), windowTypes = new WeakMap();
+ export function installObservable(window) {
+   if (Object.getOwnPropertyDescriptor(window, 'Observable') || Object.getOwnPropertyDescriptor(window, 'Subscriber')) return;
+-  if (!hostIsPromise || typeof window.AbortController !== 'function') return;
++  if (!hostIsPromise || !proofPromiseHost.available || typeof window.AbortController !== 'function') return;
+   const types = { AbortController: window.AbortController, AbortSignal: window.AbortSignal, EventTarget: {prototype:window.EventTarget.prototype}, reportError: window.reportError };
+   createObservableTypes(types);
+   windowTypes.set(window, types);
+@@ -44,8 +47,7 @@
+     try { return Reflect.apply(callback, receiver, hasValue ? [value] : []); }
+     catch (error) { nativeReport(error); }
+   };
+-  const promiseThen = Promise.prototype.then;
+-  const nativePromiseThen = (promise, fulfilled, rejected) => Reflect.apply(promiseThen, promise, [fulfilled, rejected]);
++  const nativePromiseThen = proofPromiseHost.react;
+   const isPromise = hostIsPromise;
+   const errorFactory = delegate => ({ error(value) { return delegate.call(this, value, undefined, arguments.length); } }).error;
+   const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;

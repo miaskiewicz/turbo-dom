@@ -1,0 +1,33 @@
+✔ only reviewed variants select the provisional Window host (1.175583ms)
+✔ worker refuses modified source or harness (163.16725ms)
+✔ MessageChannel evidence rejects unbranded constructor matches (0.113125ms)
+✔ npm listener assertion throws cannot be silently swallowed (3.732083ms)
+✔ single-test exception forwarding needs explicit evidence (0.064875ms)
+✔ real VM execution timeouts are never forwarded as WPT assertions (12.811834ms)
+✔ window path sentinel rejects swallowed listener throws (0.319958ms)
+✔ listener assertion sources require a passed sentinel (0.061792ms)
+✔ initEvent route requires listener proof and realm evidence (0.156625ms)
+✔ old initEvent failures remain unverified despite realm evidence (0.126916ms)
+✔ synthetic DOMContentLoaded needs split-window evidence (0.099375ms)
+✔ historical mutation deadline reports timeout without dropping results (0.232042ms)
+✔ reviewed move fixtures stage only their unique stable named nodes (1.906625ms)
+✔ move fixture evidence must name each staged ID (0.441ms)
+✔ CustomEvent sentinel removes only its own failed synthetic result (0.117ms)
+✔ CustomEvent WPT sentinel catches non-firing and swallowed assertions (5.183709ms)
+✔ isolated channel providers prove private ports, policy and queued delivery (16.174959ms)
+✔ provider rejects fake, host, foreign-policy and swapped public pairs (4.684958ms)
+✔ provider rejects absent, synchronous and wrong-data message delivery (5.992959ms)
+✔ public port setters cannot stamp relabeled EventTargets as private ports (10.8745ms)
+✔ manual callbacks cannot fake a genuine in-flight message dispatch (42.38425ms)
+✔ provider pins trusted port and EventTarget methods before behavioral proof (11.003792ms)
+✔ provider rejects sampled-good fake constructors and relabeled MessagePort globals (10.820917ms)
+✔ provider rejects a genuine port constructor with a conditional fake superclass (10.717333ms)
+✔ channel pair records require real construction and cannot be changed through the read result (4.267041ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298.659208

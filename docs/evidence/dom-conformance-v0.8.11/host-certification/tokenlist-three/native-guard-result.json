@@ -1,0 +1,72 @@
+{
+  "hashes": {
+    "dom/lists/DOMTokenList-iteration.html": "4364ea98b20bfd3e3689c7f958aa2cc11f01d6af90046ab9e9b76a6dbbd45f8f",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": {
+    "normal": {
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "rows": [
+        [
+          "classList",
+          0
+        ],
+        [
+          "classList.keys",
+          0
+        ],
+        [
+          "classList.values",
+          0
+        ],
+        [
+          "classList.entries",
+          0
+        ],
+        [
+          "classList.forEach",
+          0
+        ],
+        [
+          "classList inheritance from Array.prototype",
+          1
+        ]
+      ]
+    },
+    "fault": {
+      "outcome": "harness-error",
+      "reason": "DOMTokenList assertion sentinel failed",
+      "complete": null,
+      "rows": [
+        [
+          "classList",
+          1
+        ],
+        [
+          "classList.keys",
+          1
+        ],
+        [
+          "classList.values",
+          1
+        ],
+        [
+          "classList.entries",
+          1
+        ],
+        [
+          "classList.forEach",
+          1
+        ],
+        [
+          "classList inheritance from Array.prototype",
+          0
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "browserVersion": "158.0.8127.88",
+  "cases": [
+    {
+      "type": "checkbox",
+      "attached": false,
+      "move": "none",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "checkbox",
+      "attached": false,
+      "move": "remove",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "checkbox",
+      "attached": false,
+      "move": "append",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    },
+    {
+      "type": "checkbox",
+      "attached": true,
+      "move": "none",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    },
+    {
+      "type": "checkbox",
+      "attached": true,
+      "move": "remove",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "checkbox",
+      "attached": true,
+      "move": "append",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": false,
+      "move": "none",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": false,
+      "move": "remove",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": false,
+      "move": "append",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": true,
+      "move": "none",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": true,
+      "move": "remove",
+      "checked": true,
+      "events": [
+        "click"
+      ]
+    },
+    {
+      "type": "radio",
+      "attached": true,
+      "move": "append",
+      "checked": true,
+      "events": [
+        "click",
+        "input",
+        "change"
+      ]
+    }
+  ],
+  "probeSha256": "d66918706585d31238248a7bdc30b372fb90bf461b7fae823ef260419b84698b"
+}

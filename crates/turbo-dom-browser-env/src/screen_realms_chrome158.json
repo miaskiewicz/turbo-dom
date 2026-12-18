@@ -1,0 +1,22 @@
+{
+  "version": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "e8b920fbb374fb19ef76b43d15491bc954a19c4668d72aac6fcc35dde9ab83bb",
+  "result": {
+    "width": true,
+    "orientation": true,
+    "angle": true,
+    "type": true,
+    "windowScreen": true,
+    "forged": "TypeError",
+    "handler": true,
+    "foreignLock": "NotSupportedError",
+    "fullscreen": [
+      false,
+      true
+    ],
+    "detachedLock": "InvalidStateError",
+    "detachedUnlock": "ok",
+    "ancestorLock": "InvalidStateError"
+  }
+}

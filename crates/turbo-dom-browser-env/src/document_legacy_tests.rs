@@ -47,13 +47,13 @@ pub(super) fn run_probe(
         v8::scope!(let scope, isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
-        install_with_html(scope, html);
+        crate::browser_env::install_with_html_checked(scope, html);
         setup(scope, false);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         {
             let child_scope = &mut v8::ContextScope::new(scope, child);
-            install_independent_html(
+            crate::browser_env::install_independent_html_checked(
                 child_scope,
                 "<!doctype html><html><head></head><body></body></html>",
             );
@@ -326,7 +326,7 @@ fn run_domain_probe(
         v8::scope!(let scope, isolate);
         let top = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, top);
-        install_with_html(scope, blank_html);
+        crate::browser_env::install_with_html_checked(scope, blank_html);
         setup(scope);
         let mut origin = document(scope);
         let frames = v8::Object::new(scope);
@@ -335,7 +335,7 @@ fn run_domain_probe(
             child.set_security_token(top.get_security_token(scope));
             {
                 let child_scope = &mut v8::ContextScope::new(scope, child);
-                install_independent_html(child_scope, blank_html);
+                crate::browser_env::install_independent_html_checked(child_scope, blank_html);
                 set_base(child_scope, url);
                 let child_document = document(child_scope);
                 if sharing != Sharing::None {

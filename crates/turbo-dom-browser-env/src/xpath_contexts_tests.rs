@@ -12,7 +12,7 @@ fn run_probe() -> serde_json::Value {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     // The control page's body holds the script that runs the probe.
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body><script></script></body></html>",
     );

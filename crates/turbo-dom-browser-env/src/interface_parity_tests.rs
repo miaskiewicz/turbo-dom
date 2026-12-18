@@ -54,14 +54,14 @@ pub(super) fn run_probe_with(probe: &str, cases: &[u8], setup: &str) -> serde_js
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     let cases: serde_json::Value = serde_json::from_slice(cases).unwrap();
-    install_independent_html(scope, cases[0]["html"].as_str().unwrap());
+    crate::browser_env::install_independent_html_checked(scope, cases[0]["html"].as_str().unwrap());
     {
         let id = context.get_slot::<DomContextId>().unwrap().0;
         let _dom = DomScope::enter(id);
         event_handlers::install(scope, None, cases[0]["documentBase"].as_str().unwrap());
     }
     set_activation_host(context, activation);
-    run_js(scope, HARNESS);
+    crate::browser_env::run_js_checked(scope, HARNESS);
     capture_popover_scheduler(scope);
     run_engine_script(scope, setup).expect("the setup runs");
     let source = format!(

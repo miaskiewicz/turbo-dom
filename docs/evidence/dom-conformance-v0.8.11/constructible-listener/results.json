@@ -1,0 +1,259 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/browser-env-generated.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/constructible-listener-guard.mjs\n?? harness/dom-wpt/constructible-listener-guard.test.mjs\n",
+      "trackedDiffSha256": "787b13b9d76a46999466020256e327a70f8ad81e7ea8951bae4b6700991d8220",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "def5bb46e995e78839e7e47888a31ca4a1c6500e",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 0,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 2,
+      "windowHostFail": 1,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventTarget-constructible.any.js",
+        "results": [
+          {
+            "name": "A constructed EventTarget can be used as expected",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A constructed EventTarget implements dispatch correctly",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"[object Object]\"] length 1"
+          },
+          {
+            "name": "EventTarget can be subclassed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/EventTarget-constructible.any.js": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "windowHost": {
+          "model": "constructible-listener-guard",
+          "assertion": "callback-and-assertions-v1"
+        },
+        "variant": "/dom/events/EventTarget-constructible.any.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "native": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/browser-env-generated.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/constructible-listener-guard.mjs\n?? harness/dom-wpt/constructible-listener-guard.test.mjs\n",
+      "trackedDiffSha256": "787b13b9d76a46999466020256e327a70f8ad81e7ea8951bae4b6700991d8220",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "browserEnv",
+    "implementation": "def5bb46e995e78839e7e47888a31ca4a1c6500e",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "probe": "aa5caed4ec145e480f128a713702940cd0223ba918209a9496b7cfc74ca32ece"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 0,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 3,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventTarget-constructible.any.js",
+        "variant": "/dom/events/EventTarget-constructible.any.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/EventTarget-constructible.any.js": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "A constructed EventTarget can be used as expected",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A constructed EventTarget implements dispatch correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "EventTarget can be subclassed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "windowHost": {
+          "model": "constructible-listener-guard",
+          "assertion": "callback-and-assertions-v1"
+        },
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/browser-env-generated.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/constructible-listener-guard.mjs\n?? harness/dom-wpt/constructible-listener-guard.test.mjs\n",
+      "trackedDiffSha256": "90723d0a8aef6193448bffc15ef00b07b8914d4c1a32a4fa8dcfe18f254badd4",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "def5bb46e995e78839e7e47888a31ca4a1c6500e",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 3,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventTarget-constructible.any.js",
+        "variant": "/dom/events/EventTarget-constructible.any.html",
+        "resources": {
+          "dom/events/EventTarget-constructible.any.js": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "A constructed EventTarget can be used as expected",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "A constructed EventTarget implements dispatch correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "EventTarget can be subclassed",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}

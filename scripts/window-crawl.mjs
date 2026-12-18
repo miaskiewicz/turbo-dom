@@ -448,6 +448,98 @@ export function diffCrawls(chromeInput, nativeInput) {
 	};
 }
 
+// Construct a bounded set of explicit specimens. Failures are retained as evidence.
+// This set is intentionally limited; callers can still select any other root expression.
+export function constructWindowSpecimens(g = globalThis) {
+	const attempt = (fn) => {
+		try {
+			return { status: "ok", value: fn() };
+		} catch (error) {
+			try {
+				return { status: "error", name: String(error.name) };
+			} catch {
+				return { status: "error", name: "UnknownError" };
+			}
+		}
+	};
+	const cases = [
+		[
+			"compositionEvent",
+			() =>
+				new g.CompositionEvent("composition", { data: "sample", detail: 3 }),
+			(event) => ({ data: event.data, detail: event.detail }),
+		],
+		[
+			"inputCapabilities",
+			() => new g.InputDeviceCapabilities({ firesTouchEvents: true }),
+			(value) => ({
+				firesTouchEvents: value.firesTouchEvents,
+				compositionIdentity:
+					new g.CompositionEvent("composition", { sourceCapabilities: value })
+						.sourceCapabilities === value,
+			}),
+		],
+		[
+			"clipboardEvent",
+			() => new g.ClipboardEvent("copy"),
+			(event) => ({ clipboardDataIsNull: event.clipboardData === null }),
+		],
+		[
+			"storageEvent",
+			() =>
+				new g.StorageEvent("storage", {
+					key: "key",
+					oldValue: "old",
+					newValue: "new",
+				}),
+			(event) => ({
+				key: event.key,
+				oldValue: event.oldValue,
+				newValue: event.newValue,
+			}),
+		],
+		[
+			"domMatrix",
+			() => new g.DOMMatrix([1, 0, 0, 1, 7, 9]),
+			(matrix) => {
+				const point = matrix.transformPoint({ x: 2, y: 3 });
+				return { x: point.x, y: point.y, is2D: matrix.is2D };
+			},
+		],
+		[
+			"writableStream",
+			() => new g.WritableStream(),
+			(stream) => ({
+				locked: stream.locked,
+				getWriter: typeof stream.getWriter,
+			}),
+		],
+		[
+			"imageData",
+			() => new g.ImageData(2, 2),
+			(image) => ({
+				ownsData: Object.hasOwn(image, "data"),
+				width: image.width,
+				height: image.height,
+			}),
+		],
+	];
+	const specimens = Object.create(null);
+	for (const [name, create, inspect] of cases) {
+		const made = attempt(create);
+		if (made.status === "ok") {
+			const behavior = attempt(() => inspect(made.value));
+			if (behavior.status === "ok") Object.freeze(behavior.value);
+			specimens[name] = Object.freeze({
+				status: "ok",
+				instance: made.value,
+				behavior: Object.freeze(behavior),
+			});
+		} else specimens[name] = Object.freeze(made);
+	}
+	return specimens;
+}
+
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -472,9 +564,15 @@ if (
 			maxProperties: Number(arg("--max-properties", "120000")),
 			readAccessors: arg("--read-accessors", "all"),
 		};
+		const specimenMode = args.includes("--specimens");
+		if (specimenMode && args.includes("--root-expression"))
+			throw new Error("Choose --specimens or --root-expression");
+		const rootExpression = specimenMode
+			? `(${constructWindowSpecimens.toString()})(globalThis)`
+			: arg("--root-expression", "globalThis");
 		writeFileSync(
 			out,
-			`(async()=>{const result=(${crawlWindow.toString()})((${arg("--root-expression", "globalThis")}),${JSON.stringify(policy)});result.selection={rootExpression:${JSON.stringify(arg("--root-expression", "globalThis"))}};return JSON.stringify(result);})()\n`,
+			`(async()=>{const result=(${crawlWindow.toString()})((${rootExpression}),${JSON.stringify(policy)});result.selection={rootExpression:${JSON.stringify(specimenMode ? "constructed specimens" : rootExpression)}};return JSON.stringify(result);})()\n`,
 		);
 	} else if (command === "diff") {
 		const chrome = JSON.parse(readFileSync(arg("--chrome"), "utf8")),

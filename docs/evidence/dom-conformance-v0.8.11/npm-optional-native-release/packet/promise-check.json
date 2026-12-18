@@ -1,0 +1,22 @@
+{
+  "scope": "target:darwin-arm64",
+  "records": [
+    {
+      "available": true,
+      "node": "v26.11.0",
+      "v8": "14.6.202.34-node.37",
+      "nodeAbi": "147",
+      "target": "darwin-arm64",
+      "apiVersion": 1,
+      "pointerCompression": 0,
+      "sandbox": 0,
+      "sourceSha256": "ffaf67e6b080bd489ae3f3b57af411fdd2b6fe1cfe3e8caea16010290610f912",
+      "buildConfigSha256": "0addadce5c14d4fa1b0c1a9882ad3986814b9c55e369ae6677e03c595cf71b47",
+      "builderSha256": "61d06ceaeeb847a1ca7be4cb28c57df5123c90ffb07c2c74974822cbed3f567c",
+      "inventorySha256": "5ed551aedbcac3af48a45bcc1a151304212c860904afe011f54aec56a12f0a9f",
+      "targetResolverSha256": "caeaa142f095049b503af4696a811efd3ba5c794b0aaaeaf4e79bdc589ac2b3e",
+      "binarySha256": "c08ec9ea46ada92ffd00fe53d3a989541edf48293e19579c6df84dc1ded345fc",
+      "output": "/Users/grzegorz/.codex/worktrees/npm-optional-release-audit/turbo-dom/native-promise/promise-host.node-v147.darwin-arm64.node"
+    }
+  ]
+}

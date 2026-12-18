@@ -1,0 +1,334 @@
+{
+  "version": "158.0.8127.88",
+  "rows": [
+    {
+      "source": "<html><body><p a=\"\ud800\">\udc00</p></body></html>",
+      "mode": "BackCompat",
+      "base": "about:blank",
+      "doctype": null,
+      "nodes": [
+        {
+          "type": 1,
+          "name": "HTML",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 1,
+              "name": "HEAD",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 1,
+                  "name": "P",
+                  "value": null,
+                  "ns": "http://www.w3.org/1999/xhtml",
+                  "attrs": [
+                    [
+                      "a",
+                      "\ud800"
+                    ]
+                  ],
+                  "children": [
+                    {
+                      "type": 3,
+                      "name": "#text",
+                      "value": "\udc00",
+                      "ns": null,
+                      "attrs": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "<!doctype html><?p \ud800?><html><body>\udc00</body></html>",
+      "mode": "CSS1Compat",
+      "base": "about:blank",
+      "doctype": [
+        "html",
+        "",
+        ""
+      ],
+      "nodes": [
+        {
+          "type": 10,
+          "name": "html",
+          "value": null,
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 7,
+          "name": "p",
+          "value": "\ud800",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "HTML",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 1,
+              "name": "HEAD",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 3,
+                  "name": "#text",
+                  "value": "\udc00",
+                  "ns": null,
+                  "attrs": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "<?p?><html><head><base href=\"https://example.test/a/\"></head><body><p a=\"\ud800\">\udc00</p><template><?t \ud800?></template></body></html>",
+      "mode": "BackCompat",
+      "base": "https://example.test/a/",
+      "doctype": null,
+      "nodes": [
+        {
+          "type": 7,
+          "name": "p",
+          "value": "",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "HTML",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 1,
+              "name": "HEAD",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 1,
+                  "name": "BASE",
+                  "value": null,
+                  "ns": "http://www.w3.org/1999/xhtml",
+                  "attrs": [
+                    [
+                      "href",
+                      "https://example.test/a/"
+                    ]
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 1,
+                  "name": "P",
+                  "value": null,
+                  "ns": "http://www.w3.org/1999/xhtml",
+                  "attrs": [
+                    [
+                      "a",
+                      "\ud800"
+                    ]
+                  ],
+                  "children": [
+                    {
+                      "type": 3,
+                      "name": "#text",
+                      "value": "\udc00",
+                      "ns": null,
+                      "attrs": [],
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": 1,
+                  "name": "TEMPLATE",
+                  "value": null,
+                  "ns": "http://www.w3.org/1999/xhtml",
+                  "attrs": [],
+                  "children": [
+                    {
+                      "type": 7,
+                      "name": "t",
+                      "value": "\ud800",
+                      "ns": null,
+                      "attrs": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"\"><html><body><?p \udc00?></body></html>",
+      "mode": "BackCompat",
+      "base": "about:blank",
+      "doctype": [
+        "html",
+        "-//W3C//DTD HTML 4.01 Transitional//EN",
+        ""
+      ],
+      "nodes": [
+        {
+          "type": 10,
+          "name": "html",
+          "value": null,
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "HTML",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 1,
+              "name": "HEAD",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 7,
+                  "name": "p",
+                  "value": "\udc00",
+                  "ns": null,
+                  "attrs": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "<!DOCTYPE html PUBLIC \"\ud800\" \"\udc00\"><?p?><html><body>x</body></html>",
+      "mode": "CSS1Compat",
+      "base": "about:blank",
+      "doctype": [
+        "html",
+        "\ud800",
+        "\udc00"
+      ],
+      "nodes": [
+        {
+          "type": 10,
+          "name": "html",
+          "value": null,
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 7,
+          "name": "p",
+          "value": "",
+          "ns": null,
+          "attrs": [],
+          "children": []
+        },
+        {
+          "type": 1,
+          "name": "HTML",
+          "value": null,
+          "ns": "http://www.w3.org/1999/xhtml",
+          "attrs": [],
+          "children": [
+            {
+              "type": 1,
+              "name": "HEAD",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "value": null,
+              "ns": "http://www.w3.org/1999/xhtml",
+              "attrs": [],
+              "children": [
+                {
+                  "type": 3,
+                  "name": "#text",
+                  "value": "x",
+                  "ns": null,
+                  "attrs": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

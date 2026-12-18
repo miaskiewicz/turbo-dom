@@ -1,3 +1,6 @@
+import { constraintState } from './form-validity.mjs';
+import {matchAttributeValue} from './attribute-match-value.mjs';
+import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag,selectorTargetElement} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -120,8 +123,13 @@ function trimWs(s) {
   while (b > a && isWs(s[b - 1])) b--;
   return s.slice(a, b);
 }
+class SelectorSyntaxError extends SyntaxError {
+  #brand;
+  static has(value) { return value !== null && (typeof value === 'object' || typeof value === 'function') && #brand in value; }
+}
+const SelectorDOMException = globalThis.DOMException;
 function syntax(src, why) {
-  return new SyntaxError(`'${src}' is not a valid selector: ${why}`);
+  return new SelectorSyntaxError(`'${src}' is not a valid selector: ${why}`);
 }
 
 // Scan from `start` (just past an opening `open`) to its matching `close`, honoring quotes,
@@ -281,20 +289,23 @@ function scanAttrOp(s, i, src) {
   if (s[i] === '=') return { op: 'equals', end: i + 1 };
   throw syntax(src, 'attribute operator');
 }
-// The optional modifier at `i` (only `i`), then the end of the selector.
-function parseAttrModifier(attr, s, i, src) {
+// Attribute modifiers; DOM spec profiles also accept explicit sensitivity.
+function sensitiveModifier(options,modifier) { return options?.sensitiveFlag && (modifier==='s'||modifier==='S'); }
+function parseAttrModifier(attr, s, i, src, options) {
   if (i >= s.length) return;
-  const m = s[i];
+  if(!startsIdent(s,i))throw syntax(src,'attribute modifier');
+  const modifier=scanIdent(s,i),m=modifier.value;
   if (m === 'i' || m === 'I') attr.ci = true;
+  else if(sensitiveModifier(options,m))attr.cs=true; // DOM-DEVIATION:dom-selector-sensitive-flag: Chrome158 rejects explicit sensitivity.
   else throw syntax(src, 'attribute modifier');
-  if (skipWsAt(s, i + 1) < s.length) throw syntax(src, 'attribute selector');
+  if (skipWsAt(s, modifier.end) < s.length) throw syntax(src, 'attribute selector');
 }
 function parseAttrNsPrefix(s, i) {
   if (s[i] === '*' && s[i + 1] === '|') return { ns: 'any', end: i + 2 };
   if (s[i] === '|' && s[i + 1] !== '=') return { ns: null, end: i + 1 };
   return { ns: null, end: i };
 }
-function parseAttr(raw, src) {
+function parseAttr(raw, src, options) {
   const s = raw;
   const prefix = parseAttrNsPrefix(s, skipWsAt(s, 0));
   let i = prefix.end;
@@ -310,7 +321,7 @@ function parseAttr(raw, src) {
   const op = scanAttrOp(s, i, src);
   const v = scanAttrValue(s, skipWsAt(s, op.end), src);
   attr.match = { op: op.op, value: v.value };
-  parseAttrModifier(attr, s, skipWsAt(s, v.end), src);
+  parseAttrModifier(attr, s, skipWsAt(s, v.end), src, options);
   return attr;
 }
 
@@ -319,7 +330,7 @@ function parseAttr(raw, src) {
 const PLAIN = new Set([
   'first-child', 'last-child', 'only-child', 'first-of-type', 'last-of-type', 'only-of-type',
   'empty', 'root', 'scope', 'checked', 'disabled', 'enabled', 'required', 'optional',
-  'read-only', 'read-write', 'link', 'any-link', 'defined',
+  'read-only', 'read-write', 'link', 'any-link', 'defined', 'target',
 ]);
 // Valid and never matching (a static document's resting state; the npm runtime has no
 // fullscreen API, so the fullscreen pseudo-classes never match — turbo-dom#58).
@@ -328,7 +339,7 @@ const NEVER = new Set([
   'focus-visible', 'focus-within', 'fullscreen', '-webkit-full-screen', '-webkit-full-screen-ancestor', 'future', 'host',
   'hover', 'in-range', 'indeterminate', 'invalid', 'modal', 'muted', 'open', 'out-of-range',
   'past', 'paused', 'picture-in-picture', 'placeholder-shown', 'playing', 'popover-open',
-  'seeking', 'stalled', 'target', 'user-invalid', 'user-valid', 'valid', 'visited',
+  'seeking', 'stalled', 'user-invalid', 'user-valid', 'valid', 'visited',
   'volume-locked', 'xr-overlay',
 ]);
 const NEVER_FUNCTIONAL = new Set(['host', 'host-context']);
@@ -362,7 +373,7 @@ const ELEMENT_LIKE = new Set(['details-content', 'part', 'picker']);
 const NOT_AFTER_ELEMENT_LIKE = new Set([
   'buffering', 'current', 'host', 'muted', 'paused', 'playing', 'seeking', 'stalled', 'volume-locked',
 ]);
-const ELEMENT_LIKE_PLAIN = new Set(['target-current', 'checked', 'disabled', 'enabled', 'required', 'optional', 'read-only', 'read-write', 'link', 'any-link', 'defined', 'window-inactive']);
+const ELEMENT_LIKE_PLAIN = new Set(['target-current', 'checked', 'disabled', 'enabled', 'required', 'optional', 'read-only', 'read-write', 'link', 'any-link', 'defined', 'target', 'window-inactive']);
 // What each pseudo-element may be followed by (Chrome 156): the pseudo-elements that may
 // follow it, and the argument-less pseudo-classes. `:is()` / `:where()` (forgiving) may
 // follow any but ::column and ::slotted().
@@ -487,7 +498,7 @@ function scanTypeAfterPipe(src, i, ns, tokens) {
   if (src[i] === '*') i++;
   else if (startsIdent(src, i)) { const t = scanIdent(src, i); name = t.value; i = t.end; }
   else throw syntax(src, 'type selector after a namespace prefix');
-  tokens.push({ k: 'type', ns, name: name === null ? null : name.toLowerCase() });
+  tokens.push({ k: 'type', ns, name: name === null ? null : name.toLowerCase(), rawName:name });
   return i;
 }
 function scanTypeToken(src, i, tokens) {
@@ -500,7 +511,7 @@ function scanTypeToken(src, i, tokens) {
     return scanTypeAfterPipe(src, i + 1, c === '*' ? 'any' : 'none', tokens);
   }
   if (c === '|') throw syntax(src, `unexpected '|'`);
-  tokens.push({ k: 'type', ns: null, name: name === null ? null : name.toLowerCase() });
+  tokens.push({ k: 'type', ns: null, name: name === null ? null : name.toLowerCase(), rawName:name });
   return i;
 }
 // The pseudo-class / pseudo-element at `i` (src[i] is `:`): pushes its token, returns the
@@ -529,10 +540,10 @@ function pseudoArgumentEnd(src, end, options) {
   return end < src.length ? end + 1 : src.length;
 }
 // The attribute selector at `i` (src[i] is `[`): pushes its token, returns the next index.
-function scanAttrToken(src, i, tokens) {
+function scanAttrToken(src, i, tokens, options) {
   const { inner, end } = scanBalanced(src, i + 1, '[', ']');
-  if (end >= src.length) throw new SyntaxError(`unterminated attribute selector: ${src.slice(i)}`);
-  tokens.push({ k: 'attr', attr: parseAttr(inner, src) });
+  if (end >= src.length) throw new SelectorSyntaxError(`unterminated attribute selector: ${src.slice(i)}`);
+  tokens.push({ k: 'attr', attr: parseAttr(inner, src, options) });
   return end + 1;
 }
 // The id / class selector at `i` (src[i] is `#` / `.`): pushes its token, returns the next
@@ -556,7 +567,7 @@ function tokenizeStep(src, i, tokens, options) {
 function tokenizeSimple(src, i, c, tokens, options) {
   if (c === '*' || c === '|' || startsIdent(src, i)) return scanTypeToken(src, i, tokens);
   if (c === '#' || c === '.') return scanHashOrClassToken(src, i, tokens);
-  if (c === '[') return scanAttrToken(src, i, tokens);
+  if (c === '[') return scanAttrToken(src, i, tokens, options);
   if (c === ':') return scanPseudoToken(src, i, tokens, options);
   return tokenizeScopeReference(src, i, c, tokens, options);
 }
@@ -565,7 +576,7 @@ function tokenizeScopeReference(src, i, c, tokens, options) {
     tokens.push({ k: 'pseudo', name: 'where', arg: ':scope' });
     return i + 1;
   }
-  throw new SyntaxError(`unexpected '${c}' in selector`);
+  throw new SelectorSyntaxError(`unexpected '${c}' in selector`);
 }
 function tokenize(src, options) {
   const tokens = [];
@@ -588,7 +599,7 @@ function parsePseudo(tok, src, opts) {
   const { inHas, inCompound = false } = opts;
   const { name, arg } = tok;
   const p = { name, arg };
-  const parsed = arg === null ? (opts.shadow && name === 'host' ? { host: true } : parsePlainPseudo(name, src)) : parseFunctionalPseudo(name, arg, src, inHas, inCompound, opts);
+  const parsed = arg === null ? (name === 'host' ? { host: true } : parsePlainPseudo(name, src)) : parseFunctionalPseudo(name, arg, src, inHas, inCompound, opts);
   if (parsed) Object.defineProperty(p, 'parsed', { value: parsed });
   return p;
 }
@@ -601,7 +612,7 @@ function parsePlainPseudo(name, src) {
 const NTH = new Set(['nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type']);
 // A nested selector-list pseudo (`:not` / `:is` / `:where` / `:-webkit-any`): its `parsed`.
 function cssParseOptions(options) {
-  return { allowScopeReference: options?.allowScopeReference, stylesheet: options?.stylesheet, shadow: options?.shadow };
+  return { allowScopeReference: options?.allowScopeReference, stylesheet: options?.stylesheet, shadow: options?.shadow, sensitiveFlag:options?.sensitiveFlag };
 }
 function parseListPseudo(name, arg, inHas, inCompound, options) {
   if (name === 'not') return { list: parseList(arg, { ...cssParseOptions(options), nested: true, forgiving: false, inHas, compound: inCompound, inCompound }) };
@@ -746,12 +757,16 @@ function addAfterPseudoElement(compound, p, src, opts) {
   compound.pseudos.push({ name: p.name, arg: p.arg });
 }
 // Add simple-selector token `p` (the `parts`-th of its compound) to `compound`.
+function addTypeSelector(compound,p,parts,src) {
+  if (parts) throw syntax(src, 'type selector after another simple selector');
+  compound.tag = p.name === null ? '*' : p.name;
+  Object.defineProperty(compound,'rawTag',{value:p.rawName === null ? '*' : p.rawName});
+  compound.ns = p.ns;
+}
 function addSimple(compound, p, parts, src, opts) {
   if (compound.pe !== null) { addAfterPseudoElement(compound, p, src, opts); return; }
   if (p.k === 'type') {
-    if (parts) throw syntax(src, 'type selector after another simple selector');
-    compound.tag = p.name === null ? '*' : p.name;
-    compound.ns = p.ns;
+    addTypeSelector(compound,p,parts,src);
   } else if (p.k === 'id') compound.id = p.v;
   else if (p.k === 'class') compound.classes.push(p.v);
   else if (p.k === 'attr') compound.attrs.push(p.attr);
@@ -855,13 +870,26 @@ function parseComplex(src) {
 // constantly; parsing once and reusing is a large win on query-heavy suites. Bounded so a
 // pathological generator can't grow it without limit. Invalid selectors are not cached
 // (they throw every time, like the browser).
-const __selectorCache = new Map();
-export function parseSelectorList(selector) {
-  const hit = __selectorCache.get(selector);
+const __selectorCache = new Map(), __sensitiveSelectorCache=new Map();
+function parseDomSelector(selector,sensitiveFlag) {
+    const text = String(selector);
+    try { return parseSource(text, true, {sensitiveFlag}); }
+    catch (error) {
+      if (!SelectorSyntaxError.has(error)) throw error;
+      if (typeof SelectorDOMException === 'function') throw new SelectorDOMException(error.message, 'SyntaxError');
+      const fallback = new Error(error.message); fallback.name = 'SyntaxError'; throw fallback;
+    }
+}
+export function parseSelectorList(selector, dom = false, sensitiveFlag=false) {
+  const cache=sensitiveFlag?__sensitiveSelectorCache:__selectorCache;
+  const hit = cache.get(selector);
   if (hit !== undefined) return hit;
-  const parsed = parseSource(selector, true);
-  if (__selectorCache.size > 10000) __selectorCache.clear();
-  __selectorCache.set(selector, parsed);
+  let parsed;
+  if (dom) {
+    parsed=parseDomSelector(selector,sensitiveFlag);
+  } else parsed = parseSource(selector, true);
+  if (cache.size > 10000) cache.clear();
+  cache.set(selector, parsed);
   return parsed;
 }
 // `closeAtEof`: a DOM-API selector string (a stylesheet prelude never ends inside a block).
@@ -931,17 +959,13 @@ export function specificity(item) {
 function isHtml(el) {
   return activeFacts ? selectorNamespace(el) === 'http://www.w3.org/1999/xhtml' : !el.__ns;
 }
-function attrList(el) {
-  if (activeFacts) return activeFacts.attrs(el);
-  return el.__attrs ?? (el.__buildAttrs ? (el.__attrs = el.__buildAttrs()) : []);
-}
 // The no-namespace attribute `name` (foreign elements: skip prefixed attributes such as
 // xlink:href), or null.
-function plainAttr(el, name) {
+function plainAttr(el, name, fold=false) {
   if (activeFacts && isHtml(el)) return activeFacts.attribute(el, name);
-  if (isHtml(el)) return selectorAttribute(el, name);
-  const at = attrList(el);
-  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix) return at[i].value;
+  if(!activeFacts) return readPrivateElementPlainAttribute(el,name,fold);
+  const at = activeFacts.attrs(el);
+  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix && at[i].namespaceURI == null) return at[i].value;
   return null;
 }
 function rawChildren(node) {
@@ -1174,34 +1198,26 @@ function isRtl(el) {
 }
 
 // ── matching ────────────────────────────────────────────────────────────────
-const MATCH_VALUE_OPS = {
-  equals: (v, t) => v === t,
-  prefix: (v, t) => t !== '' && v.startsWith(t),
-  suffix: (v, t) => t !== '' && v.endsWith(t),
-  substr: (v, t) => t !== '' && v.includes(t),
-  includes: (v, t) => t !== '' && !/\s/.test(t) && v.split(/[ \t\n\r\f]+/).includes(t),
-  dash: (v, t) => v === t || v.startsWith(t + '-'),
-};
-function matchValue(m, got, ci) {
-  if (m.op === 'present') return true;
-  const v = ci ? got.toLowerCase() : got;
-  const t = ci ? m.value.toLowerCase() : m.value;
-  return (MATCH_VALUE_OPS[m.op] || MATCH_VALUE_OPS.dash)(v, t);
-}
-function matchAttrAnyNs(el, name, match, ci) {
-  const at = attrList(el);
-  for (let i = 0; i < at.length; i++) if (at[i].name === name && matchValue(match, at[i].value, ci)) return true;
+function matchValue(m, got, ci) { return matchAttributeValue(m.op,got,m.value,ci); }
+
+function matchAttrAnyNs(el, name, match, ci, fold=false) {
+  if(activeFacts) { const at=activeFacts.attrs(el); for(let i=0;i<at.length;i++) if(at[i].name===name && matchValue(match,at[i].value,ci)) return true; }
+  else return matchesPrivateElementAttributeValue(el,name,match.op,match.value,ci,fold);
   return false;
 }
 const IMPLICIT_CI_TYPE = new Set(['input', 'button', 'ol']);
+function attributeCaseInsensitive(el,a,html,name) {
+  return a.ci === true || (!a.cs && html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el)));
+}
 function matchAttr(el, a) {
   const html = isHtml(el);
   const name = html ? a.lname : a.name;
-  if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true);
-  const raw = html ? selectorAttribute(el, name) : plainAttr(el, name);
+  const fold=!html && !activeFacts && selectorForeignAttributeNameInsensitive(el);
+  if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true,fold);
+  const raw = plainAttr(el, name,fold);
   if (raw === null) return false;
   if (a.match.op === 'present') return true;
-  return matchValue(a.match, raw, a.ci === true || (html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));
+  return matchValue(a.match, raw, attributeCaseInsensitive(el,a,html,name));
 }
 
 // The element `:scope` matches during the current match (null = stylesheet: `:root`).
@@ -1256,12 +1272,16 @@ function matchListPseudo(el, p) {
   return parsed.list.some((cx) => matchComplex(el, cx));
 }
 const LIST_MATCH = new Set(['not', 'is', 'where', '-webkit-any', 'has']);
+function directionMatches(el, value) {
+  return (value === 'rtl' || value === 'ltr') && isRtl(el) === (value === 'rtl');
+}
 function matchLogicalPseudo(el, p) {
   if (LIST_MATCH.has(p.name)) return matchListPseudo(el, p);
   if (p.name === 'link' || p.name === 'any-link') return isLink(el);
   if (p.name === 'defined') return selectorDefined(el);
+  if (p.name === 'target') return !activeFacts&&selectorTargetElement(el);
   if (p.name === 'lang') return langMatches(el, p.parsed.v);
-  if (p.name === 'dir') return (p.parsed.v === 'rtl' || p.parsed.v === 'ltr') && isRtl(el) === (p.parsed.v === 'rtl');
+  if (p.name === 'dir') return directionMatches(el, p.parsed.v);
   return matchCssStatePseudo(el, p);
 }
 // element state; form state reads the live PROPERTY first (what React sets), then the attribute
@@ -1270,6 +1290,8 @@ const STATE_PSEUDO = {
   'empty': (el) => isEmpty(el),
   'root': (el) => isRootElement(el),
   'checked': (el) => isChecked(el),
+  'valid': (el) => matchesValidity(el, true),
+  'invalid': (el) => matchesValidity(el, false),
   'disabled': (el) => disabledState(el) === true,
   'enabled': (el) => disabledState(el) === false,
   'required': (el) => matchesRequired(el),
@@ -1280,6 +1302,13 @@ const STATE_PSEUDO = {
 function matchStatePseudo(el, p) {
   const fn = STATE_PSEUDO[p.name];
   return fn ? fn(el) : false;
+}
+function matchesValidity(el, wanted) {
+  if (activeFacts) {
+    if (!isHtml(el)) return false;
+    throw new CssFactsUnavailable('constraint validity', el);
+  }
+  return constraintState(el)===wanted;
 }
 function isChecked(el) {
   if (selectorName(el) === 'option') return !!selectorState(el, 'selected');
@@ -1322,9 +1351,10 @@ function hasClass(cn, cls) {
 }
 
 // The type selector `tag` (null = none, '*' = universal) against `el`.
-function tagMatches(el, tag) {
+function tagMatches(el, tag, raw=tag) {
   if (tag === null || tag === '*') return true;
   const ln = selectorName(el);
+  if(!activeFacts && currentCssContext===null && !selectorDocumentIsHtml(el))return ln===raw;
   // type selectors compare ASCII case-insensitively (as the Rust engine); HTML local
   // names are already lowercase, so only foreign elements pay for the fold
   return ln === tag || (!isHtml(el) && ln.toLowerCase() === tag);
@@ -1344,7 +1374,7 @@ function matchAttrsAndPseudos(el, compound) {
 }
 function matchCompoundSimple(el, compound) {
   if (compound.ns === 'none' && selectorNamespace(el) !== null) return false;
-  if (!tagMatches(el, compound.tag)) return false;
+  if (!tagMatches(el, compound.tag, compound.rawTag)) return false;
   if (compound.id !== null && plainAttr(el, 'id') !== compound.id) return false;
   return !(compound.classes.length && !classesMatch(el, compound.classes));
 }
@@ -1525,7 +1555,7 @@ export function matchesCssProgram(el, program, context) {
 function cssProgramRoot(el, record, context) {
   const root = context?.scopeRoot ?? null;
   if (record.implicitScopeAnchor && !selectorPresent(root)) throw new TypeError('CSS scope root is required');
-  if (selectorPresent(root) && selectorOwner(root) !== selectorOwner(el)) return undefined;
+  if (selectorPresent(root) && (selectorType(root) === 9 ? root : selectorOwner(root)) !== selectorOwner(el)) return undefined;
   return root;
 }
 function checkedCssFocusTarget(el, target) {
@@ -1578,7 +1608,7 @@ function cssLivePseudo(el, name) {
 // `el.matches(selector)`; `scope` is the `:scope` element (`el` by default; null in a
 // stylesheet, where `:scope` is `:root`). Throws SyntaxError on an invalid selector.
 export function matchesSelector(el, selector, scope = el) {
-  const list = parseSelectorList(selector);
+  const list = parseSelectorList(selector, true, scope!==null && selectorSupportsSensitiveFlag(el));
   const saved = currentScope;
   const savedCss = currentCssContext;
   currentScope = scope;
@@ -1635,7 +1665,7 @@ function simpleMatcher(selector) {
   if (s[0] === '#') { const id = s.slice(1); return (el) => (el.__ns ? plainAttr(el, 'id') : el.getAttribute('id')) === id; }
   if (s[0] === '.') { const cls = s.slice(1); return (el) => { const cn = el.__ns ? plainAttr(el, 'class') : el.getAttribute('class'); return cn ? hasClass(cn, cls) : false; }; }
   const tag = s.toLowerCase();
-  return (el) => el.localName === tag || (!!el.__ns && el.localName.toLowerCase() === tag);
+  return (el) => selectorDocumentIsHtml(el) ? el.localName === tag || (!!el.__ns && el.localName.toLowerCase() === tag) : el.localName===s;
 }
 
 // The `:scope` element of a query rooted at `root` (the document element for a document).
@@ -1662,13 +1692,13 @@ function queryWalk(root, selector, first) {
     visit(root);
     return out;
   }
-  const list = parseSelectorList(selector);
+  const list = parseSelectorList(selector, true, selectorSupportsSensitiveFlag(root));
   const single = list.length === 1 ? list[0] : null;
   const saved = currentScope;
   const savedCss = currentCssContext;
   currentScope = scopeOf(root);
   const savedShadow = currentCssShadow;
-  currentCssShadow = null;
+  currentCssShadow = selectorQueryShadowRoot(root);
   const savedFacts = activeFacts;
   activeFacts = null;
   currentCssContext = null;
@@ -1712,7 +1742,7 @@ function featurelessHostCompound(compound) {
 }
 function cssHostMatches(el, pseudo) {
   if (currentCssShadow === null || el !== selectorHost(currentCssShadow)) return false;
-  if (selectorPresent(currentScope) && selectorType(currentScope) === 1) return false;
+  if (currentCssContext!==null && selectorPresent(currentScope) && selectorType(currentScope) === 1) return false;
   if (!pseudo.parsed.list) return true;
   const saved = currentCssShadow;
   currentCssShadow = null;
@@ -1750,7 +1780,7 @@ function matchCssComplex(el, cx, context) {
 }
 
 function parseCssHost(name, arg, options) {
-  if (!options?.shadow || name !== 'host') return { never: true };
+  if (name !== 'host') return { never: true };
   return { host: true, list: parseList(arg, { ...cssParseOptions(options), nested: true, forgiving: false, compound: true, inCompound: true }) };
 }
 function validCssSlot(slot, pseudo, context) {
@@ -1762,7 +1792,7 @@ function matchCssStatePseudo(el, pseudo) {
 }
 
 function featurelessHostPseudo(pseudo) {
-  if (pseudo.parsed?.host === true) return !selectorPresent(currentScope) || selectorType(currentScope) !== 1;
+  if (pseudo.parsed?.host === true) return currentCssContext===null || !selectorPresent(currentScope) || selectorType(currentScope) !== 1;
   if (pseudo.name === 'scope') return currentScope === selectorHost(currentCssShadow);
   if (!HOST_LOGICAL.has(pseudo.name)) return false;
   return pseudo.parsed.list.some(featurelessHostComplex);

@@ -1,22 +1,28 @@
+import {nativeScopedEventTargetPrototype} from './events.mjs';
 import { sameOwnedSelectorInput } from './css-native-input-equality.mjs';
 import { captureNativeCssSources } from './css-default-sources.mjs';
 import { captureCssFactsBudget, reuseCssFactsBudget, createCssFactsNavigatorFromBudget } from './css-facts-navigator.mjs';
 import { customElementState, isNativeCssCustomPrototype } from './custom-elements.mjs';
 import { matchesSelector } from './selectors.mjs';
 import { readNativeCssBuffer } from './buffer.mjs';
-import { Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute } from './dom.mjs';
+import { nativeCssNodeKind, nativeCssCaptureRealmPrototype, readPrivateElementAttributes, readPrivateElementAttributeCount, Node, isNativeCssNode, isNativeCssArray, isNativeCssAttribute, readNativeCssParent, readNativeCssOwner, readNativeCssKids, readNativeCssIndex, readNativeCssCache, readNativeCssCacheEntry, validateNativeCssCache, readNativeCssDocumentBuffer, readNativeCssInert, readNativeCssVersion, nativeCssInertAccessorIsOriginal } from './dom.mjs';
 // Bounded transient DOM facts. Only stable weak IDs survive capture; no CSS or
 // layout policy is evaluated here and native models receive primitive DTOs only.
 import {
-  Document,
-  Element,
+  Document, HTMLDocument,
+  Element, HTMLElement,
   Text,
   Comment,
+  ProcessingInstruction,
   DocumentType,
   DocumentFragment,
   ShadowRoot,
   SVGElement,
   MathMLElement,
+  HTMLAnchorElement,
+  HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement,
+  HTMLInputElement,
+  HTMLTextAreaElement,
 } from './dom.mjs';
 import { Buffer } from './buffer.mjs';
 import { cssFocusTarget, cssStateSnapshot } from './css-invalidation.mjs';
@@ -55,13 +61,13 @@ const bufferMethods = objectFromEntries(
     .filter((name) => name !== 'constructor' && name !== 'soa')
     .map((name) => [name, descriptor(Buffer.prototype, name).value]),
 );
-const constructors = [Element, Text, Comment, DocumentType, DocumentFragment, SVGElement, MathMLElement, Document];
+const constructors = [Element, HTMLElement, Text, Comment, ProcessingInstruction, DocumentType, DocumentFragment, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement, Document, HTMLDocument];
 const originalPrototypes = new NativeWeakSet();
 const prototypeHas = NativeWeakSet.prototype.has, prototypeAdd = NativeWeakSet.prototype.add;
 for (const Constructor of [...constructors, Node, ShadowRoot, Buffer]) {
   for (let current=Constructor.prototype;current;current=prototype(current)) apply(prototypeAdd,originalPrototypes,[current]);
 }
-function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
+function knownPrototype(value) { if (!apply(prototypeHas,originalPrototypes,[value]) && !nativeCssCaptureRealmPrototype(value) && !nativeScopedEventTargetPrototype(value) && !isNativeCssCustomPrototype(value)) unsupported('unknown native prototype'); }
 const builtinGuards = [];
 for (const [owner,names] of [[NativeMap.prototype,['get','set','has','delete']],[NativeWeakMap.prototype,['get','set','has','delete']],[NativeSet.prototype,['add','has']],[Array,['from']],[RegExp.prototype,['test','exec']]]) {
   for (const name of names) builtinGuards.push({owner,name,original:descriptor(owner,name)});
@@ -76,16 +82,16 @@ function sameDescriptor(left,right) {
 }
 function originalValue(object,name,value) { const field=descriptor(object,name); return field!==undefined&&hasOwn(field,'value')&&field.value===value; }
 
-const nodeFields = '__listeners ownerDocument parentNode __idx __kids';
+const nodeFields = '__listeners';
 function constructionFields(Constructor) {
-  if ([Element, SVGElement, MathMLElement].includes(Constructor))
-    return `${nodeFields} localName __ns __attrs __attrIdx __content shadowRoot __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
+  if ([Element, HTMLElement, SVGElement, MathMLElement, HTMLAnchorElement, HTMLAreaElement, HTMLLinkElement, HTMLIFrameElement, HTMLHeadingElement, HTMLHtmlElement, HTMLBodyElement, HTMLDivElement, HTMLOutputElement, HTMLLabelElement, HTMLScriptElement, HTMLTemplateElement, HTMLFormElement, HTMLTableElement, HTMLTableSectionElement, HTMLTableRowElement, HTMLTableCellElement, HTMLDirectoryElement, HTMLFontElement, HTMLFrameElement, HTMLFrameSetElement, HTMLParamElement, HTMLUnknownElement, SVGAElement, HTMLInputElement, HTMLTextAreaElement].includes(Constructor))
+    return `${nodeFields} __ns __attrs __attrIdx __content __childNodesList __childrenList __qaCache __qsCache __computedStyle __shadow __sheet`.split(
       ' ',
     );
-  if ([Text, Comment].includes(Constructor)) return `${nodeFields} _data`.split(' ');
-  if (Constructor === DocumentType) return `${nodeFields} name publicId systemId`.split(' ');
-  if (Constructor === Document)
-    return `${nodeFields} __buf __version __cache __active defaultView __mo __moPending __ceRegistry __inert`.split(' ');
+  if ([Text, Comment, ProcessingInstruction].includes(Constructor)) return `${nodeFields} _data`.split(' ');
+  if (Constructor === DocumentType) return nodeFields.split(' ');
+  if (Constructor === Document || Constructor === HTMLDocument)
+    return `${nodeFields} __active defaultView __mo __moPending __ceRegistry`.split(' ');
   return nodeFields.split(' ');
 }
 function readCssBufferInput(document) {
@@ -124,14 +130,44 @@ export class CssDomSnapshotLimitError extends Error {
 function unsupported(reason) {
   throw new CssDomSnapshotCapabilityError(reason);
 }
-function data(value, key, optional = false) {
+function nativeDocumentReader(key) {
+  switch(key) {
+    case '__cache':return readNativeCssCache;
+    case '__buf':return readNativeCssDocumentBuffer;
+    case '__inert':return readNativeCssInert;
+    case '__version':return readNativeCssVersion;
+    default:return null;
+  }
+}
+function nativeDataReader(key) {
+  switch(key) {
+    case 'parentNode':return readNativeCssParent;
+    case 'ownerDocument':return readNativeCssOwner;
+    case '__kids':return readNativeCssKids;
+    case '__idx':return readNativeCssIndex;
+    default:return nativeDocumentReader(key);
+  }
+}
+function missingVersion(key,property) {return key==='__version'&&property.value===undefined;}
+function descriptorData(value,key,optional) {
   const property = descriptor(value, key);
+  if (key === '_data' && property && property.writable !== true) unsupported('non-writable text storage');
   if (!property && optional) return undefined;
-  if (!property || !hasOwn(property,'value')) unsupported(`unknown ${key}`);
+  if (!property || !hasOwn(property,'value') || missingVersion(key,property)) unsupported(`unknown ${key}`);
   return property.value;
 }
+function data(value, key, optional = false) {
+  if(key==='host'&&isNativeCssNode(value))return privateInterfaceField(value,key,ShadowRoot,shadowHostAccessor);
+  const read=nativeDataReader(key);
+  if(read&&isNativeCssNode(value)) {
+    try {const field=read(value);if(key==='__version'&&field===undefined)unsupported('unknown __version');return field;}
+    catch {unsupported(`unknown ${key}`);}
+  }
+  return descriptorData(value,key,optional);
+}
+
 function ancestor(value, target) {
-  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target) return true; }
+  for (let current = prototype(value); current; current = prototype(current)) { knownPrototype(current); if (current === target || nativeCssCaptureRealmPrototype(current) === target) return true; }
   return false;
 }
 function indexed(name) {
@@ -168,9 +204,10 @@ function guardHelpers() {
 }
 function guardInflation(document) {
   guardHelpers();
+  if (!nativeCssInertAccessorIsOriginal()) unsupported('constructor field __inert');
   originalMethod(document, '__nodeAt', nodeAt);
   originalMethod(document, '__templateDocument', templateDocument);
-  plainArray(data(document, '__cache'));
+  try { validateNativeCssCache(document); } catch { unsupported('unknown __cache'); }
   for (const base of [NativeArray.prototype, NativeObject.prototype]) {
     if (ownNames(base).some(indexed)) unsupported('indexed prototype storage');
   }
@@ -212,16 +249,19 @@ function guardBuffer(state) {
   for (const [name, method] of objectEntries(bufferMethods)) originalMethod(state.buffer, name, method);
   // Original column provenance is checked through the private borrowed input.
 }
+function validateBufferText(state,index,type) {
+  for (const key of type === 10 ? ['textId', 'pubId', 'sysId'] : ['textId']) {
+    const textIndex = number(state, key, index);
+    if (textIndex >= 0) table(state, 'strings', textIndex);
+  }
+}
 function validateBufferNode(state, index) {
   const type = number(state, 'nodeType', index);
-  if (![1, 3, 8, 10, 11].includes(type)) unsupported('unknown buffered node type');
-  if (type === 1 || type === 11) table(state, 'tagNames', number(state, 'tagId', index));
+  if (![1, 3, 7, 8, 10, 11].includes(type)) unsupported('unknown buffered node type');
+  if (type === 1 || type === 7 || type === 11) table(state, 'tagNames', number(state, 'tagId', index));
   if (type === 1) number(state, 'ns', index);
-  if ([3, 8, 10].includes(type)) {
-    for (const key of type === 10 ? ['textId', 'pubId', 'sysId'] : ['textId']) {
-      const textIndex = number(state, key, index);
-      if (textIndex >= 0) table(state, 'strings', textIndex);
-    }
+  if ([3, 7, 8, 10].includes(type)) {
+    validateBufferText(state,index,type);
   }
   return type;
 }
@@ -245,7 +285,7 @@ function validateTemplate(state, index) {
     if (cssFocusTarget(inert) === undefined || readCssBufferInput(inert).buffer !== state.buffer)
       unsupported('foreign inert owner');
     originalMethod(inert, '__nodeAt', nodeAt);
-    plainArray(data(inert, '__cache'));
+    try { validateNativeCssCache(inert); } catch { unsupported('unknown __cache'); }
   }
   // Native template construction materializes only its content-fragment handle,
   // never the inert fragment's descendants.
@@ -253,9 +293,9 @@ function validateTemplate(state, index) {
 }
 function validateInertCache(state, index, inert) {
   const children = childIndices(state, index, true);
-  const cache = inert && inert !== true ? data(inert, '__cache') : data(state.document, '__cache');
+  const cache = inert && inert !== true ? inert : state.document;
   for (const child of children) {
-    const property = descriptor(cache, `${child.index}`);
+    let property; try { property = readNativeCssCacheEntry(cache, child.index); } catch { unsupported('unknown __cache'); }
     if (property && !hasOwn(property,'value')) unsupported('unknown inert cached node');
   }
 }
@@ -272,9 +312,9 @@ function physicalChildren(state, parent) {
   return inflateChildren(state, parent, index);
 }
 function inflateChildren(state, parent, index) {
-  const indices = childIndices(state, index), cache = data(state.document, '__cache');
+  const indices = childIndices(state, index), cache = state.document;
   for (const child of indices) {
-    const cached = descriptor(cache, `${child.index}`);
+    let cached; try { cached = readNativeCssCacheEntry(cache, child.index); } catch { unsupported('unknown __cache'); }
     if (cached && !hasOwn(cached, 'value')) unsupported('unknown cached node');
     if (cached?.value !== undefined && !isNativeCssNode(cached.value)) unsupported('foreign cached wrapper');
     if (child.type === 1) validateTemplate(state, child.index);
@@ -293,28 +333,16 @@ function ownedAttributes(state, stored) {
   for (let index = 0; index < length; index++) {
     const raw = data(stored, `${index}`);
     if (!isNativeCssAttribute(raw)) unsupported('foreign original attribute');
+    if (data(raw, 'namespace', true) != null) unsupported('namespaced attribute');
     result.push({name:data(raw,'name'),value:data(raw,'value'),prefix:data(raw,'prefix',true) ?? ''});
   }
   return result;
 }
 function rawAttributes(state, element) {
-  const stored = data(element, '__attrs');
-  if (stored !== undefined) return ownedAttributes(state, stored);
-  const index = data(element, '__attrIdx');
-  if (index < 0 || !state.buffer) return [];
-  const start = number(state, 'attrStart', index),
-    count = number(state, 'attrCount', index),
-    result = [];
-  if (count > state.limits.maxAttributes - state.used.maxAttributes)
-    throw new CssDomSnapshotLimitError('maxAttributes');
-  for (let offset = 0; offset < count && start >= 0; offset++)
-    result.push({
-      name: table(state, 'attrNames', number(state, 'attrNameId', start + offset)),
-      value: table(state, 'attrValues', number(state, 'attrValueId', start + offset)),
-      prefix: table(state, 'attrPrefixes', number(state, 'attrPrefixId', start + offset)),
-    });
-  return result;
+  if(readPrivateElementAttributeCount(element)>state.limits.maxAttributes-state.used.maxAttributes) throw new CssDomSnapshotLimitError('maxAttributes');
+  return ownedAttributes(state,readPrivateElementAttributes(element));
 }
+
 function attributes(state, element) {
   const result = [];
   for (const raw of rawAttributes(state, element)) {
@@ -348,11 +376,12 @@ function nodeKind(node) {
     [Element, 'element'],
     [Text, 'text'],
     [Comment, 'comment'],
+    [ProcessingInstruction, 'comment'],
     [DocumentType, 'doctype'],
     [ShadowRoot, 'shadow'],
     [DocumentFragment, 'fragment'],
   ];
-  for (const [Constructor, kind] of classes) if (ancestor(node, Constructor.prototype)) return kind;
+  for (const [Constructor, kind] of classes) if (ancestor(node, Constructor.prototype)) {if(nativeCssNodeKind(node)!==kind)unsupported('native node kind mismatch');return kind;}
   unsupported('foreign node');
 }
 function stableId(allocator, node) {
@@ -364,8 +393,23 @@ function stableId(allocator, node) {
   }
   return id;
 }
+const localNameAccessor = descriptor(Element.prototype,'localName'),shadowHostAccessor=descriptor(ShadowRoot.prototype,'host');
+function privateInterfaceField(node,key,Type,original) {
+  let current=node;
+  for (;;) {
+    const canonical=nativeCssCaptureRealmPrototype(current)||current;
+    if(canonical===Type.prototype) {
+      if(!sameDescriptor(descriptor(current,key),original)||!sameDescriptor(descriptor(Type.prototype,key),original))unsupported(`overridden ${key}`);
+      return apply(original.get,node,[]);
+    }
+    if(descriptor(current,key))unsupported(`overridden ${key}`);
+    current=prototype(current);
+    if(!current)unsupported(`missing ${key}`);
+    knownPrototype(current);
+  }
+}
 function elementPayload(state, node, record) {
-  record.tag = data(node, 'localName');
+  record.tag = privateInterfaceField(node,'localName',Element,localNameAccessor);
   record.namespace = namespace(data(node, '__ns'));
   if (typeof record.tag !== 'string') unsupported('unknown tag');
   charge(state, 'maxAttributeUnits', record.tag.length + (record.namespace?.length ?? 0));
@@ -531,6 +575,14 @@ function guardNativeElementType(node){
   if(ownType){if(!hasOwn(ownType,'value')||ownType.value!==1)unsupported('changed native nodeType');}
   else {const type=descriptor(Element.prototype,'nodeType');if(!type||!hasOwn(type,'get')||type.get!==nativeNodeTypeGetter)unsupported('changed native nodeType getter');}
 }
+function guardStateGetter(name) {
+  for (const Type of [HTMLInputElement, HTMLTextAreaElement]) {
+    const field=descriptor(Type.prototype,name);
+    if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+  }
+  const field=descriptor(Element.prototype,name);
+  if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+}
 function selectorState(node) {
   originalMethod(node,'hasAttribute',nativeHasAttribute);
   guardNativeElementType(node);
@@ -538,8 +590,7 @@ function selectorState(node) {
   const result=nativeCreate(null);
   for(const name of ownNames(nativeStateGetters)){
     // CSS uses the native control state, not an author/React IDL accessor.
-    const field=descriptor(Element.prototype,name);
-    if(!field||!hasOwn(field,'get')||field.get!==nativeStateGetters[name])unsupported(`changed native ${name} getter`);
+    guardStateGetter(name);
     result[name]=apply(nativeStateGetters[name],node,[]);
   }
   result.customElementState=customElementState(node);

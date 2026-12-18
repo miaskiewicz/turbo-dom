@@ -1,0 +1,175 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M Cargo.lock\n M Cargo.toml\n M crates/turbo-dom-browser-env/src/xml_documents.rs\n M crates/turbo-dom/Cargo.toml\n M crates/turbo-dom/src/rtdom/mod.rs\n M crates/turbo-dom/src/rtdom/tree.rs\n M harness/dom-wpt/deviations.json\n M index.d.ts\n M index.js\n M src/lib.rs\n M src/runtime/dom.mjs\n M src/runtime/html-serialize.mjs\n M src/runtime/index.d.ts\n M src/runtime/parser.mjs\n M test/css-combined-loader.test.mjs\n M test/namespace-attributes.test.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? crates/turbo-dom/src/rtdom/xml_documents.rs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/npm-xml-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/npm-xml-chrome.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-clone-declaration-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-clone-declaration-chrome.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-declaration-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-declaration-chrome.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-empty-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-empty-chrome.json\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-surrogate-chrome.cjs\n?? docs/evidence/dom-conformance-v0.8.11/npm-xml-shared/xml-surrogate-chrome.json\n?? src/xml_bridge.rs\n?? test/xml-bridge.test.mjs\n?? test/xml-real-bindings.test.mjs\n",
+    "trackedDiffSha256": "9ddd15a235b8175859e8462c7962a5527af0ada14a4b1e64de51cd12240a7e4e",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "bb9ef137936dc6c46f7fd4eb3ebe0bffb458c57f1fdf1e0d5c3f130979b4f41e"
+      },
+      {
+        "name": "native-css/turbo-dom-css.darwin-arm64.node",
+        "sha256": "91ec3561788ef6a80e7d7a616ed69a8b88389295fe5d180cbf755baeb3c2b743"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "npm",
+  "implementation": "b652f9068b6e4744bb4fa1297d7e5ca51fa41f9d",
+  "node": "v26.11.0",
+  "binaryHashes": {},
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 5,
+    "fail": 16,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/nodes/processing-instruction-attributes-greater-than.html",
+      "results": [
+        {
+          "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: html-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: html-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: html-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"><lol=\\\"lol\\\" name=\\\"p\\\"\" yields no attributes (source: html-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "\"name=\\\"p\\\">\" yields no attributes (source: html-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: xml-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: xml-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: xml-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"><lol=\\\"lol\\\" name=\\\"p\\\"\" yields no attributes (source: xml-dom)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "\"name=\\\"p\\\">\" yields no attributes (source: xml-dom)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: xml-parser)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: xml-parser)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: xml-parser)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"><lol=\\\"lol\\\" name=\\\"p\\\"\" yields no attributes (source: xml-parser)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "\"name=\\\"p\\\">\" yields no attributes (source: xml-parser)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol\" yields no attributes (source: data setter)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol></oops>\" yields no attributes (source: data setter)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"name=\\\"p\\\" ><lol=\\\"lol\\\" other=\\\"q\\\"\" yields no attributes (source: data setter)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"><lol=\\\"lol\\\" name=\\\"p\\\"\" yields no attributes (source: data setter)",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "\"name=\\\"p\\\">\" yields no attributes (source: data setter)",
+          "status": 1,
+          "message": "assert_false: expected false got true"
+        },
+        {
+          "name": "\"<\" and \">\" in a value set with setAttribute() are escaped in the data",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "resources": {
+        "dom/nodes/processing-instruction-attributes-greater-than.html": "524a64a38f004e266db2be00972936a098365f34d2be6069af096f90a35b27eb",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "variant": "/dom/nodes/processing-instruction-attributes-greater-than.html",
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

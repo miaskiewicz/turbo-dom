@@ -1,0 +1,47 @@
+{
+  "file": "dom/observable/tentative/observable-take.any.js",
+  "variant": "/dom/observable/tentative/observable-take.any.html",
+  "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty (bounded virtual timers)",
+  "clock": "virtual",
+  "resources": {
+    "dom/observable/tentative/observable-take.any.js": "0686233a09967ba57ce1cc19431ecd6830c2ff7fa0ea1065091f77888262ef7c",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "results": [
+    {
+      "name": "take(): Takes the first N values from the source observable, then completes",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "take(): Forwards complete()s that happen before the take count is met, and unsubscribes from source Observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "take(): Should forward errors from the source observable",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "take(): take(0) should not subscribe to the source observable, and should return an observable that immediately completes",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "take(): Negative count is treated as maximum value",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "take(): No crash when take(1) unsubscribes from its source when next() is called, and the Subscriber iterates over the rest of the Observables",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "complete": {
+    "status": 0,
+    "message": null
+  }
+}

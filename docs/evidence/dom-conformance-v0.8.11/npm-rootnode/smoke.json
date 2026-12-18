@@ -1,0 +1,183 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "b349b9f3a70954ad837a2c2b0fd253cb478c9c4f996b47b91dfc0a52f16bead5",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "dc499889952bbf0944f7f7cb60539b95d2c21d25",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock and split-Window outcomes, which remain provisional and need browser-host confirmation.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 5,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/rootNode.html",
+        "results": [
+          {
+            "name": "getRootNode() must return context object's shadow-including root if options's composed is true, and context object's root otherwise",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the context object when it does not have any parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the parent node of the context object when the context object has a single ancestor not in a document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the document when a node is in document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return a document fragment when a node is in the fragment",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/nodes/rootNode.html": "60411f94bcb3f5da7eb283409bab895ac19d9ecfebb4c062fdae8cb4734898ba",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "variant": "/dom/nodes/rootNode.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/cohorts/nodes-npm-authored.mjs\n?? crates/turbo-dom-tiny-skia/crate\n?? crates/turbo-dom-v8/crate\n?? native-css\n",
+      "trackedDiffSha256": "b349b9f3a70954ad837a2c2b0fd253cb478c9c4f996b47b91dfc0a52f16bead5",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "dc499889952bbf0944f7f7cb60539b95d2c21d25",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock and split-Window outcomes, which remain provisional and need browser-host confirmation.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 5,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/nodes/rootNode.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/nodes/rootNode.html": "60411f94bcb3f5da7eb283409bab895ac19d9ecfebb4c062fdae8cb4734898ba",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "getRootNode() must return context object's shadow-including root if options's composed is true, and context object's root otherwise",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the context object when it does not have any parent",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the parent node of the context object when the context object has a single ancestor not in a document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return the document when a node is in document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "getRootNode() must return a document fragment when a node is in the fragment",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/nodes/rootNode.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}

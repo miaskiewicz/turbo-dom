@@ -13,16 +13,16 @@ fn run_probe(probe: &str, prelude: &str) -> serde_json::Value {
     // Pin the UA font to the macOS Chrome 156 control capture ("Times"/16px) so the
     // caret/text model's computed-font-dependent values match on every host.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));globalThis.queueMicrotask??=callback=>{Promise.resolve().then(callback)};",
     );
     capture_popover_scheduler(scope);
-    run_js(scope, prelude);
+    crate::browser_env::run_js_checked(scope, prelude);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify)",
         probe.trim().trim_end_matches(';')
@@ -220,7 +220,7 @@ fn with_control_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(scope, html);
+    crate::browser_env::install_with_html_checked(scope, html);
     v8::tc_scope!(let scope, scope);
     let document = {
         let global = scope.get_current_context().global(scope);
@@ -494,14 +494,14 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body>\
          <input id=q value='hello world'><textarea id=t>hello world</textarea></body></html>",
     );
     // FIFO task queue standing in for the scheduler, then capture it so `Native('schedule')` routes
     // the async `select` / `selectionchange` tasks into `__tasks` for draining.
-    run_js(
+    crate::browser_env::run_js_checked(
         scope,
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
@@ -617,20 +617,142 @@ fn edit_context_matches_chrome_156() {
     assert_matches_control(
         include_str!("edit_context_probe.js"),
         include_str!("edit_context_chrome156.json"),
-        &[
-            (
-                "/bounds/6",
-                serde_json::json!(["ok", [["Object", null, null, null, null], ["Object", null, null, null, null]]]),
-                "the standalone binding's DOMRect is the generic interface stub; the embedder's geometry \
-                 DOMRect (turbo-surf geometry_backend) is resolved lazily and carries the copied values",
-            ),
-            (
-                "/bounds/12",
-                serde_json::json!("ok"),
-                "same DOMRect stub: the stored copy has no readable x in the standalone binding",
-            ),
-        ],
+        &[],
     );
+}
+
+#[test]
+fn edit_context_bounds_share_branded_geometry_and_copy_values() {
+    assert_eq!(
+        run_probe(
+            r#"(() => {
+            const context = new EditContext(), rect = new DOMRect(1, 2, -3, -4);
+            context.updateCharacterBounds(7, [rect]);
+            rect.x = 9;
+            const copy = context.characterBounds()[0];
+            const rejected = [];
+            for (const value of [new DOMRectReadOnly(), Object.create(DOMRect.prototype), new Proxy(rect, {})]) {
+                try { context.updateControlBounds(value); rejected.push(false); }
+                catch (error) { rejected.push(error instanceof TypeError); }
+            }
+            return [rect instanceof DOMRectReadOnly, copy instanceof DOMRect, copy.toJSON(), rect.x,
+                context.characterBoundsRangeStart, rejected, DOMRect.fromRect({width: 8}).width];
+        })()"#,
+            ""
+        ),
+        serde_json::json!([true, true, {"x":1,"y":2,"width":-3,"height":-4,"top":-2,"right":1,"bottom":2,"left":-2}, 9, 7, [true,true,true], 8])
+    );
+}
+
+#[test]
+fn edit_context_bounds_never_call_page_geometry_accessors() {
+    assert_eq!(
+        run_probe(
+            r#"(() => {
+        const context = new EditContext(), rect = new DOMRect(1,2,3,4), NativeRect = DOMRect;
+        let calls = 0;
+        const poison = () => { calls++; throw Error('page geometry'); };
+        for (const prototype of [DOMRect.prototype, DOMRectReadOnly.prototype]) {
+            for (const name of ['x','y','width','height']) Object.defineProperty(prototype, name, {get:poison,set:poison,configurable:true});
+        }
+        globalThis.DOMRect = globalThis.DOMRectReadOnly = poison;
+        globalThis['turbo-surf.geometry.factory'] = poison;
+        context.updateControlBounds(rect); context.updateSelectionBounds(rect);
+        context.updateCharacterBounds(0, [rect]);
+        const copy = context.characterBounds()[0];
+        return [calls, copy instanceof NativeRect, NativeRect.prototype.toJSON.call(copy)];
+    })()"#,
+            ""
+        ),
+        serde_json::json!([0,true,{"x":1,"y":2,"width":3,"height":4,"top":2,"right":4,"bottom":6,"left":1}])
+    );
+}
+
+fn geometry_test_record<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let object = v8::Local::<v8::Object>::try_from(args.get(0)).unwrap();
+    if args.length() == 2 {
+        rv.set_bool(set_interface_record(scope, object, args.get(1)));
+    } else if let Some(record) = get_interface_record(scope, object) {
+        rv.set(record);
+    }
+}
+
+#[test]
+fn edit_context_bounds_use_private_host_geometry_records_and_factory() {
+    with_control_doc("<!doctype html><body></body>", |scope, _| {
+        let global = scope.get_current_context().global(scope);
+        bind_method(scope, global, "__testGeometryRecord", geometry_test_record);
+        let factory = run_engine_script(scope, r#"
+            const record = globalThis.__testGeometryRecord; delete globalThis.__testGeometryRecord;
+            const create = Object.create;
+            const prototype = Object.create(null);
+            for (const name of ['x','y','width','height']) Object.defineProperty(prototype,name,{get(){throw Error('page getter')},set(){throw Error('page setter')}});
+            const factory = (x,y,width,height,readOnly) => {
+                const object = create(prototype);
+                record(object,{__proto__:null,kind:readOnly?'DOMRectReadOnly':'DOMRect',x,y,width,height});
+                return object;
+            };
+            globalThis.hostRect = factory(1,2,3,4);
+            globalThis.hostReadOnly = factory(1,2,3,4,true);
+            globalThis.hostPrototype = prototype;
+            return factory;
+        "#).unwrap();
+        let name = v8::String::new(scope, "turbo-surf.geometry.factory").unwrap();
+        let key = v8::Private::for_api(scope, Some(name));
+        assert_eq!(global.set_private(scope, key, factory), Some(true));
+        let foreign = {
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            let object = v8::Object::new(scope);
+            let record = v8::Object::new(scope);
+            let kind = v8::String::new(scope, "DOMRect").unwrap();
+            set_prop(scope, record, "kind", kind.into());
+            for (name, value) in [("x", 9), ("y", 8), ("width", 7), ("height", 6)] {
+                let value = v8::Integer::new(scope, value);
+                set_prop(scope, record, name, value.into());
+            }
+            assert!(set_interface_record(scope, object, record.into()));
+            object
+        };
+        set_prop(scope, global, "foreignRect", foreign.into());
+
+        assert_eq!(
+            read(
+                scope,
+                r#"(() => {
+            const context = new EditContext();
+            context.updateControlBounds(hostRect); context.updateSelectionBounds(hostRect);
+            context.updateCharacterBounds(3,[hostRect, foreignRect]);
+            const [copy, foreignCopy] = context.characterBounds();
+            globalThis.foreignCopy = foreignCopy;
+            const failures=[];
+            for (const object of [hostReadOnly,Object.create(hostPrototype),new Proxy(hostRect,{})]) {
+                try {context.updateControlBounds(object);failures.push(false)}catch(error){failures.push(error instanceof TypeError)}
+            }
+            return [Object.getPrototypeOf(copy)===hostPrototype, copy!==hostRect, failures];
+        })()"#
+            ),
+            "[true,true,[true,true,true]]"
+        );
+        let copy = get_prop(scope, global, "foreignCopy")
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let record = get_interface_record(scope, copy)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        for (name, value) in [("x", 9), ("y", 8), ("width", 7), ("height", 6)] {
+            assert_eq!(
+                get_prop(scope, record, name).unwrap().int32_value(scope),
+                Some(value)
+            );
+        }
+    });
 }
 
 /// Replay trusted-input steps: `eval` steps run as global scripts (like CDP Runtime.evaluate) and
@@ -644,7 +766,7 @@ fn run_input_steps(steps: &serde_json::Value) -> serde_json::Value {
     // Pin the UA font to the macOS Chrome 156 control capture ("Times"/16px) so the
     // caret/text model's computed-font-dependent values match on every host.
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(
+    crate::browser_env::install_with_html_checked(
         scope,
         "<!doctype html><html><head></head><body></body></html>",
     );
@@ -784,7 +906,7 @@ fn editing_and_delete_report_unreachable_after_context_teardown() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     assert!(set_computed_font_defaults(context, "Times", 16.0));
-    install_with_html(scope, "<!doctype html><body><input></body>");
+    crate::browser_env::install_with_html_checked(scope, "<!doctype html><body><input></body>");
     let document = {
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "document").unwrap();

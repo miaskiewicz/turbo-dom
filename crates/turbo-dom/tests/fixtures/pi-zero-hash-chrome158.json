@@ -1,0 +1,17 @@
+{
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "source": "a6139377=\"zero\" x=\"one\" a=\"two\"",
+  "names": [
+    "a6139377",
+    "a",
+    "x"
+  ],
+  "values": [
+    "zero",
+    "two",
+    "one"
+  ],
+  "probeSha256": "146f806d59781371c5d34fc305b1444197251d27c671ce0d6aa86f96056c596b",
+  "recordedAt": "2026-12-16T23:02:08.892352+00:00",
+  "browserVersion": "Google Chrome for Testing 158.0.8127.88"
+}
