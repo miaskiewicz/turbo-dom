@@ -133,3 +133,28 @@ impl LayerStackSnapshot {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::intersection;
+
+    #[test]
+    fn split_overlap_geometry_keeps_touching_edges_disjoint() {
+        assert_eq!(
+            intersection([0.0, 0.0, 10.0, 10.0], [2.0, 3.0, 12.0, 14.0]),
+            Some([2.0, 3.0, 8.0, 7.0])
+        );
+        assert_eq!(
+            intersection([0.0, 0.0, 10.0, 10.0], [10.0, 0.0, 20.0, 10.0]),
+            None
+        );
+        assert_eq!(
+            intersection([0.0, 0.0, 10.0, 10.0], [0.0, 10.0, 10.0, 20.0]),
+            None
+        );
+        assert_eq!(
+            intersection([0.0, 0.0, 10.0, 10.0], [20.0, 20.0, 30.0, 30.0]),
+            None
+        );
+    }
+}
