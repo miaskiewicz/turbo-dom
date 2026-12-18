@@ -2245,7 +2245,7 @@ fn wrapping_basis(style: &ComputedStyle, w: f32) -> Option<f32> {
         Some(value) if zero_percentage(value) => Some(0.0),
         Some(value) => match literal_nonnegative_px(value) {
             Some(value) if value <= 4096.0 && wrapping_exact(f64::from(value)) => Some(value),
-            _ => return None,
+            _ => None,
         },
     }
 }
