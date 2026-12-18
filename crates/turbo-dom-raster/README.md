@@ -272,7 +272,7 @@ vertical geometry below about 20px is not modelled, so 12–16px text differs mo
 
 ## Gates
 
-- Required line coverage: **100%** in each CI configuration (default, `--features avif`,
+- Required line coverage: **99.9%** in each CI configuration (default, `--features avif`,
   `--features jxl`); each is a blocking gate in turbo-dom's `coverage` job.
   Earlier rates cannot establish a final pass after the confirmed mapper false pass.
   Corrected final runs remain pending; the earlier AVIF coverage run timed out

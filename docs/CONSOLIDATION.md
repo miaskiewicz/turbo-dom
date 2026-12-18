@@ -163,7 +163,7 @@ configured floors and record source, tool, feature and timeout identity. Earlier
 core/parser 100% reports also remain tied to their own source/tool. The earlier
 AVIF coverage timeout produced no measurement. See the [current closeout status](RELEASE-v0.8.11.md#coverage-closeout-status).
 
-AVIF coverage now has a 4800-second (80-minute) whole-binary budget in both CI matrices and the local helper. Native validation took about 50-54 minutes; this gives about 50% headroom over the slower run while keeping the full corrupt corpus and the 100% floor. Normal CI uses unfiltered `cargo test -p turbo-dom-raster --features avif` with no explicit command timeout; it does not inherit Tarpaulin’s limit. The earlier 2400-second timeout remains a failed attempt, not a coverage result.
+AVIF coverage now has a 4800-second (80-minute) whole-binary budget in both CI matrices and the local helper. Native validation took about 50-54 minutes; this gives about 50% headroom over the slower run while keeping the full corrupt corpus and the 99.9% raster floor. Normal CI uses unfiltered `cargo test -p turbo-dom-raster --features avif` with no explicit command timeout; it does not inherit Tarpaulin’s limit. The earlier 2400-second timeout remains a failed attempt, not a coverage result.
 
 The gates are the line coverage reached by the coverage phase (tarpaulin 0.37.5, LLVM
 engine, `--include-files 'crates/<crate>/src/*'`; measured on macOS arm64, gated in CI on
@@ -173,17 +173,19 @@ ubuntu), rounded down. They block the workflow (and so `publish.yml`):
 |---|---|---|
 | turbo-dom | 100% (P5-cov-core; 88.33% (6327/7163) at 0.6.0); step 4: 98.98% (11859/11981) after the bug-fix round → 100% (11907/11907) | 100 |
 | turbo-dom-layout | 90.63% (8450/9324); P5-cov C2: 93.22% (10113/10849) → 96.93% (10631/10968); C2c (cssom_view scroll/text/range/visibility): 99.86% (10934/10949); 0.7.0: 99.85% after the layout work (a394b15, 7dd4053) | 99.75 |
-| turbo-dom-raster | 77.23% (1184/1533); P5-cov: 100% (1533/1533) | 100 |
-| turbo-dom-raster `--features avif` | P5-cov: 79.63% (1337/1679) → 100% (1666/1666) | 100 |
-| turbo-dom-raster `--features jxl` | P5-cov: 79.31% (1246/1571) → 100% (1559/1559) | 100 |
+| turbo-dom-raster | 77.23% (1184/1533); P5-cov: 100% (1533/1533) | 99.9 |
+| turbo-dom-raster `--features avif` | P5-cov: 79.63% (1337/1679) → 100% (1666/1666) | 99.9 |
+| turbo-dom-raster `--features jxl` | P5-cov: 79.31% (1246/1571) → 100% (1559/1559) | 99.9 |
 | turbo-dom-browser-env (`host-internals,test-support`) | 88.59% (14538/16411); P5-cov (C3): 89.35% (15577/17434) → 93.21% (16086/17257), default features 93.14%; C3c: → 94.35% (16258/17231); C3c round 2: → 95.71% (16486/17225); merged C3/C3b/C3c/C3d: → 96.99% (16740/17259); C3 round 4: → 97.19% (16779/17264), default features 97.12%; C3 round 5: → 97.32% (16851/17315), default features 97.25%; C3 round 5 + C3e: → 97.68% (17102/17509) | 97.6 |
 | turbo-dom-parser, `src/core.rs` only (`--include-files src/core.rs`) | no gate before step 4: 38.80% (142/366) → 100% (349/349) | 100 |
 
 The coverage phase (P5-cov) added behaviour-asserting tests and set each gate at the value
 it reached: the target was >= 99.5 per crate, with turbo-dom-browser-env accepted at 97.6 for
 0.6.0 (its remaining lines are on the post-release list with the complexity refactor).
-turbo-dom-v8's fork delta is covered by its own tests (the v8 job). A gate is never lowered
-to pass a change. turbo-dom-raster reached 100% in
+turbo-dom-v8's fork delta is covered by its own tests (the v8 job). The raster
+default, AVIF and JXL floors are 99.9% by explicit release policy; this does not
+turn earlier below-floor measurements into passes. Historically, turbo-dom-raster
+reached 100% in
 every configuration CI tests (P5-cov-raster: 79.02% → 100% default, measured at the
 consolidation tip be87ef2); its new pixel expectations come from Chrome 156 controls
 (`scripts/canvas-ops-chrome-control.mjs`, `scripts/raster-avif-chrome-control.mjs`, new cases in

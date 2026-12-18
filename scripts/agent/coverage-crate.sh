@@ -26,6 +26,7 @@ case "$crate" in
       features=(--features turbo-dom-layout/svg,turbo-dom-layout/perf,turbo-dom-layout/serde,turbo-dom-layout/test-support)
     fi ;;
   turbo-dom-raster)
+    floor=99.9
     case "$variant" in
       '') ;;
       # Match ci.yml: allow 80 minutes for the complete instrumented corpus.

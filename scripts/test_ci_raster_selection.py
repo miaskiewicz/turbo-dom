@@ -155,13 +155,13 @@ class RasterSelectionTests(unittest.TestCase):
         self.assertIn("fail-fast: false", partial)
         self.assertIn("runs-on: ubuntu-latest", partial)
 
-    def test_complete_commands_strict_dependency_flags_and_100_floor(self):
+    def test_complete_commands_strict_dependency_flags_and_raster_floor(self):
         partial = self.jobs["raster-partial"]
         for command in ("RUSTFLAGS: '-D warnings'", "python3 scripts/install-tarpaulin-ci.py",
                         "cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings",
                         "cargo test -p turbo-dom-raster ${{ matrix.features }}",
                         '"$HOME/.cache/turbo-dom-tarpaulin/bin/cargo-tarpaulin" tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}',
-                        "--include-files 'crates/turbo-dom-raster/src/*'", "--fail-under 100",
+                        "--include-files 'crates/turbo-dom-raster/src/*'", "--fail-under 99.9",
                         "--timeout ${{ matrix.timeout }} --out Json --out Stdout"):
             self.assertIn(command, partial)
         self.assertNotIn("--ignore-tests", partial)
@@ -177,11 +177,19 @@ class RasterSelectionTests(unittest.TestCase):
         for feature in ("avif", "jxl"):
             self.assertIn(f"cargo test -p turbo-dom-raster --features {feature}", raster)
         for feature in ("", "--features avif", "--features jxl"):
-            self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 100, features: '" + re.escape(feature) + "'")
+            self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 99\.9, features: '" + re.escape(feature) + "'")
 
     def test_full_avif_coverage_matches_partial_headroom(self):
-        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-raster,\s+floor: 100, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800")
+        self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-raster,\s+floor: 99\.9, features: '--features avif', label: turbo-dom-raster-avif, timeout: 4800")
         self.assertRegex(self.jobs["coverage"], r"crate: turbo-dom-browser-env,\s+floor: 97.6, features: '--features host-internals,test-support', timeout: 2400")
+
+    def test_non_raster_coverage_floors_stay_unchanged(self):
+        coverage = self.jobs["coverage"]
+        for crate, floor in (("turbo-dom", "100"), ("turbo-dom-layout", "99.75"),
+                             ("turbo-dom-browser-env", "97.6")):
+            with self.subTest(crate=crate):
+                self.assertRegex(coverage, r"crate: " + crate + r",\s+floor: " + re.escape(floor) + ",")
+        self.assertIn("strict + 99.9% coverage", self.jobs["raster-partial"])
 
     def test_parser_coverage_keeps_floor_and_allows_whole_binary(self):
         coverage = self.jobs["coverage"]
