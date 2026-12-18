@@ -1630,6 +1630,28 @@ fn counter_numeric_literal(source: &str) -> Option<f64> {
     source.get(..i)?.parse().ok()
 }
 
+// CSS Values 4 orders negative zero below positive zero for comparisons.
+// Rust min/max may choose either equal operand, depending on target/codegen.
+fn counter_calc_extreme(left: f64, right: f64, minimum: bool) -> f64 {
+    if left.is_nan() || right.is_nan() {
+        return f64::NAN;
+    }
+    if left == 0.0 && right == 0.0 {
+        // For zero operands only, OR selects -0 for min; AND selects +0 for max.
+        let bits = if minimum {
+            left.to_bits() | right.to_bits()
+        } else {
+            left.to_bits() & right.to_bits()
+        };
+        return f64::from_bits(bits);
+    }
+    if minimum {
+        left.min(right)
+    } else {
+        left.max(right)
+    }
+}
+
 fn counter_calc_value<'i>(
     input: &mut cssparser::Parser<'i, '_>,
     depth: usize,
@@ -1703,23 +1725,17 @@ fn counter_calc_value<'i>(
                 nested.expect_comma()?;
                 let upper = counter_calc_sum(nested, depth + 1, budget)?;
                 nested.expect_exhausted()?;
-                return Ok(if lower.is_nan() || preferred.is_nan() || upper.is_nan() {
-                    f64::NAN
-                } else {
-                    lower.max(preferred.min(upper))
-                });
+                return Ok(counter_calc_extreme(
+                    lower,
+                    counter_calc_extreme(preferred, upper, true),
+                    false,
+                ));
             }
             if name.eq_ignore_ascii_case("min") || name.eq_ignore_ascii_case("max") {
                 let mut value = counter_calc_sum(nested, depth + 1, budget)?;
                 while nested.try_parse(|p| p.expect_comma()).is_ok() {
                     let next = counter_calc_sum(nested, depth + 1, budget)?;
-                    value = if value.is_nan() || next.is_nan() {
-                        f64::NAN
-                    } else if name.eq_ignore_ascii_case("min") {
-                        value.min(next)
-                    } else {
-                        value.max(next)
-                    };
+                    value = counter_calc_extreme(value, next, name.eq_ignore_ascii_case("min"));
                 }
                 nested.expect_exhausted()?;
                 return Ok(value);
