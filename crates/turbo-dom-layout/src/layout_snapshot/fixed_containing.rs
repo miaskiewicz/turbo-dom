@@ -1329,11 +1329,46 @@ fn zero_percentage(value: &str) -> bool {
         && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Pct(p)) if p == 0.0)
 }
 
-fn literal_flex_widths(
+fn literal_flex_factor(style: &ComputedStyle, name: &str, default: f64) -> Option<f64> {
+    match style.get(name) {
+        None => Some(default),
+        // Keep native f32 factor weights finite after multiplying by flex_sizes.
+        Some(value) if finite_css_number(value, false) => value
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| *v <= 1_000_000.0),
+        _ => None,
+    }
+}
+
+fn literal_flex_basis(style: &ComputedStyle, width: f32) -> Option<f32> {
+    match style.get("flex-basis") {
+        None => Some(width),
+        Some(value) if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") => {
+            Some(width)
+        }
+        Some(value) if zero_percentage(value) => Some(0.0),
+        Some(value) if finite_nonnegative_px(value) => {
+            match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+                crate::layout::value::LengthPct::Px(value)
+                    if value <= 1_000_000.0 && (f64::from(value) * 64.0).fract() == 0.0 =>
+                {
+                    Some(value)
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+type LiteralFlexInputs = (Vec<f64>, Vec<f64>, Vec<f64>);
+
+fn literal_flex_inputs(
     element: &crate::style::StyledElement,
-    available: f64,
     sizes: &[(f32, f32)],
-) -> Option<Vec<f64>> {
+) -> Option<LiteralFlexInputs> {
     let mut flex_sizes = Vec::new();
     let mut grows = Vec::new();
     let mut shrinks = Vec::new();
@@ -1347,42 +1382,45 @@ fn literal_flex_widths(
         if initial_or(&child.style, "transform", &["none"]) && !child.children.is_empty() {
             return None;
         }
-        let factor = |name, default| -> Option<f64> {
-            match child.style.get(name) {
-                None => Some(default),
-                // Keep native f32 factor weights finite after multiplying by flex_sizes.
-                Some(value) if finite_css_number(value, false) => value
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|v| *v <= 1_000_000.0),
-                _ => None,
-            }
-        };
-        grows.push(factor("flex-grow", 0.0)?);
-        shrinks.push(factor("flex-shrink", 1.0)?);
-        let basis = match child.style.get("flex-basis") {
-            None => *width,
-            Some(value)
-                if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") =>
-            {
-                *width
-            }
-            Some(value) if zero_percentage(value) => 0.0,
-            Some(value) if finite_nonnegative_px(value) => {
-                match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
-                    crate::layout::value::LengthPct::Px(value)
-                        if value <= 1_000_000.0 && (f64::from(value) * 64.0).fract() == 0.0 =>
-                    {
-                        value
-                    }
-                    _ => return None,
-                }
-            }
-            _ => return None,
-        };
+        grows.push(literal_flex_factor(&child.style, "flex-grow", 0.0)?);
+        shrinks.push(literal_flex_factor(&child.style, "flex-shrink", 1.0)?);
+        let basis = literal_flex_basis(&child.style, *width)?;
         flex_sizes.push(f64::from(basis));
     }
+    Some((flex_sizes, grows, shrinks))
+}
+
+fn distribute_flex_targets(
+    flex_sizes: &[f64],
+    used: &mut [f64],
+    frozen: &mut [bool],
+    free: f64,
+    total: f64,
+    weight: impl Fn(usize) -> f64,
+) -> bool {
+    let mut changed = false;
+    for i in 0..flex_sizes.len() {
+        if frozen[i] {
+            continue;
+        }
+        let proposed = flex_sizes[i] + free * weight(i) / total;
+        if proposed < 0.0 {
+            used[i] = 0.0;
+            frozen[i] = true;
+            changed = true;
+        } else {
+            used[i] = proposed;
+        }
+    }
+    changed
+}
+
+fn literal_flex_widths(
+    element: &crate::style::StyledElement,
+    available: f64,
+    sizes: &[(f32, f32)],
+) -> Option<Vec<f64>> {
+    let (flex_sizes, grows, shrinks) = literal_flex_inputs(element, sizes)?;
     let initial_free = available - flex_sizes.iter().sum::<f64>();
     let grow = initial_free >= 0.0;
     let factors = if grow { grows } else { shrinks };
@@ -1416,20 +1454,8 @@ fn literal_flex_widths(
         if total == 0.0 {
             break;
         }
-        let mut changed = false;
-        for i in 0..flex_sizes.len() {
-            if frozen[i] {
-                continue;
-            }
-            let proposed = flex_sizes[i] + free * weight(i) / total;
-            if proposed < 0.0 {
-                used[i] = 0.0;
-                frozen[i] = true;
-                changed = true;
-            } else {
-                used[i] = proposed;
-            }
-        }
+        let changed =
+            distribute_flex_targets(&flex_sizes, &mut used, &mut frozen, free, total, weight);
         if !changed {
             break;
         }
@@ -2826,12 +2852,12 @@ fn safe_grid_positioned_child(child: &crate::style::StyledElement) -> bool {
 
 // Limit the new column path to the parent profile covered by Chrome controls.
 fn column_parent_insets_safe(style: &ComputedStyle) -> bool {
-    (initial_or(style, "position", &["static"])
+    initial_or(style, "position", &["static"])
             || (style.get("-internal-relative-inset-variable").is_none()
                 && ["left", "right", "top", "bottom"].into_iter().all(|name| style.get(name).is_none_or(|value| {
                     initial_or(style, name, &["auto"]) || (finite_css_signed_length(value, false)
                         && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.abs() <= 1_000_000.0 && (f64::from(v)*64.0).fract() == 0.0))
-                }))))
+                })))
 }
 
 fn safe_column_parent(style: &ComputedStyle) -> bool {
@@ -3279,7 +3305,7 @@ fn will_change_owner_effects(style: &ComputedStyle) -> bool {
 }
 
 fn will_change_owner_transform(style: &ComputedStyle) -> bool {
-    ((["translate", "rotate", "scale"]
+    (["translate", "rotate", "scale"]
         .into_iter()
         .all(|name| initial_or(style, name, &["none"]))
         && style
@@ -3292,7 +3318,7 @@ fn will_change_owner_transform(style: &ComputedStyle) -> bool {
             && (literal_individual_identity(style)
                 || individual_translate_px(style).is_some()
                 || individual_scale(style).is_some()
-                || individual_rotate(style).is_some())))
+                || individual_rotate(style).is_some()))
 }
 
 fn will_change_owner_box(style: &ComputedStyle, display: Display, parent_flex: bool) -> bool {
