@@ -748,3 +748,104 @@ fn cubic_backtrack_keeps_pinned_angle_rounding_at_both_scales() {
         assert_ne!(f64::from(actual[1]), -2.3537983894348145 * scale);
     }
 }
+
+#[test]
+fn portable_conic_line_measurement_clamps_distance_to_its_endpoints() {
+    let segment = ([0., 0.], [0., 0.], [10., 0.], false);
+    for (distance, expected) in [(-1., [0., 0.]), (5., [5., 0.]), (20., [10., 0.])] {
+        let (length, point) = conic_path_measure(&[segment], distance).unwrap();
+        assert_eq!(length, 10.);
+        assert_eq!(point, expected);
+    }
+}
+
+#[test]
+fn portable_conic_subdivision_keeps_quarter_curve_endpoints_and_finite_length() {
+    let segment = ([100., 0.], [100., 100.], [0., 100.], true);
+    let (length, start) = conic_path_measure(&[segment], 0.).unwrap();
+    let (_, end) = conic_path_measure(&[segment], 1000.).unwrap();
+    assert!((150. ..160.).contains(&length));
+    assert_eq!(start, [100., 0.]);
+    assert_eq!(end, [0., 100.]);
+}
+
+#[test]
+fn portable_curve_source_admission_checks_arc_controls_and_quadratic_mode() {
+    let arc = "M0 0 A10 10 0 0 1 10 10 Z";
+    assert!(certified_path_curves(arc, &parse(arc), true));
+    assert!(!certified_path_curves(
+        "M0 0 A100001 10 0 0 1 10 10",
+        &parse(arc),
+        true
+    ));
+    let quadratic = "M0 0 Q10 20 30 0";
+    let path = parse_with_float_mode(quadratic, true, false).unwrap();
+    assert!(certified_path_curves(quadratic, &path, true));
+    assert!(!certified_path_curves(quadratic, &path, false));
+}
+
+#[test]
+fn portable_curve_bounds_require_move_and_match_sidecars_by_element_index() {
+    let mut invalid = parse("M0 0 L1 2");
+    // The safe mutable element API can remove the initial move contract.
+    invalid.elements_mut()[0] = PathEl::LineTo(Point::new(1., 2.));
+    assert!(float_curve_bounds_with_arcs(&invalid, &[]).is_none());
+    let path = parse("M0 0 L10 0");
+    let rect = kurbo::Rect::new(-2., -3., 20., 30.);
+    assert_eq!(
+        float_curve_bounds_with_arcs(&path, &[(1, rect)]),
+        Some(rect)
+    );
+    assert_eq!(
+        float_curve_bounds_with_arcs(&path, &[(2, rect)]),
+        Some(kurbo::Rect::new(0., 0., 10., 0.))
+    );
+}
+
+#[test]
+fn portable_zero_radius_float_arc_remains_a_line() {
+    let path = parse_with_float_inputs("M3 4 A0 10 0 0 1 5 6", true).unwrap();
+    assert_eq!(
+        path.elements(),
+        &[
+            PathEl::MoveTo(Point::new(3., 4.)),
+            PathEl::LineTo(Point::new(5., 6.))
+        ]
+    );
+}
+
+#[test]
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn unverified_float_arc_modes_decline_without_publishing_partial_bounds() {
+    let source = "M0 0 A10 10 0 0 1 10 10";
+    assert!(
+        measurement_arc(Point::ZERO, Point::new(10., 10.), 10., 10., 0., false, true).is_none()
+    );
+    assert!(arc_box([0., 0.], [10., 10.], 10., 10., 0., false, true).is_none());
+    assert!(parse_with_float_inputs(source, true).is_none());
+    let mut bounds = Vec::new();
+    assert!(parse_with_arc_bounds(source, true, true, Some(&mut bounds)).is_none());
+    assert!(bounds.is_empty());
+}
+
+#[test]
+fn platform_numeric_implementation_matches_existing_qualification() {
+    let qualified = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    assert_eq!(
+        measurement_arc(Point::ZERO, Point::new(20., 10.), 10., 8., 30., false, true).is_some(),
+        qualified
+    );
+    assert_eq!(
+        arc_box([0., 0.], [20., 10.], 10., 8., 30., false, true).is_some(),
+        qualified
+    );
+    assert_eq!(oval_measure([0., 0., 10., 5.], 3.).is_some(), qualified);
+    assert_eq!(
+        rounded_rect_measure(
+            "M2 0 H8 A2 2 0 0 1 10 2 V8 A2 2 0 0 1 8 10 H2 A2 2 0 0 1 0 8 V2 A2 2 0 0 1 2 0 Z",
+            3.
+        )
+        .is_some(),
+        qualified
+    );
+}

@@ -45,8 +45,14 @@ mod element_internals;
 mod element_members;
 #[path = "external_refs.rs"]
 pub(crate) mod external_refs;
+// Numeric implementations retain their existing target qualification. Ordinary
+// child-module paths let compiler input evidence identify the selected body.
 #[path = "svg_geometry.rs"]
 mod svg_geometry;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod svg_geometry_mac_arm64;
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+mod svg_geometry_unsupported;
 #[path = "template_data.rs"]
 mod template_data;
 pub use dom_isolation::{activate_isolate, reset_isolate, NativeDomScope};
