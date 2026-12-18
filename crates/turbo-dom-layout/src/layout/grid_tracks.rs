@@ -1060,7 +1060,11 @@ mod tests {
         let mut unchanged = authored.clone();
         resolved_row_tracks(&mut unchanged, &info, None, Some(20.0), false);
         assert_eq!(unchanged.grid_template_rows, authored.grid_template_rows);
-        for (cyclic, offsets) in [(true, None), (false, Some([0.0, 0.0].as_slice()))] {
+        for (cyclic, offsets) in [
+            (true, None),
+            (false, Some([0.0, 0.0].as_slice())),
+            (true, Some([0.0, 0.0].as_slice())),
+        ] {
             let mut retained = authored.clone();
             resolved_row_tracks(&mut retained, &info, offsets, Some(20.0), cyclic);
             assert_eq!(

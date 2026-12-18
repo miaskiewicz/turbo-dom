@@ -6921,4 +6921,178 @@ mod tests {
         raw.style = styled(&[("display", "flex")]);
         assert!(!wrapping_style_safe(&raw));
     }
+    #[test]
+    fn reachable_coverage_inline_formatting_proofs_require_generated_content_evidence() {
+        let mut grid = reachable_grid_owner("1fr", "20px");
+        grid.style.set("display", "inline-grid".into());
+        assert!(simple_flex_parent(&grid, Display::InlineGrid, true));
+        assert!(!simple_flex_parent(&grid, Display::InlineGrid, false));
+        assert!(multi_grid_candidate(&grid, Display::InlineGrid));
+        grid.style.set("display", "grid".into());
+        assert!(simple_flex_parent(&grid, Display::Grid, true));
+        assert!(!simple_flex_parent(&grid, Display::Grid, false));
+        let mut row = certified_row();
+        row.style.set("display", "inline-flex".into());
+        assert!(simple_flex_parent(&row, Display::InlineFlex, true));
+        assert!(!simple_flex_parent(&row, Display::InlineFlex, false));
+        assert!(multi_grid_candidate(&row, Display::InlineFlex));
+    }
+
+    #[test]
+    fn reachable_coverage_single_grid_owners_keep_fixed_and_inferred_size_identity() {
+        let grid = reachable_grid_owner("100px", "20px");
+        let StyledNode::Element(owner) = &grid.children[0] else {
+            panic!("owner")
+        };
+        assert!(single_grid_owner_candidate(owner));
+        let mut inferred = owner.clone();
+        inferred.style.set("width", "100%".into());
+        assert!(single_grid_owner_candidate(&inferred));
+        let mut absolute = owner.clone();
+        let StyledNode::Element(child) = &mut absolute.children[0] else {
+            panic!("fixed")
+        };
+        child.style.set("position", "absolute".into());
+        assert!(!single_grid_owner_candidate(&absolute));
+        let mut indefinite = owner.clone();
+        indefinite.style.remove("width");
+        assert!(!single_grid_owner_candidate(&indefinite));
+    }
+
+    #[test]
+    fn reachable_coverage_flow_keyword_guards_reject_non_css_whitespace() {
+        assert!(grid_item_flow_safe(&styled(&[
+            ("position", "static"),
+            ("float", "none"),
+            ("overflow", "hidden")
+        ])));
+        assert!(column_item_flow_safe(&styled(&[
+            ("position", "static"),
+            ("float", "none"),
+            ("overflow", "hidden")
+        ])));
+        for (name, value) in [
+            ("position", "static\u{b}"),
+            ("float", "none\u{b}"),
+            ("overflow", "hidden\u{b}"),
+        ] {
+            assert!(!grid_item_flow_safe(&styled(&[(name, value)])));
+            assert!(!column_item_flow_safe(&styled(&[(name, value)])));
+        }
+        for (name, value) in [
+            ("position", "static\u{b}"),
+            ("float", "none\u{b}"),
+            ("direction", "ltr\u{b}"),
+            ("writing-mode", "horizontal-tb\u{b}"),
+        ] {
+            assert!(!grid_parent_flow_safe(&styled(&[(name, value)])));
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_column_parent_rejects_bad_position_and_relative_insets() {
+        let base = styled(&[
+            ("display", "flex"),
+            ("flex-direction", "column"),
+            ("width", "20px"),
+            ("height", "40px"),
+        ]);
+        assert!(safe_column_parent(&base));
+        for (name, value) in [
+            ("position", "relative\u{b}"),
+            ("position", "sticky"),
+            ("left", "10%"),
+        ] {
+            let mut bad = base.clone();
+            bad.set("position", "relative".into());
+            bad.set(name, value.into());
+            assert!(!safe_column_parent(&bad));
+        }
+    }
+
+    #[test]
+    fn reachable_coverage_plain_row_zero_minimum_is_removed_only_without_wrap() {
+        let leaf = StyledNode::Element(styled_box("display:block;width:10px;height:10px", vec![]));
+        let mut item = styled_box(
+            "display:block;width:20px;height:20px;min-width:0px",
+            vec![leaf],
+        );
+        assert!(safe_row_plain_item(&item, false));
+        assert!(!safe_row_plain_item(&item, true));
+        item.style.set("min-width", "1px".into());
+        assert!(!safe_row_plain_item(&item, false));
+    }
+
+    #[test]
+    fn reachable_coverage_wrapping_owner_rejects_unproved_children_and_translation() {
+        let plain = styled_box("display:block;width:20px;height:20px", vec![]);
+        assert_eq!(wrapping_item_owner(&plain), Some(false));
+        let grid = reachable_grid_owner("100px", "20px");
+        let StyledNode::Element(owner) = &grid.children[0] else {
+            panic!("owner")
+        };
+        assert_eq!(wrapping_item_owner(owner), Some(true));
+        let mut bad = owner.clone();
+        bad.style.remove("transform");
+        assert_eq!(wrapping_item_owner(&bad), None);
+        bad = owner.clone();
+        bad.children.clear();
+        assert_eq!(wrapping_item_owner(&bad), None);
+        bad = owner.clone();
+        bad.style.set("transform", "translate(4097px,0px)".into());
+        assert_eq!(wrapping_item_owner(&bad), None);
+    }
+
+    #[test]
+    fn reachable_coverage_automatic_minimum_rejects_inconsistent_measured_width() {
+        let leaf = StyledNode::Element(styled_box("width:20px;height:10px", vec![]));
+        let mut child = styled_box("width:20px;height:20px", vec![leaf]);
+        let owner = styled_box("", vec![StyledNode::Element(child.clone())]);
+        assert_eq!(
+            row_automatic_minima(&owner, &[(20.0, 20.0)]),
+            Some(vec![20.0])
+        );
+        assert_eq!(row_automatic_minima(&owner, &[(10.0, 20.0)]), None);
+        child.style.set("min-width", "0px".into());
+        let explicit = styled_box("", vec![StyledNode::Element(child)]);
+        assert_eq!(
+            row_automatic_minima(&explicit, &[(20.0, 20.0)]),
+            Some(vec![0.0])
+        );
+        assert_eq!(
+            row_automatic_minima(
+                &styled_box("", vec![StyledNode::Text("flow".into())]),
+                &[(20.0, 20.0)]
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn reachable_coverage_flex_distribution_freezes_negative_targets_and_preserves_frozen_items() {
+        let mut used = [7.0, 20.0, 30.0];
+        let mut frozen = [true, false, false];
+        assert!(distribute_flex_targets(
+            &[10.0, 20.0, 30.0],
+            &mut used,
+            &mut frozen,
+            -100.0,
+            2.0,
+            |_| 1.0
+        ));
+        assert_eq!(used, [7.0, 0.0, 0.0]);
+        assert_eq!(frozen, [true, true, true]);
+        let mut used = [10.0, 20.0];
+        let mut frozen = [false, false];
+        assert!(!distribute_flex_targets(
+            &[10.0, 20.0],
+            &mut used,
+            &mut frozen,
+            20.0,
+            2.0,
+            |_| 1.0
+        ));
+        assert_eq!(used, [20.0, 30.0]);
+        assert_eq!(frozen, [false, false]);
+    }
 }
