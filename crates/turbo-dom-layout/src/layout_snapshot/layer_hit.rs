@@ -2208,7 +2208,7 @@ mod tests {
     }
 
     #[test]
-    fn capture_inline_count_excludes_a_foreign_block_fragment() {
+    fn capture_inline_count_excludes_foreign_block_and_text_line_fragments() {
         let (tree, mut snapshot, styles) = testing::layout_with_fixture_fonts(
             "<!doctype html><body><div id=a><span id=s>hello</span></div></body>",
             "",
@@ -2220,8 +2220,14 @@ mod tests {
         let foreign = snapshot.source(block).unwrap().fragment_indices[0];
         assert_eq!(snapshot.fragments()[foreign].kind, GeometryKind::BorderBox);
         assert_eq!(snapshot.fragments()[foreign].source_id, Some(block));
+        let line = snapshot.text_runs()[0].fragment_index;
+        assert_eq!(
+            snapshot.fragments()[line].kind,
+            GeometryKind::TextLineContainer
+        );
         let index = snapshot.source_index[&span];
         snapshot.sources[index].fragment_indices.push(foreign);
+        snapshot.sources[index].fragment_indices.push(line);
         let mut walk = NativeCaptureWalk::new(
             &snapshot,
             &tree,
