@@ -43,35 +43,209 @@ fn dom_reaction_controls_are_exported() {
     }
 }
 
-/// The crate's tests are self-contained: no `include_str!` / `include_bytes!` reaches
-/// outside the crate, so they run from the published package too.
+/// The crate's tests are self-contained: include macros resolve inside the package.
 #[test]
 fn tests_read_no_file_outside_the_crate() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = Vec::new();
+    for directory in ["src", "tests"] {
+        rust_sources(&root.join(directory), &mut files).unwrap();
+    }
     let mut outside = Vec::new();
-    for dir in ["src", "tests"] {
-        for entry in std::fs::read_dir(root.join(dir)).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().is_some_and(|ext| ext == "rs") {
-                let text = std::fs::read_to_string(&path).unwrap();
-                for macro_name in ["include_str!(", "include_bytes!("] {
-                    for (at, _) in text.match_indices(macro_name) {
-                        let rest = text[at + macro_name.len()..].trim_start();
-                        let Some(rest) = rest.strip_prefix('"') else {
-                            continue;
-                        };
-                        let file = &rest[..rest.find('"').unwrap()];
-                        let target = path.parent().unwrap().join(file);
-                        let resolved = std::fs::canonicalize(&target).unwrap_or(target);
-                        if !resolved.starts_with(std::fs::canonicalize(root).unwrap()) {
-                            outside.push(format!("{}: {file}", path.display()));
-                        }
-                    }
-                }
+    for path in files {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for file in
+            literal_includes(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+        {
+            match include_is_inside(root, &path, &file) {
+                Ok(true) => {}
+                Ok(false) => outside.push(format!("{}: {file}", path.display())),
+                Err(error) => panic!("{}: {file}: {error}", path.display()),
             }
         }
     }
     assert!(outside.is_empty(), "{outside:#?}");
+}
+
+fn rust_sources(
+    directory: &std::path::Path,
+    files: &mut Vec<std::path::PathBuf>,
+) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(directory)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            rust_sources(&path, files)?;
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            files.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn literal_includes(source: &str) -> Result<Vec<String>, String> {
+    let tokens = source
+        .parse::<proc_macro2::TokenStream>()
+        .map_err(|error| error.to_string())?;
+    let mut includes = Vec::new();
+    collect_includes(tokens, &mut includes)?;
+    Ok(includes)
+}
+
+fn collect_includes(
+    tokens: proc_macro2::TokenStream,
+    includes: &mut Vec<String>,
+) -> Result<(), String> {
+    use proc_macro2::TokenTree;
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    for (index, token) in tokens.iter().enumerate() {
+        if let TokenTree::Ident(name) = token {
+            let name = name.to_string();
+            let name = name.strip_prefix("r#").unwrap_or(&name);
+            if matches!(name, "include_str" | "include_bytes") {
+                if let (Some(TokenTree::Punct(bang)), Some(TokenTree::Group(arguments))) =
+                    (tokens.get(index + 1), tokens.get(index + 2))
+                {
+                    if bang.as_char() == '!' {
+                        includes.push(include_literal(arguments.stream())?);
+                    }
+                }
+            }
+        }
+        if let TokenTree::Group(group) = token {
+            collect_includes(group.stream(), includes)?;
+        }
+    }
+    Ok(())
+}
+
+fn include_literal(tokens: proc_macro2::TokenStream) -> Result<String, String> {
+    use syn::parse::Parser;
+    let values = syn::punctuated::Punctuated::<syn::LitStr, syn::Token![,]>::parse_terminated
+        .parse2(tokens)
+        .map_err(|error| format!("include path must be one string literal: {error}"))?;
+    if values.len() != 1 {
+        return Err("include path must be one string literal".into());
+    }
+    Ok(values.first().unwrap().value())
+}
+
+fn include_is_inside(
+    root: &std::path::Path,
+    source: &std::path::Path,
+    file: impl AsRef<std::path::Path>,
+) -> std::io::Result<bool> {
+    let root = std::fs::canonicalize(root)?;
+    let target = std::fs::canonicalize(source.parent().unwrap().join(file))?;
+    Ok(target.starts_with(root))
+}
+
+#[test]
+fn include_scanner_ignores_comments_and_string_contents() {
+    let source = r##"
+        const FAKE: &str = "include_str!(\"../../outside.txt\")";
+        const RAW: &str = r#"include_bytes!("../../outside.bin")"#;
+        // include_str!("../../comment.txt")
+        /* outer /* nested include_bytes!("../../comment.bin") */ end */
+        const REAL: &str = include_str! ("inside\u{2e}txt",);
+        macro_rules! data { () => { std::include_bytes! {r#"inside.bin"#} }; }
+        const RAW_IDENT: &str = r#include_str!["other.txt"];
+    "##;
+    assert_eq!(
+        literal_includes(source).unwrap(),
+        ["inside.txt", "inside.bin", "other.txt"]
+    );
+    for unsupported in [
+        r#"include_str!(concat!("..", "/outside.txt"))"#,
+        r#"include_bytes!()"#,
+        r#"include_str!("one", "two")"#,
+    ] {
+        assert!(literal_includes(unsupported).is_err(), "{unsupported}");
+    }
+}
+
+struct IncludeFixture(std::path::PathBuf);
+impl IncludeFixture {
+    fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let time = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!(
+            "turbo-dom-include-guard-{}-{time}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir(&base).unwrap();
+        std::fs::create_dir_all(base.join("crate/src")).unwrap();
+        std::fs::create_dir(base.join("crate-sibling")).unwrap();
+        for file in [
+            "crate/src/lib.rs",
+            "crate/src/inside.txt",
+            "crate-sibling/outside.txt",
+            "outside.txt",
+        ] {
+            std::fs::write(base.join(file), "fixture").unwrap();
+        }
+        Self(base)
+    }
+    fn root(&self) -> std::path::PathBuf {
+        self.0.join("crate")
+    }
+    fn source(&self) -> std::path::PathBuf {
+        self.root().join("src/lib.rs")
+    }
+}
+impl Drop for IncludeFixture {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+#[test]
+fn include_guard_canonicalizes_both_paths_and_rejects_real_escapes() {
+    let fixture = IncludeFixture::new();
+    let root = fixture.root();
+    let source = fixture.source();
+    assert!(include_is_inside(&root, &source, "./inside.txt").unwrap());
+    assert!(include_is_inside(
+        &std::fs::canonicalize(&root).unwrap(),
+        &source,
+        "inside.txt"
+    )
+    .unwrap());
+    assert!(!include_is_inside(&root, &source, "../../outside.txt").unwrap());
+    let includes =
+        literal_includes(r#"const DATA: &str = include_str!("../../outside.txt");"#).unwrap();
+    assert_eq!(includes, ["../../outside.txt"]);
+    assert!(!include_is_inside(&root, &source, &includes[0]).unwrap());
+    assert!(!include_is_inside(&root, &source, "../../crate-sibling/outside.txt").unwrap());
+    assert!(!include_is_inside(&root, &source, fixture.0.join("outside.txt")).unwrap());
+    assert!(include_is_inside(&root, &source, "missing.txt").is_err());
+}
+
+#[cfg(windows)]
+#[test]
+fn include_guard_accepts_canonical_windows_verbatim_roots() {
+    let fixture = IncludeFixture::new();
+    let canonical = std::fs::canonicalize(fixture.root()).unwrap();
+    assert!(canonical.as_os_str().to_string_lossy().starts_with(r"\\?\"));
+    assert!(include_is_inside(&canonical, &fixture.source(), "inside.txt").unwrap());
+    assert!(!include_is_inside(&canonical, &fixture.source(), "../../outside.txt").unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn include_guard_rejects_an_inside_symlink_to_an_outside_file() {
+    let fixture = IncludeFixture::new();
+    std::os::unix::fs::symlink(
+        fixture.0.join("outside.txt"),
+        fixture.root().join("src/link.txt"),
+    )
+    .unwrap();
+    assert!(!include_is_inside(&fixture.root(), &fixture.source(), "link.txt").unwrap());
 }
 
 /// The probe/control pairs turbo-surf's `tests/custom_elements.rs` contract runs:

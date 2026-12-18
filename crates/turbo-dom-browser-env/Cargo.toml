@@ -58,6 +58,8 @@ fast-api-profile = []
 native-entry-profile = []
 
 [dev-dependencies]
+proc-macro2 = "1"
+syn = "2"
 sha2 = "0.10"
 turbo-dom-raster = { path = "../turbo-dom-raster", version = "0.8.11" }
 # The repo's fixture fonts (test_support::fixture_fonts) for the measureText control.
