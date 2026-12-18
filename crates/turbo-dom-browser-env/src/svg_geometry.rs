@@ -591,9 +591,17 @@ fn cubic_path_walk(path: &BezPath, target: Option<f32>) -> Option<(f32, Option<[
     fn backtrack(a: [f32; 2], b: [f32; 2], offset: f32) -> [f32; 2] {
         let dx = b[0] - a[0];
         let dy = b[1] - a[1];
-        #[cfg(target_vendor = "apple")]
+        // Linux ARM's atan2f can round the angle one float ULP higher.
+        // Round the double angle once, as on Apple, before float backtracking.
+        #[cfg(any(
+            target_vendor = "apple",
+            all(target_os = "linux", target_arch = "aarch64")
+        ))]
         let angle = (f64::from(dy).atan2(f64::from(dx))) as f32;
-        #[cfg(not(target_vendor = "apple"))]
+        #[cfg(not(any(
+            target_vendor = "apple",
+            all(target_os = "linux", target_arch = "aarch64")
+        )))]
         let angle = dy.atan2(dx);
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         let (sin, cos) = (f64::from(angle).sin() as f32, f64::from(angle).cos() as f32);
