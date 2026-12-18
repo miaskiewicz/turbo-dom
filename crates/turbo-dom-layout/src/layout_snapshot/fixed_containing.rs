@@ -1580,17 +1580,12 @@ fn inferred_grid_axes_safe(owner: &crate::style::StyledElement, width: f32, heig
 }
 
 // Wrapping empty items have literal hypothetical sizes and zero automatic minima.
-pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -> bool {
-    let normalized = proof_without_whitespace(element);
-    let element = normalized.as_ref().unwrap_or(element);
-    let style = &element.style;
-    if display_of(style) != Display::Flex
-        || !(2..=8).contains(&element.children.len())
-        || !style.has_cascade_provenance()
-        || style.get("-internal-flex-gap-uncertain").is_some()
-        || style.get("flex-flow").is_some()
-        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
-        || !initial_or(style, "writing-mode", &["horizontal-tb"])
+fn wrapping_exact(value: f64) -> bool {
+    value.is_finite() && value.abs() <= 32768.0 && (value * 64.0).fract() == 0.0
+}
+
+fn wrapping_effects_safe(style: &ComputedStyle) -> bool {
+    !(!initial_or(style, "writing-mode", &["horizontal-tb"])
         || !initial_or(style, "transform-style", &["flat"])
         || !initial_or(style, "visibility", &["visible"])
         || [
@@ -1601,21 +1596,31 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
             "content",
         ]
         .iter()
-        .any(|name| style.get(name).is_some())
+        .any(|name| style.get(name).is_some()))
+}
+
+fn wrapping_style_safe(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    if display_of(style) != Display::Flex
+        || !(2..=8).contains(&element.children.len())
+        || !style.has_cascade_provenance()
+        || style.get("-internal-flex-gap-uncertain").is_some()
+        || style.get("flex-flow").is_some()
+        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
+        || !wrapping_effects_safe(style)
     {
         return false;
     }
-    let reverse = style
-        .get("flex-direction")
-        .is_some_and(|v| v == "row-reverse");
-    let wrap_reverse = match style.get("flex-wrap") {
-        Some("wrap") => false,
-        Some("wrap-reverse") => true,
-        _ => return false,
-    };
-    let justify = style.get("justify-content").unwrap_or("flex-start");
-    let align = style.get("align-items").unwrap_or("stretch");
-    let content = style.get("align-content").unwrap_or("stretch");
+    true
+}
+
+fn wrapping_alignment_safe(
+    justify: &str,
+    align: &str,
+    content: &str,
+    reverse: bool,
+    wrap_reverse: bool,
+) -> bool {
     if ![justify, align, content]
         .iter()
         .all(|v| css_whitespace_only(v))
@@ -1631,77 +1636,84 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
     {
         return false;
     }
-    let exact =
-        |value: f64| value.is_finite() && value.abs() <= 32768.0 && (value * 64.0).fract() == 0.0;
-    let Some(width) = style
-        .get("width")
-        .and_then(grid_literal_px)
-        .filter(|v| *v <= 4096.0 && exact(f64::from(*v)))
-    else {
-        return false;
-    };
-    let gap = |name| match style.get(name) {
-        None | Some("normal") => Some(0.0),
-        Some(value) => {
-            literal_nonnegative_px(value).filter(|v| *v <= 4096.0 && exact(f64::from(*v)))
+    true
+}
+
+fn wrapping_basis(style: &ComputedStyle, w: f32) -> Option<f32> {
+    match style.get("flex-basis") {
+        None | Some("auto") => Some(w),
+        Some(value) if zero_percentage(value) => Some(0.0),
+        Some(value) => match literal_nonnegative_px(value) {
+            Some(value) if value <= 4096.0 && wrapping_exact(f64::from(value)) => Some(value),
+            _ => return None,
+        },
+    }
+}
+
+fn wrapping_item_owner(child: &crate::style::StyledElement) -> Option<bool> {
+    if initial_or(&child.style, "transform", &["none"]) {
+        if !child.children.is_empty() {
+            return None;
         }
-    };
-    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
-        return false;
-    };
+        let mut probe = child.clone();
+        probe.style.set("transform", "translate(0px,0px)".into());
+        if !safe_grid_item(&probe) {
+            return None;
+        }
+    } else {
+        if !simple_flex_item(child)
+            || !safe_grid_item(child)
+            || !multi_row_aligned_translate(&child.style)
+        {
+            return None;
+        }
+        return Some(true);
+    }
+    Some(false)
+}
+
+fn wrapping_sizes(element: &crate::style::StyledElement) -> Option<(Vec<(f32, f32)>, Vec<f64>)> {
     let mut sizes = Vec::new();
     let mut flex_sizes = Vec::new();
     let mut owners = 0;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
-            return false;
+            return None;
         };
         if child.style.get("flex").is_some()
             || child.style.get("-internal-column-flex-variable").is_some()
         {
-            return false;
+            return None;
         }
         let (Some(w), Some(h)) = (
             child.style.get("width").and_then(grid_literal_px),
             child.style.get("height").and_then(grid_literal_px),
         ) else {
-            return false;
+            return None;
         };
-        if [w, h].iter().any(|v| *v > 4096.0 || !exact(f64::from(*v))) {
-            return false;
+        if [w, h]
+            .iter()
+            .any(|v| *v > 4096.0 || !wrapping_exact(f64::from(*v)))
+        {
+            return None;
         }
-        if initial_or(&child.style, "transform", &["none"]) {
-            if !child.children.is_empty() {
-                return false;
-            }
-            let mut probe = child.clone();
-            probe.style.set("transform", "translate(0px,0px)".into());
-            if !safe_grid_item(&probe) {
-                return false;
-            }
-        } else {
-            if !simple_flex_item(child)
-                || !safe_grid_item(child)
-                || !multi_row_aligned_translate(&child.style)
-            {
-                return false;
-            }
-            owners += 1;
-        }
-        let basis = match child.style.get("flex-basis") {
-            None | Some("auto") => w,
-            Some(value) if zero_percentage(value) => 0.0,
-            Some(value) => match literal_nonnegative_px(value) {
-                Some(value) if value <= 4096.0 && exact(f64::from(value)) => value,
-                _ => return false,
-            },
-        };
+        owners += usize::from(wrapping_item_owner(child)?);
+        let basis = wrapping_basis(&child.style, w)?;
         sizes.push((w, h));
         flex_sizes.push(f64::from(basis));
     }
     if owners == 0 {
-        return false;
+        return None;
     }
+    Some((sizes, flex_sizes))
+}
+
+fn wrapping_lines(
+    flex_sizes: &[f64],
+    sizes: &[(f32, f32)],
+    width: f32,
+    column_gap: f32,
+) -> (Vec<std::ops::Range<usize>>, Vec<f64>) {
     let mut lines = Vec::new();
     let mut start = 0;
     let mut used = 0.0;
@@ -1721,7 +1733,7 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
         }
     }
     lines.push(start..flex_sizes.len());
-    let mut heights: Vec<_> = lines
+    let heights: Vec<_> = lines
         .iter()
         .map(|line| {
             sizes[line.clone()]
@@ -1730,18 +1742,10 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
                 .fold(0.0_f64, f64::max)
         })
         .collect();
-    let natural =
-        heights.iter().sum::<f64>() + f64::from(row_gap) * lines.len().saturating_sub(1) as f64;
-    let height = match style.get("height") {
-        None | Some("auto") => natural,
-        Some(value) => match literal_nonnegative_px(value) {
-            Some(value) => f64::from(value),
-            None => return false,
-        },
-    };
-    if !exact(height) || height < natural {
-        return false;
-    }
+    (lines, heights)
+}
+
+fn wrapping_parent_safe(style: &ComputedStyle, height: f64) -> bool {
     let mut parent = style.clone();
     for name in [
         "justify-content",
@@ -1757,44 +1761,225 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
     if !safe_column_parent(&parent) {
         return false;
     }
-    let extra = height - natural;
-    let (mut y, spacing) = if matches!(content, "normal" | "stretch") {
-        let stretch = extra / lines.len() as f64;
-        if !exact(stretch) {
-            return false;
+    true
+}
+
+fn wrapping_cross_space(content: &str, extra: f64, heights: &mut [f64]) -> Option<(f64, f64)> {
+    let (y, spacing) = if matches!(content, "normal" | "stretch") {
+        let stretch = extra / heights.len() as f64;
+        if !wrapping_exact(stretch) {
+            return None;
         }
-        for height in &mut heights {
+        for height in heights.iter_mut() {
             *height += stretch;
         }
         (0.0, 0.0)
     } else {
-        match flex_alignment_spaces(content, lines.len(), extra) {
+        match flex_alignment_spaces(content, heights.len(), extra) {
             Some(spaces) => spaces,
-            None => return false,
+            None => return None,
         }
     };
-    if !exact(y) || !exact(spacing) {
+    if !wrapping_exact(y) || !wrapping_exact(spacing) {
+        return None;
+    }
+    Some((y, spacing))
+}
+
+fn wrapping_item_cross(
+    child: &crate::style::StyledElement,
+    align: &str,
+    line_height: f64,
+    item_height: f64,
+    wrap_reverse: bool,
+) -> Option<f64> {
+    let item_align = match child.style.get("align-self") {
+        None | Some("auto") => align,
+        Some(value) => value,
+    };
+    match item_align {
+        "center" => Some((line_height - item_height) / 2.0),
+        "end" | "flex-end" => {
+            if wrap_reverse {
+                Some(0.0)
+            } else {
+                Some(line_height - item_height)
+            }
+        }
+        "normal" | "stretch" | "start" | "flex-start" => {
+            if wrap_reverse {
+                Some(line_height - item_height)
+            } else {
+                Some(0.0)
+            }
+        }
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+struct WrappingProfile<'a> {
+    width: f32,
+    column_gap: f32,
+    row_gap: f32,
+    reverse: bool,
+    wrap_reverse: bool,
+    justify: &'a str,
+    align: &'a str,
+    content: &'a str,
+}
+
+fn wrapping_profile(style: &ComputedStyle) -> Option<WrappingProfile<'_>> {
+    let reverse = style
+        .get("flex-direction")
+        .is_some_and(|v| v == "row-reverse");
+    let wrap_reverse = match style.get("flex-wrap") {
+        Some("wrap") => false,
+        Some("wrap-reverse") => true,
+        _ => return None,
+    };
+    let justify = style.get("justify-content").unwrap_or("flex-start");
+    let align = style.get("align-items").unwrap_or("stretch");
+    let content = style.get("align-content").unwrap_or("stretch");
+    if !wrapping_alignment_safe(justify, align, content, reverse, wrap_reverse) {
+        return None;
+    }
+    let Some(width) = style
+        .get("width")
+        .and_then(grid_literal_px)
+        .filter(|v| *v <= 4096.0 && wrapping_exact(f64::from(*v)))
+    else {
+        return None;
+    };
+    let gap = |name| match style.get(name) {
+        None | Some("normal") => Some(0.0),
+        Some(value) => {
+            literal_nonnegative_px(value).filter(|v| *v <= 4096.0 && wrapping_exact(f64::from(*v)))
+        }
+    };
+    let (Some(column_gap), Some(row_gap)) = (gap("column-gap"), gap("row-gap")) else {
+        return None;
+    };
+    Some(WrappingProfile {
+        width,
+        column_gap,
+        row_gap,
+        reverse,
+        wrap_reverse,
+        justify,
+        align,
+        content,
+    })
+}
+
+fn wrapping_height(style: &ComputedStyle, natural: f64) -> Option<f64> {
+    let height = match style.get("height") {
+        None | Some("auto") => natural,
+        Some(value) => match literal_nonnegative_px(value) {
+            Some(value) => f64::from(value),
+            None => return None,
+        },
+    };
+    if !wrapping_exact(height) || height < natural {
+        return None;
+    }
+    Some(height)
+}
+
+fn wrapping_item_placed(
+    child: &crate::style::StyledElement,
+    profile: WrappingProfile<'_>,
+    used_width: f64,
+    item_height: f64,
+    x: f64,
+    line_height: f64,
+    line_y: f64,
+) -> bool {
+    let WrappingProfile {
+        width,
+        reverse,
+        wrap_reverse,
+        align,
+        ..
+    } = profile;
+    let Some(cross) = wrapping_item_cross(child, align, line_height, item_height, wrap_reverse)
+    else {
+        return false;
+    };
+    let item_x = if reverse {
+        f64::from(width) - x - used_width
+    } else {
+        x
+    };
+    if !wrapping_exact(used_width)
+        || used_width < 0.0
+        || used_width > 4096.0
+        || !wrapping_exact(item_x)
+        || !wrapping_exact(line_y + cross)
+        || (!initial_or(&child.style, "transform", &["none"])
+            && !grid_child_axes_aligned(child, used_width as f32, item_height as f32))
+    {
         return false;
     }
+    true
+}
+
+fn wrapping_line_widths(
+    element: &crate::style::StyledElement,
+    profile: WrappingProfile<'_>,
+    sizes: &[(f32, f32)],
+    line: &std::ops::Range<usize>,
+) -> Option<(Vec<f64>, f64, f64)> {
+    let WrappingProfile {
+        width,
+        column_gap,
+        justify,
+        ..
+    } = profile;
+    let available = f64::from(width) - f64::from(column_gap) * line.len().saturating_sub(1) as f64;
+    let mut group = element.clone();
+    group.children = element.children[line.clone()].to_vec();
+    let Some(widths) = literal_flex_widths(&group, available, &sizes[line.clone()]) else {
+        return None;
+    };
+    let free = available - widths.iter().sum::<f64>();
+    if free < 0.0 && !matches!(justify, "normal" | "start" | "flex-start") {
+        return None;
+    }
+    let Some((x, between)) = flex_alignment_spaces(justify, line.len(), free.max(0.0)) else {
+        return None;
+    };
+    if !wrapping_exact(x) || !wrapping_exact(between) {
+        return None;
+    }
+    Some((widths, x, between))
+}
+
+fn wrapping_place_lines(
+    element: &crate::style::StyledElement,
+    profile: WrappingProfile<'_>,
+    sizes: &[(f32, f32)],
+    lines: &[std::ops::Range<usize>],
+    mut heights: Vec<f64>,
+    height: f64,
+    natural: f64,
+) -> bool {
+    let WrappingProfile {
+        column_gap,
+        row_gap,
+        wrap_reverse,
+        content,
+        ..
+    } = profile;
+    let Some((mut y, spacing)) = wrapping_cross_space(content, height - natural, &mut heights)
+    else {
+        return false;
+    };
     for (line, line_height) in lines.iter().zip(heights) {
-        let available =
-            f64::from(width) - f64::from(column_gap) * line.len().saturating_sub(1) as f64;
-        let mut group = element.clone();
-        group.children = element.children[line.clone()].to_vec();
-        let Some(widths) = literal_flex_widths(&group, available, &sizes[line.clone()]) else {
-            return false;
-        };
-        let free = available - widths.iter().sum::<f64>();
-        if free < 0.0 && !matches!(justify, "normal" | "start" | "flex-start") {
-            return false;
-        }
-        let Some((mut x, between)) = flex_alignment_spaces(justify, line.len(), free.max(0.0))
+        let Some((widths, mut x, between)) = wrapping_line_widths(element, profile, sizes, line)
         else {
             return false;
         };
-        if !exact(x) || !exact(between) {
-            return false;
-        }
         let line_y = if wrap_reverse {
             height - y - line_height
         } else {
@@ -1805,41 +1990,15 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
                 return false;
             };
             let item_height = f64::from(sizes[index].1);
-            let item_align = match child.style.get("align-self") {
-                None | Some("auto") => align,
-                Some(value) => value,
-            };
-            let cross = match item_align {
-                "center" => (line_height - item_height) / 2.0,
-                "end" | "flex-end" => {
-                    if wrap_reverse {
-                        0.0
-                    } else {
-                        line_height - item_height
-                    }
-                }
-                "normal" | "stretch" | "start" | "flex-start" => {
-                    if wrap_reverse {
-                        line_height - item_height
-                    } else {
-                        0.0
-                    }
-                }
-                _ => return false,
-            };
-            let item_x = if reverse {
-                f64::from(width) - x - used_width
-            } else {
-                x
-            };
-            if !exact(used_width)
-                || used_width < 0.0
-                || used_width > 4096.0
-                || !exact(item_x)
-                || !exact(line_y + cross)
-                || (!initial_or(&child.style, "transform", &["none"])
-                    && !grid_child_axes_aligned(child, used_width as f32, item_height as f32))
-            {
+            if !wrapping_item_placed(
+                child,
+                profile,
+                used_width,
+                item_height,
+                x,
+                line_height,
+                line_y,
+            ) {
                 return false;
             }
             x += used_width + f64::from(column_gap) + between;
@@ -1847,6 +2006,37 @@ pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -
         y += line_height + f64::from(row_gap) + spacing;
     }
     true
+}
+
+pub(crate) fn safe_wrapping_flex_parent(element: &crate::style::StyledElement) -> bool {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    let style = &element.style;
+    if !wrapping_style_safe(element) {
+        return false;
+    }
+    let Some(profile) = wrapping_profile(style) else {
+        return false;
+    };
+    let WrappingProfile {
+        width,
+        column_gap,
+        row_gap,
+        ..
+    } = profile;
+    let Some((sizes, flex_sizes)) = wrapping_sizes(element) else {
+        return false;
+    };
+    let (lines, heights) = wrapping_lines(&flex_sizes, &sizes, width, column_gap);
+    let natural =
+        heights.iter().sum::<f64>() + f64::from(row_gap) * lines.len().saturating_sub(1) as f64;
+    let Some(height) = wrapping_height(style, natural) else {
+        return false;
+    };
+    if !wrapping_parent_safe(style, height) {
+        return false;
+    }
+    wrapping_place_lines(element, profile, &sizes, &lines, heights, height, natural)
 }
 
 fn flex_alignment_spaces(value: &str, count: usize, free: f64) -> Option<(f64, f64)> {
