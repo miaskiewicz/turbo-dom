@@ -903,6 +903,7 @@ fn top_layer_scope(element: &crate::style::StyledElement, scope: Scope) -> Scope
     }
 }
 
+#[derive(Clone, Copy)]
 struct TransformOwnership {
     css: bool,
     other: bool,
@@ -934,6 +935,7 @@ fn unsupported_planar_scope(
             || !safe_descendants[&(std::ptr::from_ref(element) as usize)])
 }
 
+#[derive(Clone, Copy)]
 struct ChildTransformSupport {
     transform: bool,
     supported: bool,
@@ -3060,11 +3062,10 @@ fn sized_grid_row_child(
     let w = grid_row_child_width(child, relative_width)?;
 
     let relative_height = relative_grid_height(child, row_height);
-    let h = if let height = relative_height {
+    let h = if let Some(height) = relative_height {
         height
     } else {
-        let Some(height) = child.style.get("height").and_then(grid_literal_px)?;
-        height
+        child.style.get("height").and_then(grid_literal_px)?
     };
     if !grid_row_child_size_safe(relative_width, w, h, track, row_height, row_flex) {
         return None;
