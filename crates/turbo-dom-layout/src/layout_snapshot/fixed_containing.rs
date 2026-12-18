@@ -2056,10 +2056,10 @@ fn grid_automatic_rows(style: &ComputedStyle) -> Option<Vec<Option<f32>>> {
                 .collect();
             match parsed {
                 Some(values) if !values.is_empty() => Some(values),
-                _ => return None,
+                _ => None,
             }
         }
-        _ => return None,
+        _ => None,
     }
 }
 
@@ -2150,7 +2150,7 @@ fn grid_row_child_width(
         {
             Some(width)
         }
-        Some(_) => return None,
+        Some(_) => None,
         None => {
             let Some(width) = child.style.get("width").and_then(grid_literal_px) else {
                 return None;
