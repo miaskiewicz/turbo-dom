@@ -273,7 +273,7 @@ pub(crate) fn rehydrate(scope: &mut v8::PinScope) -> bool {
     reference_target::ensure_key(scope);
     STYLE.with(|s| s.borrow_mut().clear());
     LISTENERS.with(|s| s.borrow_mut().clear());
-    ACTIVE.with(|s| *s.borrow_mut() = None);
+    replace_active(None);
     let el_template = {
         let template = build_el_template(scope);
         v8::Global::new(scope, template)
