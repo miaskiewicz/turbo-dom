@@ -2,8 +2,8 @@
   "base": "c64645c5b9c167266a4249f6fc79e1edf68c239b",
   "reviewedPrHead": "e17234235e1fc50f00b561ae03ca03a2a24b08d6",
   "sourceFiles": {
-    "crates/turbo-dom-browser-env/src/browser_env.rs": "d0557b7f5abaa34a3cf7e8c59b96c9a9ba149355883a9666b1b024e116ce8c5b",
-    "crates/turbo-dom-browser-env/src/browser_public_paths_tests.rs": "728b1627d3301407f691f97c8dd59665c93a34029ec8f5b86d5d6fe32a0f99c6",
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "c11ebcca61942469a24f274121afecf9ba1a54ac0d07c97f767b1b1a071e7cb0",
+    "crates/turbo-dom-browser-env/src/browser_public_paths_tests.rs": "f9c387a7be8a303a28a32faa4e4908db529cc09d15dc39a40f32881d08e4cfd7",
     "crates/turbo-dom-browser-env/src/document_basics.rs": "8edbb104c0ed5fb1d212c0dc2dba8543aa7363d6a44c3bba3e58ccb3f37fb737",
     "crates/turbo-dom-browser-env/src/editing.js": "9b19ebe9bdbfcf20ef4bdf30065d7d75a16f9e16db73e5bb0ad34790fa602242",
     "crates/turbo-dom-browser-env/src/focus_group.rs": "67f5578d67e90910134750f1df451f8c8a84b7ff376fd7a8b413028f6e39e14f",
@@ -21,9 +21,10 @@
     "crates/turbo-dom-browser-env/examples/wpt_conformance/mod.rs": "d16c1ad28080b4ea7e272eb255abfac2ab8510fe08f5e19e359df2018a3a1cff",
     "crates/turbo-dom-browser-env/examples/parity_stream_standins.js": "5cae2c1e99a87dea245f9d6a8640754ec911d4a6352726590c5debe245f888ee"
   },
-  "probeSha256": "0617908bbb082558ea78f916b6daec28228baf3605db17cbab4a670cd5cce48d",
+  "probeSha256": "0e109d6a65016e032b3db2ea48e7e76fbd4e30953ae95953db4796beaeae3e34",
   "sdkArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
   "sdkBindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
   "buildCommand": "cargo +1.98.0 build -p turbo-dom-browser-env --features host-internals,test-support --example parity_probe",
-  "scope": "local Darwin arm64 build; source hashes frozen before final commit; no published or cross-platform artifact claim"
+  "scope": "local Darwin arm64 build; source hashes frozen before final commit; no published or cross-platform artifact claim",
+  "focusControlSha256": "83fe557bb8197ec221a2429a5001632e48a80bfc8f99d6cffac617e5df956683"
 }

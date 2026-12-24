@@ -622,13 +622,13 @@ fn public_focus_reentry_keeps_redirect_or_resumes_after_clear() {
             scope,
             r#"(() => {
           const out=[];
-          for (const clear of [false,true]) {
+          for (const handler of ['blur','focusout']) for (const clear of [false,true]) {
             document.body.innerHTML='<input id=a><input id=b><input id=c>';
             const [a,b,c]=document.querySelectorAll('input');
             b.focus(); const rows=[];
             const record=e=>rows.push([e.type,e.target.id,e.relatedTarget?.id??null,e.isTrusted]);
             for(const type of ['blur','focus','focusin','focusout']) document.addEventListener(type,record,true);
-            b.addEventListener('blur',()=>{c.focus();if(clear)c.blur();},{once:true});
+            b.addEventListener(handler,()=>{c.focus();if(clear)c.blur();},{once:true});
             a.focus();
             for(const type of ['blur','focus','focusin','focusout']) document.removeEventListener(type,record,true);
             out.push({active:document.activeElement.id,rows});
@@ -638,8 +638,20 @@ fn public_focus_reentry_keeps_redirect_or_resumes_after_clear() {
         );
         let expected = serde_json::json!([
             {"active":"c","rows":[["blur","b","a",true],["focus","c",null,true],["focusin","c",null,true],["focusout","b",null,true]]},
-            {"active":"a","rows":[["blur","b","a",true],["focus","c",null,true],["focusin","c",null,true],["blur","c",null,true],["focusout","c",null,true],["focusout","b","a",true],["focus","a","b",true],["focusin","a","b",true]]}
+            {"active":"a","rows":[["blur","b","a",true],["focus","c",null,true],["focusin","c",null,true],["blur","c",null,true],["focusout","c",null,true],["focusout","b","a",true],["focus","a","b",true],["focusin","a","b",true]]},
+            {"active":"c","rows":[["blur","b","a",true],["focusout","b","a",true],["focus","c",null,true],["focusin","c",null,true]]},
+            {"active":"a","rows":[["blur","b","a",true],["focusout","b","a",true],["focus","c",null,true],["focusin","c",null,true],["blur","c",null,true],["focusout","c",null,true],["focus","a","b",true],["focusin","a","b",true]]}
         ]);
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/focus-reentry-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(control["chromeVersion"], "158.0.8127.88");
+        assert_eq!(
+            control["chromeExecutableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(control["results"], expected);
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
             expected

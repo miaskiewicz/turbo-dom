@@ -62,3 +62,9 @@ rely on `exposeInterface`'s private receiver-brand Proxy. The extra inner checks
 used the identical predicate and could never fail after that Proxy accepted the
 receiver. They were removed; foreign-receiver tests still throw before entry.
 No coverage exclusions or weaker floors were introduced.
+
+The acceptance follow-up also checks reentry from `focusout`, not only `blur`.
+Pinned Chrome resumes A after a temporary C focus is cleared in either handler.
+A new red native test reproduced the focusout gap; the corrected continuation
+check passes all four retained/cleared traces. Both npm modes replay the same
+independent, source-hashed Chrome oracle (eight tests).
