@@ -427,12 +427,12 @@ pub fn adopt<'s>(
                 })
                 .collect::<Vec<_>>()
         });
-        ACTIVE.with(|active| {
-            let mut active = active.borrow_mut();
-            if active.is_some_and(|handle| mapping.iter().any(|(old, _)| old == &handle)) {
-                *active = None;
-            }
-        });
+        if ACTIVE
+            .with(|active| *active.borrow())
+            .is_some_and(|handle| mapping.iter().any(|(old, _)| old == &handle))
+        {
+            set_active(None);
+        }
         let handlers = event_handlers::take_adopted_sources(&mapping);
         let custom_states = with_tree_mut(|tree| {
             mapping

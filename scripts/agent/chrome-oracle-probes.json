@@ -138,5 +138,6 @@
   "scripts/layer-inner-group-occlusion-chrome-control.mjs": "b11aa6059268219858f80ba34ee9e84ca88f150901bb201f438f97ff4d7ef0e5",
   "scripts/screen-chrome-control.mjs": "3cd5d27e52e14856598c1a024329739a6a4287f5fb8ff4ab548e4fdfede4723e",
   "scripts/screen-inactive-chrome-control.mjs": "a744f9f95c18ad01a10ca830fa7d56733ebf72b801efe83b719aaccf56b4ac13",
-  "scripts/screen-realms-chrome-control.mjs": "30045be9930d2ed885c191c9139ed88b56b37f3e6c731dfb7f0961f44eb01004"
+  "scripts/screen-realms-chrome-control.mjs": "30045be9930d2ed885c191c9139ed88b56b37f3e6c731dfb7f0961f44eb01004",
+  "scripts/editable-designmode-chrome-control.mjs": "e56233eab6d57924bb0d21bacb9f8b650deb670a2a45ec62baa83f6e1b1d4b1a"
 }

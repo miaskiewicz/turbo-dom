@@ -232,6 +232,8 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
+#[path = "focus_selector.rs"]
+mod focus_selector;
 pub use editing::{
     editing_user_input, editing_user_input_outcome, keyboard_delete_content, EditingInputOutcome,
     KeyboardDeleteOutcome,
@@ -636,6 +638,8 @@ struct DomState {
     event_handlers: event_handlers::State,
     document_base: document_base::State,
     popover: html_popover::State,
+    /// How focus last moved in this document, for `:focus-visible`.
+    focus_modality: focus_selector::Modality,
     pointer: pointer_events::State,
     activation: user_activation_gates::State,
     view_transitions: view_transitions::State,
@@ -925,7 +929,7 @@ fn take_dom() -> SavedDom {
         dom: DOM.with(|d| d.borrow_mut().take()),
         styles: STYLE.with(|d| std::mem::take(&mut *d.borrow_mut())),
         listeners: LISTENERS.with(|d| std::mem::take(&mut *d.borrow_mut())),
-        active: ACTIVE.with(|d| d.borrow_mut().take()),
+        active: replace_active(None),
     }
 }
 
@@ -933,7 +937,7 @@ fn put_dom(saved: SavedDom) {
     DOM.with(|d| *d.borrow_mut() = saved.dom);
     STYLE.with(|d| *d.borrow_mut() = saved.styles);
     LISTENERS.with(|d| *d.borrow_mut() = saved.listeners);
-    ACTIVE.with(|d| *d.borrow_mut() = saved.active);
+    replace_active(saved.active);
 }
 
 struct DomScope(u64);
@@ -1246,6 +1250,7 @@ fn parse_html_tree_with<'s>(
             event_handlers: Default::default(),
             document_base,
             popover: Default::default(),
+            focus_modality: Default::default(),
             pointer: Default::default(),
             activation: Default::default(),
             view_transitions: Default::default(),
@@ -4404,7 +4409,7 @@ pub(super) struct SelectorWork {
     pub(super) grammar_parses: std::cell::Cell<usize>,
     pub(super) rewrites: std::cell::Cell<usize>,
     /// State-dependent selector transforms run (popover, dialog, interest, form, view
-    /// transition): each parses the selector.
+    /// transition, fragment target, focus): each parses the selector.
     pub(super) transforms: std::cell::Cell<usize>,
     /// Object-coercion helper entries; primitive selector arguments bypass this work.
     pub(super) coercion_helpers: std::cell::Cell<usize>,
@@ -4470,7 +4475,7 @@ thread_local! {
 }
 
 /// Which state-dependent selector transforms can change (or reject) `selector`: bit 0
-/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target. A property of the text,
+/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target, 6 focus. A property of the text,
 /// kept per selector (the map is dropped past 4096 entries).
 fn transform_mask(selector: &str) -> u8 {
     if let Some(mask) = TRANSFORM_MASKS.with(|masks| masks.borrow().get(selector).copied()) {
@@ -4481,7 +4486,8 @@ fn transform_mask(selector: &str) -> u8 {
         | u8::from(interest_invokers::applies(selector)) << 2
         | u8::from(form_pseudo::applies(selector)) << 3
         | u8::from(view_transitions::applies(selector)) << 4
-        | u8::from(fragment_target::applies(selector)) << 5;
+        | u8::from(fragment_target::applies(selector)) << 5
+        | u8::from(focus_selector::applies(selector)) << 6;
     TRANSFORM_MASKS.with(|masks| {
         let mut masks = masks.borrow_mut();
         if masks.len() >= 4096 {
@@ -4580,7 +4586,7 @@ fn rewrite_pseudo_selector_stages(
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
     let mut rewritten = false;
-    for bit in 0..6u8 {
+    for bit in 0..7u8 {
         if !rewritten && mask & (1 << bit) == 0 {
             continue;
         }
@@ -4592,7 +4598,8 @@ fn rewrite_pseudo_selector_stages(
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             4 => view_transitions::selector(scope, node, &transformed)?,
-            _ => fragment_target::selector(node, &transformed)?,
+            5 => fragment_target::selector(node, &transformed)?,
+            _ => focus_selector::selector(scope, node, &transformed)?,
         };
         receipt.check()?;
         if next != transformed {
@@ -5244,6 +5251,25 @@ thread_local! {
     static ACTIVE: RefCell<Option<Handle>> = const { RefCell::new(None) };
     static FOCUS_SEQUENCE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+/// Every change of the focused element goes through here (or [`replace_active`]): `:focus`,
+/// `:focus-visible` and `:focus-within` read it, so the live-state epoch moves and cached
+/// computed styles drop.
+fn set_active(next: Option<Handle>) -> Option<Handle> {
+    let previous = replace_active(next);
+    if next.is_some() && previous != next {
+        focus_selector::focus_gained();
+    }
+    previous
+}
+/// A change of the active element that is not focus moving: a realm switch parking or restoring
+/// it, an install or a reset clearing it. No focus modality is involved.
+fn replace_active(next: Option<Handle>) -> Option<Handle> {
+    let previous = ACTIVE.with(|active| active.replace(next));
+    if previous != next {
+        bump_style_state();
+    }
+    previous
+}
 fn focus_changed() -> u64 {
     FOCUS_SEQUENCE.with(|sequence| {
         let next = sequence.get().wrapping_add(1);
@@ -5350,7 +5376,7 @@ fn focus_removal_start<'s>(
     let active = focus_removal_target(root, include_root)?;
     // Pin the wrapper through both events even if the first listener detaches/collects it.
     let node = wrap(scope, active);
-    ACTIVE.with(|value| *value.borrow_mut() = None);
+    set_active(None);
     if new_sequence {
         focus_changed();
     }
@@ -5386,7 +5412,7 @@ fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>)
         if !visited.insert(dom_id_of(scope, document)) {
             return;
         }
-        current = ACTIVE.with(|value| value.replace(None)).and_then(|handle| {
+        current = set_active(None).and_then(|handle| {
             let node = wrap(scope, handle);
             document_stream::focus_child_document(scope, node)
         });
@@ -5419,7 +5445,7 @@ fn focus_child_blur<'s>(
             continue;
         }
         let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
-        ACTIVE.with(|value| *value.borrow_mut() = None);
+        set_active(None);
         if let Some(node) = active {
             focus_event(scope, node, "blur", None);
             focus_event(scope, node, "focusout", None);
@@ -5428,7 +5454,7 @@ fn focus_child_blur<'s>(
             for (document, frame) in ancestors {
                 let _owner = DomScope::for_object(scope, document);
                 if ACTIVE.with(|value| *value.borrow()) == handle_of(scope, frame) {
-                    ACTIVE.with(|value| *value.borrow_mut() = None);
+                    set_active(None);
                 }
             }
         }
@@ -5463,7 +5489,7 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
             return false;
         };
         let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
-        let previous = ACTIVE.with(|value| value.replace(None));
+        let previous = set_active(None);
         if let Some(previous) = previous.filter(|&node| node != handle) {
             let node = wrap(scope, previous);
             if !focus_child_blur(scope, node) {
@@ -5489,7 +5515,7 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
         else {
             return false;
         };
-        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        set_active(Some(handle));
         document = wrap(
             scope,
             with_tree(|tree| tree.root()).expect("installed parent"),
@@ -5542,15 +5568,19 @@ fn el_focus<'s>(
     let previous_frame = previous
         .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
     if !previous_frame {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
-    let sequence = focus_changed();
+    let mut sequence = focus_changed();
     let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
     if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
     if let Some(p) = previous {
         focus_event(scope, p, "blur", Some(node));
+        // A nested focus that was cleared no longer owns the focus change.
+        if ACTIVE.with(|active| active.borrow().is_none()) {
+            sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        }
         let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
         focus_event(scope, p, "focusout", related);
     }
@@ -5577,7 +5607,7 @@ fn el_focus<'s>(
         else {
             return;
         };
-        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        set_active(Some(handle));
         focus_event(scope, node, "focus", previous);
         if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
             focus_event(scope, node, "focusin", previous);
@@ -5597,7 +5627,7 @@ fn el_blur<'s>(
     if ACTIVE.with(|a| *a.borrow()) != Some(h) {
         return;
     }
-    ACTIVE.with(|a| *a.borrow_mut() = None);
+    set_active(None);
     focus_changed();
     focus_event(scope, args.this(), "blur", None);
     focus_event(scope, args.this(), "focusout", None);
@@ -5617,7 +5647,7 @@ fn get_active_element(
     let active = ACTIVE.with(|a| *a.borrow());
     let active = active.filter(|&h| with_tree(|t| is_connected(t, h)).unwrap_or(false));
     if active.is_none() {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
     // Focus inside shadow trees is retargeted to the document-level host.
     let active = active.and_then(|h| with_tree(|t| shadow_html::retarget(t, h, t.root())));
@@ -7967,6 +7997,9 @@ fn el_dispatch_event<'s>(
     event_handlers::refresh(scope, target, &format!("on{ty}"));
     let bubbles = get_bool_prop(scope, record, "bubbles");
     let trusted = args.data().is_true();
+    if trusted {
+        focus_selector::before_dispatch(scope, record, &ty);
+    }
     let yes = v8::Boolean::new(scope, true);
     let no = v8::Boolean::new(scope, false);
     let trusted = v8::Boolean::new(scope, trusted);
@@ -8204,6 +8237,9 @@ fn el_dispatch_event<'s>(
         interest_invokers::observe(scope, event_obj, target, &ty);
         if not_prevented && ty == "keydown" {
             focus_group::keydown(scope, event_obj, target);
+        }
+        if not_prevented && ty == "mousedown" {
+            focus_selector::pointer_pressed();
         }
     }
 
@@ -13007,6 +13043,7 @@ fn window_dom_state(
         event_handlers: Default::default(),
         document_base,
         popover: Default::default(),
+        focus_modality: Default::default(),
         pointer: Default::default(),
         activation: Default::default(),
         view_transitions: Default::default(),
@@ -13124,7 +13161,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     }
     STYLE.with(|s| s.borrow_mut().clear());
     LISTENERS.with(|s| s.borrow_mut().clear());
-    ACTIVE.with(|s| *s.borrow_mut() = None);
+    replace_active(None);
     clear_selector_memo();
     let el_template = {
         let t = build_el_template(scope);
@@ -13826,6 +13863,7 @@ pub fn reset() {
     let _ = LISTENERS.try_with(|s| s.borrow_mut().clear());
     event_listeners::reset_node_subscriptions();
     let _ = ACTIVE.try_with(|a| *a.borrow_mut() = None);
+    let _ = STYLE_STATE_EPOCH.try_with(|epoch| epoch.set(epoch.get() + 1));
     clear_selector_memo();
     if log_enabled() {
         dump_missing();

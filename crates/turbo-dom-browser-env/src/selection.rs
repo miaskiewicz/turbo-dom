@@ -1257,7 +1257,7 @@ fn text<'s>(
 }
 
 /// The editing host of `node` (nearest contenteditable ancestor chain root) or null.
-fn editing_host(tree: &Tree, node: Handle) -> Option<Handle> {
+pub(super) fn editing_host(tree: &Tree, node: Handle) -> Option<Handle> {
     let mut current = Some(if tree.node_type_id(node) == 1 {
         node
     } else {

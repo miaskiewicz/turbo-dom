@@ -591,3 +591,120 @@ fn public_character_data_rechecks_length_after_offset_coercion() {
         );
     });
 }
+
+#[test]
+fn public_contenteditable_attribute_changes_invalidate_inherited_state() {
+    with_page(|scope| {
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+                const parent=document.createElement('div'),child=document.createElement('span');
+                parent.append(child);document.body.append(parent);
+                const results=[];
+                parent.setAttribute('CONTENTEDITABLE','TrUe');results.push(child.isContentEditable);
+                child.setAttribute('contenteditable','false');results.push(child.isContentEditable);
+                child.removeAttribute('contenteditable');
+                parent.setAttribute('contenteditable','plaintext-only');results.push(child.isContentEditable);
+                parent.removeAttribute('contenteditable');results.push(child.isContentEditable);
+                return JSON.stringify(results);
+            })()"#
+            ),
+            "[true,false,true,false]"
+        );
+    });
+}
+
+#[test]
+fn public_focus_reentry_keeps_redirect_or_resumes_after_clear() {
+    with_page(|scope| {
+        let actual = json(
+            scope,
+            r#"(() => {
+          const out=[];
+          for (const clear of [false,true]) {
+            document.body.innerHTML='<input id=a><input id=b><input id=c>';
+            const [a,b,c]=document.querySelectorAll('input');
+            b.focus(); const rows=[];
+            const record=e=>rows.push([e.type,e.target.id,e.relatedTarget?.id??null,e.isTrusted]);
+            for(const type of ['blur','focus','focusin','focusout']) document.addEventListener(type,record,true);
+            b.addEventListener('blur',()=>{c.focus();if(clear)c.blur();},{once:true});
+            a.focus();
+            for(const type of ['blur','focus','focusin','focusout']) document.removeEventListener(type,record,true);
+            out.push({active:document.activeElement.id,rows});
+          }
+          return JSON.stringify(out);
+        })()"#,
+        );
+        let expected = serde_json::json!([
+            {"active":"c","rows":[["blur","b","a",true],["focus","c",null,true],["focusin","c",null,true],["focusout","b",null,true]]},
+            {"active":"a","rows":[["blur","b","a",true],["focus","c",null,true],["focusin","c",null,true],["blur","c",null,true],["focusout","c",null,true],["focusout","b","a",true],["focus","a","b",true],["focusin","a","b",true]]}
+        ]);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&actual).unwrap(),
+            expected
+        );
+    });
+}
+
+#[test]
+fn public_contenteditable_boundaries_keep_designmode_profiles_separate() {
+    for mode in [DomConformance::default(), DomConformance::Spec] {
+        with_page(|scope| {
+            set_dom_conformance(scope, mode);
+            let actual = json(
+                scope,
+                r#"(() => {
+              const parent=document.createElement('div'),child=document.createElement('span'),other=document.createElement('div');
+              parent.append(child);document.body.append(parent,other);const rows=[];
+              const read=()=>rows.push(child.isContentEditable);
+              read();parent.contentEditable='true';read();other.append(child);read();other.contentEditable='plaintext-only';read();
+              const inert=document.implementation.createHTMLDocument('other');inert.body.append(inert.adoptNode(child));read();
+              inert.designMode='on';read();child.contentEditable='false';read();child.contentEditable='inherit';read();inert.designMode='off';read();
+              document.body.append(document.adoptNode(child));child.style.setProperty('-webkit-user-modify','read-write');read();child.style.removeProperty('-webkit-user-modify');read();
+              const style=document.createElement('style');style.textContent='.editable{-webkit-user-modify:read-write}';document.head.append(style);
+              child.className='editable';read();child.className='';read();
+              return JSON.stringify(rows);
+            })()"#,
+            );
+            let expected = if mode == DomConformance::Spec {
+                "[false,true,false,true,false,true,false,true,false,false,false,false,false]"
+            } else {
+                "[false,true,false,true,false,true,true,true,false,false,false,false,false]"
+            };
+            assert_eq!(actual, expected);
+        });
+    }
+}
+
+#[test]
+fn public_designmode_root_host_and_shadow_boundaries_are_live() {
+    for mode in [DomConformance::default(), DomConformance::Spec] {
+        with_page(|scope| {
+            set_dom_conformance(scope, mode);
+            let actual = json(
+                scope,
+                r#"(() => {
+              const doc=document.implementation.createHTMLDocument('root');
+              doc.designMode='on';doc.documentElement.contentEditable='false';
+              const child=doc.createElement('span');doc.body.append(child);
+              const rows=[doc.documentElement.isContentEditable,child.isContentEditable];
+              child.contentEditable='false';rows.push(child.isContentEditable);
+              child.remove();rows.push(child.isContentEditable);
+              const host=doc.createElement('div');doc.body.append(host);const root=host.attachShadow({mode:'open'});
+              const inner=doc.createElement('span');root.append(inner);rows.push(inner.isContentEditable);
+              doc.designMode='off';rows.push(doc.documentElement.isContentEditable);
+              return JSON.stringify(rows);
+            })()"#,
+            );
+            assert_eq!(
+                actual,
+                if mode == DomConformance::Spec {
+                    "[true,true,false,false,false,false]"
+                } else {
+                    "[true,true,true,false,false,false]"
+                }
+            );
+        });
+    }
+}
