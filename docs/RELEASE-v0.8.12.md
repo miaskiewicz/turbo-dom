@@ -12,6 +12,7 @@ No release PR, tag, remote CI dispatch or publication is authorized for this rou
 - [x] Assign 27 no-fork issues to GitHub v0.8.12; keep #613/#682 in v0.9.0 pending fork-boundary verification.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
+- [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
@@ -50,7 +51,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Needs current-source reproduction and full acceptance review |
 | [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
-| [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Needs current-source reproduction and full acceptance review |
+| [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Needs current-source reproduction and full acceptance review |
 | [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
@@ -58,7 +59,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Needs current-source reproduction and full acceptance review |
 | [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
 
-| [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Needs current-source reproduction and full acceptance review |
+| [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Fixed locally in batch 3; native public reads/private export ignore guest String; original npm CSSConditionRule WPT remains unsupported |
 
 | [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Needs current-source reproduction and full acceptance review |
 
@@ -112,9 +113,33 @@ counted as WPT passes. Encoding counts stay outside the DOM-only denominator.
 See `docs/evidence/dom-conformance-v0.8.12/batch2/` and
 `harness/dom-wpt/evidence/v0.8.12-batch2/final-inputs/`.
 
-Next batch: #684 named iframe WindowProxy lookup and #694 captured CSS string
-conversion. There are23other no-fork issue tickets still pending after batch2.
-No issue is closed yet; no PR, push, tag or publication has been made.
+## Batch 3 complete
 
-Remaining issue fixes, version bump, complete release documentation and final
-release gates are still pending. No release PR, push, tag or publication.
+Feature commit: `e4ffbe8b67a7d81985626e652e1cf1c2ae380664`.
+Local release merge: `1c75dd59bbfcef5bf15bcf69514618d4c2165089`.
+
+#684 and #694 are fixed locally. Native Window naming now uses the genuine
+private provider, live target names and full owner/serial/generation guards.
+Weak references prevent removed iframe retention. Captured String protects
+both public media-condition reads and genuine private stylesheet export.
+Independent Chrome controls retain the native strict/Chrome duplicate-order
+split. No V8 fork or SDK update was made.
+
+Validation:23unique scoped native tests plus3core profile tests;42profile/registry
+JS tests; strict browser all-target Clippy and repository complexity gates;
+ordinary NAPI addon build; normal npm hook2775pass/0fail,7existing optional skips,
+2existing TODOs,100%lines/functions and97.49%branches.
+
+The additional5HTML/CSS WPT sources have11subtests. Rust strict, Rust Chrome and
+pinned Chrome pass11. npm with native/WASM parsers in both profiles passes10
+and records1unsupported original CSSConditionRule failure. No fake grouping
+interface or modified assertion hides that existing npm CSSOM gap. These
+counts stay outside the DOM-only inventory.
+
+See `docs/evidence/dom-conformance-v0.8.12/batch3/` and
+`harness/dom-wpt/evidence/v0.8.12-batch3/final/`.
+
+Six no-fork issue tickets are now fixed locally;21remain. Next pair:#680native
+listener termination and#681radio indeterminate adoption. Version bump,
+complete release documentation and final release gates remain pending.
+No public issue closures, PR, push, tag or publication for v0.8.12.

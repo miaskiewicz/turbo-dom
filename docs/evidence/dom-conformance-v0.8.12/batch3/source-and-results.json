@@ -180,5 +180,38 @@
     "WASM parser artifact reused from batch2; no new WASM parser/codec behavior is claimed.",
     "Native Rust/JS and FFI behavior tested; no unsupported100% native JavaScript or whole-browser coverage claim.",
     "Normal npm coverage hook is enforced by the commit; final release checklist records its outcome."
-  ]
+  ],
+  "featureCommit": "e4ffbe8b67a7d81985626e652e1cf1c2ae380664",
+  "releaseMerge": "1c75dd59bbfcef5bf15bcf69514618d4c2165089",
+  "normalHook": {
+    "status": 0,
+    "tests": 2784,
+    "pass": 2775,
+    "fail": 0,
+    "existingOptionalSkips": 7,
+    "existingTodos": 2,
+    "linePercent": 100,
+    "branchPercent": 97.49,
+    "functionPercent": 100,
+    "log": "commit-hook.log.gz",
+    "sha256": "36fa2c6fcd04477f488acfe838d6676c235fbd2e79121a1952efdfe2b4d702fb"
+  },
+  "persistentArtifacts": {
+    "turbo-dom-parser.darwin-arm64.node": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch3-artifacts/turbo-dom-parser.darwin-arm64.node",
+      "sha256": "c6e1640109530a7c278e161a1d990cdfeac6e50c18dee9781cba1ab9590e1265"
+    },
+    "target/debug/examples/parity_probe": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch3-artifacts/target/debug/examples/parity_probe",
+      "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59"
+    },
+    "pkg/turbo_dom_parser_bg.wasm": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch3-artifacts/pkg/turbo_dom_parser_bg.wasm",
+      "sha256": "1fd21c410a34e91ef485453e6d17699b93bc5a4dd7c141ecf402dba789a16954"
+    },
+    "pkg/turbo_dom_parser.js": {
+      "path": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch3-artifacts/pkg/turbo_dom_parser.js",
+      "sha256": "654c5ca20418591d0993a375f7e1c404ff3a4befa76a96aa6f5aa3badd44f4fe"
+    }
+  }
 }
