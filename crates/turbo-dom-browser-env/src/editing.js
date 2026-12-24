@@ -227,7 +227,13 @@
     let el = isElement(start) ? start : parentOf(start);
     for (; el !== null && typeOf(el) === 1; el = parentOf(el)) {
       const r = contentEditableFromAttr(el);
-      if (r !== undefined) return { done: true, value: r };
+      if (r !== undefined) {
+        if (r === null) {
+          const parent = parentOf(el);
+          if (parent !== null && typeOf(parent) === 9 && designModeOf(parent) === 'on') return { done: true, value: 'rich' };
+        }
+        return { done: true, value: r };
+      }
     }
     return { done: false, value: el };
   }
@@ -3051,7 +3057,7 @@
       if (owner === null || designModeOf(owner) !== 'on' || apply(getRootF, this, []) !== owner) return false;
       // DOM-DEVIATION:designmode-editable-false
       // Chrome ignores false descendants in designMode; the standard does not.
-      return !specMode(this, 'designmode-editable-false') || parentOf(this) === owner;
+      return !specMode(this, 'designmode-editable-false');
     }, 'get isContentEditable', 0),
   });
 

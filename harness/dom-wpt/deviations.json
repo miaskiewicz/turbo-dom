@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6634
+          "line": 6632
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6635
+          "line": 6633
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6636
+          "line": 6634
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6637
+          "line": 6635
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6638
+          "line": 6636
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6639
+          "line": 6637
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6640
+          "line": 6638
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6641
+          "line": 6639
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6642
+          "line": 6640
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6643
+          "line": 6641
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6644
+          "line": 6642
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6645
+          "line": 6643
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6646
+          "line": 6644
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6647
+          "line": 6645
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6924
+          "line": 6922
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6506
+          "line": 6504
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7325
+        "line": 7323
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3878
+        "line": 3876
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7297
+        "line": 7295
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1182,7 +1182,7 @@
       "rationale": "The linked editable-node definition excludes a contenteditable=false descendant, while the independently pinned Chrome 158 control treats that descendant as editable whenever its document has designMode enabled. The native getter retains the strict rule in spec mode and uses the observed browser rule only in Chrome mode.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/editing.js",
-        "line": 3052
+        "line": 3058
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.12/editable-designmode/README.md"

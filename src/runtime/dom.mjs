@@ -2852,15 +2852,14 @@ export class Element extends Node {
   set inert(value) { if (value) this.setAttribute('inert', ''); else this.removeAttribute('inert'); }
   get hidden() { return this.hasAttribute('hidden'); } set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
   get role() { return this.getAttribute('role'); } set role(v) { this.setAttribute('role', v); }
+  // exposeInterface applies the same private brand check to each accessor.
   get contentEditable() {
-    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     const raw = readPrivateElementPlainAttribute(this, 'contenteditable');
     const value = raw === null ? 'inherit' : asciiLowerAttributeName(raw);
     if (value === '') return 'true';
     return value === 'true' || value === 'false' || value === 'plaintext-only' ? value : 'inherit';
   }
   set contentEditable(value) {
-    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
     const keyword = asciiLowerAttributeName(`${value}`);
     if (keyword === 'inherit') cssOriginApply(METHOD.removeAttribute, this, ['contenteditable']);
@@ -2868,7 +2867,6 @@ export class Element extends Node {
     else throw domError('SyntaxError', 'Invalid contentEditable value');
   }
   get isContentEditable() {
-    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
     for (let node = this; cssNativeElementBrand(node); node = privateParent(node)) {
       const raw = readPrivateElementPlainAttribute(node, 'contenteditable');
       if (raw === null) continue;

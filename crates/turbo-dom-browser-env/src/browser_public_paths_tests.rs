@@ -676,3 +676,35 @@ fn public_contenteditable_boundaries_keep_designmode_profiles_separate() {
         });
     }
 }
+
+#[test]
+fn public_designmode_root_host_and_shadow_boundaries_are_live() {
+    for mode in [DomConformance::default(), DomConformance::Spec] {
+        with_page(|scope| {
+            set_dom_conformance(scope, mode);
+            let actual = json(
+                scope,
+                r#"(() => {
+              const doc=document.implementation.createHTMLDocument('root');
+              doc.designMode='on';doc.documentElement.contentEditable='false';
+              const child=doc.createElement('span');doc.body.append(child);
+              const rows=[doc.documentElement.isContentEditable,child.isContentEditable];
+              child.contentEditable='false';rows.push(child.isContentEditable);
+              child.remove();rows.push(child.isContentEditable);
+              const host=doc.createElement('div');doc.body.append(host);const root=host.attachShadow({mode:'open'});
+              const inner=doc.createElement('span');root.append(inner);rows.push(inner.isContentEditable);
+              doc.designMode='off';rows.push(doc.documentElement.isContentEditable);
+              return JSON.stringify(rows);
+            })()"#,
+            );
+            assert_eq!(
+                actual,
+                if mode == DomConformance::Spec {
+                    "[true,true,false,false,false,false]"
+                } else {
+                    "[true,true,true,false,false,false]"
+                }
+            );
+        });
+    }
+}

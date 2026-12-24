@@ -55,3 +55,10 @@ Rust conformance-profile unit tests and strict browser-env Clippy pass. Final
 batch acceptance still requires the post-fix full npm gate, source-specific WPT
 reports and a clean local merge. Earlier
 passing diagnostics are retained separately under `.evidence/release-0.8.12`.
+
+The final round-2 check also covers a false root HTML editing host, descendants
+inheriting from it, detached nodes and shadow roots. Public npm editing accessors
+rely on `exposeInterface`'s private receiver-brand Proxy. The extra inner checks
+used the identical predicate and could never fail after that Proxy accepted the
+receiver. They were removed; foreign-receiver tests still throw before entry.
+No coverage exclusions or weaker floors were introduced.
