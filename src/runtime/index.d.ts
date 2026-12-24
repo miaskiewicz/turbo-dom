@@ -17,6 +17,10 @@ export interface ParserBinding {
     declaration?: string | null;
     wellFormed: boolean;
   };
+  /** Shared codec capability. Required for fatal decoding and ISO-2022-JP. */
+  TextDecoderState?: new(label: Uint8Array) => {
+    decode(bytes: Uint8Array, last: boolean, fatal: boolean): string | null | undefined;
+  };
   [key: string]: unknown;
 }
 

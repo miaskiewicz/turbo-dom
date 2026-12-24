@@ -1,0 +1,107 @@
+{
+  "js": {
+    "totalLineCount": 241,
+    "totalBranchCount": 84,
+    "totalFunctionCount": 20,
+    "coveredLineCount": 241,
+    "coveredBranchCount": 84,
+    "coveredFunctionCount": 20,
+    "coveredLinePercent": 100,
+    "coveredBranchPercent": 100,
+    "coveredFunctionPercent": 100
+  },
+  "rust": {
+    "lines": {
+      "count": 177,
+      "covered": 177,
+      "percent": 100
+    },
+    "functions": {
+      "count": 19,
+      "covered": 19,
+      "percent": 100
+    },
+    "instantiations": {
+      "count": 19,
+      "covered": 19,
+      "percent": 100
+    },
+    "regions": {
+      "count": 262,
+      "covered": 261,
+      "notcovered": 1,
+      "percent": 99.61832061068702
+    },
+    "branches": {
+      "count": 10,
+      "covered": 10,
+      "notcovered": 0,
+      "percent": 100
+    },
+    "mcdc": {
+      "count": 0,
+      "covered": 0,
+      "notcovered": 0,
+      "percent": 0
+    }
+  },
+  "rustMappedBranches": [
+    [
+      75,
+      64,
+      75,
+      69,
+      5,
+      1,
+      0,
+      0,
+      4
+    ],
+    [
+      36,
+      12,
+      36,
+      25,
+      3,
+      160,
+      0,
+      0,
+      4
+    ],
+    [
+      54,
+      24,
+      54,
+      29,
+      160,
+      1,
+      0,
+      0,
+      4
+    ],
+    [
+      54,
+      33,
+      54,
+      45,
+      141,
+      19,
+      0,
+      0,
+      4
+    ],
+    [
+      60,
+      60,
+      60,
+      65,
+      19,
+      1,
+      0,
+      0,
+      4
+    ]
+  ],
+  "scope": "Targeted unit tests. JS counts are Node/V8 mapped branches. Rust uses nightly LLVM23 real branch instrumentation. Neither tool claims MC/DC. Rust error propagation after output-capacity planning has one uncovered micro-region (a question-mark return), although all mapped lines and branch arms are covered. The overflowing size planner itself and actual input/output allocation failures are tested. FFI bindings are covered by native/WASM Node boundary tests, not claimed as Rust unit branch coverage.",
+  "profileNote": "The focused run covers new shared-input enum/key/parse paths via exhaustive profile tests. Whole existing conformance_profile.rs is95.57% lines in this filtered run; no whole-module100% claim."
+}

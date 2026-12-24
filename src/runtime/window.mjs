@@ -1,3 +1,4 @@
+import {createProfileTextDecoder,isProfileTextDecoder} from './text-decoder-profile.mjs';
 import {Touch,TouchList} from './touch-device.mjs';
 import {OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack, canvasClone} from './canvas.mjs';
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
@@ -452,7 +453,7 @@ export function unbindNativeCssInstalledWindow(document,target){
 }
 function originalBaseCodec(base,name){
  const own=cssWindowDescriptor(base,name),value=own??cssWindowDescriptor(STATIC_BASE,name);
- return !!value&&cssWindowOwn(value,'value')&&originalTextCodecValue(name,value.value);
+ return !!value&&cssWindowOwn(value,'value')&&(originalTextCodecValue(name,value.value)||(name==='TextDecoder'&&isProfileTextDecoder(value.value)));
 }
 export function nativeCssInstalledCodecSafe(name,field){
   const entry=cssWindowApply(cssWindowGet,cssInstalledTargets,[globalThis]);
@@ -623,14 +624,15 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm}=windowRealms(document,observable,ownedRequest);
-  const pendingTextRealm={__proto__:null,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
+  const pendingTextRealm={__proto__:null,TextDecoder:true,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
-      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
+      windowDefine(target,key,{__proto__:null,value:key==='TextDecoder'?createProfileTextDecoder(documentUsesStandard(document,'text-decoder-fatal-reset'),documentUsesStandard(document,'text-decoder-shared-input')):textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
   const base = {
+    TextDecoder: STATIC_BASE.TextDecoder,
     document,
     EventTarget: WindowEventTarget,
     AbortController: abortConstructors ? abortConstructors.Controller : AbortController, AbortSignal: abortConstructors ? abortConstructors.Signal : AbortSignal,

@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "context": "http://localhost/codec-input-control, COOP:same-origin, COEP:require-corp, crossOriginIsolated=true",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/text-decoder-input-0812-chrome-control.mjs",
+    "sha256": "f03811fd2a8a3f3e0804d8eac569b6d4acee5aa4dcabd62622fe894313e0fe18"
+  },
+  "probeSha256": "7cfe1d5b83515c93a12769a2adeed64301a61328145beaae943300360c5e9fed",
+  "chromeObserved": [
+    {
+      "name": "undefined",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "null",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "plain object",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "proxy view",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "array buffer",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "view offset",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "data view",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "detached buffer",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached typed",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached data",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detach in stream getter",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "grow buffer in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "shrink tracking view in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "out of bounds data view",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "fixed shared buffer",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "fixed shared typed",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "fixed shared data",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "growable shared buffer",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "growable shared typed",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "growable shared data",
+      "error": "TypeError",
+      "reads": 0
+    }
+  ],
+  "standardExpected": [
+    {
+      "name": "undefined",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "null",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "plain object",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "proxy view",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "array buffer",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "view offset",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "data view",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "detached buffer",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached typed",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached data",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detach in stream getter",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "grow buffer in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "shrink tracking view in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "out of bounds data view",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "fixed shared buffer",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "fixed shared typed",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "fixed shared data",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "growable shared buffer",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "growable shared typed",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "growable shared data",
+      "error": "TypeError",
+      "reads": 0
+    }
+  ],
+  "controls": [
+    {
+      "id": "text-decoder-shared-input",
+      "test": {
+        "kind": "direct",
+        "id": "text-decoder-shared-input"
+      },
+      "chromeObserved": [
+        {
+          "name": "fixed shared buffer",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "fixed shared typed",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "fixed shared data",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "growable shared buffer",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "growable shared typed",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "growable shared data",
+          "error": "TypeError",
+          "reads": 0
+        }
+      ],
+      "standardExpected": [
+        {
+          "name": "fixed shared buffer",
+          "value": "AB",
+          "reads": 1
+        },
+        {
+          "name": "fixed shared typed",
+          "value": "AB",
+          "reads": 1
+        },
+        {
+          "name": "fixed shared data",
+          "value": "AB",
+          "reads": 1
+        },
+        {
+          "name": "growable shared buffer",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "growable shared typed",
+          "error": "TypeError",
+          "reads": 0
+        },
+        {
+          "name": "growable shared data",
+          "error": "TypeError",
+          "reads": 0
+        }
+      ]
+    }
+  ],
+  "inputOracleNote": "Fixed shared input follows the Encoding Standard AllowSharedBufferSource typedef only in spec mode. The pinned Chrome rejects it. Both modes reject resizable/growable input under Web IDL."
+}

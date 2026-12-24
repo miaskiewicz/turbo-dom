@@ -1,0 +1,165 @@
+{
+  "branch": "codex/0812-batch2-codecs",
+  "baseCommit": "f35724d936fa90026262f5a353acb82098d3ed28",
+  "note": "Working source receipt before normal local commit; source hashes bind the reviewed implementation, not a publication claim. FFI is integration-tested; no Rust FFI unit-branch percentage is claimed.",
+  "sourceSha256": {
+    "Cargo.toml": "e7d25cef227632ec84a37af0d5a029a1ca8fe5e6409e9d8e1ec4adf4be307f6a",
+    "Cargo.lock": "c5484821f43eb9f5722ccca32ca435c30238937ad71b7561c4d23a838508ab82",
+    "crates/turbo-dom/Cargo.toml": "ed451ecc09fdd86d6fccc1c66e5e41ade99f2bcbcbe2b396965a4f89e2568839",
+    "crates/turbo-dom/src/lib.rs": "a8d0c6ac9e0f7a415394cc0fd4be95dde0ff0da1fb19f874df59040979a2c97a",
+    "crates/turbo-dom/src/text_codec.rs": "ff160c701b73626fad88f9e4c7137d8ce8d0dd23d39e6bb97c1ad98112ecda79",
+    "crates/turbo-dom/src/rtdom/bench.rs": "810637e757782f5ebc0cdc7317be48349322e9198785515df77f8c8232d111b0",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "79c9945732200bb5256248e67aff9567e1ac77a1df00cc1a93701944380aadae",
+    "crates/turbo-dom-browser-env/Cargo.toml": "0e3ddb104c54b0498e34febdd67841abb9b6b59ec1fe3552b618321823d1ded2",
+    "crates/turbo-dom-browser-env/src/text_codecs.rs": "7c63d34a77dca6c776b02582f767640ece04d743bbb25eb9df9f256ed2aa62ec",
+    "crates/turbo-dom-browser-env/src/platform_globals.js": "e2379bc3b3f61e654234fb8994255c773d6b6adc4a191d8842f86edd1189f36b",
+    "crates/turbo-dom-browser-env/src/platform_globals_tests.rs": "787c2635fd3c0bc531213d27c755042ab2d664c8a268c99f28711c91d35c0590",
+    "crates/turbo-dom-browser-env/src/iso2022_fatal_recovery_probe.js": "2f97c98231a33774d5c7ada1442e156576d70b303e1d5261595844fc22265443",
+    "crates/turbo-dom-browser-env/src/text_decoder_recovery_0812_probe.js": "fcab64a29ec4e3bd310c7f76fc1a38d06321d696390f2ea27a76a7be7c12de91",
+    "crates/turbo-dom-browser-env/src/text_decoder_input_0812_probe.js": "7cfe1d5b83515c93a12769a2adeed64301a61328145beaae943300360c5e9fed",
+    "src/lib.rs": "0a7a60d884cf1a496c642ba44dd044ad9cc65c0c7a82f1a6a2223c7a9ed25050",
+    "src/text_codec_front.rs": "c117fbf18aea45b505d61f6ff564651ed73927966a9bc4fc7bef4631047475a7",
+    "src/runtime/text-decoder-profile.mjs": "9249cf122f3b77a80b4c08d76fd44352ce872ffb36c997790c96a5b6bcad102a",
+    "src/runtime/window.mjs": "358c5ec50851c9f96cb6f55bb925c21c5be9d4f8403b225abbe1f1fa71e0d706",
+    "src/runtime/parser.mjs": "1c4d3fa7472754b35d215fc534485478318863ea655ccfc50c7df0934795899b",
+    "src/runtime/conformance.mjs": "8d754f9f7574676bbba754645df479179e86af25c3db6765d61b2811eeaa0390",
+    "src/runtime/index.d.ts": "310174b3088fcc7f1c3744b6fc7d822f2d5b87a93fc265b602c0c4ced5cda972",
+    "index.js": "25c29b77da955a3cef96dbf30e4da70d9e39e06f28587135e80f8e5c182e612a",
+    "index.d.ts": "720c6acb1f200cf0bebf1282786dc1621ee15d221c7fe9724867eb730dc39ec7",
+    "harness/dom-wpt/text-codecs-run.mjs": "39d9d11d1a063ff73bfb308cba1d0b4503ecb056b84354ca99fe8bf465c94ce4",
+    "harness/dom-wpt/text-codecs-npm-host.mjs": "0e9e2d5c8c62dfa9e4873d85965cae1f6822e06e1f80af5388ca14269e3cc4af",
+    "harness/dom-wpt/text-codecs-source.mjs": "07a893bca8dee70e253848c9f10eae53c9fd459f6662016ff2e6339c80c44ad5",
+    "harness/dom-wpt/suites/text-codecs/resources.json": "bc2dd6581f06b43663c2702c7970c73aebc415e58c993086e6627fcac37d4f4e",
+    "harness/dom-wpt/suites/text-codecs/expectations.json": "3072134e5908b3ee664d4960b86a784a55d39d3e546a1d6dd99c5fd335c8e063",
+    "test/text-decoder-profiles-0812.test.mjs": "cf67b2a9e37a3ba7fc799d3a847c9a133b371140e6014fc64df9165850432fd2"
+  },
+  "artifactsSha256": {
+    "turbo-dom-parser.darwin-arm64.node": "838fdc40163fa7fdbb3169d2f14a6bb3d8cfdc0867dbd858f0e9d8d1088f172c",
+    "pkg/turbo_dom_parser_bg.wasm": "1fd21c410a34e91ef485453e6d17699b93bc5a4dd7c141ecf402dba789a16954",
+    "pkg/turbo_dom_parser.js": "654c5ca20418591d0993a375f7e1c404ff3a4befa76a96aa6f5aa3badd44f4fe",
+    "target/debug/examples/parity_probe": "fa87d7936b33a774af02085374d9db2f092983eea31ba983edc84f5371ce0bef"
+  },
+  "versions": {
+    "node --version": "v26.11.0",
+    "rustc --version": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "cargo +1.98.0 --version": "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+    "rustc +nightly --version": "rustc 1.101.0-nightly (1c3a65069 2026-11-02)"
+  },
+  "sdk": {
+    "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+    "forkChanged": false
+  },
+  "tests": {
+    "coreCodec": 10,
+    "coreProfile": 3,
+    "parserBoundaryRust": 1,
+    "nativePlatform": 24,
+    "npmCodecPerParser": 13,
+    "fullNpm": {
+      "passed": 2775,
+      "failed": 0,
+      "existingSkipped": 7,
+      "existingTodo": 2,
+      "linePercent": 100,
+      "branchPercent": 97.48,
+      "functionPercent": 100
+    }
+  },
+  "jsCodecCoverage": {
+    "totalLineCount": 241,
+    "totalBranchCount": 84,
+    "totalFunctionCount": 20,
+    "coveredLineCount": 241,
+    "coveredBranchCount": 84,
+    "coveredFunctionCount": 20,
+    "coveredLinePercent": 100,
+    "coveredBranchPercent": 100,
+    "coveredFunctionPercent": 100
+  },
+  "rustCodecCoverage": {
+    "lines": {
+      "count": 177,
+      "covered": 177,
+      "percent": 100
+    },
+    "functions": {
+      "count": 19,
+      "covered": 19,
+      "percent": 100
+    },
+    "instantiations": {
+      "count": 19,
+      "covered": 19,
+      "percent": 100
+    },
+    "regions": {
+      "count": 262,
+      "covered": 261,
+      "notcovered": 1,
+      "percent": 99.61832061068702
+    },
+    "branches": {
+      "count": 10,
+      "covered": 10,
+      "notcovered": 0,
+      "percent": 100
+    },
+    "mcdc": {
+      "count": 0,
+      "covered": 0,
+      "notcovered": 0,
+      "percent": 0
+    }
+  },
+  "profileCoverageNote": "The focused run covers new shared-input enum/key/parse paths via exhaustive profile tests. Whole existing conformance_profile.rs is95.57% lines in this filtered run; no whole-module100% claim.",
+  "wptReports": {
+    "native-spec.json": {
+      "sha256": "93f02b7275f91194cf376c5a0c57fee620d4d72e277912cadf3fdb2187b6ccfb",
+      "counts": {
+        "PASS": 57
+      }
+    },
+    "npm-native-spec.json": {
+      "sha256": "6f966f23624fde59ccef41e4e2c7edb20836956f7d722a9b6d46ebfaff9ea47d",
+      "counts": {
+        "PASS": 57
+      }
+    },
+    "npm-wasm-spec.json": {
+      "sha256": "6510e53d330ea8ea68d349537425a641c78db10e778474895608ecbdf3818e62",
+      "counts": {
+        "PASS": 57
+      }
+    },
+    "chrome-control.json": {
+      "sha256": "226a9a7b2c7eb180c76bb9b77401acb0dc034b8748cc9bd774135192922e7a6c",
+      "counts": {
+        "PASS": 53,
+        "XFAIL": 4
+      }
+    },
+    "npm-native-chrome.json": {
+      "sha256": "e6bb16d0dc9a5184b51f6d67959d592405a4544c30776a9e488ba3ae05f97850",
+      "counts": {
+        "PASS": 53,
+        "XFAIL": 4
+      }
+    },
+    "npm-wasm-chrome.json": {
+      "sha256": "fca51f86515792bec22e2fee3048f68512f794e650226c17c6fc32b095155324",
+      "counts": {
+        "PASS": 53,
+        "XFAIL": 4
+      }
+    },
+    "native-chrome.json": {
+      "sha256": "acbe723c38d0c63e7df325b3866927ee46a192c8c7197d1a4717b8486603115f",
+      "counts": {
+        "PASS": 53,
+        "XFAIL": 4
+      }
+    }
+  },
+  "scope": "4 Window WPT sources,57subtests. Worker META variants not counted. Encoding tests excluded from DOM-only833 denominator."
+}

@@ -16,7 +16,7 @@ rustc-hash = "2"
 # interceptor ShouldThrowOnError fix and Chrome Stable 158 native hooks.
 v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The DOM itself. The alias keeps the `turbo_dom_parser::` paths the binding uses.
-turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.11" }
+turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.11", features = ["text-codec"] }
 # The shared text stack (font registry, Blink-exact canvas text measurement) behind
 # canvas measureText (turbo-dom#237). Bundled faces only: the host adds the page's
 # @font-face faces and the system fonts it wants with `set_canvas_fonts`.
