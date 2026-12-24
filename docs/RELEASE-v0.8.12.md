@@ -10,15 +10,15 @@ No release PR, tag, remote CI dispatch or publication is authorized for this rou
 - [x] Snapshot all 29 open issues and their comments.
 - [x] Read and save issue comments; classify fork dependencies.
 - [x] Assign 27 no-fork issues to GitHub v0.8.12; keep #613/#682 in v0.9.0 pending fork-boundary verification.
-- [ ] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
+- [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
-- [ ] Review PR #692 round 1: correctness, selector semantics, coercion and lifecycle.
-- [ ] Fix and verify round-1 findings.
-- [ ] Review corrected PR #692 round 2: hostile inputs, realms, snapshots, bounds and performance.
-- [ ] Fix and verify round-2 findings.
-- [ ] Merge reviewed PR #692 locally into codex/release-0.8.12.
+- [x] Review PR #692 round 1: correctness, selector semantics, coercion and lifecycle.
+- [x] Fix and verify round-1 findings.
+- [x] Review corrected PR #692 round 2: hostile inputs, realms, snapshots, bounds and performance.
+- [x] Fix and verify round-2 findings.
+- [x] Merge reviewed PR #692 locally into codex/release-0.8.12.
 - [ ] Complete all no-fork issue fixes and regression checks.
 - [ ] Update all relevant crate docs and final release notes.
 - [ ] Run relevant local release gates; record exact source/results.
@@ -52,8 +52,8 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Needs current-source reproduction and full acceptance review |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Needs current-source reproduction and full acceptance review |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Needs current-source reproduction and full acceptance review |
-| [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Needs current-source reproduction and full acceptance review |
-| [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Needs current-source reproduction and full acceptance review |
+| [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
+| [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
 | [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Needs current-source reproduction and full acceptance review |
 | [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Needs current-source reproduction and full acceptance review |
 
@@ -66,3 +66,27 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 PR #692 original head: `e17234235e1fc50f00b561ae03ca03a2a24b08d6`. Isolated review checkout: `/Users/grzegorz/.codex/worktrees/pr692-adversarial/turbo-dom`. No review verdict or merge has been claimed yet.
 
 Do not infer a full issue fix from bounded subset tests or historical v0.8.11 evidence. Host integration and current runtime regressions must be checked where the issue requires them.
+
+## Batch 1 complete
+
+Local feature branch: `codex/0812-batch1-focus-editing`, final commit `8176bf8da`.
+PR #692 was merged locally with two adversarial review rounds and fixes; its
+GitHub PR was not merged to main. The release branch includes the follow-up
+focusout fix. Review and source-hashed WPT evidence are under
+`docs/evidence/dom-conformance-v0.8.12/batch1/` and
+`harness/dom-wpt/evidence/v0.8.12-batch1/final/`.
+
+The final npm hook passed: 100% line/function coverage, 97.47% branch coverage,
+zero failures (existing TODOs remain explicit). The two added HTML WPT sources
+have 25 passing subtests in each of five runs: Chrome control, Rust/npm Chrome
+and Rust/npm strict. These are not added to the DOM-only denominator.
+
+An app startup cleanup retired the external review worktree. Its complete
+startup snapshot `31138375d3a5414767ef9c7867489425038eff69` was recovered into
+repository-owned `.worktrees/0812-batch1`, with matching compiled-source hashes.
+The failed hook overlapped a recorded 1,002-second host sleep; its log is retained.
+The unchanged hook passed under a process-scoped idle-sleep guard.
+
+Next batch: #685 native ISO-2022-JP recovery and #690 npm decoder profiles.
+Remaining issue fixes, version bump, complete release documentation and final
+release gates are still pending. No release PR, push, tag or publication.
