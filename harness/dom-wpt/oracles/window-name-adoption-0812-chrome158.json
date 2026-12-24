@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/window-name-adoption-0812-chrome-control.mjs",
+    "sha256": "bf3b8b40609e22cdbd342b96e99051cf674a00c4b012c2c1139212180f751505"
+  },
+  "results": [
+    {
+      "probe": "window_named_frame_adoption_0812_probe.js",
+      "sha256": "cb3d03b23ce117abc49cc3891d16d7264f9774bc3b6e86f9f911d46f18906afa",
+      "result": {
+        "newContext": true,
+        "currentName": "adoptionSeed0812",
+        "oldSetterRetargeted": false,
+        "seedStillVisible": true
+      }
+    }
+  ]
+}

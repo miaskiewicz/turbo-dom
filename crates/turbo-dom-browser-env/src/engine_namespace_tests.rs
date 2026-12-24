@@ -218,3 +218,135 @@ fn public_engine_scripts_do_not_grow_the_bytecode_cache() {
         assert!(engine_code_cache::get(key).is_none(), "{source} was cached");
     }
 }
+
+fn standard_window_css_0812(index: usize, mut expected: serde_json::Value) -> serde_json::Value {
+    // The spec picks DOM tree order; pinned Chrome keeps navigable order.
+    if index == 0 {
+        expected[5][1] = true.into();
+    }
+    if index == 2 {
+        expected[4][2] = "other".into();
+        expected[4][3] = true.into();
+    }
+    if index == 3 {
+        for row in [1, 4] {
+            expected[row][3] = false.into();
+            expected[row][4] = true.into();
+        }
+    }
+    expected
+}
+
+fn check_window_css_0812_control(index: usize, probe: &str) {
+    use sha2::Digest;
+    let source = if index == 4 {
+        include_str!("../../../harness/dom-wpt/oracles/window-name-adoption-0812-chrome158.json")
+    } else {
+        include_str!("../../../harness/dom-wpt/oracles/window-css-0812-chrome158.json")
+    };
+    let oracle: serde_json::Value = serde_json::from_str(source).unwrap();
+    let oracle_index = if index == 4 { 0 } else { index };
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        oracle["results"][oracle_index]["sha256"]
+    );
+    crate::browser_env::tests::init_v8();
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::set_dom_conformance(scope, mode);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        v8::tc_scope!(let scope,scope);
+        let source = v8::String::new(scope, probe).unwrap();
+        let actual = v8::Script::compile(scope, source, None)
+            .and_then(|code| code.run(scope))
+            .unwrap_or_else(|| panic!("public probe failed: {:?}", scope.exception()));
+        let actual = if actual.is_promise() {
+            let promise = v8::Local::<v8::Promise>::try_from(actual).unwrap();
+            scope.perform_microtask_checkpoint();
+            assert_eq!(promise.state(), v8::PromiseState::Fulfilled);
+            promise.result(scope)
+        } else {
+            actual
+        };
+        let actual: serde_json::Value =
+            serde_json::from_str(&actual.to_rust_string_lossy(scope)).unwrap();
+        let mut expected = oracle["results"][oracle_index]["result"].clone();
+        if mode == DomConformance::Spec {
+            expected = standard_window_css_0812(index, expected);
+        }
+        assert_eq!(actual, expected, "{mode:?}");
+        reset();
+    }
+}
+
+#[test]
+fn named_frame_lookup_0812_matches_chrome_lifecycle() {
+    check_window_css_0812_control(0, include_str!("window_named_frame_0812_probe.js"));
+}
+#[test]
+fn css_condition_reads_0812_ignore_guest_string() {
+    check_window_css_0812_control(1, include_str!("css_string_capture_0812_probe.js"));
+}
+
+#[test]
+fn named_frame_detail_0812_matches_chrome_target_names() {
+    check_window_css_0812_control(2, include_str!("window_named_frame_detail_0812_probe.js"));
+}
+
+#[test]
+fn named_frame_order_0812_keeps_each_profile_distinct() {
+    check_window_css_0812_control(3, include_str!("window_named_frame_order_0812_probe.js"));
+}
+
+#[test]
+fn named_frame_0812_retirement_and_index_overflow_do_not_replay_old_names() {
+    crate::browser_env::tests::init_v8();
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::set_dom_conformance(scope, mode);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        assert_eq!(
+            page(
+                scope,
+                r#"
+          const weak=Object.getOwnPropertyDescriptor(globalThis,'WeakRef');
+          Object.defineProperty(globalThis,'WeakRef',{configurable:true,get(){throw Error('guest WeakRef')}});
+          const frame=document.createElement('iframe');frame.name='initial0812';document.body.append(frame);
+          const old=frame.contentWindow,oldSet=Object.getOwnPropertyDescriptor(old,'name').set;
+          old.name='renamed0812';if(window.renamed0812!==old||window.initial0812!==undefined)throw Error('window rename');
+          Object.defineProperty(old,'name',{configurable:true,get(){throw Error('guest child name')}});
+          if(window.renamed0812!==old)throw Error('private target lookup');
+          frame.remove();document.body.append(frame);const current=frame.contentWindow;
+          oldSet.call(old,'retired0812');
+          if(window.retired0812!==undefined||window.initial0812!==current||current===old)throw Error('retired setter');
+          const huge='x'.repeat(270000)+'\ud800';current.name=huge;
+          if(window[huge]!==current)throw Error('target name overflow');
+          current.name='small0812';if(window[huge]!==undefined||window.small0812!==current)throw Error('overflow invalidation');
+          const string=Object.getOwnPropertyDescriptor(globalThis,'String'),error=Object.getOwnPropertyDescriptor(globalThis,'TypeError');
+          try{
+            Object.defineProperty(globalThis,'String',{configurable:true,get(){throw Error('guest String')}});
+            Object.defineProperty(globalThis,'TypeError',{configurable:true,get(){throw Error('guest TypeError')}});
+            current.name={toString(){return 'captured0812'}};
+            let rejected=false;try{current.name=Symbol('bad')}catch(e){rejected=e.name==='TypeError'}
+            if(!rejected||window.captured0812!==current)throw Error('captured conversion');
+          }finally{Object.defineProperty(globalThis,'String',string);Object.defineProperty(globalThis,'TypeError',error);}
+          frame.remove();Object.defineProperty(globalThis,'WeakRef',weak);return 'pass';
+        "#
+            ),
+            "pass"
+        );
+        reset();
+    }
+}
+
+#[test]
+fn named_frame_adoption_0812_rejects_an_old_owner_with_the_same_generation() {
+    check_window_css_0812_control(4, include_str!("window_named_frame_adoption_0812_probe.js"));
+}
