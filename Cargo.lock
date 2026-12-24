@@ -2788,6 +2788,7 @@ name = "turbo-dom"
 version = "0.8.11"
 dependencies = [
  "cssparser",
+ "encoding_rs",
  "getrandom 0.3.4",
  "html5ever",
  "lightningcss",

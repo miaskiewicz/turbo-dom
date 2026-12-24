@@ -83,7 +83,9 @@
     dvBuffer = getOwnPropertyDescriptor(DataViewC.prototype, 'buffer').get,
     abByteLen = getOwnPropertyDescriptor(ArrBuf.prototype, 'byteLength').get,
     SAB = g.SharedArrayBuffer,
-    sabByteLen = typeof SAB === 'function' ? getOwnPropertyDescriptor(SAB.prototype, 'byteLength').get : null;
+    sabByteLen = typeof SAB === 'function' ? getOwnPropertyDescriptor(SAB.prototype, 'byteLength').get : null,
+    abResizable = getOwnPropertyDescriptor(ArrBuf.prototype, 'resizable')?.get,
+    sabGrowable = typeof SAB === 'function' ? getOwnPropertyDescriptor(SAB.prototype, 'growable')?.get : null;
 
   // Share real platform brands with host serializers without page property reads.
   const setRecord = ns.platformSetRecord;
@@ -598,28 +600,32 @@
   // decode() returns "" rather than throwing; constructing a view over detached memory throws, so
   // a throw here is treated as empty.
   const empty = () => ({ bytes: new Uint8(0), length: 0 });
+  const checkedBuffer = (buffer,view=false) => {
+    let ordinary=false;
+    try { apply(abByteLen,buffer,[]);ordinary=true; } catch (_e) { /* shared or invalid */ }
+    if(ordinary) {
+      if(abResizable && apply(abResizable,buffer,[])) throw new TypeErr('Resizable buffer is not allowed');
+      return;
+    }
+    if(!sabByteLen)throw new TypeErr('Expected BufferSource');
+    apply(sabByteLen,buffer,[]);
+    // DOM-DEVIATION:text-decoder-shared-input
+    if(!codecNative('shared'))throw new TypeErr(view?"Failed to execute 'decode' on 'TextDecoder': The provided ArrayBufferView value must not be shared.":'Shared buffer is not allowed');
+    if(sabGrowable && apply(sabGrowable,buffer,[]))throw new TypeErr('Growable buffer is not allowed');
+  };
   const viewOf = (input) => {
-    if (input === undefined) return empty();
-    if (isView(input)) {
-      let dv = false;
-      try { apply(dvByteLen, input, []); dv = true; } catch (_e) { /* a typed array */ }
+    if(input===undefined)return empty();
+    if(isView(input)) {
+      let buffer,dv=false;
+      try { buffer=apply(taBuffer,input,[]); } catch (_e) { dv=true;buffer=apply(dvBuffer,input,[]); }
+      checkedBuffer(buffer,true);
       try {
-        const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
-        const offset = apply(dv ? dvByteOff : taByteOff, input, []);
-        const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
-        return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen };
-      } catch (_e) { return empty(); }
+        const offset=apply(dv?dvByteOff:taByteOff,input,[]),length=apply(dv?dvByteLen:taByteLen,input,[]);
+        return {bytes:new Uint8(buffer,offset,length),length};
+      }catch(_e){return empty();}
     }
-    let buffer = false;
-    try { apply(abByteLen, input, []); buffer = true; } catch (_e) { /* check shared */ }
-    if (!buffer && sabByteLen) {
-      try { apply(sabByteLen, input, []); buffer = true; } catch (_e) { /* not a buffer */ }
-    }
-    if (buffer) {
-      try { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
-      catch (_e) { return empty(); }
-    }
-    throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
+    checkedBuffer(input);
+    try {const bytes=new Uint8(input);return {bytes,length:apply(taLength,bytes,[])};}catch(_e){return empty();}
   };
   const decoderOptions = (options) => {
     if (options === undefined || options === null) return {};
@@ -657,7 +663,7 @@
     d.doNotFlush = stream;
     let out;
     if (d.encoding === 'utf-8' && !d.fatal) {
-      out = decodeBytes(d, view.bytes, view.length);
+      out = decodeBytes(d, view.bytes, apply(taLength, view.bytes, []));
       if (!stream) out += decodeFlush(d);
     } else {
       if (!d.nativeToken) d.nativeToken = codecNative('open', d.encoding);

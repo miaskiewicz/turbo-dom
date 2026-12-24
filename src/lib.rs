@@ -30,6 +30,9 @@ pub mod spike;
 #[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
 mod xml_bridge;
 
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+mod text_codec_front;
+
 // ---------------------------------------------------------------------------
 // napi-rs front-end (native addon)
 // ---------------------------------------------------------------------------

@@ -15,11 +15,14 @@ categories = ["parser-implementations", "web-programming"]
 crate-type = ["rlib"]
 
 [features]
+# Streaming decoder state shared by browser and parser bindings.
+text-codec = ["dep:encoding_rs"]
 # Shared native/Node/WASM ordinary CSS property grammar. The DOM/parser defaults
 # remain independent of Lightning CSS and do not enable this feature implicitly.
 computed-style-grammar = ["dep:lightningcss", "dep:getrandom"]
 
 [dependencies]
+encoding_rs = { version = "0.8.35", optional = true }
 # XML parser shared by the browser and npm runtimes.
 xml = "1.4"
 # Spec-compliant WHATWG parser (same core as turbo-dom). The runtime builds its

@@ -315,7 +315,7 @@
       "rationale": "The DOM Standard lists DOMError as a removed historical interface and the exact WPT expects it absent. Pinned Chrome 158 instead exposes a constructible DOMError, so browser-env provides its observed interface for Chrome compatibility.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
-        "line": 131
+        "line": 133
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/dom-error/README.md"
@@ -328,7 +328,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/window.mjs",
-          "line": 676
+          "line": 678
         }
       ]
     },
@@ -1152,15 +1152,19 @@
         "kind": "direct",
         "id": "text-decoder-fatal-reset"
       },
-      "rationale": "The Encoding Standard resets the decoder and BOM check after a fatal error. Chrome 158 retains stream state when stream is true. The native window and worker profiles preserve this distinction. npm delegates to the host decoder.",
+      "rationale": "The Encoding Standard resets the decoder and BOM check after a fatal error. Chrome 158 retains stream state when stream is true. Native window/worker and npm native/WASM profiles preserve this distinction using the same shared decoder state engine.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/text_codecs.rs",
-        "line": 203
+        "line": 148
       },
       "additionalCode": [
         {
           "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
-          "line": 669
+          "line": 675
+        },
+        {
+          "path": "src/runtime/text-decoder-profile.mjs",
+          "line": 143
         }
       ],
       "documentation": {
@@ -1191,6 +1195,37 @@
         "path": "harness/dom-wpt/oracles/designmode-editable-false-chrome158.json",
         "sha256": "580920bf1a3e7fce478f326d4ea26ed1f37b0a723208d2c61b82c07eed5979cc",
         "controlId": "designmode-false-descendant"
+      }
+    },
+    {
+      "id": "text-decoder-shared-input",
+      "specUrl": "https://encoding.spec.whatwg.org/#interface-textdecoder",
+      "test": {
+        "kind": "direct",
+        "id": "text-decoder-shared-input"
+      },
+      "rationale": "The Encoding Standard accepts fixed shared buffers through AllowSharedBufferSource. Independently captured isolated Chrome158 rejects genuine shared input before reading the options dictionary. Strict mode accepts fixed shared backing; Chrome mode retains the pinned rejection. Both modes reject resizable and growable backing under Web IDL.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/text_codecs.rs",
+        "line": 45
+      },
+      "additionalCode": [
+        {
+          "path": "crates/turbo-dom-browser-env/src/platform_globals.js",
+          "line": 612
+        },
+        {
+          "path": "src/runtime/text-decoder-profile.mjs",
+          "line": 77
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/text-decoder-shared-input.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/text-decoder-input-0812-shared-profile.json",
+        "sha256": "a9c3d4c1bd74349ee2da79a41e53719c20f49a5b38f60b35fa724e54bd94a8e1",
+        "controlId": "text-decoder-shared-input"
       }
     }
   ]

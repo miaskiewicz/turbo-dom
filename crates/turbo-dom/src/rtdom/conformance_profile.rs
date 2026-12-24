@@ -48,6 +48,7 @@ pub enum DomDecision {
     CanvasTrackResize,
     TouchContactBatch,
     TextDecoderFatalReset,
+    TextDecoderSharedInput,
     DesignModeEditableFalse,
 }
 impl DomDecision {
@@ -90,6 +91,7 @@ impl DomDecision {
         Self::CanvasTrackResize,
         Self::TouchContactBatch,
         Self::TextDecoderFatalReset,
+        Self::TextDecoderSharedInput,
         Self::DesignModeEditableFalse,
     ];
     #[must_use]
@@ -133,6 +135,7 @@ impl DomDecision {
             Self::CanvasTrackResize => "canvas-track-resize",
             Self::TouchContactBatch => "touch-contact-batch",
             Self::TextDecoderFatalReset => "text-decoder-fatal-reset",
+            Self::TextDecoderSharedInput => "text-decoder-shared-input",
             Self::DesignModeEditableFalse => "designmode-editable-false",
         }
     }
@@ -177,6 +180,7 @@ impl DomDecision {
             "canvas-track-resize" => Some(Self::CanvasTrackResize),
             "touch-contact-batch" => Some(Self::TouchContactBatch),
             "text-decoder-fatal-reset" => Some(Self::TextDecoderFatalReset),
+            "text-decoder-shared-input" => Some(Self::TextDecoderSharedInput),
             "designmode-editable-false" => Some(Self::DesignModeEditableFalse),
             _ => None,
         }

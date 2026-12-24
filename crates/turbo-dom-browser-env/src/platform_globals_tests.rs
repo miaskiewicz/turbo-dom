@@ -452,7 +452,7 @@ fn text_decoder_host_guard_invalid_token_or_view_leaves_split_stream_intact() {
     );
 }
 
-fn check_fatal_decoder(worker: bool, mode: DomConformance) {
+fn check_fatal_decoder(worker: bool, mode: DomConformance, extended: bool) {
     use sha2::Digest;
     let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
@@ -469,10 +469,23 @@ fn check_fatal_decoder(worker: bool, mode: DomConformance) {
         install_independent_html_checked(scope, "<!doctype html>");
     }
     v8::tc_scope!(let scope,scope);
-    let probe = include_str!("text_decoder_fatal_probe.js");
-    let oracle: serde_json::Value =
-        serde_json::from_str(include_str!("text_decoder_fatal_chrome158.json")).unwrap();
-    assert_eq!(oracle["version"], "158.0.8127.88");
+    let (probe, fixture, version_key) = if extended {
+        (
+            include_str!("text_decoder_recovery_0812_probe.js"),
+            include_str!(
+                "../../../harness/dom-wpt/oracles/text-decoder-recovery-0812-chrome158.json"
+            ),
+            "chromeVersion",
+        )
+    } else {
+        (
+            include_str!("text_decoder_fatal_probe.js"),
+            include_str!("text_decoder_fatal_chrome158.json"),
+            "version",
+        )
+    };
+    let oracle: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    assert_eq!(oracle[version_key], "158.0.8127.88");
     assert_eq!(
         format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
         oracle["probeSha256"]
@@ -484,7 +497,13 @@ fn check_fatal_decoder(worker: bool, mode: DomConformance) {
     let rows: serde_json::Value =
         serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
     let key = if mode == DomConformance::Spec {
-        "standardExpected"
+        if extended {
+            "standardResetOracle"
+        } else {
+            "standardExpected"
+        }
+    } else if extended {
+        "chromeObserved"
     } else {
         "result"
     };
@@ -497,17 +516,119 @@ fn check_fatal_decoder(worker: bool, mode: DomConformance) {
 
 #[test]
 fn text_decoder_fatal_streams_window_match_chrome158() {
-    check_fatal_decoder(false, DomConformance::Chrome158);
+    check_fatal_decoder(false, DomConformance::Chrome158, false);
 }
 #[test]
 fn text_decoder_fatal_streams_worker_match_chrome158() {
-    check_fatal_decoder(true, DomConformance::Chrome158);
+    check_fatal_decoder(true, DomConformance::Chrome158, false);
 }
 #[test]
 fn text_decoder_fatal_streams_window_reset_in_spec_mode() {
-    check_fatal_decoder(false, DomConformance::Spec);
+    check_fatal_decoder(false, DomConformance::Spec, false);
 }
 #[test]
 fn text_decoder_fatal_streams_worker_reset_in_spec_mode() {
-    check_fatal_decoder(true, DomConformance::Spec);
+    check_fatal_decoder(true, DomConformance::Spec, false);
+}
+
+#[test]
+fn iso2022_fatal_split_escape_recovers_in_both_profiles() {
+    tests::init_v8();
+    for mode in [DomConformance::default(), DomConformance::Spec] {
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::set_dom_conformance(scope, mode);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        let source =
+            v8::String::new(scope, include_str!("iso2022_fatal_recovery_probe.js")).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        assert_eq!(
+            value.to_rust_string_lossy(scope),
+            r#"["","","","","","TypeError","A",""]"#
+        );
+        crate::browser_env::reset();
+    }
+}
+
+#[test]
+fn text_decoder_recovery_all_partitions_window_chrome() {
+    check_fatal_decoder(false, DomConformance::Chrome158, true);
+}
+#[test]
+fn text_decoder_recovery_all_partitions_worker_chrome() {
+    check_fatal_decoder(true, DomConformance::Chrome158, true);
+}
+#[test]
+fn text_decoder_recovery_all_partitions_window_spec() {
+    check_fatal_decoder(false, DomConformance::Spec, true);
+}
+#[test]
+fn text_decoder_recovery_all_partitions_worker_spec() {
+    check_fatal_decoder(true, DomConformance::Spec, true);
+}
+
+#[test]
+fn text_decoder_buffer_source_profiles_match_independent_controls() {
+    use sha2::Digest;
+    let probe = include_str!("text_decoder_input_0812_probe.js");
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/text-decoder-input-0812-shared-profile.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        oracle["probeSha256"]
+    );
+    for worker in [false, true] {
+        for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+            let isolate = &mut tests::plain_isolate();
+            v8::scope!(let scope,isolate);
+            let context = v8::Context::new(scope, Default::default());
+            {
+                let scope = &mut v8::ContextScope::new(scope, context);
+                set_dom_conformance(scope, mode);
+            }
+            if worker {
+                install_worker_global_scope(scope, context).unwrap();
+            }
+            let scope = &mut v8::ContextScope::new(scope, context);
+            if !worker {
+                install_independent_html_checked(scope, "<!doctype html><body>");
+            }
+            v8::tc_scope!(let scope,scope);
+            let source = v8::String::new(scope, probe).unwrap();
+            let value = v8::Script::compile(scope, source, None)
+                .and_then(|code| code.run(scope))
+                .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+            let actual: serde_json::Value =
+                serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+            let key = if mode == DomConformance::Spec {
+                "standardExpected"
+            } else {
+                "chromeObserved"
+            };
+            assert_eq!(actual, oracle[key], "worker={worker} mode={mode:?}");
+            reset();
+        }
+    }
+}
+
+#[test]
+fn text_decoder_nonfatal_detachment_in_options_copies_empty_input() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html_checked(scope, "<!doctype html><body>");
+    run_js_checked(
+        scope,
+        r#"(()=>{for(const input of [Uint8Array.of(65,66).buffer,Uint8Array.of(65,66)]){const buffer=ArrayBuffer.isView(input)?input.buffer:input;const actual=new TextDecoder().decode(input,{get stream(){buffer.transfer();return false}});if(actual!=='')throw Error('detached input was not empty')}})()"#,
+    );
+    reset();
 }

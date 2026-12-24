@@ -83,7 +83,7 @@ function loadCssBuiltin(spec,wasm=false) {
 }
 const cssDefine = Object.defineProperty;
 function copyOptionalParserMethods(binding,facade) {
-  const names=['parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
+  const names=['TextDecoderState','parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
   for(let index=0;index<names.length;index++) {
     const name=names[index],field=cssDescriptor(binding,name);
     if(field&&cssOwn(field,'value')&&typeof field.value==='function') cssDefine(facade,name,{__proto__:null,value:field.value,writable:true,enumerable:true,configurable:true});

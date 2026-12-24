@@ -1,0 +1,100 @@
+{
+  "reviewedChromeReportSha256": "a7801876a8486c75265012bf72678a029bbf3310e4abb4827686139f10e39140",
+  "note": "Only the three BOM-reset failures are expected in the Chrome profile. Spec mode requires all cases to pass. Raw WPT statuses remain in reports.",
+  "files": {
+    "encoding/iso-2022-jp-decoder.any.js": {
+      "names": [
+        "iso-2022-jp decoder: Error ESC",
+        "iso-2022-jp decoder: Error ESC, character",
+        "iso-2022-jp decoder: ASCII ESC, character",
+        "iso-2022-jp decoder: Double ASCII ESC, character",
+        "iso-2022-jp decoder: character, ASCII ESC, character",
+        "iso-2022-jp decoder: characters",
+        "iso-2022-jp decoder: SO / SI",
+        "iso-2022-jp decoder: Roman ESC, characters",
+        "iso-2022-jp decoder: Roman ESC, SO / SI",
+        "iso-2022-jp decoder: Roman ESC, error ESC, Katakana ESC",
+        "iso-2022-jp decoder: Katakana ESC, character",
+        "iso-2022-jp decoder: Katakana ESC, multibyte ESC, character",
+        "iso-2022-jp decoder: Katakana ESC, error ESC, character",
+        "iso-2022-jp decoder: Katakana ESC, error ESC #2, character",
+        "iso-2022-jp decoder: Katakana ESC, character, Katakana ESC, character",
+        "iso-2022-jp decoder: Katakana ESC, SO / SI",
+        "iso-2022-jp decoder: Multibyte ESC, character",
+        "iso-2022-jp decoder: Multibyte ESC #2, character",
+        "iso-2022-jp decoder: Multibyte ESC, error ESC, character",
+        "iso-2022-jp decoder: Double multibyte ESC",
+        "iso-2022-jp decoder: Double multibyte ESC, character",
+        "iso-2022-jp decoder: Double multibyte ESC #2, character",
+        "iso-2022-jp decoder: Multibyte ESC, error ESC #2, character",
+        "iso-2022-jp decoder: Multibyte ESC, single byte, multibyte ESC, character",
+        "iso-2022-jp decoder: Multibyte ESC, lead error byte",
+        "iso-2022-jp decoder: Multibyte ESC, trail error byte",
+        "iso-2022-jp decoder: character, error ESC",
+        "iso-2022-jp decoder: character, error ESC #2",
+        "iso-2022-jp decoder: character, error ESC #3",
+        "iso-2022-jp decoder: character, ASCII ESC",
+        "iso-2022-jp decoder: character, Roman ESC",
+        "iso-2022-jp decoder: character, Katakana ESC",
+        "iso-2022-jp decoder: character, Multibyte ESC",
+        "iso-2022-jp decoder: character, Multibyte ESC #2",
+        "iso-2022-jp decoder: reset after a final chunk, fatal=false",
+        "iso-2022-jp decoder: reset after an empty flush, fatal=false",
+        "iso-2022-jp decoder: reset after a final chunk, fatal=true",
+        "iso-2022-jp decoder: reset after an empty flush, fatal=true"
+      ],
+      "chromeFailures": [],
+      "chromeFailureMessages": {}
+    },
+    "encoding/textdecoder-fatal-streaming.any.js": {
+      "names": [
+        "Fatal flag, non-streaming cases",
+        "Fatal flag, streaming cases",
+        "Fatal flag, streaming error discards the remaining input: utf-8",
+        "Fatal flag, streaming error resets BOM handling: utf-8",
+        "Fatal flag, streaming error discards the remaining input: utf-16le",
+        "Fatal flag, streaming error resets BOM handling: utf-16le",
+        "Fatal flag, streaming error discards the remaining input: utf-16be",
+        "Fatal flag, streaming error resets BOM handling: utf-16be"
+      ],
+      "chromeFailures": [
+        "Fatal flag, streaming error resets BOM handling: utf-8",
+        "Fatal flag, streaming error resets BOM handling: utf-16le",
+        "Fatal flag, streaming error resets BOM handling: utf-16be"
+      ],
+      "chromeFailureMessages": {
+        "Fatal flag, streaming error resets BOM handling: utf-8": "assert_equals: expected \"A\" but got \"\ufeffA\"",
+        "Fatal flag, streaming error resets BOM handling: utf-16le": "assert_equals: expected \"A\" but got \"\ufeffA\"",
+        "Fatal flag, streaming error resets BOM handling: utf-16be": "assert_equals: expected \"A\" but got \"\ufeffA\""
+      }
+    },
+    "encoding/textdecoder-utf16-surrogates.any.js": {
+      "names": [
+        "utf-16le - lone surrogate lead",
+        "utf-16le - lone surrogate lead (fatal flag set)",
+        "utf-16le - lone surrogate trail",
+        "utf-16le - lone surrogate trail (fatal flag set)",
+        "utf-16le - unmatched surrogate lead",
+        "utf-16le - unmatched surrogate lead (fatal flag set)",
+        "utf-16le - unmatched surrogate trail",
+        "utf-16le - unmatched surrogate trail (fatal flag set)",
+        "utf-16le - swapped surrogate pair",
+        "utf-16le - swapped surrogate pair (fatal flag set)"
+      ],
+      "chromeFailures": [],
+      "chromeFailureMessages": {}
+    },
+    "encoding/sharedarraybuffer.https.html": {
+      "names": [
+        "decoding SharedArrayBuffer"
+      ],
+      "chromeFailures": [
+        "decoding SharedArrayBuffer"
+      ],
+      "chromeFailureMessages": {
+        "decoding SharedArrayBuffer": "Failed to execute 'decode' on 'TextDecoder': The provided ArrayBufferView value must not be shared."
+      }
+    }
+  },
+  "sharedChromeReportSha256": "ea21f4feeee3e1c340cfc78a74797d72e024fd2a908d385de8c0ccad65e3f55b"
+}

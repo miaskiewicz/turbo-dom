@@ -31,6 +31,10 @@ struct CountingAlloc;
 
 unsafe impl GlobalAlloc for CountingAlloc {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        #[cfg(feature = "text-codec")]
+        if crate::text_codec::tests::fail_allocation() {
+            return std::ptr::null_mut();
+        }
         let ptr = System.alloc(layout);
         if !ptr.is_null() {
             ALLOC_COUNT.fetch_add(1, Relaxed);
@@ -48,6 +52,10 @@ unsafe impl GlobalAlloc for CountingAlloc {
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        #[cfg(feature = "text-codec")]
+        if crate::text_codec::tests::fail_allocation() {
+            return std::ptr::null_mut();
+        }
         let new_ptr = System.realloc(ptr, layout, new_size);
         if !new_ptr.is_null() {
             // Count a realloc as one allocation event; track the byte delta.

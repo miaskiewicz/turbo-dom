@@ -230,9 +230,15 @@ is inactive. See [the recorded control](dom-conformance/screen-orientation-unloc
 from the standard's unconditional dirty/reset steps. See [the recorded control](dom-conformance/option-selected-noop.md).
 
 [`text-decoder-fatal-reset`](dom-conformance/text-decoder-fatal-reset.md)
-applies to the native window and worker decoders. Spec mode resets the
-decoder and BOM check after a fatal error. Chrome 158 retains stream state
-when the failed call requested streaming. npm keeps the host decoder.
+applies to native window/worker and npm native/WASM decoders. Spec mode resets
+the decoder and BOM check after a fatal error. Chrome158 retains stream state
+when the failed call requested streaming.
+
+`text-decoder-shared-input` independently selects fixed shared input: strict
+mode follows AllowSharedBufferSource, while pinned isolated Chrome158 rejects
+shared buffers and their views. Both modes reject resizable/growable backing
+before reading options and treat detached fixed buffers as empty. See the
+[exact input control](dom-conformance/text-decoder-shared-input.md).
 
 ### Live editability in v0.8.12
 

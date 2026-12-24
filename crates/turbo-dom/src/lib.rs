@@ -33,3 +33,8 @@ pub mod rtdom;
 
 pub use rtdom::node_ref::{DocumentExt, NodeRef};
 pub use rtdom::{Dom, Event, Handle, ParseOptions, Tree};
+
+/// Shared streaming decoder state for browser bindings.
+#[doc(hidden)]
+#[cfg(feature = "text-codec")]
+pub mod text_codec;
