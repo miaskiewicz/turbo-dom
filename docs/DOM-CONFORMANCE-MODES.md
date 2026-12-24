@@ -233,3 +233,15 @@ from the standard's unconditional dirty/reset steps. See [the recorded control](
 applies to the native window and worker decoders. Spec mode resets the
 decoder and BOM check after a fatal error. Chrome 158 retains stream state
 when the failed call requested streaming. npm keeps the host decoder.
+
+### Live editability in v0.8.12
+
+The native getter records `designmode-editable-false`. Chrome158 treats a false
+HTML descendant as editable when its document has designMode enabled; strict
+DOM mode retains the linked editable-node rule and returns false. The root HTML
+element remains an editing host in strict mode. The [direct control and scope](evidence/dom-conformance-v0.8.12/editable-designmode/README.md)
+cover live attributes, ownership/root changes and designMode transitions.
+This is a native editing decision; it does not claim complete npm editing APIs.
+The additional [focus/editing WPT suite](../harness/dom-wpt/suites/focus-editing/README.md)
+runs npm and Rust in both explicit modes, with a separate pinned Chrome control.
+Its two HTML files are counted separately from the DOM-only WPT inventory.

@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6594
+          "line": 6634
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1611
+          "line": 1633
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1562
+          "line": 1584
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1466
+          "line": 1488
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1475
+          "line": 1497
         }
       ]
     },
@@ -218,7 +218,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"😀\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\ud83d\ude00\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6595
+          "line": 6635
         }
       ]
     },
@@ -248,7 +248,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"󯿿\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\udb7f\udfff\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6596
+          "line": 6636
         }
       ]
     },
@@ -278,7 +278,7 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"ª\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"\u00aa\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6597
+          "line": 6637
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2006
+          "line": 2028
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2033
+          "line": 2055
         }
       ]
     },
@@ -395,11 +395,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"Aª\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00aa\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aª, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for A\u00aa, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 71
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6598
+          "line": 6638
         }
       ]
     },
@@ -425,11 +425,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"º\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"\u00ba\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for º, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for \u00ba, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 72
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6599
+          "line": 6639
         }
       ]
     },
@@ -455,11 +455,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"Aº\" and data \"x\".",
+        "subtest": "Should throw an INVALID_CHARACTER_ERR for target \"A\u00ba\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for Aº, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
+      "rationale": "The XML Name production excludes U+00AA and U+00BA. The exact XHTML WPT expects InvalidCharacterError for A\u00ba, while pinned Chrome 158 accepts this target. Browser-env deliberately matches Chrome for this scoped case.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 73
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6600
+          "line": 6640
         }
       ]
     },
@@ -485,11 +485,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"A‿\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"A\u203f\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target A‿, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target A\u203f, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 74
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6601
+          "line": 6641
         }
       ]
     },
@@ -515,11 +515,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"ʳA\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\u02b3A\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target ʳA, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target \u02b3A, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 75
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6602
+          "line": 6642
         }
       ]
     },
@@ -545,11 +545,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"֑A.B\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\u0591A.B\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target ֑A.B, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target \u0591A.B, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 76
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6603
+          "line": 6643
         }
       ]
     },
@@ -575,11 +575,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"िA\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\u093fA\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target िA, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target \u093fA, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 77
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6604
+          "line": 6644
         }
       ]
     },
@@ -605,11 +605,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"⃣A\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\u20e3A\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target ⃣A, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target \u20e3A, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 78
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6605
+          "line": 6645
         }
       ]
     },
@@ -635,11 +635,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"AⅦ\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"A\u2166\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target AⅦ, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target A\u2166, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 79
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6606
+          "line": 6646
         }
       ]
     },
@@ -665,11 +665,11 @@
       "test": {
         "source": "dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
         "variant": "/dom/nodes/Document-createProcessingInstruction-xhtml.xhtml",
-        "subtest": "Should get a ProcessingInstruction for target \"豈\" and data \"x\".",
+        "subtest": "Should get a ProcessingInstruction for target \"\uf900\" and data \"x\".",
         "revision": "e4262470e942d456c363f674c6b5eec749845aca",
         "sourceSha256": "54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394"
       },
-      "rationale": "The XML Name production admits this exact target 豈, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
+      "rationale": "The XML Name production admits this exact target \uf900, and the XHTML WPT expects a ProcessingInstruction. Pinned Chrome 158 instead throws InvalidCharacterError. Browser-env deliberately matches Chrome for this exact observed name.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
         "line": 80
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6607
+          "line": 6647
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2070
+          "line": 2092
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1736
+        "line": 1758
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6882
+          "line": 6924
         }
       ]
     },
@@ -774,12 +774,12 @@
       "rationale": "Current DOM cloning copies a document base URL override; pinned Chrome158 drops it on shallow XHTML clones. Spec XML document clones now retain the real source effective base without guest getters. Default Chrome mode preserves its observed shallow clone behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/browser_env.rs",
-        "line": 6026
+        "line": 6030
       },
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6466
+          "line": 6506
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7283
+        "line": 7325
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3838
+        "line": 3878
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7255
+        "line": 7297
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1134,7 +1134,7 @@
       "rationale": "The standard selected setter always dirties the option and resets parent selectedness. Pinned Chrome158 returns early for unchanged boolean values, preserving explicit empty selection and allowing a later selected attribute to affect a previously clean option. The npm profiles retain each independently observed behavior.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 2497
+        "line": 2519
       },
       "documentation": {
         "path": "docs/dom-conformance/option-selected-noop.md"
@@ -1170,6 +1170,27 @@
         "path": "harness/dom-wpt/oracles/text-decoder-fatal-reset-chrome-158.json",
         "sha256": "882c5ae061ce34e70d57b14caec0a983edac3064ad89d4d780e21221d39b95ea",
         "controlId": "text-decoder-fatal-reset"
+      }
+    },
+    {
+      "id": "designmode-editable-false",
+      "specUrl": "https://html.spec.whatwg.org/multipage/interaction.html#dom-iscontenteditable",
+      "test": {
+        "kind": "direct",
+        "id": "designmode-false-descendant"
+      },
+      "rationale": "The linked editable-node definition excludes a contenteditable=false descendant, while the independently pinned Chrome 158 control treats that descendant as editable whenever its document has designMode enabled. The native getter retains the strict rule in spec mode and uses the observed browser rule only in Chrome mode.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/editing.js",
+        "line": 3052
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.12/editable-designmode/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/designmode-editable-false-chrome158.json",
+        "sha256": "580920bf1a3e7fce478f326d4ea26ed1f37b0a723208d2c61b82c07eed5979cc",
+        "controlId": "designmode-false-descendant"
       }
     }
   ]

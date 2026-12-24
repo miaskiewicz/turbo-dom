@@ -5570,13 +5570,17 @@ fn el_focus<'s>(
     if !previous_frame {
         set_active(None);
     }
-    let sequence = focus_changed();
+    let mut sequence = focus_changed();
     let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
     if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
         set_active(None);
     }
     if let Some(p) = previous {
         focus_event(scope, p, "blur", Some(node));
+        // A nested focus that was cleared no longer owns the focus change.
+        if ACTIVE.with(|active| active.borrow().is_none()) {
+            sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        }
         let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
         focus_event(scope, p, "focusout", related);
     }

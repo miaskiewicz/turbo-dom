@@ -20,7 +20,7 @@ test('actual focus before tracking is distinct from activeElement body fallback 
   ensureCssState(document);
   assert.equal(cssFocusTarget(document), input);
   assert.notEqual(cssStateSnapshot(document), null);
-  assert.equal(document.querySelector(':focus'), null);
+  assert.equal(document.querySelector(':focus'), input);
 });
 
 test('blur keeps public body fallback while body.focus records an explicit body target', () => {

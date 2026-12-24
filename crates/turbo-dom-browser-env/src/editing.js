@@ -68,6 +68,7 @@
   installNamedNodeMapApi();
   function namedNodeMap(map) { if (mapLength === null) { mapLength = getter(map, 'length'); mapItemF = method(map, 'item'); } return map; }
   const attrNameOf = getter(g.Attr.prototype, 'name'), attrValueOf = getter(g.Attr.prototype, 'value');
+  const getRootF = method(NP, 'getRootNode'), specMode = ns.domSpecMode;
   const getSelectionF = method(document, 'getSelection');
   const sample = apply(getSelectionF, document, []);
   const selCount = getter(sample, 'rangeCount'), selAnchor = getter(sample, 'anchorNode'), selAnchorOffset = getter(sample, 'anchorOffset');
@@ -3043,7 +3044,14 @@
     __proto__: null, enumerable: true, configurable: true,
     get: make(function () {
       if (isEditableDescriptor && isEditableDescriptor.get) apply(isEditableDescriptor.get, this, []); else brand(this);
-      return editState(this) !== null;
+      // Public reads start a new operation after DOM or attribute changes.
+      resetMemo();
+      if (editState(this) !== null) return true;
+      const owner = ownerOf(this);
+      if (owner === null || designModeOf(owner) !== 'on' || apply(getRootF, this, []) !== owner) return false;
+      // DOM-DEVIATION:designmode-editable-false
+      // Chrome ignores false descendants in designMode; the standard does not.
+      return !specMode(this, 'designmode-editable-false') || parentOf(this) === owner;
     }, 'get isContentEditable', 0),
   });
 

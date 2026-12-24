@@ -492,6 +492,28 @@ function activateLabel(label, target) {
   if (disabledState(control) !== true) control.click();
 }
 
+// A retained nested focus owns the remaining focus change.
+function blurForFocus(document, previous, target) {
+  if (!previous || previous === document.body) return false;
+  document.__setActive(null, false);
+  dispatchTrustedEvent(previous, new FocusEvent('blur', { relatedTarget: target }));
+  const redirected = cssFocusStatus(document) !== false && document.__active;
+  dispatchTrustedEvent(previous, new FocusEvent('focusout', { bubbles: true, relatedTarget: redirected ? null : target }));
+  return cssFocusStatus(document) !== false && !!document.__active;
+}
+function retainFocus(document) {
+  if (cssFocusStatus(document) === false) {
+    cssMarkFocus(document, true);
+    touchCssState(document);
+  }
+}
+function publishFocus(document, target, previous) {
+  const relatedTarget = previous || null;
+  document.__setActive(target);
+  dispatchTrustedEvent(target, new FocusEvent('focus', { relatedTarget }));
+  if (document.__active === target) dispatchTrustedEvent(target, new FocusEvent('focusin', { bubbles: true, relatedTarget }));
+}
+
 // Focus follows the flat tree, including slots in closed shadow roots.
 function canReceiveFocus(element) {
   if (disabledState(element) === true) return false;
@@ -2699,24 +2721,18 @@ export class Element extends Node {
     if (!canReceiveFocus(this)) return;
     const doc = this.ownerDocument;
     const prev = doc.__active;
-    if (prev === this) { if (cssFocusStatus(doc) === false) { cssMarkFocus(doc, true); touchCssState(doc); } return; }
-    // moving focus blurs the previously-focused element first
-    if (prev && prev !== doc.body && typeof prev.dispatchEvent === 'function') {
-      doc.__active = null;
-      touchCssState(doc);
-      prev.dispatchEvent(new FocusEvent('blur', { relatedTarget: this }));
-      prev.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: this }));
-    }
-    doc.__setActive(this);
-    this.dispatchEvent(new FocusEvent('focus', { relatedTarget: prev || null }));
-    this.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: prev || null }));
+    const previousTarget = cssFocusStatus(doc) === false ? null : prev;
+    if (prev === this) { retainFocus(doc); return; }
+    if (blurForFocus(doc, prev, this)) return;
+    if (this.ownerDocument !== doc || !canReceiveFocus(this)) return;
+    publishFocus(doc, this, previousTarget);
   }
   blur() {
     const doc = this.ownerDocument;
     if (doc.__active !== this) return;
     doc.__setActive(doc.body, false);
-    this.dispatchEvent(new FocusEvent('blur'));
-    this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    dispatchTrustedEvent(this, new FocusEvent('blur'));
+    dispatchTrustedEvent(this, new FocusEvent('focusout', { bubbles: true }));
   }
   checkVisibility(options = undefined) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
@@ -2836,8 +2852,32 @@ export class Element extends Node {
   set inert(value) { if (value) this.setAttribute('inert', ''); else this.removeAttribute('inert'); }
   get hidden() { return this.hasAttribute('hidden'); } set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
   get role() { return this.getAttribute('role'); } set role(v) { this.setAttribute('role', v); }
-  get contentEditable() { return this.getAttribute('contenteditable') ?? 'inherit'; } set contentEditable(v) { this.setAttribute('contenteditable', v); }
-  get isContentEditable() { return this.getAttribute('contenteditable') === 'true' || this.getAttribute('contenteditable') === ''; }
+  get contentEditable() {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    const raw = readPrivateElementPlainAttribute(this, 'contenteditable');
+    const value = raw === null ? 'inherit' : asciiLowerAttributeName(raw);
+    if (value === '') return 'true';
+    return value === 'true' || value === 'false' || value === 'plaintext-only' ? value : 'inherit';
+  }
+  set contentEditable(value) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+    const keyword = asciiLowerAttributeName(`${value}`);
+    if (keyword === 'inherit') cssOriginApply(METHOD.removeAttribute, this, ['contenteditable']);
+    else if (keyword === 'true' || keyword === 'false' || keyword === 'plaintext-only') cssOriginApply(METHOD.setAttribute, this, ['contenteditable', keyword]);
+    else throw domError('SyntaxError', 'Invalid contentEditable value');
+  }
+  get isContentEditable() {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    for (let node = this; cssNativeElementBrand(node); node = privateParent(node)) {
+      const raw = readPrivateElementPlainAttribute(node, 'contenteditable');
+      if (raw === null) continue;
+      const value = asciiLowerAttributeName(raw);
+      if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+      if (value === 'false') return false;
+    }
+    return false;
+  }
   get hreflang() { return this.getAttribute('hreflang') ?? ''; }
   get target() { return this.getAttribute('target') ?? ''; } set target(v) { this.setAttribute('target', v); }
 
@@ -6797,6 +6837,8 @@ htmlPiDocumentLoad = Document.prototype.__load;
 // The reaction scopes' re-entry targets (see `ceScope`).
 const setterOf = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).set;
 Object.assign(METHOD, {
+  setAttribute: Element.prototype.setAttribute,
+  removeAttribute: Element.prototype.removeAttribute,
   insertBefore: Node.prototype.insertBefore,
   appendChild: Node.prototype.appendChild,
   removeChild: Node.prototype.removeChild,
