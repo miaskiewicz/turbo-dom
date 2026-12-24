@@ -5542,6 +5542,14 @@ fn disconnect_node<'s>(
     frame_removal::before_removal(scope, node, include_root);
 }
 
+fn focus_continuation_sequence(sequence: u64) -> u64 {
+    if ACTIVE.with(|active| active.borrow().is_none()) {
+        FOCUS_SEQUENCE.with(std::cell::Cell::get)
+    } else {
+        sequence
+    }
+}
+
 fn el_focus<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -5578,11 +5586,10 @@ fn el_focus<'s>(
     if let Some(p) = previous {
         focus_event(scope, p, "blur", Some(node));
         // A nested focus that was cleared no longer owns the focus change.
-        if ACTIVE.with(|active| active.borrow().is_none()) {
-            sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
-        }
+        sequence = focus_continuation_sequence(sequence);
         let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
         focus_event(scope, p, "focusout", related);
+        sequence = focus_continuation_sequence(sequence);
     }
     if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
         return;

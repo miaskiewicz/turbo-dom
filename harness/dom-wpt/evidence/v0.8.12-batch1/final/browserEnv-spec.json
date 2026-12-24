@@ -23,7 +23,7 @@
       "mode": "spec",
       "host": {
         "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
-        "sha256": "0617908bbb082558ea78f916b6daec28228baf3605db17cbab4a670cd5cce48d"
+        "sha256": "0e109d6a65016e032b3db2ea48e7e76fbd4e30953ae95953db4796beaeae3e34"
       },
       "results": [
         {
@@ -182,7 +182,7 @@
       "mode": "spec",
       "host": {
         "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
-        "sha256": "0617908bbb082558ea78f916b6daec28228baf3605db17cbab4a670cd5cce48d"
+        "sha256": "0e109d6a65016e032b3db2ea48e7e76fbd4e30953ae95953db4796beaeae3e34"
       },
       "results": [
         {
