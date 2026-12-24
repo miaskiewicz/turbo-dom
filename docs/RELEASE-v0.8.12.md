@@ -1,6 +1,6 @@
 # v0.8.12 release checklist
 
-Local branch: `release/0.8.12`, based on latest fetched `origin/main` at `c64645c5b9c167266a4249f6fc79e1edf68c239b`.
+Local branch: `codex/release-0.8.12`, based on latest fetched `origin/main` at `c64645c5b9c167266a4249f6fc79e1edf68c239b`.
 
 No release PR, tag, remote CI dispatch or publication is authorized for this round. Do not change the V8 fork. Each issue needs a current-source reproduction, a complete acceptance review, a fix, meaningful regression tests and local checks before completion.
 
@@ -11,19 +11,21 @@ No release PR, tag, remote CI dispatch or publication is authorized for this rou
 - [x] Read and save issue comments; classify fork dependencies.
 - [x] Assign 27 no-fork issues to GitHub v0.8.12; keep #613/#682 in v0.9.0 pending fork-boundary verification.
 - [ ] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
-- [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into release/0.8.12.
+- [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
 - [ ] Review PR #692 round 1: correctness, selector semantics, coercion and lifecycle.
 - [ ] Fix and verify round-1 findings.
 - [ ] Review corrected PR #692 round 2: hostile inputs, realms, snapshots, bounds and performance.
 - [ ] Fix and verify round-2 findings.
-- [ ] Merge reviewed PR #692 locally into release/0.8.12.
+- [ ] Merge reviewed PR #692 locally into codex/release-0.8.12.
 - [ ] Complete all no-fork issue fixes and regression checks.
 - [ ] Update all relevant crate docs and final release notes.
 - [ ] Run relevant local release gates; record exact source/results.
 
 ## Issue scope
+
+For every behavior change, review upstream WPT coverage. Add relevant WPT sources and their resource pins to the reusable harness with reviewed Rust browser-env and npm adapters. Preserve separate Chrome and strict DOM modes. Report expected failures, unexpected failures and unexpected passes independently in both modes. Do not count unsupported adapters or incomplete files as passes, and do not change strict expectations to encode a Chrome quirk.
 
 | Issue | Work | Status |
 |---|---|---|
