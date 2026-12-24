@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "branch": "codex/0812-batch4-activation-adoption",
+  "base": "69ef4f7e1",
+  "fixedIssues": [
+    681
+  ],
+  "partialWptTriageIssue": 676,
+  "deferredSdkIssue": 680,
+  "sourceHashes": {
+    "crates/turbo-dom-browser-env/src/input_members.rs": "92fa483ae4c9a6ff455f29a00bf36aea144cc6c9f7c38635691f3a33d83e76cf",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "ba1570d62b4863fb6232fd6a3838c3ff68a2e835dca06d61d0daa6ae1722af37",
+    "crates/turbo-dom-browser-env/src/checkable_activation_tests.rs": "1dfc4731543fbc3eadf7bc0643aa837fab5717fc06359c2bc27ed20180687b40",
+    "crates/turbo-dom-browser-env/src/input_adoption_0812_probe.js": "38e423d57d3c75ae9251300b0f748fcda897483fee0290e8a489c2963e56fe11",
+    "src/runtime/dom.mjs": "fabbf493c200f9c064c55b0ac05cac6b1b9b43109c52032dd83a4ea4c437b4f5",
+    "src/runtime/events.mjs": "60316e5f4daf9aa5091bb98c2ba21b0468e35b4bee61b85d4e5bfadef2b6a06c",
+    "test/input-indeterminate-0812.test.mjs": "ca17dd43b606ad5650a17090d63092b7f5d68279c5a970dc25c00df55108d0d5",
+    "harness/dom-wpt/input-activation-run.mjs": "7247ebf8b86185df17ce687761f0ad5ca46f452a4cffc9f7df4e6dafc24cfb3c",
+    "scripts/input-adoption-0812-chrome-control.mjs": "f1f437043b7435ae89638c2d0d4c50624bfe6c92860a10fd0d224de10c3b6aea"
+  },
+  "logs": {
+    "batch4-activation-tests.log": {
+      "sha256": "89cb0c1fdadd8bf76628f56726cc04c826c1af9234bf214e03a69560a1397a38",
+      "saved": "batch4-activation-tests.log.gz"
+    },
+    "batch4-input-state-tests.log": {
+      "sha256": "42b485e85629706a4e9948e9a6fcbb30013a04896e96535ba2cfc65a17ab45f5",
+      "saved": "batch4-input-state-tests.log.gz"
+    },
+    "batch4-clippy.log": {
+      "sha256": "c0affe3ed35ec91813d0d542f4a4663adba4b2610a6e9705b87fc2f7454eeb20",
+      "saved": "batch4-clippy.log.gz"
+    },
+    "batch4-probe-build.log": {
+      "sha256": "d11eb72699519418e3b57f9df98aa41050c1832cb8be4b81502b4455ff8c2f29",
+      "saved": "batch4-probe-build.log.gz"
+    },
+    "batch4-npm-state-tests.log": {
+      "sha256": "1f3b31e9df56b041eb47e7cbaf8979206b8c831d105809b751f4f5fd934070df",
+      "saved": "batch4-npm-state-tests.log.gz"
+    },
+    "batch4-complexity.log": {
+      "sha256": "1d4c3b1c5ff829a6e2d9383bbd610bf2a5b954f79fcd4f7b3e7b80a4d8d868d0",
+      "saved": "batch4-complexity.log.gz"
+    },
+    "batch4-npm-wpt-red.json": {
+      "sha256": "d4622dc5aae25d3a8c3fa386ffbb50f2f6a0bf0e707b4e92453569f2da7b521f",
+      "saved": "batch4-npm-wpt-red.json.gz"
+    }
+  },
+  "wpt": {
+    "chrome-control.json": {
+      "sha256": "081877c93df74282423e67a7d6f699ae16e36dcdb0c612bbd7920580b1e1e10b",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-native-chrome-green.json": {
+      "sha256": "047596524a99dedf17d08a2e1dc2ad7b59e181b64a8f226a234e9349744735c7",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-native-spec-green.json": {
+      "sha256": "f30c31f3d3a503cc2098eafdcfe50a32ca03093e97229928070147c673d6a8da",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-chrome-green.json": {
+      "sha256": "a59457c409ada6895517d0599a334511d856d4711b0514fa161890f66e5f5d81",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-spec-green.json": {
+      "sha256": "440c56d12254825c74e875a09ea50357048b4fd25b1adeb2da6d7ae80500e914",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-chrome.json": {
+      "sha256": "24f3efa1d83d57718e47c98909cac7c490055c3daf410d7bb667157605776f9a",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-spec.json": {
+      "sha256": "f5d03e61971e0f323068a0dc11391a47c495a0a22ff671527c5d1fe22c26624d",
+      "counts": {
+        "pass": 16,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    }
+  },
+  "validation": {
+    "nativeActivation": {
+      "pass": 11,
+      "ignored": 1,
+      "ignoredIssue": 680
+    },
+    "nativeInputState": 2,
+    "npmState": 6,
+    "clippy": "all-targets -D warnings PASS",
+    "complexity": "actual Rust/npm source gates PASS"
+  },
+  "limits": [
+    "No full browser coverage measurement in this scoped batch. Tests cover transfer/removal/retirement fast and error paths; no unsupported measured 100% claim.",
+    "WPT additions are HTML input sources outside the DOM-only denominator.",
+    "676 remains open; this only resolves five newly exposed checkbox WPT failures.",
+    "680 remains open on v0.9.0 with unchanged ignored failing regression and public SDK boundary evidence."
+  ]
+}

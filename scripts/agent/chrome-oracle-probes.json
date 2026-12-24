@@ -144,5 +144,6 @@
   "scripts/text-decoder-recovery-0812-chrome-control.mjs": "ddad656766aeb6cbd7a7c8fde87697ec37a378a57f7bd15105285dc345d1bbf1",
   "scripts/text-decoder-input-0812-chrome-control.mjs": "f03811fd2a8a3f3e0804d8eac569b6d4acee5aa4dcabd62622fe894313e0fe18",
   "scripts/window-css-0812-chrome-control.mjs": "d0f41c9511b87b67353beeac764b3b7b8b0992cb8ecdb76a3cb695692b208c9e",
-  "scripts/window-name-adoption-0812-chrome-control.mjs": "bf3b8b40609e22cdbd342b96e99051cf674a00c4b012c2c1139212180f751505"
+  "scripts/window-name-adoption-0812-chrome-control.mjs": "bf3b8b40609e22cdbd342b96e99051cf674a00c4b012c2c1139212180f751505",
+  "scripts/input-adoption-0812-chrome-control.mjs": "f1f437043b7435ae89638c2d0d4c50624bfe6c92860a10fd0d224de10c3b6aea"
 }

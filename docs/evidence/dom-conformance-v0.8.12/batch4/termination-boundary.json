@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "issue": 680,
+  "status": "open; defer to v0.9.0 pending supported SDK mechanism",
+  "originalRegressionUnchanged": true,
+  "v8ForkUpdated": false,
+  "sdkVersion": "158.0.0",
+  "pinnedV8Revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+  "publicHeaderSha256": "dc2614536bc838e776d83fedabc28da8651e031cff88569604d8030d509816ff",
+  "logs": {
+    "batch4-radio-red.log": "786092747628e0343bb9ed5da987a6b261609942d58b795444994beba3c367c6",
+    "batch4-termination-red.log": "066bfe41408f07fcdcbb93d7fee13451f92d6abe8347853d042eb157a6bb507c",
+    "batch4-termination-diagnostic.log": "e59994f116b766e49e880f2b9471761ece9de37faecb979ad1c84de9a36fa31e",
+    "batch4-termination-can-continue.log": "bc84aaf6b2fbdb250de432b5ccfdeded213ecb2bc5140d703747d9c47c5e7861",
+    "batch4-radio-first-fix.log": "f8052fd98da50ed7ed924d901456ca8c15521a4f800f62580ef76c7d29399a3a"
+  },
+  "trace": {
+    "requestAccepted": true,
+    "immediateIsExecutionTerminating": false,
+    "listenerReturned": true,
+    "hasTerminated": false,
+    "hasCaught": false,
+    "canContinue": true,
+    "afterInputIsExecutionTerminating": false,
+    "changeDeliveredBeforeOuterTermination": true
+  },
+  "limit": "Supported API boundary review; not a proof excluding every possible no-fork design. No guest probes/wrappers or unsafe private offsets shipped."
+}

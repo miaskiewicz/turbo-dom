@@ -96,7 +96,6 @@ fn checkable_morphed_cancel_matches_chrome() {
 }
 
 #[test]
-#[ignore = "pre-existing radio indeterminate loss on cross-document adoption"]
 fn radio_indeterminate_survives_adoption() {
     matches_chrome(
         r#"JSON.stringify((()=>{const e=document.createElement('input');e.type='radio';e.indeterminate=true;document.body.append(e);document.implementation.createHTMLDocument('').body.append(e);return e.indeterminate})())"#,
@@ -171,4 +170,50 @@ fn checkable_input_termination_stops_change_and_recovers() {
         .unwrap();
     assert_eq!(value.to_rust_string_lossy(scope), r#"["change"]"#);
     reset();
+}
+
+#[test]
+fn input_adoption_0812_flags_match_chrome_in_both_profiles_and_snapshots() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("input_adoption_0812_probe.js");
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/input-adoption-0812-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        oracle["results"][0]["sha256"]
+    );
+    tests::init_v8();
+    snapshot_blob().expect("browser snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|flag| flag.set(self.0));
+        }
+    }
+    for snapshot in [false, true] {
+        let _restore = Restore(SNAPSHOT_PATH_FOR_TEST.with(|flag| flag.replace(snapshot)));
+        for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+            let isolate = &mut tests::new_isolate();
+            v8::scope!(let scope,isolate);
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            set_dom_conformance(scope, mode);
+            install_independent_html_checked(scope, "<!doctype html><body>");
+            v8::tc_scope!(let scope,scope);
+            let source = v8::String::new(scope, probe).unwrap();
+            let value = v8::Script::compile(scope, source, None)
+                .and_then(|script| script.run(scope))
+                .unwrap_or_else(|| panic!("probe failed: {:?}", scope.exception()));
+            let actual: serde_json::Value =
+                serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+            assert_eq!(
+                actual, oracle["results"][0]["result"],
+                "{mode:?},snapshot={snapshot}"
+            );
+            reset();
+        }
+    }
 }
