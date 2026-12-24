@@ -2,17 +2,18 @@
 
 Local branch: `codex/release-0.8.12`, based on latest fetched `origin/main` at `c64645c5b9c167266a4249f6fc79e1edf68c239b`.
 
-No release PR, tag, remote CI dispatch or publication is authorized for this round. Do not change the V8 fork. Each issue needs a current-source reproduction, a complete acceptance review, a fix, meaningful regression tests and local checks before completion.
+The user authorizes pushing tested, locally merged batches to the remote release branch as work proceeds. No release PR, tag, manual remote CI dispatch or publication is authorized for this round. Do not change the V8 fork. Each issue needs a current-source reproduction, a complete acceptance review, a fix, meaningful regression tests and local checks before completion.
 
 ## Release preparation
 
 - [x] Fetch origin/main and create local release branch.
 - [x] Snapshot all 29 open issues and their comments.
 - [x] Read and save issue comments; classify fork dependencies.
-- [x] Assign 27 no-fork issues to GitHub v0.8.12; keep #613/#682 in v0.9.0 pending fork-boundary verification.
+- [x] Assign 26 eligible issues to GitHub v0.8.12; keep #613/#682/#680 in v0.9.0 after supported-SDK boundary review.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
+- [x] Batch 4: #681 input adoption, related npm checkbox WPT fixes; #680 SDK deferral.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
