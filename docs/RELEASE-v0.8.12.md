@@ -47,8 +47,8 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#677](https://github.com/miaskiewicz/turbo-dom/issues/677) | Complete extreme-input PI attribute ordering parity | Needs current-source reproduction and full acceptance review |
 | [#678](https://github.com/miaskiewicz/turbo-dom/issues/678) | Reduce HTML PI sentinel fallback parse cost | Needs current-source reproduction and full acceptance review |
 | [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Needs current-source reproduction and full acceptance review |
-| [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Needs current-source reproduction and full acceptance review |
-| [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Needs current-source reproduction and full acceptance review |
+| [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
+| [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
 | [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
@@ -139,7 +139,27 @@ counts stay outside the DOM-only inventory.
 See `docs/evidence/dom-conformance-v0.8.12/batch3/` and
 `harness/dom-wpt/evidence/v0.8.12-batch3/final/`.
 
-Six no-fork issue tickets are now fixed locally;21remain. Next pair:#680native
-listener termination and#681radio indeterminate adoption. Version bump,
-complete release documentation and final release gates remain pending.
+Seven no-fork issue tickets are now fixed locally;19remain. #680 is open on
+v0.9.0 after the supported-SDK boundary review. #676 also has five fewer npm
+checkbox WPT gaps, but stays open. Next pair:#686 Selection boundaries and
+#689 range serialization. Version bump, complete release documentation and
+final release gates remain pending.
 No public issue closures, PR, push, tag or publication for v0.8.12.
+
+## Batch 4 complete
+
+Feature commit: `b28cb2522934b1a8d070a8151c86f4e1aed18bb2`.
+Local release merge: `14a6517fbded85987a11c577e346afe6b3432c58`.
+
+#681 preserves private input indeterminate state on adoption. Thirty pinned
+Chrome cases pass with both native profiles and normal/snapshot contexts.
+Native activation11pass/1retainedSDKignore; input state2pass; npm state6pass;
+strict Clippy and actual complexity gates pass. Four original input WPT
+sources/16subtests pass on Rust and npm native/WASM in both profiles and
+pinned Chrome. Counts stay outside the DOM-only denominator.
+
+The normal npm commit gate passed2781tests,0fail,7existing optional skips and
+2existingTODOs. A first gate caught stale source-line references after edits;
+only exact marker lines were refreshed, with the failed log retained. #680
+stays open on v0.9.0 with unchanged regression and documented SDK evidence.
+No fork update, public issue closure, PR, push, tag or publication was made.

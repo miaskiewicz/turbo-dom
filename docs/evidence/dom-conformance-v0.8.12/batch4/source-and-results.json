@@ -143,5 +143,15 @@
     "WPT additions are HTML input sources outside the DOM-only denominator.",
     "676 remains open; this only resolves five newly exposed checkbox WPT failures.",
     "680 remains open on v0.9.0 with unchanged ignored failing regression and public SDK boundary evidence."
-  ]
+  ],
+  "featureCommit": "b28cb2522934b1a8d070a8151c86f4e1aed18bb2",
+  "localReleaseMerge": "14a6517fbded85987a11c577e346afe6b3432c58",
+  "commitHook": {
+    "pass": 2781,
+    "fail": 0,
+    "optionalSkips": 7,
+    "todo": 2,
+    "rawSha256": "98916a7f680c7fab282b19d01ced77abdfad0aa3b2d0c6715a41cba688ace0e6",
+    "saved": "commit-hook.log.gz"
+  }
 }
