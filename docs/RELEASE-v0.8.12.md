@@ -11,6 +11,7 @@ No release PR, tag, remote CI dispatch or publication is authorized for this rou
 - [x] Read and save issue comments; classify fork dependencies.
 - [x] Assign 27 no-fork issues to GitHub v0.8.12; keep #613/#682 in v0.9.0 pending fork-boundary verification.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
+- [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
@@ -50,12 +51,12 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Needs current-source reproduction and full acceptance review |
-| [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Needs current-source reproduction and full acceptance review |
+| [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Needs current-source reproduction and full acceptance review |
 | [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
 | [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
 | [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Needs current-source reproduction and full acceptance review |
-| [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Needs current-source reproduction and full acceptance review |
+| [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
 
 | [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Needs current-source reproduction and full acceptance review |
 
@@ -63,7 +64,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 ## Review and validation record
 
-PR #692 original head: `e17234235e1fc50f00b561ae03ca03a2a24b08d6`. Isolated review checkout: `/Users/grzegorz/.codex/worktrees/pr692-adversarial/turbo-dom`. No review verdict or merge has been claimed yet.
+PR #692 original head: `e17234235e1fc50f00b561ae03ca03a2a24b08d6`. Isolated review checkout: `/Users/grzegorz/.codex/worktrees/pr692-adversarial/turbo-dom`. Two adversarial rounds and fixes are complete; local merges61211ffd4/e50724cb3 include the reviewed code. See the batch1 review/evidence below.
 
 Do not infer a full issue fix from bounded subset tests or historical v0.8.11 evidence. Host integration and current runtime regressions must be checked where the issue requires them.
 
@@ -87,6 +88,33 @@ repository-owned `.worktrees/0812-batch1`, with matching compiled-source hashes.
 The failed hook overlapped a recorded 1,002-second host sleep; its log is retained.
 The unchanged hook passed under a process-scoped idle-sleep guard.
 
-Next batch: #685 native ISO-2022-JP recovery and #690 npm decoder profiles.
+## Batch 2 complete
+
+Feature commit: `144ef45b4` on `codex/0812-batch2-codecs`.
+Local release merge: `f0e8d093d1cc5d208d39dcf4cc5c05547039dda0`.
+
+#685 and #690 now share a streaming codec engine across native browser-env and
+npm native/WASM bindings. Error recovery, all ISO escape partitions, BOM state,
+input brands, detached/resizable/shared backing and independent profile facts
+are covered. Host codecs and the V8 fork/SDK stay unchanged.
+
+Validation: native24; core codec10; core profile3; Rust parser boundary1; npm13
+per parser; strict Clippy/CC; full npm2775pass/0fail with7existing optional skips
+and2existing TODOs. Full npm coverage100%lines/functions,97.48%branches. The new
+npm module and Rust codec unit measurements report100%lines/mappedbranches;
+other tool/category limits are stated in the evidence, not hidden as100%claims.
+
+The additional Encoding WPT suite has4Window sources/57subtests. Native and both
+npm parsers require57PASS in strict mode,53PASS+4exactXFAIL in Chrome mode. Pinned
+Chrome independently matches those four failures. Worker META variants are not
+counted as WPT passes. Encoding counts stay outside the DOM-only denominator.
+
+See `docs/evidence/dom-conformance-v0.8.12/batch2/` and
+`harness/dom-wpt/evidence/v0.8.12-batch2/final-inputs/`.
+
+Next batch: #684 named iframe WindowProxy lookup and #694 captured CSS string
+conversion. There are23other no-fork issue tickets still pending after batch2.
+No issue is closed yet; no PR, push, tag or publication has been made.
+
 Remaining issue fixes, version bump, complete release documentation and final
 release gates are still pending. No release PR, push, tag or publication.
