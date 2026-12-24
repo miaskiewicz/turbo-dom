@@ -572,6 +572,9 @@ let textControlState, ensureTextControlState, clearTextControlValue, formControl
 
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
+const indeterminateState = new WeakMap();
+const readIndeterminate = node => cssOriginApply(controlStateGet, indeterminateState, [node]) === true;
+const writeIndeterminate = (node, value) => cssOriginApply(controlStateSet, indeterminateState, [node, value]);
 const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
 const writeSelected = (node, value) => {
   const select = privateMoveAncestor(node, 'select');
@@ -2662,6 +2665,7 @@ export class Element extends Node {
     const el = applyNodeCreationRealm(newElement(doc, formControlName(this), collectionElementNamespace(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
     const prefix = privateElementPrefix(this); if (prefix !== null) { cssOriginDefine(el,'__prefix',{__proto__:null,value:prefix,writable:true,enumerable:true,configurable:true}); setPrivateElementPrefix(el, prefix); }
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
+    if (isInputControl(this)) writeIndeterminate(el, readIndeterminate(this));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);
     cloneElementShadow(this, el, doc, importedRealm);
@@ -2674,7 +2678,7 @@ export class Element extends Node {
     // a no-op, which breaks the otherwise-infinite re-entrancy.
     if (this.__clickInProgress || disabledState(this) === true) return;
     this.__clickInProgress = true;
-    try { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); }
+    try { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 })); }
     finally { this.__clickInProgress = false; }
   }
   // pre-click activation (runs BEFORE click listeners; undone if preventDefault)
@@ -2685,9 +2689,11 @@ export class Element extends Node {
     // React wraps with its value-tracker. Going through the setter would update
     // React's tracked value too, hiding the change and suppressing onChange.
     if (t === 'checkbox') {
+      const oldIndeterminate = readIndeterminate(this);
+      writeIndeterminate(this, false);
       const old = this.checked; writeChecked(this, !old);
       touchCssState(privateOwner(this));
-      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, old);touchCssState(privateOwner(this));} }, fireChange: true };
+      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, old);writeIndeterminate(this, oldIndeterminate);touchCssState(privateOwner(this));} }, fireChange: true };
     }
     if (t === 'radio') {
       if (this.checked) return null;
@@ -3007,6 +3013,8 @@ export class HTMLInputElement extends HTMLElement {
     super(doc, tag, htmlElementToken);
   }
   createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, true); }
+  get indeterminate() { if (!isInputControl(this)) throw new TypeError('Illegal invocation'); return readIndeterminate(this); }
+  set indeterminate(value) { if (!isInputControl(this)) throw new TypeError('Illegal invocation'); writeIndeterminate(this, !!value); touchCssState(privateOwner(this)); }
 }
 export class HTMLTextAreaElement extends HTMLElement {
   #controlBrand;

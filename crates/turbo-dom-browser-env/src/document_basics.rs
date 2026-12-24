@@ -375,7 +375,18 @@ pub fn adopt<'s>(
         })?;
         mapping
     };
-    let (cache, styles, listeners, nonces, modes, handlers, scripts, custom_states, checked_states) = {
+    let (
+        cache,
+        styles,
+        listeners,
+        nonces,
+        modes,
+        handlers,
+        scripts,
+        custom_states,
+        checked_states,
+        input_flags,
+    ) = {
         let _source = DomScope::for_object(scope, node);
         detach_adopted_source(scope, source_handle);
         let mut cache = Vec::new();
@@ -434,6 +445,7 @@ pub fn adopt<'s>(
             set_active(None);
         }
         let handlers = event_handlers::take_adopted_sources(&mapping);
+        let input_flags = input_members::take_adopted(&mapping);
         let custom_states = with_tree_mut(|tree| {
             mapping
                 .iter()
@@ -471,10 +483,12 @@ pub fn adopt<'s>(
             scripts,
             custom_states,
             checked_states,
+            input_flags,
         )
     };
     let _target = DomScope::for_object(scope, document);
     event_handlers::restore_adopted_sources(handlers);
+    input_members::restore_adopted(input_flags);
     with_tree_mut(|tree| {
         for (node, value) in checked_states {
             tree.set_form_property(

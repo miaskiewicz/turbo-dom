@@ -811,8 +811,8 @@ function retargetForListener(event, shadowTarget, relatedTarget, node) {
 function finishActivation(target, event, activation) {
   if (event.defaultPrevented) activation.undo();
   else if (activation.fireChange && target.isConnected) {
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
+    dispatchTrustedEvent(target, new Event('input', { bubbles: true, composed: true }));
+    dispatchTrustedEvent(target, new Event('change', { bubbles: true }));
   }
 }
 
