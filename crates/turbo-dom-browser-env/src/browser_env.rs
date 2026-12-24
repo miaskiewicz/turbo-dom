@@ -13321,6 +13321,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         frame_identity::generation,
     );
     bind_method(scope, global, "__frameRecordNative", frame_identity::record);
+    bind_method(scope, global, "__frameNameNative", frame_identity::set_name);
     bind_method(
         scope,
         global,

@@ -1227,6 +1227,27 @@
         "sha256": "a9c3d4c1bd74349ee2da79a41e53719c20f49a5b38f60b35fa724e54bd94a8e1",
         "controlId": "text-decoder-shared-input"
       }
+    },
+    {
+      "id": "window-named-frame-order",
+      "specUrl": "https://html.spec.whatwg.org/multipage/nav-history-apis.html#named-access-on-the-window-object",
+      "test": {
+        "kind": "direct",
+        "id": "window-named-frame-order"
+      },
+      "rationale": "The HTML algorithm selects the first matching child navigable container in DOM tree order. Independent pinned Chrome158 controls retain existing navigable order after both state-preserving moveBefore and destroying/recreating insertBefore. Strict native lookup follows DOM order; Chrome native lookup preserves live context creation order. This does not change element-ID collection order or iframe attribute reflection.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/document_basics.rs",
+        "line": 820
+      },
+      "documentation": {
+        "path": "docs/dom-conformance/window-named-frame-order.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/window-named-frame-order-chrome158.json",
+        "sha256": "fb65fc4baef2ac1465c5b3bbd55a231fa5e0b96e5309795cb817ed93f21815d8",
+        "controlId": "window-named-frame-order"
+      }
     }
   ]
 }

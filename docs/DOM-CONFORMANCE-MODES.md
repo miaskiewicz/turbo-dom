@@ -234,6 +234,12 @@ applies to native window/worker and npm native/WASM decoders. Spec mode resets
 the decoder and BOM check after a fatal error. Chrome158 retains stream state
 when the failed call requested streaming.
 
+`window-named-frame-order` selects duplicate child Window lookup order after
+reordering iframe containers. Strict native lookup uses DOM tree order; pinned
+Chrome mode preserves the measured navigable order. See the
+[direct frame control](dom-conformance/window-named-frame-order.md).
+This does not claim the npm host has the full native target-name matrix.
+
 `text-decoder-shared-input` independently selects fixed shared input: strict
 mode follows AllowSharedBufferSource, while pinned isolated Chrome158 rejects
 shared buffers and their views. Both modes reject resizable/growable backing

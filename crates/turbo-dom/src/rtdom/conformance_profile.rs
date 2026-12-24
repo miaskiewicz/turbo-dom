@@ -50,6 +50,7 @@ pub enum DomDecision {
     TextDecoderFatalReset,
     TextDecoderSharedInput,
     DesignModeEditableFalse,
+    WindowNamedFrameOrder,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -93,6 +94,7 @@ impl DomDecision {
         Self::TextDecoderFatalReset,
         Self::TextDecoderSharedInput,
         Self::DesignModeEditableFalse,
+        Self::WindowNamedFrameOrder,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -137,6 +139,7 @@ impl DomDecision {
             Self::TextDecoderFatalReset => "text-decoder-fatal-reset",
             Self::TextDecoderSharedInput => "text-decoder-shared-input",
             Self::DesignModeEditableFalse => "designmode-editable-false",
+            Self::WindowNamedFrameOrder => "window-named-frame-order",
         }
     }
     #[must_use]
@@ -182,6 +185,7 @@ impl DomDecision {
             "text-decoder-fatal-reset" => Some(Self::TextDecoderFatalReset),
             "text-decoder-shared-input" => Some(Self::TextDecoderSharedInput),
             "designmode-editable-false" => Some(Self::DesignModeEditableFalse),
+            "window-named-frame-order" => Some(Self::WindowNamedFrameOrder),
             _ => None,
         }
     }

@@ -27,7 +27,7 @@
   const proto = Window.prototype;
   const namedDocument = g.document, namedLookup = ns.windowNamedLookup,
     namedCollection = ns.windowNamedCollection, frameWindow = ns.frameWindowForElement;
-  delete ns.windowNamedLookup; delete ns.windowNamedCollection;
+  delete ns.windowNamedLookup; delete ns.windowNamedCollection; delete ns.frameWindowForElement;
   const collections = new Map(), mapGet = Map.prototype.get, mapSet = Map.prototype.set,
     mapDelete = Map.prototype.delete, mapForEach = Map.prototype.forEach,
     mapSize = Object.getOwnPropertyDescriptor(Map.prototype, 'size').get,

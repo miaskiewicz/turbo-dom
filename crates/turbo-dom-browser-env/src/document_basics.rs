@@ -655,7 +655,11 @@ pub(super) struct WindowNames {
     rows: std::collections::HashMap<Vec<u16>, NamedRows>,
 }
 
-fn named_values(tree: &Tree, node: Handle) -> (Option<Vec<u16>>, Option<Vec<u16>>, bool) {
+fn named_values(
+    tree: &Tree,
+    names: &frame_identity::State,
+    node: Handle,
+) -> (Option<Vec<u16>>, Option<Vec<u16>>, bool) {
     if tree.node_type_id(node) != 1 {
         return (None, None, false);
     }
@@ -666,7 +670,11 @@ fn named_values(tree: &Tree, node: Handle) -> (Option<Vec<u16>>, Option<Vec<u16>
     let html = tree.namespace_id(node) == 0;
     let frame = html && matches!(tag, "iframe" | "frame");
     let name = if html && (frame || matches!(tag, "embed" | "form" | "img" | "object")) {
-        tree.get_attribute_ns_utf16(node, None, "name")
+        names
+            .target_name(node)
+            .filter(|_| frame)
+            .map(<[u16]>::to_vec)
+            .or_else(|| tree.get_attribute_ns_utf16(node, None, "name"))
             .filter(|value| !value.is_empty())
     } else {
         None
@@ -675,7 +683,11 @@ fn named_values(tree: &Tree, node: Handle) -> (Option<Vec<u16>>, Option<Vec<u16>
 }
 
 impl WindowNames {
-    fn build(tree: &Tree) -> Self {
+    pub(super) fn invalidate(&mut self) {
+        self.version = None;
+    }
+
+    fn build(tree: &Tree, names: &frame_identity::State) -> Self {
         let mut result = Self {
             version: Some(tree.version),
             ..Self::default()
@@ -686,15 +698,19 @@ impl WindowNames {
         while let Some(node) = stack.pop() {
             nodes += 1;
             // Avoid cloning an oversized UTF-16 attribute into the index.
-            if ["id", "name"].into_iter().any(|name| {
-                tree.get_attribute_ns_borrowed(node, None, name)
-                    .is_some_and(|value| value.len() > WINDOW_NAME_INDEX_UNITS)
-            }) {
+            if names
+                .target_name(node)
+                .is_some_and(|name| name.len() > WINDOW_NAME_INDEX_UNITS)
+                || ["id", "name"].into_iter().any(|name| {
+                    tree.get_attribute_ns_borrowed(node, None, name)
+                        .is_some_and(|value| value.len() > WINDOW_NAME_INDEX_UNITS)
+                })
+            {
                 result.overflow = true;
                 result.rows.clear();
                 break;
             }
-            let (id, name, frame) = named_values(tree, node);
+            let (id, name, frame) = named_values(tree, names, node);
             units = units
                 .saturating_add(id.as_ref().map_or(0, Vec::len))
                 .saturating_add(name.as_ref().map_or(0, Vec::len));
@@ -738,7 +754,7 @@ impl WindowNames {
 
 // A large document is scanned for the requested name without retaining an
 // unbounded index. This preserves exact lookup and document order.
-fn scan_window_name(tree: &Tree, key: &[u16]) -> NamedRows {
+fn scan_window_name(tree: &Tree, key: &[u16], names: &frame_identity::State) -> NamedRows {
     let mut result = NamedRows::default();
     if key.is_empty() {
         return result;
@@ -770,7 +786,13 @@ fn scan_window_name(tree: &Tree, key: &[u16]) -> NamedRows {
         let frame = html && matches!(tag, "iframe" | "frame");
         let name_match = html
             && (frame || matches!(tag, "embed" | "form" | "img" | "object"))
-            && matches("name");
+            && if frame {
+                names
+                    .target_name(node)
+                    .map_or_else(|| matches("name"), |name| name == key)
+            } else {
+                matches("name")
+            };
         if id_match {
             result.elements.push(node);
         }
@@ -795,16 +817,18 @@ fn window_named_rows<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     key: &[u16],
 ) -> v8::Local<'s, v8::Array> {
+    // DOM-DEVIATION:window-named-frame-order
+    let standard = dom_conformance(scope).uses_standard(DomDecision::WindowNamedFrameOrder);
     let rows = DOM.with(|dom| {
         let mut dom = dom.borrow_mut();
         let Some(state) = dom.as_mut() else {
             return NamedRows::default();
         };
         if state.window_names.version != Some(state.tree.version) {
-            state.window_names = WindowNames::build(&state.tree);
+            state.window_names = WindowNames::build(&state.tree, &state.frame_identity);
         }
-        if state.window_names.overflow {
-            scan_window_name(&state.tree, key)
+        let mut rows = if state.window_names.overflow {
+            scan_window_name(&state.tree, key, &state.frame_identity)
         } else {
             state
                 .window_names
@@ -812,7 +836,12 @@ fn window_named_rows<'s>(
                 .get(key)
                 .cloned()
                 .unwrap_or_default()
+        };
+        if !standard {
+            rows.frames
+                .sort_by_key(|handle| state.frame_identity.name_order(*handle));
         }
+        rows
     });
     let frames: Vec<v8::Local<v8::Value>> = rows
         .frames
@@ -1208,10 +1237,10 @@ mod tests {
         let second = tree.create_element("form");
         tree.set_attribute_utf16(second, "name", &[0xd800]);
         tree.append_child(body, second);
-        let index = WindowNames::build(&tree);
+        let index = WindowNames::build(&tree, &frame_identity::State::default());
         assert!(index.overflow && index.rows.is_empty());
         assert_eq!(
-            scan_window_name(&tree, &[0xd800]).elements,
+            scan_window_name(&tree, &[0xd800], &frame_identity::State::default()).elements,
             vec![first, second]
         );
         let mut large = Tree::parse("<body></body>");
@@ -1219,9 +1248,14 @@ mod tests {
         let node = large.create_element("i");
         large.set_attribute_utf16(node, "id", &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]);
         large.append_child(body, node);
-        assert!(WindowNames::build(&large).overflow);
+        assert!(WindowNames::build(&large, &frame_identity::State::default()).overflow);
         assert_eq!(
-            scan_window_name(&large, &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1]).elements,
+            scan_window_name(
+                &large,
+                &vec![b'x' as u16; WINDOW_NAME_INDEX_UNITS + 1],
+                &frame_identity::State::default()
+            )
+            .elements,
             vec![node]
         );
     }
@@ -1645,7 +1679,11 @@ mod tests {
     #[test]
     fn window_name_scan_separates_named_frames_from_id_elements() {
         let mut tree = Tree::parse("<body><iframe name='target'></iframe><div id='target'></div><form name='target'></form></body>");
-        let rows = scan_window_name(&tree, &"target".encode_utf16().collect::<Vec<_>>());
+        let rows = scan_window_name(
+            &tree,
+            &"target".encode_utf16().collect::<Vec<_>>(),
+            &frame_identity::State::default(),
+        );
         assert_eq!(rows.frames, vec![tree.query_selector("iframe").unwrap()]);
         assert_eq!(
             rows.elements,

@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "branch": "codex/0812-batch3-window-css",
+  "base": "6284a381e",
+  "issues": [
+    684,
+    694
+  ],
+  "sourceHashes": {
+    "crates/turbo-dom-browser-env/src/browser_env.js": "367eac96b8d2ca5d3fd65a22ead01d29d01f0aafe472a1fd2a7ba415bc37fbdf",
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "e4c421e2260e09012c9109132c62f443d9cc5396d278adcb35e244237a990eb2",
+    "crates/turbo-dom-browser-env/src/window_interface.js": "b8df53b2dfb3343994956255296eb5421d0bcf43725873b68640493fab5f29e5",
+    "crates/turbo-dom-browser-env/src/frame_identity.rs": "3b49ecd8e63d73cf4aea7124f4ed140171e21a3a0001c7502b1249fd7de9627a",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "5c0246216bcb161109fe75641c7f1abd1754a701e4c9736166f5790fa4093df1",
+    "crates/turbo-dom-browser-env/src/engine_namespace_tests.rs": "d7fe895dc7b39d063fd986189991377eee9d9a179d609c75370fba60af7ccd16",
+    "crates/turbo-dom-browser-env/src/css_live_tests.rs": "9caaff295d2d2e0483d51636266989c96edd67f7fa66f1872adc7f1501af6385",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "542aff244d3bfcb4ef8e995afc49ebb2bac936abaff7e15f4bbacb4a36e8626f",
+    "src/runtime/conformance.mjs": "6ff5fff87868f48c5068b4b4500c0d2939feb47645646f7a8954112b4afa6c6d",
+    "harness/dom-wpt/window-css-run.mjs": "366028d7c42e1b37b203107fe1587e4ba952a90910e66f8771b289b8c534c892",
+    "harness/dom-wpt/window-css-npm-host.mjs": "ff2bfbc54d025c89009cc3cefafed386d4328683ff929d9b43974410b9c90ef4",
+    "crates/turbo-dom-browser-env/src/window_named_frame_0812_probe.js": "fb90d317fe358f7d39ad905161828619586ccb059ee50143af3bb07c290ba78b",
+    "crates/turbo-dom-browser-env/src/css_string_capture_0812_probe.js": "e9f936163c18853c94f0e608e66d17ee482256ecb885a91b1fb5e02099153e0e",
+    "crates/turbo-dom-browser-env/src/window_named_frame_detail_0812_probe.js": "984d57783ff1069776e44e269235150b2ed13023a2d2227d0d7ad546d27deddd",
+    "crates/turbo-dom-browser-env/src/window_named_frame_adoption_0812_probe.js": "cb3d03b23ce117abc49cc3891d16d7264f9774bc3b6e86f9f911d46f18906afa",
+    "crates/turbo-dom-browser-env/src/window_named_frame_order_0812_probe.js": "6c9af0d8695cdabef4f7113b56d48b42b7b3bd057b413ac7d51684a237fad541"
+  },
+  "logs": {
+    "batch3-native-red.log": {
+      "sha256": "cbfedba1ddbfe2fcb82bf1ff0b88de306f92b51f7117a37fa1f5833cc455beb1",
+      "saved": "batch3-native-red.log.gz"
+    },
+    "batch3-minimal-fix-native.log": {
+      "sha256": "feb56a5a1de2332bb85d25b357669cd75dd07d4cb58e550dfe288a3dd5a32729",
+      "saved": "batch3-minimal-fix-native.log.gz"
+    },
+    "batch3-name-adoption-token-red.json": {
+      "sha256": "c5bcb018aae666a6c0077569a335c9aa331308fbf46a71761845804a510536ca",
+      "saved": "batch3-name-adoption-token-red.json.gz"
+    },
+    "batch3-token-final-regressions.log": {
+      "sha256": "b7e61dae91fbe03e144a415181a4f668b39b1f1f844aff0e9dd89ff2e38b3e6d",
+      "saved": "batch3-token-final-regressions.log.gz"
+    },
+    "batch3-token-final-gc.log": {
+      "sha256": "623457747aaf417f02385f1656a92877391b0bd12ff2c513b1c1ed474c252905",
+      "saved": "batch3-token-final-gc.log.gz"
+    },
+    "batch3-token-final-lifetimes.log": {
+      "sha256": "802f53b4d99fa05023f89dab56c1e174bd5b1bc444f66786a33349fd392e1851",
+      "saved": "batch3-token-final-lifetimes.log.gz"
+    },
+    "batch3-token-final-clippy.log": {
+      "sha256": "1b152242acb59910eb95f0415e0cf7e42b4bfef1e65ba52637db3a3b717e220c",
+      "saved": "batch3-token-final-clippy.log.gz"
+    },
+    "batch3-token-final-probe.log": {
+      "sha256": "e38c3c267bf96426cc04465e9a17eb573811193d1530d2aed5cf36a57b199d29",
+      "saved": "batch3-token-final-probe.log.gz"
+    },
+    "batch3-final-napi-build.log": {
+      "sha256": "38d7c54096699d58212e2199de9f1fdf4326dcac32dd8e2098b3f43c7e806feb",
+      "saved": "batch3-final-napi-build.log.gz"
+    },
+    "batch3-core-profiles.log": {
+      "sha256": "2a9b2b47756a839e0c587e0a653e1ef17e8d94bbcd70569604fef7dfe6822c87",
+      "saved": "batch3-core-profiles.log.gz"
+    },
+    "batch3-named-index-tests.log": {
+      "sha256": "d2f8acaa202becf61ce3cc2292ee9d274614834b9af14da3c2eee1c7a0ff3597",
+      "saved": "batch3-named-index-tests.log.gz"
+    },
+    "batch3-profile-js-final.log": {
+      "sha256": "980858d04a1b13b3e9ecf99df54f19e266bcb063f8e60133b6c3d32820920aae",
+      "saved": "batch3-profile-js-final.log.gz"
+    },
+    "batch3-final-rust-complexity.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "saved": "batch3-final-rust-complexity.log.gz"
+    },
+    "batch3-final-js-complexity.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "saved": "batch3-final-js-complexity.log.gz"
+    },
+    "batch3-token-final-named-index.log": {
+      "sha256": "472c30591ebd1bedab5eecdcbdbe2a3b7ad687be73fa26d15bd427061e2fd002",
+      "saved": "batch3-token-final-named-index.log.gz"
+    }
+  },
+  "artifacts": {
+    "turbo-dom-parser.darwin-arm64.node": "c6e1640109530a7c278e161a1d990cdfeac6e50c18dee9781cba1ab9590e1265",
+    "target/debug/examples/parity_probe": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+    "pkg/turbo_dom_parser_bg.wasm": "1fd21c410a34e91ef485453e6d17699b93bc5a4dd7c141ecf402dba789a16954",
+    "pkg/turbo_dom_parser.js": "654c5ca20418591d0993a375f7e1c404ff3a4befa76a96aa6f5aa3badd44f4fe"
+  },
+  "wptResults": {
+    "npm-native-spec.json": {
+      "sha256": "1133b27d5eeb4ee49dbdc658180a6909c51c3e12d3c24ddcbb0ac2009eec7bb1",
+      "counts": {
+        "pass": 10,
+        "expectedFailures": 0,
+        "unsupported": 1,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-spec.json": {
+      "sha256": "e294a4a8860a9806c089586f3470eaf29b561e3d34765e06c8026c767614be39",
+      "counts": {
+        "pass": 10,
+        "expectedFailures": 0,
+        "unsupported": 1,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "chrome-control.json": {
+      "sha256": "907e3488918ff4e37245c1e93ce2ce84277bcd451a8bb146eb42d266ff7371fe",
+      "counts": {
+        "pass": 11,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-chrome.json": {
+      "sha256": "3f1f7888aaf7ba68b23acfd6905b081af648cf4ad7960f282dfd70fa0f30e93e",
+      "counts": {
+        "pass": 11,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-native-chrome.json": {
+      "sha256": "9320f1552b99c42f82b7856f7023467bb6375a86d63e42ed8d75c981da93882d",
+      "counts": {
+        "pass": 10,
+        "expectedFailures": 0,
+        "unsupported": 1,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-chrome.json": {
+      "sha256": "7b088fc741b537a302af3952906a11308604f25e1e3a360d9b18bbbeef93c1e4",
+      "counts": {
+        "pass": 10,
+        "expectedFailures": 0,
+        "unsupported": 1,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-spec.json": {
+      "sha256": "86bbce4ef83e07c957a5abe951e81b2896aff08550ed22dc30f067f3d43c8b40",
+      "counts": {
+        "pass": 11,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    }
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "notes": [
+    "No V8 fork/SDK update, PR, push, tag, publication or public issue closure.",
+    "WPT HTML/CSS counts stay outside DOM-only denominator.",
+    "Native and pinned Chrome require11PASS. npm reports10PASS plus1unsupported original CSSConditionRule failure; this is not a full npm CSSOM claim.",
+    "npm uses genuine same-origin VM child contexts with original assertions; deliberate WPT failure proof is kept outside test counts.",
+    "WASM parser artifact reused from batch2; no new WASM parser/codec behavior is claimed.",
+    "Native Rust/JS and FFI behavior tested; no unsupported100% native JavaScript or whole-browser coverage claim.",
+    "Normal npm coverage hook is enforced by the commit; final release checklist records its outcome."
+  ]
+}

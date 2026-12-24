@@ -1,0 +1,63 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html": {
+      "sha256": "7e049480a335a80bf7b517e7d594b409a31ac70c0bc5bb4bed6b3b2a5669107e",
+      "gitBlob": "c811021342c42b46f37f8748e197e4c497ffe21e"
+    },
+    "html/browsers/the-window-object/named-access-on-the-window-object/changing.html": {
+      "sha256": "e599537f978a691676c6c9e3bcc86ae34223309a3d7d6bbf26c5cb85a6973161",
+      "gitBlob": "fdcec87a34375907a9f29a21c18a493a38d5cf6d"
+    },
+    "html/browsers/the-window-object/named-access-on-the-window-object/removing.html": {
+      "sha256": "c69258779f3e8f284d8bea474d8b8bf9c986b92d470f9328d960b15c820bd265",
+      "gitBlob": "c597bbe4062c39f3b2c3ebb3ff376eccf138bf40"
+    },
+    "html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html": {
+      "sha256": "7450c6ff9e00e501afb8e672fa53cbb0fc26f0a88652ec76cacd7da8f2242b66",
+      "gitBlob": "df84f7ac84281205ed15344c5f22abe16081a707"
+    },
+    "css/cssom/CSSConditionRule-conditionText.html": {
+      "sha256": "f6cd38915dc04ee5399d796312fb76ff7622279ebbc07ce2988e226c7386775e",
+      "gitBlob": "bccfc3135a4c80695b90638c42268f8a35d7f2fd"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  },
+  "subtests": {
+    "html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html": 2,
+    "html/browsers/the-window-object/named-access-on-the-window-object/changing.html": 5,
+    "html/browsers/the-window-object/named-access-on-the-window-object/removing.html": 2,
+    "html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html": 1,
+    "css/cssom/CSSConditionRule-conditionText.html": 1
+  },
+  "names": {
+    "html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html": [
+      "A named property that matches any element that contains a nested browsing context, must return the WindowProxy of that context",
+      "A named property that matches an element that contains a nested browsing context must return the element if using id"
+    ],
+    "html/browsers/the-window-object/named-access-on-the-window-object/changing.html": [
+      "Changing an attribute must update the named properties (id)",
+      "Changing an attribute must update the named properties (name)",
+      "Changing an attribute must not remove the named properties if a different attribute still matches (id)",
+      "Changing an attribute must not remove the named properties if a different attribute still matches (name)",
+      "Changing an attribute that is not id or name must not cause errors"
+    ],
+    "html/browsers/the-window-object/named-access-on-the-window-object/removing.html": [
+      "Removing an element must update the named properties",
+      "Removing a non-element node must not cause errors"
+    ],
+    "html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html": [
+      "A named property must return a HTMLCollection if there are multiple matches"
+    ],
+    "css/cssom/CSSConditionRule-conditionText.html": [
+      "CSSConditionRule.conditionText"
+    ]
+  }
+}

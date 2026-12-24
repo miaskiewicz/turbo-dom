@@ -3,7 +3,7 @@
   // Intrinsics captured at install time: the engine's load / insertion paths never call a
   // page-replaced builtin (miaskiewicz/turbo-dom#172).
   var $apply=Reflect.apply,$gopd=Object.getOwnPropertyDescriptor,$def=Object.defineProperty,$create=Object.create;
-  var $wmGet=WeakMap.prototype.get,$wmSet=WeakMap.prototype.set,$lower=String.prototype.toLowerCase,$String=String;
+  var $wmGet=WeakMap.prototype.get,$wmSet=WeakMap.prototype.set,$lower=String.prototype.toLowerCase,$String=String,$TypeError=TypeError;
   var $jsonStringifyNative=JSON.stringify,$JSON=JSON,$jsonStringify=function(value){return $apply($jsonStringifyNative,$JSON,[value]);};
   var $fromCodePoint=String.fromCodePoint,$imul=Math.imul,$Mround=Math.round,$Mmin=Math.min;
   var $call=function(f,receiver,...rest){return $apply(f,receiver,rest);};
@@ -43,7 +43,7 @@
       lastIndexOf:function(list,value){for(var i=list.length-1;i>=0;i--)if(list[i]===value)return i;return -1;},
       find:function(list,f,self){for(var i=0;i<list.length;i++)if($apply(f,self,[list[i],i,list]))return list[i];return undefined;},
       includes:function(list,value){for(var i=0;i<list.length;i++)if(list[i]===value||(list[i]!==list[i]&&value!==value))return true;return false;},
-      join:function(list,separator){var out='';separator=separator===undefined?',':String(separator);for(var i=0;i<list.length;i++){if(i)out+=separator;if(list[i]!=null)out+=list[i];}return out;},
+      join:function(list,separator){var out='';separator=separator===undefined?',':$String(separator);for(var i=0;i<list.length;i++){if(i)out+=separator;if(list[i]!=null)out+=list[i];}return out;},
       slice:function(list,from,to){var length=list.length;from=from===undefined?0:from<0?Math.max(length+from,0):Math.min(from,length);to=to===undefined?length:to<0?Math.max(length+to,0):Math.min(to,length);var out=[];for(var i=from;i<to;i++)add(out,list[i]);return out;},
       concat:function(list){var out=[],i,k;for(i=0;i<list.length;i++)add(out,list[i]);for(k=1;k<arguments.length;k++){var item=arguments[k];if(isArray(item))for(i=0;i<item.length;i++)add(out,item[i]);else add(out,item);}return out;},
       splice:function(list,start,count){var length=list.length;start=start<0?Math.max(length+start,0):Math.min(start,length);count=arguments.length<3?length-start:Math.min(Math.max(count,0),length-start);var removed=[],rest=[],i;for(i=start;i<start+count;i++)add(removed,list[i]);for(i=start+count;i<length;i++)add(rest,list[i]);list.length=start;for(i=3;i<arguments.length;i++)add(list,arguments[i]);for(i=0;i<rest.length;i++)add(list,rest[i]);return removed;}
@@ -7321,6 +7321,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       try { frameWatcher.observe(d, { subtree: true, childList: true, attributes: true, characterData: true }); } catch(e){ frameWatcher = null; }
     };
 
+    var FrameWeakRef=WeakRef,frameDeref=WeakRef.prototype.deref;
+    var frameNameNative = g.__frameNameNative; delete g.__frameNameNative;
     var frameGenerationNative = g.__frameGenerationNative, frameRecordNative = g.__frameRecordNative, frameElementNative = g.__frameElementNative, frameExistingNative = g.__frameExistingNative;
     delete g.__frameGenerationNative; delete g.__frameRecordNative; delete g.__frameElementNative; delete g.__frameExistingNative;
     function frameGeneration(hostEl){ return frameGenerationNative(hostEl); }
@@ -7369,8 +7371,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var parentOrigin = frameParentOrigin(parentWin);
       var wl = {}; // the child window's own event listeners
       var parentView;
+      var privateFrameName=hostEl?frameNameNative(hostEl):undefined;
       var frameMembers = {
-        document: childDoc, closed: false, name: (hostEl && $getAttr(hostEl, 'name')) || '',
+        document: childDoc, closed: false, name: typeof privateFrameName==='string'?privateFrameName:(hostEl && $getAttr(hostEl, 'name')) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
         location: { href: $String(srcAttr || 'about:blank'), origin: childOrigin,
@@ -7402,6 +7405,15 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
       $O.assign(childWin,frameMembers);
+      var targetName=frameMembers.name,frameNameRef=hostEl?new FrameWeakRef(hostEl):null,frameNameToken=generation==null?null:[generation[0],generation[1],null,generation[3]];
+      $def(childWin,'name',{__proto__:null,configurable:true,enumerable:true,
+        get:__ns.makeNativeFunction(function(){return targetName;},'get name',0),
+        set:__ns.makeNativeFunction(function(value){
+          if(typeof value==='symbol')throw new $TypeError('Cannot convert a Symbol value to a string');
+          targetName=$String(value);
+          var frame=frameNameRef&&$call(frameDeref,frameNameRef);
+          if(frame&&sameFrameGeneration(frameGeneration(frame),frameNameToken))frameNameNative(frame,targetName,frameNameToken[1]);
+        },'set name',1)});
       // Keep the established cross-document cascade and live media-list bridge
       // for standalone frames. Supplied native windows retain their host services.
       if(createdNativeFrame){childWin.getComputedStyle=g.getComputedStyle;childWin.MediaQueryList=g.MediaQueryList;childWin.MediaQueryListEvent=g.MediaQueryListEvent;}
@@ -7432,6 +7444,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (hostEl) frameRecordNative(hostEl, { window: childWin, document: childDoc, generation: generation });
     }
 
+    __ns.frameWindowForElement = frameWindowForElement;
     __ns.iframeWindowGetter = function(){ checkFrameElement(this); return frameWindowForElement(this); };
     __ns.iframeDocumentGetter = function(){ checkFrameElement(this); return frameDocumentForElement(this); };
   })();
