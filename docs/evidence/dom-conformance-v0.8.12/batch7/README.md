@@ -1,6 +1,6 @@
 # Token lists and XML limits — work in progress
 
-#290 has a complete tested policy decision; close it after pushing this merge.
+#290 has a complete tested policy decision and is closed after verified push.
 #671 is partial and stays open. No PR is authorized. #290 retains the bounded policy
 described in `docs/XML-RESOURCE-LIMITS.md`; it is not an unbounded-parity change.
 

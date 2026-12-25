@@ -36,7 +36,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 | Issue | Work | Status |
 |---|---|---|
-| [#290](https://github.com/miaskiewicz/turbo-dom/issues/290) | browser-env XML: quadratic entity expansion is stopped with 'Entity too big' where Chrome builds the document | Tested retained-limit decision, merged in batch7; close after push |
+| [#290](https://github.com/miaskiewicz/turbo-dom/issues/290) | browser-env XML: quadratic entity expansion is stopped with 'Entity too big' where Chrome builds the document | Tested retained-limit decision, merged/pushed in batch7; closed |
 | [#613](https://github.com/miaskiewicz/turbo-dom/issues/613) | feat(v8): expose typed-array Fast API argument type (FastApiTypedArray / typed-array CType) | Rescoped issue: review no-fork helper/docs separately from fork-level tests; leave fork-required part in v0.9.0 |
 | [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Needs current-source reproduction and full acceptance review |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
@@ -188,7 +188,7 @@ Normal npm commit gate:2786pass,0fail,7oldoptional skips,2oldTODOs;100%lines
 andfunctions,97.49%branches. See batch5 source-hashed evidence.
 
 Tested local merges are pushed to `codex/release-0.8.12` as authorized. No PR,
-tag, manual CI dispatch or publication is made. The twelve fully fixed issue tickets are now closed after release-branch integration, as the user authorized. Partial work and supported-SDK deferrals stay open.
+tag, manual CI dispatch or publication is made. The thirteen fully fixed issue tickets are now closed after release-branch integration, as the user authorized. Partial work and supported-SDK deferrals stay open.
 
 ## Issue closure policy
 
@@ -196,7 +196,7 @@ After a complete fix is tested, merged into the release branch and pushed,
 close its GitHub issue with the source-specific evidence. No release PR is
 authorized yet. The user approved this policy after the first five batches.
 
-Closed: #687, #688, #685, #690, #684, #694, #681, #686, #689, #677, #678 and #679.
+Closed: #687, #688, #685, #690, #684, #694, #681, #686, #689, #677, #678, #679 and #290.
 Their comments link the exact batch proof and distinguish branch completion
 from main integration or publication. #676 stays open for its remaining WPT
 work; #680 stays open on v0.9.0 for the supported-SDK termination boundary.
@@ -241,4 +241,4 @@ Two Rust XML units and strict core Clippy pass. Related internal-subset WPT
 passes on all paths. These already-selected DOM/DOMParsing assertions do not
 count toward the later200distinct additional DOM-only variants.
 
-After #290 closes,13eligible issues remain. No PR is authorized.
+Thirteen eligible issues remain after #290 closed. No PR is authorized.

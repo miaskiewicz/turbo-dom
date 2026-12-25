@@ -1,5 +1,5 @@
 {
-  "releaseHead": "62e337b3f248fe0589c3980ae2c5c12ca267fa02",
+  "releaseHead": "2623b674bb14e659e2b703e631cf3b8e2f6cea69",
   "issues": [
     {
       "number": 687,
@@ -72,6 +72,12 @@
       "state": "closed",
       "stateReason": "completed",
       "comment": "https://github.com/miaskiewicz/turbo-dom/issues/679#issuecomment-8055025524"
+    },
+    {
+      "number": 290,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/290#issuecomment-8068400824"
     }
   ]
 }
