@@ -42,7 +42,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
 | [#667](https://github.com/miaskiewicz/turbo-dom/issues/667) | SVG geometry and animation parity beyond v0.8.11 | Needs current-source reproduction and full acceptance review |
 | [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Needs current-source reproduction and full acceptance review |
-| [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Needs current-source reproduction and full acceptance review |
+| [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Tested batch8 implementation; 789 native rows/mode, 100% changed unit lines/branches; pending batch merge |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
 | [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7: native indexed controls and owned-Node WPT pass; portable/battery gap open |
 | [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) | fix(raster): complete CanvasPattern sampling and alpha parity | Needs current-source reproduction and full acceptance review |

@@ -33,9 +33,13 @@ if (
 	!["npm", "browserEnv", "chrome"].includes(values.engine) ||
 	!["chrome", "spec"].includes(values.mode) ||
 	!["native", "wasm"].includes(values.parser) ||
-	!["selection-range", "html-pi", "tokenlist", "xml-entities"].includes(
-		values.suite,
-	)
+	![
+		"selection-range",
+		"html-pi",
+		"tokenlist",
+		"xml-entities",
+		"counter-math",
+	].includes(values.suite)
 )
 	throw Error(
 		"Pass --wpt, --engine npm|browserEnv|chrome, --mode chrome|spec and fresh --out",

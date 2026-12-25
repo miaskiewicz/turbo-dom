@@ -9798,6 +9798,21 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl
 }
 
+fn counter_initial_font_size(scope: &mut v8::PinScope) -> f64 {
+    use turbo_dom_parser::rtdom::computed_preferences::{
+        default_computed_font_preferences, FontDefaultsPlatform,
+    };
+    let context = scope.get_current_context();
+    context.get_slot::<ComputedFontDefaults>().map_or_else(
+        || default_computed_font_preferences(FontDefaultsPlatform::Other).size_px,
+        |defaults| defaults.preferences.size_px,
+    )
+}
+
+#[cfg(test)]
+#[path = "counter_math_0812_tests.rs"]
+mod counter_math_0812_tests;
+
 fn parse_css_native(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -9904,7 +9919,10 @@ fn parse_css_string_mode(
         "counter-descriptor" => {
             // Source is `name\0value`, with the name supplied by trusted JS.
             if let Some((name, value)) = source.split_once('\0') {
-                if let Some(text) = cssom_parser::parse_counter_descriptor(name, value) {
+                let initial_font_size = counter_initial_font_size(scope);
+                if let Some(text) =
+                    cssom_parser::parse_counter_descriptor_with_font(name, value, initial_font_size)
+                {
                     if let Some(text) = v8::String::new(scope, &text) {
                         rv.set(text.into());
                     }

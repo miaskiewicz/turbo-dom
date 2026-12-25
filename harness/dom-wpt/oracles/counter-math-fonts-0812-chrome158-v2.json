@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/counter-math-fonts-0812-v2-chrome-control.mjs",
+    "sha256": "cd50c65dc6002121b0ba1782300ca747ea0540bab83f26f3f7efbf9377397378"
+  },
+  "results": [
+    {
+      "probe": "counter_math_fonts_0812_probe.js",
+      "fontPreference": null,
+      "sha256": "58b6f02564c9e7412f3899b15215b12e65bbb7162ea7e2dd2257b0772bd10fcf",
+      "result": {
+        "initialFontPx": 16,
+        "rows": [
+          {
+            "field": "pad",
+            "input": "calc(2 * 1em / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em * 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em / 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(0.5em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((1em + 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((2em - 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1rem / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1rem / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1ex / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1ex / 1px) \"x\""
+          },
+          {
+            "field": "range",
+            "input": "calc(2 * 1em / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em * 2 / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 2 / 1px) 10",
+            "before": "",
+            "value": "calc(0.5em / 1px) 10"
+          },
+          {
+            "field": "range",
+            "input": "calc((1em + 1em) / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc((2em - 1em) / 1px) 20",
+            "before": "",
+            "value": "calc(1em / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1rem / 1px) 20",
+            "before": "",
+            "value": "calc(1rem / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 20",
+            "before": "",
+            "value": "calc(1em / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 10",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "additiveSymbols",
+            "input": "calc(2 * 1em / 1px) \"a\", 20 \"b\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"a\", 20 \"b\""
+          }
+        ]
+      }
+    },
+    {
+      "probe": "counter_math_fonts_0812_probe.js",
+      "fontPreference": 12,
+      "sha256": "58b6f02564c9e7412f3899b15215b12e65bbb7162ea7e2dd2257b0772bd10fcf",
+      "result": {
+        "initialFontPx": 12,
+        "rows": [
+          {
+            "field": "pad",
+            "input": "calc(2 * 1em / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em * 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em / 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(0.5em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((1em + 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((2em - 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1rem / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1rem / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1ex / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1ex / 1px) \"x\""
+          },
+          {
+            "field": "range",
+            "input": "calc(2 * 1em / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em * 2 / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 2 / 1px) 10",
+            "before": "",
+            "value": "calc(0.5em / 1px) 10"
+          },
+          {
+            "field": "range",
+            "input": "calc((1em + 1em) / 1px) 40",
+            "before": "",
+            "value": "calc(2em / 1px) 40"
+          },
+          {
+            "field": "range",
+            "input": "calc((2em - 1em) / 1px) 20",
+            "before": "",
+            "value": "calc(1em / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1rem / 1px) 20",
+            "before": "",
+            "value": "calc(1rem / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 20",
+            "before": "",
+            "value": "calc(1em / 1px) 20"
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 10",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "additiveSymbols",
+            "input": "calc(2 * 1em / 1px) \"a\", 20 \"b\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"a\", 20 \"b\""
+          }
+        ]
+      }
+    },
+    {
+      "probe": "counter_math_fonts_0812_probe.js",
+      "fontPreference": 24,
+      "sha256": "58b6f02564c9e7412f3899b15215b12e65bbb7162ea7e2dd2257b0772bd10fcf",
+      "result": {
+        "initialFontPx": 24,
+        "rows": [
+          {
+            "field": "pad",
+            "input": "calc(2 * 1em / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em * 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1em / 2 / 1px) \"x\"",
+            "before": "",
+            "value": "calc(0.5em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((1em + 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc((2em - 1em) / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1em / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1rem / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1rem / 1px) \"x\""
+          },
+          {
+            "field": "pad",
+            "input": "calc(1ex / 1px) \"x\"",
+            "before": "",
+            "value": "calc(1ex / 1px) \"x\""
+          },
+          {
+            "field": "range",
+            "input": "calc(2 * 1em / 1px) 40",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc(1em * 2 / 1px) 40",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 2 / 1px) 10",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc((1em + 1em) / 1px) 40",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc((2em - 1em) / 1px) 20",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc(1rem / 1px) 20",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 20",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "range",
+            "input": "calc(1em / 1px) 10",
+            "before": "",
+            "value": ""
+          },
+          {
+            "field": "additiveSymbols",
+            "input": "calc(2 * 1em / 1px) \"a\", 20 \"b\"",
+            "before": "",
+            "value": "calc(2em / 1px) \"a\", 20 \"b\""
+          }
+        ]
+      }
+    }
+  ]
+}

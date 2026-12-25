@@ -4189,7 +4189,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(index<0)$c.push(d.order,name);d.map[name]=value;
   }
   cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){var record=atRuleRecord(this,'counter-style'),parsed=cssNativeParse(cssString(value),'counter-name');if(parsed){record.counterName=parsed[0];record.counterNameText=parsed[1];}});
-  $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
+  $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){var record=atRuleRecord(this,'counter-style');record.descriptors.set(record,counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};
   $c.forEach($O.keys(cssRuleConstants),function(name){$c.forEach([g.CSSRule,g.CSSRule.prototype],function(owner){$O.defineProperty(owner,name,{value:cssRuleConstants[name],enumerable:true,configurable:true});});});
   // turbo-dom#358 CSS Nesting. A style rule's body may hold both declarations and nested
@@ -4340,7 +4340,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       else if($c.includes(['additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],name))parsed=cssNativeParse(name+'\u0000'+text,'counter-descriptor');
       if(typeof parsed==='string'){if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=parsed;}
     });
-    return {map:map,order:order};
+    return {map:map,order:order,set:counterStyleSet};
   }
   // Strip one pair of surrounding quotes (CSSPropertyRule.syntax is the unquoted descriptor).
   function cssUnquote(text){var m=$c.exec(/^(['"])([\s\S]*)\1$/,$c.trim(text));return m?m[2]:$c.trim(text);}
