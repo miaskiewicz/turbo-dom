@@ -188,7 +188,7 @@ Normal npm commit gate:2786pass,0fail,7oldoptional skips,2oldTODOs;100%lines
 andfunctions,97.49%branches. See batch5 source-hashed evidence.
 
 Tested local merges are pushed to `codex/release-0.8.12` as authorized. No PR,
-tag, manual CI dispatch or publication is made. The nine fully fixed issue tickets are now closed after release-branch integration, as the user authorized. Partial work and supported-SDK deferrals stay open.
+tag, manual CI dispatch or publication is made. The twelve fully fixed issue tickets are now closed after release-branch integration, as the user authorized. Partial work and supported-SDK deferrals stay open.
 
 ## Issue closure policy
 
@@ -196,7 +196,7 @@ After a complete fix is tested, merged into the release branch and pushed,
 close its GitHub issue with the source-specific evidence. No release PR is
 authorized yet. The user approved this policy after the first five batches.
 
-Closed: #687, #688, #685, #690, #684, #694, #681, #686 and #689.
+Closed: #687, #688, #685, #690, #684, #694, #681, #686, #689, #677, #678 and #679.
 Their comments link the exact batch proof and distinguish branch completion
 from main integration or publication. #676 stays open for its remaining WPT
 work; #680 stays open on v0.9.0 for the supported-SDK termination boundary.
