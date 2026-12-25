@@ -151,6 +151,15 @@ export function getParser() {
   return _parser;
 }
 
+const exactParserTypeError = TypeError;
+// Check before loading WASM: its bootstrap reads the host text codecs.
+export function getExactUnitParser(preferCombinedNative = false) {
+  if (!parserDecoderSafe({cachedTextCodecs:_parser !== null}))
+    throw new exactParserTypeError('Unsafe UTF-16 parser intrinsics');
+  selectCombinedNative(preferCombinedNative);
+  return getParser();
+}
+
 // Internal CSS selection does not force HTML parsing or artifact initialization.
 // Global/environment modes retain the same precedence as getParser().
 export function getParserSelection() {

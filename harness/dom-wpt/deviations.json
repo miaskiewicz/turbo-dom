@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6645
+          "line": 6658
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1636
+          "line": 1637
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1587
+          "line": 1588
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1491
+          "line": 1492
         }
       ]
     },
@@ -195,7 +195,7 @@
       "rationale": "The standard preserves pseudo-attribute source order. Pinned Chrome 158 instead returns hash-bucket order after parsing; browser-env and npm intentionally follow Chrome within a bounded collision-work budget.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_blink_order.rs",
-        "line": 140
+        "line": 138
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1500
+          "line": 1501
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6646
+          "line": 6659
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6647
+          "line": 6660
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6648
+          "line": 6661
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2031
+          "line": 2032
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2058
+          "line": 2059
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6649
+          "line": 6662
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6650
+          "line": 6663
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6651
+          "line": 6664
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6652
+          "line": 6665
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6653
+          "line": 6666
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6654
+          "line": 6667
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6655
+          "line": 6668
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6656
+          "line": 6669
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6657
+          "line": 6670
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6658
+          "line": 6671
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2095
+          "line": 2096
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1761
+        "line": 1762
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6935
+          "line": 6948
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6517
+          "line": 6530
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7336
+        "line": 7349
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 203
+          "line": 204
         }
       ]
     },
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3884
+        "line": 3897
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7308
+        "line": 7321
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1134,7 +1134,7 @@
       "rationale": "The standard selected setter always dirties the option and resets parent selectedness. Pinned Chrome158 returns early for unchanged boolean values, preserving explicit empty selection and allowing a later selected attribute to affect a previously clean option. The npm profiles retain each independently observed behavior.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 2522
+        "line": 2523
       },
       "documentation": {
         "path": "docs/dom-conformance/option-selected-noop.md"
@@ -1259,7 +1259,7 @@
       "rationale": "The HTML value sanitization algorithm leaves an already valid in-range step-any string unchanged. Pinned Chrome158 instead parses its bounded decimal representation and rounds fractional output to15digits, while retaining longer integer coefficients. Strict npm preserves the valid spelling; Chrome npm uses the independently measured decimal spelling. This is isolated to range controls after exact grid decisions, not global numeric formatting.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 5942
+        "line": 5955
       },
       "documentation": {
         "path": "docs/dom-conformance/range-value-serialization.md"

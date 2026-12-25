@@ -1,0 +1,1903 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/pi-large-utf16-0812-chrome-control.mjs",
+    "sha256": "4bc410e03eb94c21636e2324957fa1702032bbd97c031b34c67b2641a1666255"
+  },
+  "results": [
+    {
+      "probe": "pi_large_utf16_0812_probe.js",
+      "sha256": "5ad2448bff4f2785fe1938b454f66e1d66ba6edf0a395ad776060a57175b9b95",
+      "result": [
+        {
+          "length": 1048575,
+          "route": "document",
+          "tree": [
+            {
+              "type": 9,
+              "name": "#document"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048537,
+                "hash": 1837182164,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "HTML",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "HEAD",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048575,
+          "route": "div",
+          "tree": [
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048537,
+                "hash": 1837182164,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048575,
+          "route": "table",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TABLE",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048537,
+                "hash": 1837182164,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048575,
+          "route": "template",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEMPLATE",
+              "attributes": []
+            },
+            {
+              "type": 11,
+              "name": "#document-fragment"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048537,
+                "hash": 1837182164,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048575,
+          "route": "textarea",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEXTAREA",
+              "attributes": []
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 1048575,
+                "hash": 3956035024,
+                "lone": 3,
+                "first": [
+                  60,
+                  33,
+                  45,
+                  45,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  55296,
+                  121,
+                  60,
+                  47,
+                  100,
+                  105,
+                  118,
+                  62
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048576,
+          "route": "document",
+          "tree": [
+            {
+              "type": 9,
+              "name": "#document"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048538,
+                "hash": 391733487,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "HTML",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "HEAD",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048576,
+          "route": "div",
+          "tree": [
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048538,
+                "hash": 391733487,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048576,
+          "route": "table",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TABLE",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048538,
+                "hash": 391733487,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048576,
+          "route": "template",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEMPLATE",
+              "attributes": []
+            },
+            {
+              "type": 11,
+              "name": "#document-fragment"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048538,
+                "hash": 391733487,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048576,
+          "route": "textarea",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEXTAREA",
+              "attributes": []
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 1048576,
+                "hash": 195651093,
+                "lone": 3,
+                "first": [
+                  60,
+                  33,
+                  45,
+                  45,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  55296,
+                  121,
+                  60,
+                  47,
+                  100,
+                  105,
+                  118,
+                  62
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048577,
+          "route": "document",
+          "tree": [
+            {
+              "type": 9,
+              "name": "#document"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048539,
+                "hash": 1337130890,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "HTML",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "HEAD",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048577,
+          "route": "div",
+          "tree": [
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048539,
+                "hash": 1337130890,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048577,
+          "route": "table",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TABLE",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048539,
+                "hash": 1337130890,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048577,
+          "route": "template",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEMPLATE",
+              "attributes": []
+            },
+            {
+              "type": 11,
+              "name": "#document-fragment"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 1048539,
+                "hash": 1337130890,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 1048577,
+          "route": "textarea",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEXTAREA",
+              "attributes": []
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 1048577,
+                "hash": 1545300434,
+                "lone": 3,
+                "first": [
+                  60,
+                  33,
+                  45,
+                  45,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  55296,
+                  121,
+                  60,
+                  47,
+                  100,
+                  105,
+                  118,
+                  62
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 2097152,
+          "route": "document",
+          "tree": [
+            {
+              "type": 9,
+              "name": "#document"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 2097114,
+                "hash": 2854838511,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "HTML",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "HEAD",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "BODY",
+              "attributes": []
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 2097152,
+          "route": "div",
+          "tree": [
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 2097114,
+                "hash": 2854838511,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 2097152,
+          "route": "table",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TABLE",
+              "attributes": []
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 2097114,
+                "hash": 2854838511,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 2097152,
+          "route": "template",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEMPLATE",
+              "attributes": []
+            },
+            {
+              "type": 11,
+              "name": "#document-fragment"
+            },
+            {
+              "type": 8,
+              "name": "#comment",
+              "value": {
+                "length": 2097114,
+                "hash": 2854838511,
+                "lone": 0,
+                "first": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97,
+                  97
+                ]
+              }
+            },
+            {
+              "type": 7,
+              "name": "p",
+              "value": {
+                "length": 3,
+                "hash": 2807474393,
+                "lone": 1,
+                "first": [
+                  76,
+                  55296,
+                  82
+                ],
+                "last": [
+                  76,
+                  55296,
+                  82
+                ]
+              }
+            },
+            {
+              "type": 1,
+              "name": "DIV",
+              "attributes": [
+                [
+                  "a",
+                  {
+                    "length": 3,
+                    "hash": 1596765364,
+                    "lone": 1,
+                    "first": [
+                      120,
+                      56320,
+                      121
+                    ],
+                    "last": [
+                      120,
+                      56320,
+                      121
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 3,
+                "hash": 1430458548,
+                "lone": 1,
+                "first": [
+                  120,
+                  55296,
+                  121
+                ],
+                "last": [
+                  120,
+                  55296,
+                  121
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "length": 2097152,
+          "route": "textarea",
+          "tree": [
+            {
+              "type": 1,
+              "name": "TEXTAREA",
+              "attributes": []
+            },
+            {
+              "type": 3,
+              "name": "#text",
+              "value": {
+                "length": 2097152,
+                "hash": 1788438037,
+                "lone": 3,
+                "first": [
+                  60,
+                  33,
+                  45,
+                  45,
+                  97,
+                  97,
+                  97,
+                  97
+                ],
+                "last": [
+                  55296,
+                  121,
+                  60,
+                  47,
+                  100,
+                  105,
+                  118,
+                  62
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "probe": "pi_large_utf16_edges_0812_probe.js",
+      "sha256": "f21e9bc6f93ffb7c5990af278a1193be8f038fe1b5bb575377820761a376ca1f",
+      "result": [
+        {
+          "length": 1048577,
+          "commentLength": 1048488,
+          "pi": "😀\ud800",
+          "attribute": "🤗\udc00",
+          "text": "🙂\ud800",
+          "template": "\ud800😀"
+        },
+        {
+          "length": 8388608,
+          "commentLength": 8388519,
+          "pi": "😀\ud800",
+          "attribute": "🤗\udc00",
+          "text": "🙂\ud800",
+          "template": "\ud800😀"
+        }
+      ]
+    }
+  ]
+}

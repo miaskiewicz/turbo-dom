@@ -24,8 +24,11 @@ if(typeof TextEncoder!=='undefined') for(const key of ['encode','encodeInto']) g
 if(typeof TextDecoder!=='undefined') guard(TextDecoder.prototype,'decode');
 for(const key of ['setInt32','getInt32']) guard(DataView.prototype,key);
 const byteConstructor=Uint8Array,bytePrototype=byteConstructor.prototype,metaPrototype=Uint32Array.prototype,typedPrototype=prototype(bytePrototype),typedConstructor=prototype(byteConstructor);
+const wordConstructor=Uint16Array,metaConstructor=Uint32Array,wordPrototype=wordConstructor.prototype;
 const typedBufferGetter=descriptor(typedPrototype,'buffer').get;
 for(const key of ['set','subarray']) {guard(bytePrototype,key);guard(typedPrototype,key);}
+for(const object of [wordPrototype,metaPrototype]) for(const key of ['set','subarray','slice','constructor','length','byteLength','byteOffset','buffer']) guard(object,key);
+guard(typedPrototype,'slice');guard(wordConstructor,Symbol.species);guard(metaConstructor,Symbol.species);
 guard(bytePrototype,'constructor');guard(Uint8Array,Symbol.species);guard(typedConstructor,Symbol.species);
 for(const key of ['length','byteLength','byteOffset','buffer']) {guard(typedPrototype,key);guard(bytePrototype,key);}
 const wasmBootstrap=descriptor(globalThis,'WebAssembly')?.value;
@@ -56,8 +59,11 @@ function parserGlobalsSafe(cachedTextCodecs) {
  for(let index=0;index<constructors.length;index++) {const key=constructors[index];if(cachedTextCodecs&&(key==='TextEncoder'||key==='TextDecoder'))continue;if(!same(descriptor(globalThis,key),globals[key]))return false;}
  return true;
 }
+function wordPrototypesSafe() {
+ return prototype(wordPrototype)===typedPrototype && prototype(metaPrototype)===typedPrototype && prototype(wordConstructor)===typedConstructor && prototype(metaConstructor)===typedConstructor;
+}
 function parserPrototypeSafe() {
- return prototype(arrayPrototype)===objectPrototype && prototype(objectPrototype)===null && prototype(bytePrototype)===typedPrototype && prototype(byteConstructor)===typedConstructor && !numericKeys(arrayPrototype) && !numericKeys(objectPrototype);
+ return wordPrototypesSafe() && prototype(arrayPrototype)===objectPrototype && prototype(objectPrototype)===null && prototype(bytePrototype)===typedPrototype && prototype(byteConstructor)===typedConstructor && !numericKeys(arrayPrototype) && !numericKeys(objectPrototype);
 }
 export function parserDecoderSafe({cachedTextCodecs=false} = {}) {
  if(!parserPrototypeSafe())return false;

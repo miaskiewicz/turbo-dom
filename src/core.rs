@@ -633,6 +633,11 @@ pub fn parse_html_pi_soa(html: &str) -> Soa {
     if html.contains('\u{f0000}') || mentions_pi_escape_reference(html) {
         return parse_html_pi_soa_escaped(html);
     }
+    parse_html_pi_scalar_soa(html)
+}
+
+#[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
+fn parse_html_pi_scalar_soa(html: &str) -> Soa {
     let dom = turbo_dom_core::rtdom::Tree::parse_pi_scalar_document(html);
     let mut builder = soa_builder(0);
     builder.pi_markers = true;
@@ -685,58 +690,25 @@ fn mentions_pi_escape_reference(html: &str) -> bool {
 
 #[cfg(any(feature = "napi-bind", feature = "wasm-bind"))]
 fn parse_html_pi_soa_escaped(html: &str) -> Soa {
-    let (result, mode) = crate::xml_bridge::parse_html_pi_document(html);
-    let mut builder = soa_builder(result.nodes.len());
-    let mut last_child = Vec::with_capacity(result.nodes.len());
-    for node in result.nodes {
-        let index = builder.push_slots(node.parent);
-        builder.link(
-            &mut last_child,
-            (index as i32, node.parent, node.node_type == 11),
-        );
-        builder.soa.node_type[index] = node.node_type as u8;
-        match node.node_type {
-            1 => {
-                builder.soa.ns[index] = match node.namespace.as_deref() {
-                    Some("http://www.w3.org/2000/svg") => 1,
-                    Some("http://www.w3.org/1998/Math/MathML") => 2,
-                    _ => 0,
-                };
-                builder.soa.tag_id[index] = builder.intern_tag(&node.name);
-                if !node.attributes.is_empty() {
-                    builder.soa.attr_start[index] = builder.soa.attr_name_id.len() as i32;
-                    builder.soa.attr_count[index] = node.attributes.len() as u32;
-                    for attr in node.attributes {
-                        let (prefix, local) = attr.name.split_once(':').unwrap_or(("", &attr.name));
-                        let name = builder.intern_attr_name(local);
-                        let value = builder.intern_attr_value(&attr.value);
-                        let prefix = builder.intern_attr_prefix(prefix);
-                        builder.soa.attr_name_id.push(name);
-                        builder.soa.attr_value_id.push(value);
-                        builder.soa.attr_prefix_id.push(prefix);
-                    }
-                }
+    // The scalar tokenizer already doubles numeric-reference escape units.
+    // Escape literal units too, then decode only after PI markers are consumed.
+    // This avoids an intermediate Tree and a second flattened node graph.
+    let encoded = html.replace('\u{f0000}', "\u{f0000}\u{f0000}");
+    let mut soa = parse_html_pi_scalar_soa(&encoded);
+    for values in [
+        &mut soa.tag_names,
+        &mut soa.attr_names,
+        &mut soa.attr_prefixes,
+        &mut soa.attr_values,
+        &mut soa.strings,
+    ] {
+        for value in values {
+            if value.contains('\u{f0000}') {
+                *value = value.replace("\u{f0000}\u{f0000}", "\u{f0000}");
             }
-            3 | 7 | 8 | 10 => {
-                if node.node_type == 7 {
-                    builder.soa.tag_id[index] = builder.intern_tag(&node.name);
-                }
-                let value = if node.node_type == 10 {
-                    &node.name
-                } else {
-                    &node.value
-                };
-                builder.soa.text_id[index] = builder.push_string(value);
-                if node.node_type == 10 {
-                    builder.soa.pub_id[index] = builder.push_string(&node.public_id);
-                    builder.soa.sys_id[index] = builder.push_string(&node.system_id);
-                }
-            }
-            _ => {}
         }
     }
-    builder.soa.compat_mode = mode;
-    builder.soa
+    soa
 }
 
 fn soa_builder(nodes: usize) -> SoaBuilder {
@@ -2020,6 +1992,46 @@ mod pi_document_tests {
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn escaped_scalar_columns_keep_literal_markers_and_raw_text() {
+        let escape = "\u{f0000}";
+        let marker = "\u{f0000}\u{f0001}";
+        let html = format!(
+            "<!doctype html PUBLIC '{escape}' '{escape}system'><html><body><!--{marker}fake data--><?p {escape}?><x{escape} a{escape}='{escape}' n='&#xF0000;'><script>'{escape}' &amp; &#xF0000;</script><template><b>{escape}&#983040;</b></template></x{escape}></body></html>"
+        );
+        let soa = parse_html_pi_soa(&html);
+        assert_eq!(instructions(&soa), [("p", escape)]);
+        assert!(soa
+            .strings
+            .iter()
+            .any(|value| value == &format!("{marker}fake data")));
+        assert!(soa
+            .strings
+            .iter()
+            .any(|value| value == &format!("'{escape}' &amp; &#xF0000;")));
+        assert!(soa.strings.iter().any(|value| value == &escape.repeat(2)));
+        assert!(soa
+            .tag_names
+            .iter()
+            .any(|value| value == &format!("x{escape}")));
+        assert!(soa
+            .attr_names
+            .iter()
+            .any(|value| value == &format!("a{escape}")));
+        assert!(soa.attr_values.iter().any(|value| value == escape));
+        assert!(soa.node_type.contains(&DOCUMENT_FRAGMENT_NODE));
+        let doctype = soa
+            .node_type
+            .iter()
+            .position(|kind| *kind == DOCUMENT_TYPE_NODE)
+            .unwrap();
+        assert_eq!(soa.strings[soa.pub_id[doctype] as usize], escape);
+        assert_eq!(
+            soa.strings[soa.sys_id[doctype] as usize],
+            format!("{escape}system")
+        );
     }
 
     #[test]

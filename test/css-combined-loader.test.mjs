@@ -22,7 +22,7 @@ function modules(row,core,packageRoot=root){assert.deepEqual(row.nativeModules,e
 test('explicit native Rust CSS uses one real combined addon with native origin',()=>{
  const row=run('native');healthy(row);modules(row,['css']);assert.match(row.nativeModules[0],/native-css/);
  assert.deepEqual(row.xmlProbe,['r',7,'b']);
- assert.deepEqual(row.facadeKeys,['parse','parseBuffer','parseFragment','parseHtmlPiDocumentUnits','parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseRaw','parseXml']);assert.deepEqual(row.beforeCss,row.nativeModules);
+ assert.deepEqual(row.facadeKeys,['TextDecoderState','parse','parseBuffer','parseFragment','parseHtmlPiDocumentUnits','parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseRaw','parseXml']);assert.deepEqual(row.beforeCss,row.nativeModules);
 });
 test('default JS and auto/WASM parser modes keep their existing loader behavior',()=>{
  const js=run('js');healthy(js);modules(js,['parser']);assert.doesNotMatch(js.nativeModules[0],/native-css/);

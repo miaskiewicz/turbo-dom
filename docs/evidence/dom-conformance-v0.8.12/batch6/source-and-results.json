@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "base": "9c8910c6a937f58d3b48c006d06cb43e5b1dd17a",
+  "issues": [
+    677,
+    678,
+    679
+  ],
+  "sourceSha256": {
+    "src/core.rs": "3aeed9be970486ed748e007c77580f5fd462fce7add94540fb22bad03f8f0fd3",
+    "src/xml_bridge.rs": "a678b8e8ed7e5f56647deff94bbc5f0b81ceaca63fbbc058ba6ac9b2cdae444d",
+    "src/runtime/dom.mjs": "010021cb540d4b6b6bb0111e3ca7e6fa8992bc622953997f4fe62d729e107df6",
+    "src/runtime/index.mjs": "19e5340e0e582f2a0cbcd53683ba8727015fc7771adf7654b47813edce6e8108",
+    "src/runtime/parser.mjs": "a789909d774b74a4add5cdc12374041d532ccd130d92c7b8dcff0f8b88c00173",
+    "src/runtime/parser-origin.mjs": "a3788919397556ed078a6eb980ef83cd8af03437d7b73d6c41a04d41c60dcaed",
+    "src/runtime/pi-order.mjs": "1e14fd998e2cc68148e0e1b4aeb4f3e3da9f464def32d35c55ef408a2df73215",
+    "crates/turbo-dom/src/rtdom/pi_blink_order.rs": "a30b23474dbaf92d91dc4655739fc9f7fdcbe02dc1c6a215953028d883e76813",
+    "scripts/benchmark-pi-parser.mjs": "5ceb1164f3659a0e227bb55adf3fa8815f5edc992743b3d1213d043406f7f0d3",
+    "scripts/summarize-pi-order-control.mjs": "11fee5d7da27bd0b9f0cc94c87340966e88ba583ee010a6c72e0379112996265",
+    "harness/dom-wpt/selection-range-run.mjs": "12885a9dd3a2fbe287a89a02b5316afb2e4ab341503a032dcc156fec7a449f84"
+  },
+  "artifacts": {
+    "turbo-dom-parser.darwin-arm64.node": "563dba8aea7208cd1438c462a89052e25bdfbdb83ae112177ac64253e0a77209",
+    "native-css/turbo-dom-css.darwin-arm64.node": "d0cb96210660dcbc7f92e00ad84cb2a6e9900364bcf5c673d19e60fd51f41fa4",
+    "pkg/turbo_dom_parser.js": "654c5ca20418591d0993a375f7e1c404ff3a4befa76a96aa6f5aa3badd44f4fe",
+    "pkg/turbo_dom_parser_bg.wasm": "ab04fffb0ed8afef7351799849cb070afdb2da28c88fd86b12e98a07c7e18f1b",
+    "target/debug/examples/parity_probe": "e9ceaab2631b31cad2e7b0c47d26526ec60ec021daff3b908dd368c421ba41e9"
+  },
+  "rustUnitCoverage": {
+    "src/core.rs": {
+      "changedExecutableLines": 16,
+      "coveredChangedLines": 16,
+      "uncoveredLines": [],
+      "mappedChangedArms": 2,
+      "coveredChangedArms": 2,
+      "uncoveredArms": []
+    },
+    "src/xml_bridge.rs": {
+      "changedExecutableLines": 2,
+      "coveredChangedLines": 2,
+      "uncoveredLines": [],
+      "mappedChangedArms": 4,
+      "coveredChangedArms": 4,
+      "uncoveredArms": []
+    },
+    "crates/turbo-dom/src/rtdom/pi_blink_order.rs": {
+      "changedExecutableLines": 4,
+      "coveredChangedLines": 4,
+      "uncoveredLines": [],
+      "mappedChangedArms": 0,
+      "coveredChangedArms": 0,
+      "uncoveredArms": []
+    }
+  },
+  "jsUnitCoverage": {
+    "src/runtime/dom.mjs": {
+      "changedMappedLines": 24,
+      "coveredLines": 24,
+      "uncoveredLines": [],
+      "changedMappedBranches": 16,
+      "coveredBranches": 16,
+      "uncoveredBranches": []
+    },
+    "src/runtime/index.mjs": {
+      "changedMappedLines": 4,
+      "coveredLines": 4,
+      "uncoveredLines": [],
+      "changedMappedBranches": 0,
+      "coveredBranches": 0,
+      "uncoveredBranches": []
+    },
+    "src/runtime/parser-origin.mjs": {
+      "changedMappedLines": 7,
+      "coveredLines": 7,
+      "uncoveredLines": [],
+      "changedMappedBranches": 12,
+      "coveredBranches": 12,
+      "uncoveredBranches": []
+    },
+    "src/runtime/parser.mjs": {
+      "changedMappedLines": 9,
+      "coveredLines": 9,
+      "uncoveredLines": [],
+      "changedMappedBranches": 4,
+      "coveredBranches": 4,
+      "uncoveredBranches": []
+    },
+    "src/runtime/pi-order.mjs": {
+      "changedMappedLines": 6,
+      "coveredLines": 6,
+      "uncoveredLines": [],
+      "changedMappedBranches": 2,
+      "coveredBranches": 2,
+      "uncoveredBranches": []
+    }
+  },
+  "measurementScope": "Exact changed production lines and mapped branches, unit instrumentation. Rust nightly LLVM and Node/V8; no MC/DC/full-crate100% claim. Normal commit gate pending.",
+  "perf": {
+    "design": "ABBABAAB, fresh process per case/position; module loading and input construction outside timings; cold=first parse, warm=15 parses after five primes and GC; maxRSS=whole measured process before output digest, Node native units",
+    "rows": [
+      {
+        "name": "ordinary",
+        "A": {
+          "coldMs": 8.267083000000001,
+          "warmMs": 7.586147066666667,
+          "maxRSS": 103096
+        },
+        "B": {
+          "coldMs": 8.5414375,
+          "warmMs": 7.7226277,
+          "maxRSS": 103424
+        },
+        "percentChange": {
+          "cold": 3.318637299274707,
+          "warm": 1.7990770826606495,
+          "maxRSS": 0.31815007371769344
+        }
+      },
+      {
+        "name": "numeric-escape",
+        "A": {
+          "coldMs": 115.86966699999999,
+          "warmMs": 112.51776666666667,
+          "maxRSS": 329032
+        },
+        "B": {
+          "coldMs": 13.407124999999999,
+          "warmMs": 12.426293033333334,
+          "maxRSS": 106336
+        },
+        "percentChange": {
+          "cold": -88.42913305343322,
+          "warm": -88.95615030278181,
+          "maxRSS": -67.6821707311143
+        }
+      },
+      {
+        "name": "literal-collision",
+        "A": {
+          "coldMs": 384.994875,
+          "warmMs": 381.89950843333327,
+          "maxRSS": 646400
+        },
+        "B": {
+          "coldMs": 16.611124999999998,
+          "warmMs": 15.433402833333329,
+          "maxRSS": 135336
+        },
+        "percentChange": {
+          "cold": -95.68536464284104,
+          "warm": -95.95877907865193,
+          "maxRSS": -79.0631188118812
+        }
+      },
+      {
+        "name": "templates",
+        "A": {
+          "coldMs": 131.80975,
+          "warmMs": 127.99657916666663,
+          "maxRSS": 612144
+        },
+        "B": {
+          "coldMs": 21.468041999999997,
+          "warmMs": 19.9459125,
+          "maxRSS": 150072
+        },
+        "percentChange": {
+          "cold": -83.71285735691025,
+          "warm": -84.41683939534971,
+          "maxRSS": -75.4841997961264
+        }
+      }
+    ]
+  }
+}

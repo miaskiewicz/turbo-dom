@@ -1,4 +1,5 @@
 import { retireCanvasDocument } from './canvas.mjs';
+import { formValueString } from './form-intrinsics.mjs';
 import {admitEnvironmentCreation} from './owned-global-window.mjs';
 export {getCollectionHostSupport} from './collection-host.mjs';
 import {setDocumentCollectionBackend} from './collections.mjs';
@@ -115,9 +116,9 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   if (options.parser) setParserMode(options.parser);
 
   // Layer 1: native parse → immutable SoA buffer (typed arrays, one boundary copy).
-  let currentHtml = String(html);
+  let currentHtml = formValueString(html);
+  let exact = prepareHtmlPiDocumentUnits(currentHtml, cssBackend !== 'js');
   let soa = parseBufferCached(currentHtml, cssBackend !== 'js');
-  let exact = prepareHtmlPiDocumentUnits(currentHtml);
 
   // Layer 2: Document over the buffer (nodes inflate lazily from the arrays).
   const document = new Document();
@@ -144,7 +145,7 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
     // owned overlay + node cache + materialized globals. Class machinery stays warm.
     reset(nextHtml) {
       if (nextHtml !== undefined) {
-        const source = String(nextHtml), parsed = parseBufferCached(source, cssBackend !== 'js'), units = prepareHtmlPiDocumentUnits(source);
+        const source = formValueString(nextHtml), units = prepareHtmlPiDocumentUnits(source, cssBackend !== 'js'), parsed = parseBufferCached(source, cssBackend !== 'js');
         currentHtml = source; soa = parsed; exact = units;
       }
       retireCanvasDocument(document);

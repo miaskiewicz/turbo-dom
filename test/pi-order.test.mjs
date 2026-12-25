@@ -55,9 +55,13 @@ test('PI mutations retain live order until data is reparsed', () => {
   assert.deepEqual(pi.getAttributeNames(), ['c', 'a', 'x']);
 });
 
-test('PI ordering bounds hostile collision work', () => {
-  const attrs = Array.from({length: 1500}, () => ['same', 'x']);
-  assert.equal(orderPiAttributes(attrs), attrs);
+test('PI ordering keeps every entry even across a million repeated-bucket probes', () => {
+  // Public PI parsing rejects duplicate names; this stresses the private probe sequence.
+  const attrs = Array.from({length: 1500}, (_,i) => ['same', String(i)]);
+  const result = orderPiAttributes(attrs);
+  assert.equal(result.length,attrs.length);
+  assert.deepEqual(new Set(result),new Set(attrs));
+  assert.notEqual(result,attrs);
 });
 
 test('PI ordering resists patched array and map methods', () => {

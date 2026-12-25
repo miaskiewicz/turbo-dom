@@ -58,13 +58,16 @@ test('real UTF-16 fragment parser matches pinned Chrome', async () => {
   }
 });
 
-test('oversized UTF-16 source uses the existing parser fallback', () => {
+test('large UTF-16 source uses the exact bridge and rejects its new budget atomically', () => {
   const original=getParser();let calls=0;
   try {setParser({...original,parseHtmlPiFragmentUnits(){calls++;return wire([root]);}});
     const {document}=createEnvironment('<html><body></body></html>'),div=document.createElement('div');
     const prefix='<?p \ud800?>';
     div.innerHTML=prefix+'x'.repeat(1048576-prefix.length);assert.equal(calls,1);
-    div.innerHTML=prefix+'x'.repeat(1048577-prefix.length);assert.equal(calls,1);
+    div.innerHTML=prefix+'x'.repeat(1048577-prefix.length);assert.equal(calls,2);
+    div.innerHTML='<b>keep</b>';const child=div.firstChild;
+    assert.throws(()=>{div.innerHTML=prefix+'x'.repeat(8*1024*1024+1-prefix.length);},RangeError);
+    assert.equal(calls,2);assert.equal(div.firstChild,child);assert.equal(div.innerHTML,'<b>keep</b>');
   } finally {setParser(original);}
 });
 

@@ -70,13 +70,14 @@ test('UTF-16 document keeps native CSS, base and declarative shadow on reset', (
   execFileSync(process.execPath,['--input-type=module','-e',code],{cwd:new URL('..',import.meta.url),timeout:30000,env:{...process.env,TURBO_DOM_PARSER:'native'}});
 });
 
-test('UTF-16 document fallback avoids getters and keeps oversized inputs usable', () => {
+test('UTF-16 document providers fail closed without invoking getters or oversized calls', () => {
   const original=getParser();let calls=0;
   try {
     const provider={...original};Object.defineProperty(provider,'parseHtmlPiDocumentUnits',{get(){calls++;throw new Error('getter called');}});setParser(provider);
-    assert.doesNotThrow(()=>createEnvironment('<body>\ud800</body>'));assert.equal(calls,0);
+    assert.throws(()=>createEnvironment('<body>\ud800</body>'),/Exact UTF-16 parser unavailable/);assert.equal(calls,0);
+    assert.doesNotThrow(()=>createEnvironment('<body>valid</body>'));assert.equal(calls,0);
     Object.defineProperty(provider,'parseHtmlPiDocumentUnits',{value(){calls++;throw new Error('oversized provider called');},configurable:true});
-    assert.doesNotThrow(()=>createEnvironment('<body>\ud800'+('x'.repeat(1048576))+'</body>'));assert.equal(calls,0);
+    assert.throws(()=>createEnvironment('<body>\ud800'+('x'.repeat(8*1024*1024))+'</body>'),RangeError);assert.equal(calls,0);
   } finally {setParser(original);}
 });
 
