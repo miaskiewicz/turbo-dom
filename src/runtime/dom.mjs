@@ -5934,9 +5934,14 @@ function textControlValue(el) {
 }
 function inputControlType(el) { return opaqueInputType(readPrivateElementPlainAttribute(el,'type')); }
 function normalizeControlValue(el, value) {
-  if (isInputControl(el)) return sanitizeControlValue(el, value === null ? '' : formValueString(value), textControlAttribute);
+  if (isInputControl(el)) return sanitizeInputValue(el, value === null ? '' : formValueString(value));
   if (isTextareaControl(el)) return formTextareaValue(formValueString(value === null ? '' : value));
   return formValueString(value);
+}
+function sanitizeInputValue(el,value) {
+  // DOM-DEVIATION:range-value-serialization: preserve valid spelling in strict mode.
+  const standard=inputControlType(el)==='range'&&documentUsesStandard(privateOwner(el),'range-value-serialization');
+  return sanitizeControlValue(el,value,textControlAttribute,standard);
 }
 function supportsTextSelection(el) {
   return isTextareaControl(el) || (isInputControl(el) && !cssOriginApply(selectionSetHas,nonSelectableInputs,[inputControlType(el)]));
@@ -5946,7 +5951,7 @@ function resetInputAttributeValue(el,name) {
   if (inputAttributeNeedsSanitize(el,name)) {
     const state=ensureTextControlState(el);
     const previous=state.value ?? textControlAttribute(el,'value') ?? '';
-    state.value=sanitizeControlValue(el,previous,textControlAttribute);
+    state.value=sanitizeInputValue(el,previous);
   } else if (name === 'value') {
     const state=textControlState(el);
     if (state && !state.dirty) state.value=normalizeControlValue(el,textControlAttribute(el,'value')??'');
