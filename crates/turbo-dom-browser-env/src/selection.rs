@@ -370,7 +370,7 @@ enum Piece {
     /// A replaced element (U+FFFC in text content).
     Atomic { node: Handle },
     /// A `<br>` (newline in text content).
-    Break { node: Handle },
+    Break { node: Handle, visible: bool },
 }
 
 #[derive(Clone, Copy)]
@@ -648,7 +648,12 @@ impl Flow<'_> {
         if tree.namespace_id(node) == 0 && name == "br" {
             // A `visibility: hidden` <br> still breaks the line (Chrome 156, turbo-dom#145).
             self.end_line();
-            self.piece(Piece::Break { node });
+            self.piece(Piece::Break {
+                node,
+                visible: style
+                    .get("visibility")
+                    .is_none_or(|value| value == "visible"),
+            });
             self.line_start = true;
             return self.children(node, false);
         }
@@ -749,6 +754,18 @@ struct Segments {
     after: Vec<usize>,
 }
 
+// A final line break has no caret after it. Its before-caret stays available
+// unless the BR is hidden; earlier breaks still emit their genuine newlines.
+fn caret_piece_len(pieces: &[Piece]) -> usize {
+    pieces.len() - usize::from(pieces.last().is_some_and(|piece| unit_of(piece) == 10))
+}
+
+fn has_caret(pieces: &[Piece]) -> bool {
+    !pieces.is_empty()
+        && (caret_piece_len(pieces) > 0
+            || !matches!(pieces.last(), Some(Piece::Break { visible: false, .. })))
+}
+
 fn segments(events: &[Event], count: usize) -> Segments {
     let mut pieces: Vec<Vec<Piece>> = vec![Vec::new()];
     let mut edges: Vec<Option<(Handle, bool)>> = vec![None];
@@ -789,18 +806,25 @@ fn segments(events: &[Event], count: usize) -> Segments {
         .iter()
         .map(|&(segment, slot)| {
             (segment < pieces.len()
-                && (!pieces[segment].is_empty() || edges[segment].is_some_and(|(_, after)| !after)))
+                && slot <= caret_piece_len(&pieces[segment])
+                && (has_caret(&pieces[segment]) || edges[segment].is_some_and(|(_, after)| !after)))
             .then_some((segment, slot))
         })
         .collect();
-    let after: Vec<usize> = raw.iter().map(|&(segment, _)| segment).collect();
+    let after: Vec<usize> = raw
+        .iter()
+        .map(|&(segment, slot)| {
+            segment
+                + usize::from(segment < pieces.len() && slot > caret_piece_len(&pieces[segment]))
+        })
+        .collect();
     // Empty non-edge segments carry no caret position.
     let mut kept_pieces = Vec::new();
     let mut kept_edges = Vec::new();
     let mut renumber = Vec::with_capacity(pieces.len() + 1);
     for (piece, edge) in pieces.into_iter().zip(edges) {
         renumber.push(kept_pieces.len());
-        if !piece.is_empty() || edge.is_some() {
+        if has_caret(&piece) || edge.is_some() {
             kept_pieces.push(piece);
             kept_edges.push(edge);
         }
@@ -839,12 +863,14 @@ fn slot_position(tree: &Tree, pieces: &[Piece], slot: usize) -> (Handle, usize) 
     match (before, after) {
         (Some(Piece::Text { node, offset, .. }), _) => (node, offset + 1),
         (Some(Piece::Break { .. }), Some(Piece::Text { node, offset, .. })) => (node, offset),
-        (Some(Piece::Atomic { node } | Piece::Break { node }), _) => {
+        (Some(Piece::Atomic { node } | Piece::Break { node, .. }), _) => {
             let (parent, index) = index_in_parent(tree, node);
             (parent, index + 1)
         }
         (None, Some(Piece::Text { node, offset, .. })) => (node, offset),
-        (None, Some(Piece::Atomic { node } | Piece::Break { node })) => index_in_parent(tree, node),
+        (None, Some(Piece::Atomic { node } | Piece::Break { node, .. })) => {
+            index_in_parent(tree, node)
+        }
         (None, None) => (tree.root(), 0),
     }
 }
@@ -853,7 +879,7 @@ fn slot_position(tree: &Tree, pieces: &[Piece], slot: usize) -> (Handle, usize) 
 fn slot_forward(tree: &Tree, pieces: &[Piece], slot: usize) -> (Handle, usize) {
     match pieces.get(slot) {
         Some(Piece::Text { node, offset, .. }) if slot > 0 => (*node, *offset),
-        Some(Piece::Atomic { node } | Piece::Break { node }) if slot > 0 => {
+        Some(Piece::Atomic { node } | Piece::Break { node, .. }) if slot > 0 => {
             index_in_parent(tree, *node)
         }
         _ => slot_position(tree, pieces, slot),
@@ -1137,7 +1163,13 @@ fn model<'s>(
         let texts: Vec<Vec<u16>> = segments
             .pieces
             .iter()
-            .map(|pieces| pieces.iter().map(unit_of).collect())
+            .map(|pieces| {
+                pieces
+                    .iter()
+                    .take(caret_piece_len(pieces))
+                    .map(unit_of)
+                    .collect()
+            })
             .collect();
         let slots: Vec<Vec<(Handle, usize)>> = segments
             .pieces
@@ -1148,7 +1180,7 @@ fn model<'s>(
                     let (parent, index) = index_in_parent(tree, *table);
                     vec![(parent, index + usize::from(*after))]
                 }
-                None => (0..=pieces.len())
+                None => (0..=caret_piece_len(pieces))
                     .map(|slot| slot_position(tree, pieces, slot))
                     .collect(),
             })
@@ -1159,7 +1191,7 @@ fn model<'s>(
             .zip(&segments.edges)
             .map(|(pieces, edge)| match edge {
                 Some(_) => Vec::new(),
-                None => (0..=pieces.len())
+                None => (0..=caret_piece_len(pieces))
                     .map(|slot| slot_forward(tree, pieces, slot))
                     .collect(),
             })
@@ -2201,6 +2233,31 @@ pub(super) mod tests {
             "<!doctype html><html><head></head><body></body></html>",
         );
         println!("RESULT {result}");
+    }
+
+    #[test]
+    fn public_selection_paragraph_br_boundaries_match_pinned_chrome() {
+        use sha2::{Digest, Sha256};
+        let probe = include_str!("selection_boundaries_0812_probe.js");
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/selection-range-boundaries-0812-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+        assert_eq!(
+            oracle["results"][0]["sha256"],
+            format!("{:x}", Sha256::digest(probe))
+        );
+        let actual = run_probe(probe, "<!doctype html><body>");
+        let actual: serde_json::Value = serde_json::from_str(actual.as_str().unwrap()).unwrap();
+        let expected = &oracle["results"][0]["result"];
+        assert_eq!(
+            actual.as_array().unwrap().len(),
+            expected.as_array().unwrap().len()
+        );
+        for (index, row) in actual.as_array().unwrap().iter().enumerate() {
+            assert_eq!(row, &expected[index], "case {index}");
+        }
     }
 
     #[test]

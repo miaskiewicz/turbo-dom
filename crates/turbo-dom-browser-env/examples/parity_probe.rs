@@ -11,9 +11,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
-    let url_setup = match std::env::args().nth(2).as_deref() {
-        None => false,
-        Some("--wpt-xml-clone-http") => true,
+    let fixture = std::env::args().nth(3);
+    let (url_setup, html) = match std::env::args().nth(2).as_deref() {
+        None => (
+            false,
+            "<!doctype html><html><head></head><body>probe</body></html>".into(),
+        ),
+        Some("--wpt-xml-clone-http") => (true, "<!doctype html><body>probe</body>".into()),
+        Some("--wpt-html") => (
+            false,
+            std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?,
+        ),
         Some(_) => return Err("unknown parity probe option".into()),
     };
     let platform = v8::new_default_platform(0, false).make_shared();
@@ -30,10 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
-        browser_env::install_independent_html(
-            scope,
-            "<!doctype html><html><head></head><body>probe</body></html>",
-        );
+        browser_env::install_independent_html(scope, &html);
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)

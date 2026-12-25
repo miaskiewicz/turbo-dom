@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "branch": "codex/0812-batch5-selection-range",
+  "base": "7e4b56cd9",
+  "issues": [
+    686,
+    689
+  ],
+  "sourceHashes": {
+    "crates/turbo-dom-browser-env/src/selection.rs": "dca7a99c3f52690910e6ffba00de12f840dbeae5245e429058677f9cd4a54bcb",
+    "crates/turbo-dom-browser-env/src/selection_boundaries_0812_probe.js": "30c2ce33c0cbc52e2e5e773607804cdf0e9b44f5684baff4aa882743c37bc683",
+    "crates/turbo-dom-browser-env/src/range_serialization_0812_probe.js": "00c7fe192eaa408972f07d0d24d1e4edc5b5498054ccdf43cc367985b52f18ff",
+    "crates/turbo-dom-browser-env/examples/parity_probe.rs": "8c304e2dcfd77b8a7add95c93f26c6795016b258e541c4a3eeeecf60a7edca49",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "f7549cb486c158e63c338d87fcc205313074fd49a32e129e6ec6dca295e90ae5",
+    "src/runtime/range-serialization.mjs": "cf91d68f6f1312b7706a7a767ac5f0f3af5aecc78d572d9d2422351f19cd6ed9",
+    "src/runtime/form-control-value.mjs": "9d46cbfb08f346bf7e4d2a581a7d380d0b33af43f98d1a76039a7a8842e25631",
+    "src/runtime/dom.mjs": "ebdbc075b674ab44dec3d4817342b098a793988ca4147e243d6a6d30c0eb476d",
+    "src/runtime/conformance.mjs": "1a497acd5d1d3d7cf04c514c82113c14016101adc79961251c3df2fda313f195",
+    "test/range-serialization-0812.test.mjs": "58f80ce4b7b54404c6bcefbea141c471fa69c1c0120533d751175ca71fd13eb9",
+    "harness/dom-wpt/selection-range-run.mjs": "bfb038f1374c8468f96e8b5e741652ccec01fb086a13516b572db8f7b1080844",
+    "harness/dom-wpt/selection-range-npm-host.mjs": "9144a2e9908b867552d94968acaeff0c6a6368352215ca580277af5fd1953dd0"
+  },
+  "logs": {
+    "batch5-selection-native-red.json": {
+      "sha256": "35e594af4001afdcafbc4e6f3d9e62866e7d040aff75e1cccfbbf9b8bb8cccab",
+      "saved": "batch5-selection-native-red.json.gz"
+    },
+    "batch5-selection-first-test.log": {
+      "sha256": "aadca8c4db471a50c8bc1bb4d01552503b6f805bc12f11d402b38c505b613970",
+      "saved": "batch5-selection-first-test.log.gz"
+    },
+    "batch5-selection-second-test.log": {
+      "sha256": "b995a388c349cd44634aeb3011ed16dad5acfa2b246fe255c34920dd1d529000",
+      "saved": "batch5-selection-second-test.log.gz"
+    },
+    "batch5-selection-final-tests.log": {
+      "sha256": "109eb5da6d56a0310cd6e76ed27e61b3aba032585e55c1efb06f83866fb5cbee",
+      "saved": "batch5-selection-final-tests.log.gz"
+    },
+    "batch5-range-public-tests.log": {
+      "sha256": "f1afd64646a22083c736eb3e5a720c529bc77c5782df1d5c1445f02067d1bf6c",
+      "saved": "batch5-range-public-tests.log.gz"
+    },
+    "batch5-range-unit-coverage-final.json": {
+      "sha256": "5b6b970eeb3819d23a0d870f19e3fd5241c53d178eaaf32d82e338364a52fa06",
+      "saved": "batch5-range-unit-coverage-final.json.gz"
+    },
+    "batch5-profile-js-tests.log": {
+      "sha256": "0140d358d643c8574acfaadf0498f027b74ad23714aeebd466d930a87d25de37",
+      "saved": "batch5-profile-js-tests.log.gz"
+    },
+    "batch5-profile-tests.log": {
+      "sha256": "f1922a18fc76bc63e492ec25f4ab117dbdb80913460ebe950b74b17098b21044",
+      "saved": "batch5-profile-tests.log.gz"
+    },
+    "batch5-complexity.log": {
+      "sha256": "1d4c3b1c5ff829a6e2d9383bbd610bf2a5b954f79fcd4f7b3e7b80a4d8d868d0",
+      "saved": "batch5-complexity.log.gz"
+    },
+    "batch5-clippy.log": {
+      "sha256": "4a0056dd8380ae81654f6fe28ccc51ef390e76b057a8fe319897da7848412851",
+      "saved": "batch5-clippy.log.gz"
+    },
+    "batch5-final-probe-build.log": {
+      "sha256": "e07a085d47a2ac624b7398231da862fde90cc9174f5d8dd31d228aebe46ff408",
+      "saved": "batch5-final-probe-build.log.gz"
+    },
+    "batch5-wpt-fixture-probe-build.log": {
+      "sha256": "497fd6a815d0c792aa2139307aafe5fae14cd466c9b167547a625b58b7fb7078",
+      "saved": "batch5-wpt-fixture-probe-build.log.gz"
+    },
+    "batch5-napi-build.log": {
+      "sha256": "ff4c349759cadf59afa7b0f5f18312e80a042dd6f17b8f180089be19b4f3400a",
+      "saved": "batch5-napi-build.log.gz"
+    },
+    "batch5-deviation-tests.log": {
+      "sha256": "c2bee073c77332e81e925ec63bdeae0b991cef982623a6fdd5e5567a94483a6c",
+      "saved": "batch5-deviation-tests.log.gz"
+    },
+    "batch5-final-example-clippy.log": {
+      "sha256": "11a60fa469df95b7e8d15fd6169a9c66ae74439197953cdcce911bfe32ec9082",
+      "saved": "batch5-final-example-clippy.log.gz"
+    }
+  },
+  "validation": {
+    "selection": {
+      "chromeCases": 87,
+      "nativeTestsPass": 12,
+      "existingDeveloperProbeIgnored": 1
+    },
+    "range": {
+      "freshChromeCases": 41,
+      "newTests": 5,
+      "oldGridTests": 68,
+      "priorSerializationControls": 15,
+      "newModuleUnitCoverage": {
+        "totalLineCount": 76,
+        "totalBranchCount": 34,
+        "totalFunctionCount": 5,
+        "coveredLineCount": 76,
+        "coveredBranchCount": 34,
+        "coveredFunctionCount": 5,
+        "coveredLinePercent": 100,
+        "coveredBranchPercent": 100,
+        "coveredFunctionPercent": 100
+      }
+    },
+    "profilesJs": 12,
+    "clippy": "strict browser all-targets PASS; final example check separately recorded",
+    "complexity": "Rust/npm actual gates PASS"
+  },
+  "wpt": {
+    "chrome-control.json": {
+      "sha256": "7591576f803bc34147855b8c7a8ee59f96096ad1f93ac6a5e69f5a2f3bdf2f67",
+      "counts": {
+        "pass": 6,
+        "expectedFailures": 1,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-native-chrome.json": {
+      "sha256": "1e323cf046ebc844fd992dce4396ceeb818f203e8c7f362a79c187c2701db228",
+      "counts": {
+        "pass": 7,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-native-spec.json": {
+      "sha256": "9376c02f5b60e70bc94a6e17024e65072168dc1f6bf4054150c1df93992d69a3",
+      "counts": {
+        "pass": 7,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-chrome.json": {
+      "sha256": "5a1b920b3233365eca8a3646965ccfdd2765e1887d6f437f07ffd9607852b7f2",
+      "counts": {
+        "pass": 7,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "npm-wasm-spec.json": {
+      "sha256": "7f2a0952b1e2df4749d7111a959c4c88b640e1ddf14129854192f7ee9ce720ab",
+      "counts": {
+        "pass": 7,
+        "expectedFailures": 0,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-chrome.json": {
+      "sha256": "5ba0139d86a550b33dee90c406c02972c39670fe98338a5b191dccf244f00377",
+      "counts": {
+        "pass": 6,
+        "expectedFailures": 1,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    },
+    "rust-spec.json": {
+      "sha256": "1c3b6abb710d3c4be80c1d61e573bd2c9b3e1abd30adbef43107feedc6b897c1",
+      "counts": {
+        "pass": 6,
+        "expectedFailures": 1,
+        "unsupported": 0,
+        "unexpectedFailures": 0,
+        "unexpectedPasses": 0,
+        "harnessErrors": 0
+      }
+    }
+  },
+  "limits": [
+    "Native WPT parses the entire HTML fixture as a document. The earlier body.innerHTML adapter misplaced head whitespace; its initial diagnostic reports are preserved outside final evidence.",
+    "One upstream tentative stringifier assertion fails equally in pinned Chrome and native; exact signatures and XPASS gates stay visible in both native modes. No normative deviation or pass is invented.",
+    "npm native/WASM passes all original assertions. HTML/Selection WPT counts stay outside the DOM-only denominator.",
+    "The new range formatter has measured100% line/branch/function unit coverage. No full browser Rust coverage or unmeasured100% category claim is made.",
+    "WASM parser bytes remain prior verified artifacts; new npm runtime source runs on both real parser adapters."
+  ]
+}

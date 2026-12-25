@@ -257,3 +257,15 @@ This is a native editing decision; it does not claim complete npm editing APIs.
 The additional [focus/editing WPT suite](../harness/dom-wpt/suites/focus-editing/README.md)
 runs npm and Rust in both explicit modes, with a separate pinned Chrome control.
 Its two HTML files are counted separately from the DOM-only WPT inventory.
+
+### Range value spelling in v0.8.12
+
+`range-value-serialization` selects npm range value spelling after the exact
+step-grid decision. Strict mode preserves an already valid in-range value;
+Chrome158 uses the independently measured bounded decimal spelling. Integer
+coefficients and fractional coefficients follow distinct rules. Ordinary
+number inputs and general JS numeric formatting stay unchanged. See the
+[direct control and scope](dom-conformance/range-value-serialization.md).
+The shared native profile table recognizes this fact; this batch does not
+claim a new native range serializer. Additional HTML/Selection WPT counts
+remain separate from the DOM-only inventory.

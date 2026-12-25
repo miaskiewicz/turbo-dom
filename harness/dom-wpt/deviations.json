@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6640
+          "line": 6645
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6641
+          "line": 6646
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6642
+          "line": 6647
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6643
+          "line": 6648
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6644
+          "line": 6649
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6645
+          "line": 6650
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6646
+          "line": 6651
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6647
+          "line": 6652
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6648
+          "line": 6653
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6649
+          "line": 6654
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6650
+          "line": 6655
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6651
+          "line": 6656
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6652
+          "line": 6657
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6653
+          "line": 6658
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6930
+          "line": 6935
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6512
+          "line": 6517
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7331
+        "line": 7336
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7303
+        "line": 7308
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1247,6 +1247,27 @@
         "path": "harness/dom-wpt/oracles/window-named-frame-order-chrome158.json",
         "sha256": "fb65fc4baef2ac1465c5b3bbd55a231fa5e0b96e5309795cb817ed93f21815d8",
         "controlId": "window-named-frame-order"
+      }
+    },
+    {
+      "id": "range-value-serialization",
+      "specUrl": "https://html.spec.whatwg.org/multipage/input.html#range-state-(type=range)",
+      "test": {
+        "kind": "direct",
+        "id": "range-value-serialization"
+      },
+      "rationale": "The HTML value sanitization algorithm leaves an already valid in-range step-any string unchanged. Pinned Chrome158 instead parses its bounded decimal representation and rounds fractional output to15digits, while retaining longer integer coefficients. Strict npm preserves the valid spelling; Chrome npm uses the independently measured decimal spelling. This is isolated to range controls after exact grid decisions, not global numeric formatting.",
+      "code": {
+        "path": "src/runtime/dom.mjs",
+        "line": 5942
+      },
+      "documentation": {
+        "path": "docs/dom-conformance/range-value-serialization.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/range-value-serialization-chrome158.json",
+        "sha256": "76e76da6b13a985f2eeb209f24b6f5ab6a173a23c583b4cafb639b6b094c4922",
+        "controlId": "range-value-serialization"
       }
     }
   ]
