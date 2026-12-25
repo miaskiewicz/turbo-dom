@@ -22,7 +22,8 @@ import { orderPiAttributes } from './pi-order.mjs';
 import {installBodyWindowEvents} from './body-window-events.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
-import { getParser, parseBufferForRuntime } from './parser.mjs';
+import { getParser, getExactUnitParser, parseBufferForRuntime } from './parser.mjs';
+import { parserDecoderSafe } from './parser-origin.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
   isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent, markEventUninitialized,
@@ -3635,11 +3636,23 @@ const htmlPiBufferLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype
 const htmlPiBufferResizable = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'resizable')?.get;
 const htmlPiNamespaces = [null, HTML_NS, 'http://www.w3.org/2000/svg', 'http://www.w3.org/1998/Math/MathML',
   'http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace', 'http://www.w3.org/2000/xmlns/'];
+const htmlPiSourceLimit = 8 * 1024 * 1024;
+const htmlPiTypeError = TypeError, htmlPiRangeError = RangeError;
 function htmlPiToUnits(source) {
-  if (source.length > 1048576) throw new RangeError('PI source too large');
+  // Both callers first admit this immutable string through htmlPiUnitBinding.
   const units = new htmlPiUint16Array(source.length);
   for (let i=0; i<source.length; i++) units[i] = piCall(htmlPiCharCodeAt, source, i);
   return units;
+}
+function htmlPiUnitParser(binding,name) {
+  if (!parserDecoderSafe({cachedTextCodecs:true})) throw new htmlPiTypeError('Unsafe UTF-16 parser intrinsics');
+  const parse = htmlPiOwnValue(binding,name);
+  if (typeof parse !== 'function') throw new htmlPiTypeError('Exact UTF-16 parser unavailable');
+  return parse;
+}
+function htmlPiUnitBinding(source,preferCombinedNative=false) {
+  if (source.length > htmlPiSourceLimit) throw new htmlPiRangeError('PI source too large');
+  return getExactUnitParser(preferCombinedNative);
 }
 function htmlPiWireNodeType(type) { return type===1 || type===3 || type===7 || type===8 || type===9 || type===10 || type===11; }
 function htmlPiWireParentIndex(i,parent,type,documentMode) {
@@ -3773,10 +3786,9 @@ function htmlPiMaterializeUnits(wire, documentMode = false) {
   if(documentMode) freezeHtmlPiDocumentRecords(result);
   return result;
 }
-export function prepareHtmlPiDocumentUnits(source) {
-  if (source.length > 1048576 || htmlPiWellFormed(source)) return null;
-  const binding=getParser(), parse=htmlPiOwnValue(binding, 'parseHtmlPiDocumentUnits');
-  if (typeof parse !== 'function') return null;
+export function prepareHtmlPiDocumentUnits(source,preferCombinedNative=false) {
+  if (htmlPiWellFormed(source)) return null;
+  const binding=htmlPiUnitBinding(source,preferCombinedNative), parse=htmlPiUnitParser(binding,'parseHtmlPiDocumentUnits');
   return htmlPiMaterializeUnits(cssOriginApply(parse, binding, [htmlPiToUnits(source)]), true);
 }
 function buildHtmlPiDocumentKids(doc, result, buffer) {
@@ -3802,7 +3814,7 @@ export function loadHtmlDocument(doc, soa, exact) {
   return cssOriginApply(htmlPiDocumentLoad,doc,[soa,prepared,htmlPiDocumentLoadToken]);
 }
 function fragmentPiParser(binding,source,name,hasPiMarker,unitMode) {
-  return unitMode ? (source.length <= 1048576 ? htmlPiOwnValue(binding, 'parseHtmlPiFragmentUnits') : undefined)
+  return unitMode ? htmlPiUnitParser(binding,'parseHtmlPiFragmentUnits')
     : hasPiMarker && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source)
       ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
 }
@@ -3831,19 +3843,20 @@ function parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,conte
 }
 function upgradeParsedFragment(doc,nodes) { if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes); }
 function parseMarkup(context, html, doc, realm = context === null ? textDocumentRealm(doc) : nodeCreationRealm(context)) {
-  const source = String(html);
+  const source = formValueString(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
   const name = fragmentContextName(context);
-  const binding = getParser();
   const hasPiMarker = piCall(piIndexOf, source, '<?') >= 0;
   const unitMode = hasPiMarker && !htmlPiWellFormed(source);
+  const binding = unitMode ? htmlPiUnitBinding(source) : getParser();
   const piParser = fragmentPiParser(binding,source,name,hasPiMarker,unitMode);
   let nodes;
   const {contextNamespace,contextName,encoding,formAncestor} = fragmentPiContext(piParser,doc,context);
   if (formAncestor !== undefined) {
     nodes = parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,contextName,contextNamespace,encoding);
   } else {
+    if(unitMode) throw new htmlPiTypeError('Exact UTF-16 fragment context unavailable');
     nodes = typeof binding.parseFragmentBuffer === 'function'
       ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
       : nestedFragmentNodes(doc, binding.parseFragment(source, name));
@@ -3858,7 +3871,7 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
 // innerHTML: the parsed nodes replace all of `target`'s children (created first, so their
 // upgrades queue before the old children's disconnectedCallbacks, as in Chrome).
 function replaceAllWithMarkup(target, context, html) {
-  const kids = parseMarkup(context, html, privateOwner(target),nodeCreationRealm(target));
+  const kids = parseMarkup(context, html === null ? '' : html, privateOwner(target),nodeCreationRealm(target));
   prepareBaseInsertionURLs(target,kids,true);
   const removed = observed(target) ? cssNativeArray(internalChildren(target)) : null;
   const removedBases = target.__detachKids();
@@ -7020,7 +7033,7 @@ for (const constructor of [HTMLDocument, XMLDocument, DOMImplementation, Process
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
 export function parseDocument(html) { return parseDocumentInRealm(html, null); }
 function parseDocumentInRealm(html, realm) {
-  const source = String(html), soa = parseBufferForRuntime(source), exact = prepareHtmlPiDocumentUnits(source);
+  const source = formValueString(html), exact = prepareHtmlPiDocumentUnits(source), soa = parseBufferForRuntime(source);
   const doc = new Document();
   assignDocumentTextRealm(doc, realm);
   loadHtmlDocument(doc, soa, exact);

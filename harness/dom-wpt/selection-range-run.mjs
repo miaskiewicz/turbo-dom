@@ -1,4 +1,4 @@
-// Reviewed input activation WPT; counts stay outside the DOM-only inventory.
+// Pinned cohorts retain their own inventories and exact expected outcomes.
 import { createHash } from "node:crypto";
 import {
 	readFileSync,
@@ -24,6 +24,7 @@ const { values } = parseArgs({
 		chrome: { type: "string" },
 		playwright: { type: "string" },
 		out: { type: "string" },
+		suite: { type: "string", default: "selection-range" },
 	},
 });
 if (
@@ -31,7 +32,8 @@ if (
 	!values.out ||
 	!["npm", "browserEnv", "chrome"].includes(values.engine) ||
 	!["chrome", "spec"].includes(values.mode) ||
-	!["native", "wasm"].includes(values.parser)
+	!["native", "wasm"].includes(values.parser) ||
+	!["selection-range", "html-pi"].includes(values.suite)
 )
 	throw Error(
 		"Pass --wpt, --engine npm|browserEnv|chrome, --mode chrome|spec and fresh --out",
@@ -43,7 +45,7 @@ if (values.engine === "chrome" && values.mode !== "chrome")
 	);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const manifest = JSON.parse(
-	readFileSync(join(here, "suites/selection-range/resources.json")),
+	readFileSync(join(here, `suites/${values.suite}/resources.json`)),
 );
 const resources = {};
 const loaded = {};
@@ -247,6 +249,7 @@ try {
 		).length,
 	};
 	const report = {
+		suite: values.suite,
 		revision: manifest.revision,
 		engine: values.engine,
 		mode: values.mode,
