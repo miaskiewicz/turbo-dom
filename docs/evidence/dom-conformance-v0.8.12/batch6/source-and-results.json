@@ -94,7 +94,7 @@
       "uncoveredBranches": []
     }
   },
-  "measurementScope": "Exact changed production lines and mapped branches, unit instrumentation. Rust nightly LLVM and Node/V8; no MC/DC/full-crate100% claim. Normal commit gate pending.",
+  "measurementScope": "Exact changed production lines and mapped branches, unit instrumentation. Rust nightly LLVM and Node/V8; no MC/DC/full-crate100% claim. Normal commit gate passed; see ACCEPTANCE.json.",
   "perf": {
     "design": "ABBABAAB, fresh process per case/position; module loading and input construction outside timings; cold=first parse, warm=15 parses after five primes and GC; maxRSS=whole measured process before output digest, Node native units",
     "rows": [

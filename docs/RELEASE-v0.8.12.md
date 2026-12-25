@@ -15,6 +15,7 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
 - [x] Batch 4: #681 input adoption, related npm checkbox WPT fixes; #680 SDK deferral.
 - [x] Batch 5: #686 Selection caret bounds, #689 npm range decimal spelling.
+- [x] Batch 6: #677 exact bounded PI order, #678 escaped parser cost, #679 large exact UTF-16.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
@@ -48,20 +49,20 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) | fix(canvas): integrate real CanvasImageSource pixels and lifecycle | Needs current-source reproduction and full acceptance review |
 | [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) | Complete transformed fixed layout for general flex, grid and auto-height | Needs current-source reproduction and full acceptance review |
 | [#676](https://github.com/miaskiewicz/turbo-dom/issues/676) | Triage and address npm DOM WPT parity gaps | Needs current-source reproduction and full acceptance review |
-| [#677](https://github.com/miaskiewicz/turbo-dom/issues/677) | Complete extreme-input PI attribute ordering parity | Needs current-source reproduction and full acceptance review |
-| [#678](https://github.com/miaskiewicz/turbo-dom/issues/678) | Reduce HTML PI sentinel fallback parse cost | Needs current-source reproduction and full acceptance review |
-| [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Needs current-source reproduction and full acceptance review |
+| [#677](https://github.com/miaskiewicz/turbo-dom/issues/677) | Complete extreme-input PI attribute ordering parity | Fixed and merged in batch 6; exact large orders, proven input-dependent bound, native/npm clone controls |
+| [#678](https://github.com/miaskiewicz/turbo-dom/issues/678) | Reduce HTML PI sentinel fallback parse cost | Fixed and merged in batch 6; byte-identical ABBABAAB microbench, rare-case latency/RSS reduction; ordinary case near flat |
+| [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Fixed and merged in batch 6; exact typed bridge through8Mi UTF-16 units, fail-closed beyond limit, Rust/npm/WASM/combined controls |
 | [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
 | [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
-| [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
+| [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Fixed locally in batch 5; 87 Chrome boundary cases and scoped native/WPT controls pass |
-| [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
-| [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
+| [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; merged and closed after release integration |
+| [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Fixed locally in batch 1, including Chrome/strict boundary tests; merged and closed after release integration |
 | [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Fixed locally in batch 5; Chrome/strict behavior, 41 fresh controls and formatter100% unit line/branch coverage |
-| [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
+| [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
 
 | [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Fixed locally in batch 3; native public reads/private export ignore guest String; original npm CSSConditionRule WPT remains unsupported |
 
@@ -199,3 +200,23 @@ Closed: #687, #688, #685, #690, #684, #694, #681, #686 and #689.
 Their comments link the exact batch proof and distinguish branch completion
 from main integration or publication. #676 stays open for its remaining WPT
 work; #680 stays open on v0.9.0 for the supported-SDK termination boundary.
+
+## Batch 6 complete
+
+Feature79920b8e88140c920c3c0feb38d5db060413370d was merged into release at
+affcfc686edaf65fa441e1cf51fa5a433f62b6fd. #677/#678/#679 acceptance is in
+`docs/evidence/dom-conformance-v0.8.12/batch6/README.md`. Changed-code unit
+coverage is100% of measured Rust22lines/6mappedarms and JS50lines/34mapped
+branches. Full normal npm hook passed2803tests,0failures,7existing optional
+skips and2existingTODOs;100% lines/functions and97.50% branches.
+
+Exact native/WASM/combined parser and original WPT controls pass. The rare
+escaped parse path is84%–96% faster warm with68%–79% lower peak child RSS on
+three20k-cell cases; the ordinary case is near flat. These are component
+microbench results, not whole app/Vitest speedups. UTF-16 input has an explicit
+8Mi-unit cap and rejects larger malformed sources atomically, without repair.
+PI ordering uses the documented input-dependent bound, not the old fixed quota.
+
+Fourteen eligible issue tickets remain after this batch. The separate200-case
+DOM-only WPT expansion still follows completion of all eligible issue fixes.
+No PR, tag or publication is made.

@@ -91,3 +91,8 @@ Node/V8 unit coverage measures 50/50 changed mapped JS lines and 34/34 changed
 mapped branches. A real provider-selection reentry test covers the defensive
 post-load guard. The normal npm commit gate is recorded on final acceptance;
 no unmeasured percentage is inferred from descriptors or test counts.
+
+Final acceptance: feature79920b8e8 passed the normal npm commit hook with2803
+passes,0failures,7existing optional skips and2existingTODOs. Full runtime
+coverage is100% lines/functions and97.50% branches. Release mergeaffcfc686e
+contains the tested source. See ACCEPTANCE.json and compressed gate log.
