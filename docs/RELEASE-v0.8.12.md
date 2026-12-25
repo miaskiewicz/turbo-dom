@@ -36,7 +36,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 | Issue | Work | Status |
 |---|---|---|
-| [#290](https://github.com/miaskiewicz/turbo-dom/issues/290) | browser-env XML: quadratic entity expansion is stopped with 'Entity too big' where Chrome builds the document | Needs current-source reproduction and full acceptance review |
+| [#290](https://github.com/miaskiewicz/turbo-dom/issues/290) | browser-env XML: quadratic entity expansion is stopped with 'Entity too big' where Chrome builds the document | Tested retained-limit decision, merged in batch7; close after push |
 | [#613](https://github.com/miaskiewicz/turbo-dom/issues/613) | feat(v8): expose typed-array Fast API argument type (FastApiTypedArray / typed-array CType) | Rescoped issue: review no-fork helper/docs separately from fork-level tests; leave fork-required part in v0.9.0 |
 | [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Needs current-source reproduction and full acceptance review |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
@@ -44,7 +44,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Needs current-source reproduction and full acceptance review |
 | [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Needs current-source reproduction and full acceptance review |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
-| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Needs current-source reproduction and full acceptance review |
+| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7: native indexed controls and owned-Node WPT pass; portable/battery gap open |
 | [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) | fix(raster): complete CanvasPattern sampling and alpha parity | Needs current-source reproduction and full acceptance review |
 | [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) | fix(canvas): integrate real CanvasImageSource pixels and lifecycle | Needs current-source reproduction and full acceptance review |
 | [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) | Complete transformed fixed layout for general flex, grid and auto-height | Needs current-source reproduction and full acceptance review |
@@ -220,3 +220,25 @@ PI ordering uses the documented input-dependent bound, not the old fixed quota.
 Fourteen eligible issue tickets remain after this batch. The separate200-case
 DOM-only WPT expansion still follows completion of all eligible issue fixes.
 No PR, tag or publication is made.
+
+## Batch 7 complete
+
+XML #290 retains the existing aggregate UTF-8 attribute/default budget, with
+public boundary tests and a written policy. Four fresh controls match Chrome;
+two deliberately retain the resource rejection. This is the issue's explicit
+keep-and-document option. No Rust production parser code or limit changed.
+
+Partial #671 fixes per-window token-list identity, module-private brand checks,
+reset/adoption attribute aliasing and inherited numeric reads. Qualified native
+interceptors match211pinned Chrome indexed controls. The original six token-list
+WPT assertions pass on the real owned Node global in both npm parsers/profiles,
+and both Rust profiles. The main guarded-battery route and portable reflection
+gap remain open. No Proxy invariant workaround, global patch or new V8 fork.
+
+Normal npm hook:2816pass,0fail,7oldoptional skips,2oldTODOs;100%lines/functions,
+97.54%branches. Unit maps cover69/69changedJS lines and66/66mapped branches.
+Two Rust XML units and strict core Clippy pass. Related internal-subset WPT
+passes on all paths. These already-selected DOM/DOMParsing assertions do not
+count toward the later200distinct additional DOM-only variants.
+
+After #290 closes,13eligible issues remain. No PR is authorized.

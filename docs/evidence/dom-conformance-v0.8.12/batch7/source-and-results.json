@@ -102,5 +102,17 @@
     },
     "independentChromeIndexedCases": 211
   },
-  "normalGate": "First gate retained:2814pass,2module-ctor membership failures; fixed real private brand recognition, existing tests unchanged. Retry pending."
+  "normalGate": {
+    "command": "git commit (normal pre-commit npm run test:cov)",
+    "exitCode": 0,
+    "passed": 2816,
+    "failed": 0,
+    "skipped": 7,
+    "todo": 2,
+    "linePercent": 100,
+    "functionPercent": 100,
+    "branchPercent": 97.54,
+    "log": "normal-commit-gate.log.gz",
+    "logSha256": "fa1015003f77457989c7ac27ca62d67b35c13b42315565f3508dfac764f9df65"
+  }
 }

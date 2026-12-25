@@ -1,7 +1,7 @@
 # Token lists and XML limits — work in progress
 
-This branch is a candidate for #671 and #290. Neither issue is complete or
-closed from this work yet. No PR is authorized. #290 retains the bounded policy
+#290 has a complete tested policy decision; close it after pushing this merge.
+#671 is partial and stays open. No PR is authorized. #290 retains the bounded policy
 described in `docs/XML-RESOURCE-LIMITS.md`; it is not an unbounded-parity change.
 
 `tokenlist-native-mutation-quirks` is a separate npm profile decision. Its
@@ -38,8 +38,8 @@ Brand/missing-argument errors use captured TypeError; lazy prototype creation
 does not read guest-replaced Object/Function globals. Nine focused token-list tests pass; the complete scoped Node cohort passes36.
 The new dispatcher module has measured33/33lines,32/32mapped branches and5/5
 functions in unit coverage. All changed JS production maps measure69/69lines and66/66branches in unit
-tests. No exclusions or CI floor changes were used. The normal commit gate
-remains pending.
+tests. No exclusions or CI floor changes were used. The normal commit gate passes2816tests,0failures,7unchanged optional skips
+and2existingTODOs;100%lines/functions,97.54%branches.
 
 A redundant default parameter in private parseMarkup was removed to meet
 CC<=9. All four callers pass the captured realm explicitly, and the private
@@ -61,3 +61,5 @@ failures. Module DOMTokenList now recognizes actual private-branded lists even
 with a window-owned prototype; each window still uses its own prototype chain.
 Forged prototypes and subclass membership have negative controls. Existing
 token-attribute assertions were retained unchanged. Failed gate log is preserved.
+
+Feature `8d84cf51e91c838d13b3f0a868c962bed8154b5d` merged at `f3c292d699cfabdbb504823e8e0f01ee2baad036`. No PR, tag or publish.
