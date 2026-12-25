@@ -29,7 +29,8 @@ import {
   isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent, markEventUninitialized,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
+import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors, nativeTokenListHost } from './collections.mjs';
+import {createNativeTokenList} from './native-tokenlist.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
 import { CSSStyleSheet, createObservedCssSheet, styleSheetList } from './cssom.mjs';
@@ -1695,23 +1696,28 @@ const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
 const attributeTokenCache = new WeakMap();
 const tokenListToken = {};
+const TokenListTypeError=TypeError;
+const tokenListObjectPrototype=Object.prototype,tokenListFunctionPrototype=Function.prototype;
 const tokenElementToken = {}, svgAnchorToken = {};
 const tokenElementConstructors = new WeakSet();
 const ClassListProxy = Proxy;
 let classListGetAttribute, classListSetAttribute;
 function classListOwner(list) {
   const state = cssOriginApply(controlStateGet, classListOwners, [list]);
-  if (!state) throw new TypeError('Illegal invocation');
+  if (!state) throw new TokenListTypeError('Illegal invocation');
   return state.owner;
 }
 function tokenListState(list) {
   const state = cssOriginApply(controlStateGet, classListOwners, [list]);
-  if (!state) throw new TypeError('Illegal invocation');
+  if (!state) throw new TokenListTypeError('Illegal invocation');
   return state;
 }
 function tokenListRaw(list) {
   const state=tokenListState(list);
   return cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute]) || '';
+}
+function tokenListStandardPolicy(list) {
+  return documentUsesStandard(privateOwner(tokenListState(list).owner),'tokenlist-native-mutation-quirks');
 }
 function tokenListInterface(owner, namespace, name) {
   if (!cssNativeElementBrand(owner) || collectionElementNamespace(owner)!==namespace || formControlName(owner)!==name) throw new TypeError('Illegal invocation');
@@ -1772,7 +1778,7 @@ function classListValidate(token) {
   if (!token.length) throw domError('SyntaxError', 'Token must not be empty');
   for (let i=0;i<token.length;i++) if (classListSpace(cssOriginApply(classListCharCode,token,[i]))) throw domError('InvalidCharacterError', 'Token must not contain ASCII whitespace');
 }
-function classListRequired(count, needed) { if (count < needed) throw new TypeError('Token argument required'); }
+function classListRequired(count, needed) { if (count < needed) throw new TokenListTypeError('Token argument required'); }
 function classListFor(owner) {
   if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
   let list = cssOriginApply(controlStateGet,classListCache,[owner]);
@@ -1783,12 +1789,12 @@ const classListProxy = {
   __proto__: null,
   get(target, key, receiver) {
     const index = classListIndex(key);
-    if (index >= 0) { const list=classListRead(target); return index < list.length ? list[index] : undefined; }
+    if (index >= 0) { const list=classListRead(target); if(index<list.length)return list[index]; }
     return classListReflectGet(target, key, receiver);
   },
   has(target, key) {
     const index = classListIndex(key);
-    return index >= 0 ? index < classListRead(target).length : classListReflectHas(target, key);
+    return index >= 0 && index < classListRead(target).length || classListReflectHas(target, key);
   },
   ownKeys(target) {
     const tokens=classListRead(target), own=classListReflectOwnKeys(target), result=[];
@@ -1809,17 +1815,23 @@ const classListProxy = {
   deleteProperty(target, key) { const index = classListIndex(key); return index >= 0 ? index >= classListRead(target).length : classListReflectDelete(target, key); },
   defineProperty(target, key, descriptor) { return classListIndex(key) >= 0 ? false : classListReflectDefine(target, key, descriptor); },
   set(target, key, value, receiver) {
-    if (classListIndex(key) >= 0) return true;
+    if (classListIndex(key) >= 0) return !tokenListStandardPolicy(target);
     return classListReflectSet(target, key, value, receiver);
   },
 };
 export class DOMTokenList {
   constructor(...args) {
     const token=args[0],el=args[1],attribute=args[2],supported=args[3];
-    if(token!==tokenListToken)throw new TypeError('Illegal constructor');
+    if(token!==tokenListToken)throw new TokenListTypeError('Illegal constructor');
+    // A retained list must not read a reused document buffer after reset.
+    ensureElementAttributes(el);
     const state={__proto__:null,owner:el,attribute,supported};
     cssOriginApply(controlStateSet, classListOwners, [this, state]);
-    const proxy = new ClassListProxy(this, classListProxy);
+    const prototype=nodeCreationRealm(el)?.tokenListPrototype??DOMTokenList.prototype;
+    realmSetPrototype(this,prototype);
+    const host=nativeTokenListHost(privateOwner(el));
+    // DOM-DEVIATION:tokenlist-native-mutation-quirks: Chrome quietly accepts Reflect mutations, but throws for strict writes.
+    const proxy = host ? createNativeTokenList(host,prototype,this,classListRead,classListIndex,tokenListStandardPolicy) : new ClassListProxy(this, classListProxy);
     cssOriginApply(controlStateSet, classListOwners, [proxy, state]);
     return proxy;
   }
@@ -1881,7 +1893,7 @@ export class DOMTokenList {
   set value(value) { const state=tokenListState(this); const text = `${value}`; cssOriginApply(classListSetAttribute, state.owner, [null, state.attribute, text]); }
   supports(token) {
     const state=tokenListState(this);classListRequired(arguments.length,1);token=`${token}`;
-    if(state.supported===null)throw new TypeError('This attribute has no supported tokens');
+    if(state.supported===null)throw new TokenListTypeError('This attribute has no supported tokens');
     return classListFind(state.supported,tokenListLower(token))>=0;
   }
   toString() { return tokenListRaw(this); }
@@ -3842,7 +3854,8 @@ function parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,conte
   return nodes;
 }
 function upgradeParsedFragment(doc,nodes) { if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes); }
-function parseMarkup(context, html, doc, realm = context === null ? textDocumentRealm(doc) : nodeCreationRealm(context)) {
+// All four private callers pass their captured creation realm.
+function parseMarkup(context, html, doc, realm) {
   const source = formValueString(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
@@ -7357,7 +7370,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     return constructor;
   };
   realm.legacyPrototype = Type => getLegacy(Type).prototype;
-  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor, RangeConstructor;
+  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor, RangeConstructor, TokenListConstructor;
   const getRange = () => {
     if (!RangeConstructor) { RangeConstructor=makeConstructor(Range,realmPrototypeOf(Range),realmPrototypeOf(Range.prototype),(_args,target)=>realmConstruct(Range,[document],target)); copyRealmConstructorProperties(Range,RangeConstructor); }
     return RangeConstructor;
@@ -7419,12 +7432,13 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     });
     return ParserConstructor;
   };
-  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['htmlPrototype',getHtml],['xmlPrototype',getXml]]) {
+  const getTokenList=()=>TokenListConstructor??(TokenListConstructor=makeConstructor(DOMTokenList,tokenListFunctionPrototype,tokenListObjectPrototype,illegal));
+  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['htmlPrototype',getHtml],['xmlPrototype',getXml],['tokenListPrototype',getTokenList]]) {
     cssOriginDefine(realm,name,{__proto__:null,configurable:true,get(){return get().prototype;}});
   }
   assignDocumentTextRealm(document, realm);
   applyExistingNodeRealm(document,realm);
-  return {get Range(){return getRange();},get Comment(){return getComment();},constructorFor(Type){return cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+  return {get Range(){return getRange();},get Comment(){return getComment();},get DOMTokenList(){return getTokenList();},constructorFor(Type){return cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
     get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
     get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
     get HTMLDocument(){return getHtml();},get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
@@ -7439,7 +7453,8 @@ export function bindDocumentRealmTypeError(document,Constructor){
 export function readDocumentNodeConstructor(document) { return isRuntimeDocument(document) ? nodeCreationRealm(document)?.nodeConstructor() ?? null : null; }
 // Runtime imports use native brands even when a window owns the visible prototype.
 for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeCdataBrand],
-  [Document,isRuntimeDocument], [HTMLDocument,isHtmlDocument], [XMLDocument,runtimeXmlBrand]]) {
+  [Document,isRuntimeDocument], [HTMLDocument,isHtmlDocument], [XMLDocument,runtimeXmlBrand],
+  [DOMTokenList,value=>cssOriginApply(controlStateGet,classListOwners,[value])!==undefined]]) {
   cssOriginDefine(constructor, Symbol.hasInstance, {__proto__:null,configurable:true,value:function (value) {
     return this === constructor ? brand(value) : cssOriginApply(realmHasInstance, this, [value]);
   }});

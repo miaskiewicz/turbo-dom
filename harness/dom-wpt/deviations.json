@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6658
+          "line": 6671
         }
       ]
     },
@@ -127,7 +127,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1637
+          "line": 1638
         }
       ]
     },
@@ -154,7 +154,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1588
+          "line": 1589
         }
       ]
     },
@@ -181,7 +181,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1492
+          "line": 1493
         }
       ]
     },
@@ -208,7 +208,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 1501
+          "line": 1502
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6659
+          "line": 6672
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6660
+          "line": 6673
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6661
+          "line": 6674
         }
       ]
     },
@@ -358,7 +358,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2032
+          "line": 2044
         }
       ]
     },
@@ -385,7 +385,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2059
+          "line": 2071
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6662
+          "line": 6675
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6663
+          "line": 6676
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6664
+          "line": 6677
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6665
+          "line": 6678
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6666
+          "line": 6679
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6667
+          "line": 6680
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6668
+          "line": 6681
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6669
+          "line": 6682
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6670
+          "line": 6683
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6671
+          "line": 6684
         }
       ]
     },
@@ -712,7 +712,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 2096
+          "line": 2108
         }
       ]
     },
@@ -725,7 +725,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#concept-dtl-update",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 1762
+        "line": 1768
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-token-attributes/README.md"
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6948
+          "line": 6961
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6530
+          "line": 6543
         }
       ],
       "documentation": {
@@ -800,7 +800,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 255
+        "line": 258
       },
       "additionalCode": [
         {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7349
+        "line": 7362
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -883,7 +883,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 204
+          "line": 205
         }
       ]
     },
@@ -955,7 +955,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/collections.mjs",
-          "line": 250
+          "line": 253
         }
       ],
       "documentation": {
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3897
+        "line": 3910
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7321
+        "line": 7334
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1134,7 +1134,7 @@
       "rationale": "The standard selected setter always dirties the option and resets parent selectedness. Pinned Chrome158 returns early for unchanged boolean values, preserving explicit empty selection and allowing a later selected attribute to affect a previously clean option. The npm profiles retain each independently observed behavior.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 2523
+        "line": 2535
       },
       "documentation": {
         "path": "docs/dom-conformance/option-selected-noop.md"
@@ -1259,7 +1259,7 @@
       "rationale": "The HTML value sanitization algorithm leaves an already valid in-range step-any string unchanged. Pinned Chrome158 instead parses its bounded decimal representation and rounds fractional output to15digits, while retaining longer integer coefficients. Strict npm preserves the valid spelling; Chrome npm uses the independently measured decimal spelling. This is isolated to range controls after exact grid decisions, not global numeric formatting.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 5955
+        "line": 5968
       },
       "documentation": {
         "path": "docs/dom-conformance/range-value-serialization.md"
@@ -1269,6 +1269,27 @@
         "sha256": "76e76da6b13a985f2eeb209f24b6f5ab6a173a23c583b4cafb639b6b094c4922",
         "controlId": "range-value-serialization"
       }
+    },
+    {
+      "id": "tokenlist-native-mutation-quirks",
+      "test": {
+        "kind": "direct",
+        "id": "native-tokenlist-index-mutations"
+      },
+      "specUrl": "https://dom.spec.whatwg.org/#interface-domtokenlist",
+      "code": {
+        "path": "src/runtime/dom.mjs",
+        "line": 1833
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.12/batch7/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/tokenlist-index-0812-chrome158-v3.json",
+        "sha256": "8621a49e01ddb85d1685a158f0bfe4e24dc5880cd8353aa6b4d6e31db657eb2e",
+        "controlId": "readonly-tokenlist-mutations"
+      },
+      "rationale": "Web IDL readonly indexed properties reject Reflect writes/definitions. Pinned Chrome158 quietly returns true without changing tokens, but Object.defineProperty and strict assignment throw. The qualified genuine native interceptor backend can retain this distinction; strict mode rejects quiet writes. Portable Proxy fallback does not fake unsupported native semantics."
     }
   ]
 }

@@ -624,7 +624,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm}=windowRealms(document,observable,ownedRequest);
-  const pendingTextRealm={__proto__:null,TextDecoder:true,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
+  const pendingTextRealm={__proto__:null,TextDecoder:true,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,DOMTokenList:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
@@ -641,7 +641,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     // Each constructor keeps the document of its own window.
     Range: textRealm.Range,
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
-    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
+    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined, DOMTokenList:undefined,
     // Installed from the document's text realm below.
     DocumentFragment: undefined,
     name: '',

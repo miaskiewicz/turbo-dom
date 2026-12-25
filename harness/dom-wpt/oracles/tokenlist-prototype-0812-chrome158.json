@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/tokenlist-prototype-0812-chrome-control.mjs",
+    "sha256": "816fec32ca35ecd3fd6ba0c6bc29f7c79c4c5bf55a809ad5f2a54cc07b592677"
+  },
+  "results": [
+    {
+      "probe": "tokenlist_prototype_0812_probe.js",
+      "sha256": "7f9400afe037e2addf55dddbfc22be891141e5a5950ba3af5b3c43a77a066028",
+      "result": [
+        {
+          "route": "supported",
+          "zero": "a",
+          "ninetyNine": "ancestor-99",
+          "hasZero": true,
+          "has99": true,
+          "ownZero": true,
+          "own99": false,
+          "item99": null,
+          "hits": [
+            0,
+            1
+          ]
+        },
+        {
+          "route": "empty",
+          "zero": "ancestor-zero",
+          "ninetyNine": "ancestor-99",
+          "hasZero": true,
+          "has99": true,
+          "ownZero": false,
+          "own99": false,
+          "item99": null,
+          "hits": [
+            1,
+            2
+          ]
+        },
+        {
+          "route": "supported-again",
+          "zero": "new",
+          "ninetyNine": "ancestor-99",
+          "hasZero": true,
+          "has99": true,
+          "ownZero": true,
+          "own99": false,
+          "item99": null,
+          "hits": [
+            1,
+            3
+          ]
+        },
+        {
+          "route": "receiver",
+          "key": "0",
+          "value": true,
+          "owns": true,
+          "received": "receiver",
+          "token": "token"
+        },
+        {
+          "route": "receiver",
+          "key": "2",
+          "value": true,
+          "owns": true,
+          "received": "receiver",
+          "token": "token"
+        }
+      ]
+    }
+  ]
+}

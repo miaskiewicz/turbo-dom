@@ -269,3 +269,12 @@ number inputs and general JS numeric formatting stay unchanged. See the
 The shared native profile table recognizes this fact; this batch does not
 claim a new native range serializer. Additional HTML/Selection WPT counts
 remain separate from the DOM-only inventory.
+
+Candidate `tokenlist-native-mutation-quirks` uses a separate private npm fact.
+Its `readonly-tokenlist-mutations` control is
+`harness/dom-wpt/oracles/tokenlist-index-0812-chrome158-v3.json`.
+Pinned Chrome returns true for quiet Reflect indexed writes/definitions, while
+strict writes and Object.defineProperty throw. Web IDL rejects readonly Reflect
+mutations. Qualified native interceptors support that distinction; the portable
+Proxy fallback remains explicitly unsupported for Chrome's native invariant
+quirk. See the batch7 evidence; no completed issue or portable pass is claimed.

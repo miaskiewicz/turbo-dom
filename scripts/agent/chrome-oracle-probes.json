@@ -149,5 +149,8 @@
   "scripts/selection-range-0812-chrome-control.mjs": "66207665890549a13e7ab7fe36b1d3899b669b8b85919c5726bff3e28bcb4cd8",
   "scripts/range-profile-0812-chrome-control.mjs": "16527364d61f5c0ed6aea6195b79ee66101cee4593e7a5a0c5f7870446170306",
   "scripts/pi-large-utf16-0812-chrome-control.mjs": "4bc410e03eb94c21636e2324957fa1702032bbd97c031b34c67b2641a1666255",
-  "scripts/pi-order-large-0812-chrome-control.mjs": "b8460c7824f6b13de471444b555d55794a6ce909ce4aa97c663f988f4daddf79"
+  "scripts/pi-order-large-0812-chrome-control.mjs": "b8460c7824f6b13de471444b555d55794a6ce909ce4aa97c663f988f4daddf79",
+  "scripts/tokenlist-0812-chrome-control.mjs": "4fdc9458ae4ddc3fd82d3a28a7c91b4db69b76dc673666fba0508b4d5c265d88",
+  "scripts/xml-entity-limits-0812-chrome-control.mjs": "c6d615e7a33ae976e7f39d0c8dd938a28f4765c66f5279dc43f5563c34a1dac1",
+  "scripts/tokenlist-prototype-0812-chrome-control.mjs": "816fec32ca35ecd3fd6ba0c6bc29f7c79c4c5bf55a809ad5f2a54cc07b592677"
 }
