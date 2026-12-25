@@ -80,6 +80,14 @@
     "batch5-final-example-clippy.log": {
       "sha256": "11a60fa469df95b7e8d15fd6169a9c66ae74439197953cdcce911bfe32ec9082",
       "saved": "batch5-final-example-clippy.log.gz"
+    },
+    "batch5-commit-hook.log": {
+      "sha256": "0996ab600a7558d2e416025e2ea6c44f2bbf1f499a9db0753323931ef8bac582",
+      "saved": "batch5-commit-hook.log.gz"
+    },
+    "batch5-commit-hook-final.log": {
+      "sha256": "0b13b316f52be599aac8e0ce9644c5cf3081809d1bd569ed85abcffea3ad0913",
+      "saved": "batch5-commit-hook-final.log.gz"
     }
   },
   "validation": {
@@ -194,5 +202,16 @@
     "npm native/WASM passes all original assertions. HTML/Selection WPT counts stay outside the DOM-only denominator.",
     "The new range formatter has measured100% line/branch/function unit coverage. No full browser Rust coverage or unmeasured100% category claim is made.",
     "WASM parser bytes remain prior verified artifacts; new npm runtime source runs on both real parser adapters."
-  ]
+  ],
+  "featureCommit": "ecb242f4970a42a1df03fd717a5b69bb2e0ca829",
+  "localReleaseMerge": "58ebb4a2a8b46c094a13c8dd493e008ba3cb1241",
+  "commitHook": {
+    "pass": 2786,
+    "fail": 0,
+    "optionalSkips": 7,
+    "todo": 2,
+    "linePercent": 100,
+    "functionPercent": 100,
+    "branchPercent": 97.49
+  }
 }

@@ -14,6 +14,7 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
 - [x] Batch 4: #681 input adoption, related npm checkbox WPT fixes; #680 SDK deferral.
+- [x] Batch 5: #686 Selection caret bounds, #689 npm range decimal spelling.
 - [ ] Subsequent batches: 2–3 issues per local branch; test then merge locally into codex/release-0.8.12.
 - [ ] Bump every DOM/npm/parser release version to 0.8.12; retain independently versioned forks.
 - [ ] Prepare changelog and release-note stubs.
@@ -54,10 +55,10 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
-| [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Needs current-source reproduction and full acceptance review |
+| [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Fixed locally in batch 5; 87 Chrome boundary cases and scoped native/WPT controls pass |
 | [#687](https://github.com/miaskiewicz/turbo-dom/issues/687) | isContentEditable caches stale inherited state after contenteditable changes | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
 | [#688](https://github.com/miaskiewicz/turbo-dom/issues/688) | Focus reentry in blur handlers diverges from Chrome in browser-env and npm | Fixed locally in batch 1, including Chrome/strict boundary tests; GitHub issue remains open until release integration |
-| [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Needs current-source reproduction and full acceptance review |
+| [#689](https://github.com/miaskiewicz/turbo-dom/issues/689) | Match Chrome range value decimal serialization for step=any and large magnitudes | Fixed locally in batch 5; Chrome/strict behavior, 41 fresh controls and formatter100% unit line/branch coverage |
 | [#690](https://github.com/miaskiewicz/turbo-dom/issues/690) | npm TextDecoder fatal streaming recovery and profile parity | Fixed locally in batch 2, with native/npm Chrome and strict controls; GitHub issue remains open until release integration |
 
 | [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Fixed locally in batch 3; native public reads/private export ignore guest String; original npm CSSConditionRule WPT remains unsupported |
@@ -140,10 +141,9 @@ counts stay outside the DOM-only inventory.
 See `docs/evidence/dom-conformance-v0.8.12/batch3/` and
 `harness/dom-wpt/evidence/v0.8.12-batch3/final/`.
 
-Seven no-fork issue tickets are now fixed locally;19remain. #680 is open on
+Nine no-fork issue tickets are now fixed locally;17remain. #680 is open on
 v0.9.0 after the supported-SDK boundary review. #676 also has five fewer npm
-checkbox WPT gaps, but stays open. Next pair:#686 Selection boundaries and
-#689 range serialization. Version bump, complete release documentation and
+checkbox WPT gaps, but stays open. Next batch:#677 PI order, #678 sentinel fallback cost, #679 large UTF-16 PI parsing. Version bump, complete release documentation and
 final release gates remain pending.
 No public issue closures, PR, push, tag or publication for v0.8.12.
 
@@ -164,3 +164,26 @@ The normal npm commit gate passed2781tests,0fail,7existing optional skips and
 only exact marker lines were refreshed, with the failed log retained. #680
 stays open on v0.9.0 with unchanged regression and documented SDK evidence.
 No fork update, public issue closure, PR, push, tag or publication was made.
+
+## Batch 5 complete
+
+Feature commit: `ecb242f4970a42a1df03fd717a5b69bb2e0ca829`.
+Local release merge: `58ebb4a2a8b46c094a13c8dd493e008ba3cb1241`.
+
+#686 fixes final line-break caret bounds;87freshChrome cases and12scoped
+native Selection tests pass, with one unchanged developer probe ignored.
+#689 matches Chrome bounded decimal range spelling after exact grid decisions;
+strict mode preserves valid in-range source spelling. New formatter unit
+coverage:76/76lines,34/34branches,5/5functions.73range tests and12JSprofile
+checks pass; strict Clippy, repository complexity and ordinary NAPI build pass.
+
+Three original WPT sources add7subtests: npm native/WASM passes7in both modes;
+Rust/pinnedChrome pass6and retain1exact tentative stringifier failure. No
+unexpected failures/XPASS or DOM-only denominator inflation. Native full-HTML
+fixture parsing fixes a diagnostic adapter error without touching assertions.
+Normal npm commit gate:2786pass,0fail,7oldoptional skips,2oldTODOs;100%lines
+andfunctions,97.49%branches. See batch5 source-hashed evidence.
+
+Tested local merges are pushed to `codex/release-0.8.12` as authorized. No PR,
+tag, manual CI dispatch or publication is made. All issue tickets stay open
+until release integration.
