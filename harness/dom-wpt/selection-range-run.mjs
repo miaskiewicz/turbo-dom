@@ -33,7 +33,9 @@ if (
 	!["npm", "browserEnv", "chrome"].includes(values.engine) ||
 	!["chrome", "spec"].includes(values.mode) ||
 	!["native", "wasm"].includes(values.parser) ||
-	!["selection-range", "html-pi"].includes(values.suite)
+	!["selection-range", "html-pi", "tokenlist", "xml-entities"].includes(
+		values.suite,
+	)
 )
 	throw Error(
 		"Pass --wpt, --engine npm|browserEnv|chrome, --mode chrome|spec and fresh --out",
@@ -135,7 +137,12 @@ try {
 			const run = spawnSync(
 				process.execPath,
 				[
-					join(here, "selection-range-npm-host.mjs"),
+					join(
+						here,
+						values.suite === "tokenlist"
+							? "tokenlist-npm-host.mjs"
+							: "selection-range-npm-host.mjs",
+					),
 					resolve(values.wpt),
 					file,
 					values.mode,
@@ -151,6 +158,16 @@ try {
 				throw Error(run.stderr || String(run.error));
 			data = JSON.parse(run.stdout);
 			host = data.host;
+			if (
+				values.suite === "tokenlist" &&
+				(!host.windowIsNodeGlobal ||
+					!host.arrayIntrinsicIdentity ||
+					!host.genuineParser ||
+					host.helperSha256 !==
+						sha(readFileSync(join(here, "tokenlist-npm-host.mjs"))) ||
+					host.sourceSha256 !== resources[file])
+			)
+				throw Error("Token-list owned-global proof failed");
 		} else {
 			const path = join(dir, "probe.js");
 			writeFileSync(path, program);

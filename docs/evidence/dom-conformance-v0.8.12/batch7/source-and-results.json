@@ -1,0 +1,106 @@
+{
+  "base": "6a9a564b9902e0f79232ea1f483230dffdb1997a",
+  "issues": {
+    "290": "Documented existing bounded policy; ready only after normal gate/merge/push",
+    "671": "Partial: native-index and owned-global WPT controls; portable reflection and guarded-battery promotion remain open"
+  },
+  "sourceSha256": {
+    "crates/turbo-dom/src/rtdom/xml_documents.rs": "3ddf7c72558b261f45fca7d067483dd89e2c38f1da34968d8e7692b9d58a57f5",
+    "docs/DOM-CONFORMANCE-MODES.md": "ce613244cdaa95f01a1a918c4c2d2f1187c07a7990acbbc31edd33ee74f2e03f",
+    "harness/dom-wpt/deviations.json": "bbd13fac79524d35fc9825bce3b036bdd026a958b2d048f6a4887120c5572e96",
+    "harness/dom-wpt/selection-range-run.mjs": "e47738c938978e71cd4f4b1f4053715107126e026a011094bf446dcc69ec3e2f",
+    "harness/dom-wpt/tokenlist-npm-host.mjs": "a14d955baa289a889fec76caf47b7f7e6cf18b04159df51fc8c5a146f4f6d01c",
+    "scripts/agent/chrome-oracle-probes.json": "a4e9652e986fc2504bcd3ba77e7cff676f1c94910a0537d26f292a03aefe0ad9",
+    "src/runtime/collections.mjs": "311522dad88b7fa3ff463cf3b928afe63ee383dd6351cfc78d59da1a34f371aa",
+    "src/runtime/conformance.mjs": "e0cd74586c0c24304f39c4abdce1b02a99d1e944d9dd08024c435bdf59810a43",
+    "src/runtime/dom.mjs": "f0d107cef481c0807826cb57dcd974366ad736000f46c4999dda9c574b49a2c8",
+    "src/runtime/native-tokenlist.mjs": "1c042b8ee5826aa038ce502a12ce33408af38246eafa29d5a4dac6c2b289e664",
+    "src/runtime/window.mjs": "151fcf559387cd023c17b0903405f9fda179a92ce766795df5b1e94cff182a8d",
+    "test/native-tokenlist.test.mjs": "1cb337cff1c8cbea6f7d05ca3a103b7a471e39675ce26ed1720ac8a5a53b56e5",
+    "test/xml-entity-limits-0812.test.mjs": "89f978a87e4b669cd6380d8049bc4d3a32a49235f2664b76080a744a1b1176bb"
+  },
+  "artifacts": {
+    "native-collections/collection-host.node-v147.darwin-arm64.node": "99a327a325b5ea50f0e9f3e7ad170f117113203bb51bd44535432d764b2194fc",
+    "pkg/turbo_dom_parser.js": "654c5ca20418591d0993a375f7e1c404ff3a4befa76a96aa6f5aa3badd44f4fe",
+    "pkg/turbo_dom_parser_bg.wasm": "ab04fffb0ed8afef7351799849cb070afdb2da28c88fd86b12e98a07c7e18f1b",
+    "target/debug/examples/parity_probe": "e9ceaab2631b31cad2e7b0c47d26526ec60ec021daff3b908dd368c421ba41e9",
+    "turbo-dom-parser.darwin-arm64.node": "563dba8aea7208cd1438c462a89052e25bdfbdb83ae112177ac64253e0a77209"
+  },
+  "artifactScope": "NAPI/WASM/parity_probe production Rust source unchanged from accepted batch6; XML adds cfg(test) only. Existing public-V8 collection addon unchanged. No new build or universal addon qualification claimed.",
+  "changedUnitCoverage": {
+    "measurement": "Node/V8 unit line/branch maps on changed lines, full old-module floors untouched; no MC/DC claim",
+    "files": {
+      "src/runtime/collections.mjs": {
+        "lines": {
+          "total": 3,
+          "covered": 3,
+          "uncovered": []
+        },
+        "branches": {
+          "total": 3,
+          "covered": 3,
+          "uncovered": []
+        }
+      },
+      "src/runtime/conformance.mjs": {
+        "lines": {
+          "total": 1,
+          "covered": 1,
+          "uncovered": []
+        },
+        "branches": {
+          "total": 0,
+          "covered": 0,
+          "uncovered": []
+        }
+      },
+      "src/runtime/dom.mjs": {
+        "lines": {
+          "total": 30,
+          "covered": 30,
+          "uncovered": []
+        },
+        "branches": {
+          "total": 30,
+          "covered": 30,
+          "uncovered": []
+        }
+      },
+      "src/runtime/native-tokenlist.mjs": {
+        "lines": {
+          "total": 33,
+          "covered": 33,
+          "uncovered": []
+        },
+        "branches": {
+          "total": 33,
+          "covered": 33,
+          "uncovered": []
+        }
+      },
+      "src/runtime/window.mjs": {
+        "lines": {
+          "total": 2,
+          "covered": 2,
+          "uncovered": []
+        },
+        "branches": {
+          "total": 0,
+          "covered": 0,
+          "uncovered": []
+        }
+      }
+    }
+  },
+  "scopedTests": {
+    "node": 36,
+    "rustXmlUnits": 2,
+    "rustClippy": "passed",
+    "wptPerRuntime": {
+      "tokenlist": 6,
+      "xml-entities": 1
+    },
+    "independentChromeIndexedCases": 211
+  },
+  "normalGate": "First gate retained:2814pass,2module-ctor membership failures; fixed real private brand recognition, existing tests unchanged. Retry pending."
+}

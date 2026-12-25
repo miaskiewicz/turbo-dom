@@ -62,6 +62,9 @@ export function liveHTMLCollection(getArray, owner) {
   const native=collectionApply(collectionGet,collectionBackends,[owner===undefined?undefined:collectionOwner?.(owner)])==='native';
   return platformCollection(getArray, 'HTMLCollection', native, owner);
 }
+export function nativeTokenListHost(document) {
+  return collectionApply(collectionGet,collectionBackends,[document])==='native'?collectionHost():null;
+}
 
 // NamedNodeMap read facade. Native write/exotic gaps stay explicit.
 const namedMapStates = new WeakMap();

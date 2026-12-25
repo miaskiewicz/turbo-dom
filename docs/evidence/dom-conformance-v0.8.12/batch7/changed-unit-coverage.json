@@ -1,0 +1,65 @@
+{
+  "measurement": "Node/V8 unit line/branch maps on changed lines, full old-module floors untouched; no MC/DC claim",
+  "files": {
+    "src/runtime/collections.mjs": {
+      "lines": {
+        "total": 3,
+        "covered": 3,
+        "uncovered": []
+      },
+      "branches": {
+        "total": 3,
+        "covered": 3,
+        "uncovered": []
+      }
+    },
+    "src/runtime/conformance.mjs": {
+      "lines": {
+        "total": 1,
+        "covered": 1,
+        "uncovered": []
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "uncovered": []
+      }
+    },
+    "src/runtime/dom.mjs": {
+      "lines": {
+        "total": 30,
+        "covered": 30,
+        "uncovered": []
+      },
+      "branches": {
+        "total": 30,
+        "covered": 30,
+        "uncovered": []
+      }
+    },
+    "src/runtime/native-tokenlist.mjs": {
+      "lines": {
+        "total": 33,
+        "covered": 33,
+        "uncovered": []
+      },
+      "branches": {
+        "total": 33,
+        "covered": 33,
+        "uncovered": []
+      }
+    },
+    "src/runtime/window.mjs": {
+      "lines": {
+        "total": 2,
+        "covered": 2,
+        "uncovered": []
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "uncovered": []
+      }
+    }
+  }
+}

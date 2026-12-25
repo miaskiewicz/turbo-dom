@@ -997,6 +997,60 @@ fn escape(out: &mut String, value: &str, attribute: bool) {
 #[cfg(test)]
 mod invariant_tests {
     #[test]
+    fn retained_xml_attribute_budget_has_an_exact_byte_boundary() {
+        let scan = super::StartTags::new("é");
+        assert_eq!(scan.budget.get(), 1_000_020);
+        assert!(scan.charge(1_000_020).is_ok());
+        assert_eq!(scan.budget.get(), 0);
+        assert_eq!(scan.charge(1), Err("Entity too big".to_owned()));
+        assert_eq!(scan.budget.get(), 0);
+        assert!(scan.charge(0).is_ok());
+    }
+
+    #[test]
+    fn retained_xml_attribute_and_default_expansion_limits_are_observable() {
+        for defaulted in [false, true] {
+            for references in [20, 21] {
+                let value = "a".repeat(100_000);
+                let entity = format!("<!ENTITY e '{value}'>");
+                let references_text = "&e;".repeat(references);
+                let (declarations, body) = if defaulted {
+                    (
+                        format!("{entity}<!ATTLIST r a CDATA '{references_text}'>"),
+                        "<r/>".to_owned(),
+                    )
+                } else {
+                    (entity, format!("<r a='{references_text}'/>"))
+                };
+                let source = format!("<!DOCTYPE r [{declarations}]>{body}");
+                let parsed = super::parse(&source);
+                assert_eq!(parsed.well_formed, references == 20);
+                let element = parsed
+                    .tree
+                    .children(parsed.tree.root())
+                    .into_iter()
+                    .find(|&node| parsed.tree.local_name(node) == Some("r"));
+                if references == 20 {
+                    assert_eq!(
+                        parsed
+                            .tree
+                            .get_attribute(element.unwrap(), "a")
+                            .unwrap()
+                            .len(),
+                        2_000_000
+                    );
+                } else {
+                    assert!(element.is_none());
+                    assert!(parsed
+                        .tree
+                        .text_content(parsed.tree.root())
+                        .contains("Entity too big"));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn doctype_declaration_dispatch_preserves_next_markup() {
         for (source, tail) in [
             ("<!-- x -->rest", "rest"),
