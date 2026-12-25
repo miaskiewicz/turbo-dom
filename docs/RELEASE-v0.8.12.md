@@ -24,6 +24,8 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Fix and verify round-2 findings.
 - [x] Merge reviewed PR #692 locally into codex/release-0.8.12.
 - [ ] Complete all no-fork issue fixes and regression checks.
+- [ ] After all eligible GitHub issues are complete, audit shipped versus full DOM WPT coverage and add at least 200 distinct additional upstream DOM cases supported by both Rust and npm.
+- [ ] Run those same added cases in separate Chrome and strict modes; preserve exact source pins, assertion delivery, expected failures, unexpected failures and XPASS checks. Do not double-count adapters/modes or HTML/CSS/Encoding cases as new DOM cases.
 - [ ] Update all relevant crate docs and final release notes.
 - [ ] Run relevant local release gates; record exact source/results.
 
