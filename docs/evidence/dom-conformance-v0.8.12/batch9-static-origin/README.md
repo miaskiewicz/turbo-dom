@@ -5,6 +5,14 @@ This is the focused producer fix for #693, separate from the general vertical,
 Downstream Surf addon/shim acceptance is still pending; this record does not
 claim that issue closure or a complete release validation has happened.
 
+Producer feature commit: c326da81e0f2ede1c93d4a07be38d2e19f654b9c.
+Strict layout/raster all-target Clippy and browser-env library Clippy pass.
+The normal commit hook reports 2,816 passing tests, zero failures, seven existing
+optional skips and two existing TODOs; runtime line/function coverage is 100%,
+with 97.52% branch coverage. The final raster controls have 15 cases. Three
+focused layout units, two raster units and the native WPT unit pass; 82 nearby
+live scroll/hit/clip and refusal regression units pass on the changed source.
+
 Static layout now records the same recognized transformed containing block as
 live layout. Its padding-box position includes the positioned ancestor's origin.
 Static declared/percentage height resolution is retained; live auto-height
