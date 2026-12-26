@@ -1,0 +1,713 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/counter-math-guards-0812-chrome-control.mjs",
+    "sha256": "59bffdfb5d3a36cd39441ed0f4eecd05ee71f5e011a22d181b56594e49bc6f1b"
+  },
+  "results": [
+    {
+      "probe": "counter_math_guards_0812_probe.js",
+      "sha256": "ff53494bb6a4ed56aa28a5f09743e41dadbab9f59e87ed2d5bd9d805f2b9a716",
+      "result": [
+        {
+          "depth": 1,
+          "expression": "1 + 1",
+          "input": "calc(1 + 1) \"0\"",
+          "value": "calc(2) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "(3 + 5) * 2",
+          "input": "calc((3 + 5) * 2) \"0\"",
+          "value": "calc(16) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 - 2",
+          "input": "calc(1 - 2) \"0\"",
+          "value": "calc(-1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1e-50",
+          "input": "calc(1e-50) \"0\"",
+          "value": "calc(1e-50) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "e",
+          "input": "calc(e) \"0\"",
+          "value": "calc(2.71828) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "(1)",
+          "input": "calc((1)) \"0\"",
+          "value": "calc(1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "2 * 1deg / 1deg",
+          "input": "calc(2 * 1deg / 1deg) \"0\"",
+          "value": "calc(2deg / 1deg) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "2deg * 2 / 1deg",
+          "input": "calc(2deg * 2 / 1deg) \"0\"",
+          "value": "calc(4deg / 1deg) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "(1px / 1px) * 2",
+          "input": "calc((1px / 1px) * 2) \"0\"",
+          "value": "calc((1px / 1px) * 2) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(1deg * 1deg)",
+          "input": "calc(sin(1deg * 1deg)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(1 / 1deg)",
+          "input": "calc(sin(1 / 1deg)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(1s)",
+          "input": "calc(sin(1s)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(1hz)",
+          "input": "calc(sin(1hz)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(1dpi)",
+          "input": "calc(sin(1dpi)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1px + 1",
+          "input": "calc(1px + 1) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1s + 1",
+          "input": "calc(1s + 1) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1hz + 1",
+          "input": "calc(1hz + 1) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1dppx + 1",
+          "input": "calc(1dppx + 1) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1s",
+          "input": "calc(1s) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1hz",
+          "input": "calc(1hz) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1dppx",
+          "input": "calc(1dppx) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "sin(-200deg)",
+          "input": "calc(sin(-200deg)) \"0\"",
+          "value": "calc(0.34202) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "sign(NaN)",
+          "input": "calc(sign(NaN)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(NaN,1)",
+          "input": "calc(round(NaN,1)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(1,NaN)",
+          "input": "calc(round(1,NaN)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(up,1,infinity)",
+          "input": "calc(round(up,1,infinity)) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(down,-1,infinity)",
+          "input": "calc(round(down,-1,infinity)) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(1.1)",
+          "input": "calc(round(1.1)) \"0\"",
+          "value": "calc(1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(-1.1)",
+          "input": "calc(round(-1.1)) \"0\"",
+          "value": "calc(-1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(1e38,1e-320)",
+          "input": "calc(round(1e38,1e-320)) \"0\"",
+          "value": "calc(1e+38) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "mod(NaN,1)",
+          "input": "calc(mod(NaN,1)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "mod(1,NaN)",
+          "input": "calc(mod(1,NaN)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "mod(1,0)",
+          "input": "calc(mod(1,0)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "log(2,-1)",
+          "input": "calc(log(2,-1)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "unknown(1)",
+          "input": "calc(unknown(1)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "#fff",
+          "input": "calc(#fff) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1 2",
+          "input": "calc(1 2) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1 + unknown",
+          "input": "calc(1 + unknown) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1/**/+/**/1",
+          "input": "calc(1/**/+/**/1) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "hypot(1px / 1px,1)",
+          "input": "calc(hypot(1px / 1px,1)) \"0\"",
+          "value": "hypot(1px / 1px, 1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "hypot(1,2px / 1px)",
+          "input": "calc(hypot(1,2px / 1px)) \"0\"",
+          "value": "hypot(1, 2px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "min(1px / 1px,1)",
+          "input": "calc(min(1px / 1px,1)) \"0\"",
+          "value": "min(1px / 1px, 1) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "min(1,2px / 1px)",
+          "input": "calc(min(1,2px / 1px)) \"0\"",
+          "value": "min(1, 2px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "min(1em,2px)",
+          "input": "calc(min(1em,2px)) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 1,
+          "expression": "1in / 1px",
+          "input": "calc(1in / 1px) \"0\"",
+          "value": "calc(96px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1mm / 1px",
+          "input": "calc(1mm / 1px) \"0\"",
+          "value": "calc(3.77953px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1q / 1px",
+          "input": "calc(1q / 1px) \"0\"",
+          "value": "calc(0.944882px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1pt / 1px",
+          "input": "calc(1pt / 1px) \"0\"",
+          "value": "calc(1.33333px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1pc / 1px",
+          "input": "calc(1pc / 1px) \"0\"",
+          "value": "calc(16px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1dpcm / 1dppx",
+          "input": "calc(1dpcm / 1dppx) \"0\"",
+          "value": "calc(0.0264583dppx / 1dppx) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "hypot(NaN,1)",
+          "input": "calc(hypot(NaN,1)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "hypot(1,NaN)",
+          "input": "calc(hypot(1,NaN)) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "round(1px / 1px,1)",
+          "input": "calc(round(1px / 1px,1)) \"0\"",
+          "value": "round(1px / 1px) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 / sin(-0)",
+          "input": "calc(1 / sin(-0)) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 / tan(-0)",
+          "input": "calc(1 / tan(-0)) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 / sign(-0)",
+          "input": "calc(1 / sign(-0)) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 / mod(-4,-2)",
+          "input": "calc(1 / mod(-4,-2)) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 1,
+          "expression": "1 / rem(-4,2)",
+          "input": "calc(1 / rem(-4,2)) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 + 1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 + 1))))))))))))) \"0\"",
+          "value": "calc(2) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "(3 + 5) * 2",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc((3 + 5) * 2))))))))))))) \"0\"",
+          "value": "calc(16) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 - 2",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 - 2))))))))))))) \"0\"",
+          "value": "calc(-1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1e-50",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1e-50))))))))))))) \"0\"",
+          "value": "calc(1e-50) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "e",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(e))))))))))))) \"0\"",
+          "value": "calc(2.71828) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "(1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc((1)))))))))))))) \"0\"",
+          "value": "calc(1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "2 * 1deg / 1deg",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(2 * 1deg / 1deg))))))))))))) \"0\"",
+          "value": "calc(2deg / 1deg) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "2deg * 2 / 1deg",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(2deg * 2 / 1deg))))))))))))) \"0\"",
+          "value": "calc(4deg / 1deg) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "(1px / 1px) * 2",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc((1px / 1px) * 2))))))))))))) \"0\"",
+          "value": "calc((1px / 1px) * 2) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(1deg * 1deg)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(1deg * 1deg)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(1 / 1deg)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(1 / 1deg)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(1s)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(1s)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(1hz)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(1hz)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(1dpi)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(1dpi)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1px + 1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1px + 1))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1s + 1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1s + 1))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1hz + 1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1hz + 1))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1dppx + 1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1dppx + 1))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1s",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1s))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1hz",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1hz))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1dppx",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1dppx))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "sin(-200deg)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sin(-200deg)))))))))))))) \"0\"",
+          "value": "calc(0.34202) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "sign(NaN)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(sign(NaN)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(NaN,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(NaN,1)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(1,NaN)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(1,NaN)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(up,1,infinity)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(up,1,infinity)))))))))))))) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(down,-1,infinity)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(down,-1,infinity)))))))))))))) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(1.1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(1.1)))))))))))))) \"0\"",
+          "value": "calc(1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(-1.1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(-1.1)))))))))))))) \"0\"",
+          "value": "calc(-1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(1e38,1e-320)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(1e38,1e-320)))))))))))))) \"0\"",
+          "value": "calc(1e+38) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "mod(NaN,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(mod(NaN,1)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "mod(1,NaN)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(mod(1,NaN)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "mod(1,0)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(mod(1,0)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "log(2,-1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(log(2,-1)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "unknown(1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(unknown(1)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "#fff",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(#fff))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1 2",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 2))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1 + unknown",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 + unknown))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1/**/+/**/1",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1/**/+/**/1))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "hypot(1px / 1px,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(hypot(1px / 1px,1)))))))))))))) \"0\"",
+          "value": "hypot(1px / 1px, 1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "hypot(1,2px / 1px)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(hypot(1,2px / 1px)))))))))))))) \"0\"",
+          "value": "hypot(1, 2px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "min(1px / 1px,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(min(1px / 1px,1)))))))))))))) \"0\"",
+          "value": "min(1px / 1px, 1) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "min(1,2px / 1px)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(min(1,2px / 1px)))))))))))))) \"0\"",
+          "value": "min(1, 2px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "min(1em,2px)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(min(1em,2px)))))))))))))) \"0\"",
+          "value": ""
+        },
+        {
+          "depth": 13,
+          "expression": "1in / 1px",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1in / 1px))))))))))))) \"0\"",
+          "value": "calc(96px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1mm / 1px",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1mm / 1px))))))))))))) \"0\"",
+          "value": "calc(3.77953px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1q / 1px",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1q / 1px))))))))))))) \"0\"",
+          "value": "calc(0.944882px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1pt / 1px",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1pt / 1px))))))))))))) \"0\"",
+          "value": "calc(1.33333px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1pc / 1px",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1pc / 1px))))))))))))) \"0\"",
+          "value": "calc(16px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1dpcm / 1dppx",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1dpcm / 1dppx))))))))))))) \"0\"",
+          "value": "calc(0.0264583dppx / 1dppx) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "hypot(NaN,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(hypot(NaN,1)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "hypot(1,NaN)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(hypot(1,NaN)))))))))))))) \"0\"",
+          "value": "calc(NaN) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "round(1px / 1px,1)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(round(1px / 1px,1)))))))))))))) \"0\"",
+          "value": "round(1px / 1px) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 / sin(-0)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 / sin(-0)))))))))))))) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 / tan(-0)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 / tan(-0)))))))))))))) \"0\"",
+          "value": "calc(infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 / sign(-0)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 / sign(-0)))))))))))))) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 / mod(-4,-2)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 / mod(-4,-2)))))))))))))) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        },
+        {
+          "depth": 13,
+          "expression": "1 / rem(-4,2)",
+          "input": "calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(calc(1 / rem(-4,2)))))))))))))) \"0\"",
+          "value": "calc(-infinity) \"0\""
+        }
+      ]
+    }
+  ]
+}

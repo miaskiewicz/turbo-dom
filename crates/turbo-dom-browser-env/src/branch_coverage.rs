@@ -34,6 +34,7 @@ pub(super) fn with_private_unit_hooks(f: impl FnOnce()) {
 pub(super) fn instrumented(source: &str) -> Option<String> {
     let directory = std::env::var_os("TURBO_DOM_JS_COVERAGE_DIR");
     for (name, original) in [
+        ("element_tokens.js", include_str!("element_tokens.js")),
         (
             "cssom_view_fallback.js",
             include_str!("cssom_view_fallback.js"),

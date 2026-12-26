@@ -54,6 +54,9 @@ fn counter_math_rejects_exhausted_work_and_excess_depth_before_reading() {
         let mut budget = CounterCalcBudget {
             remaining,
             exceptional: false,
+            serialization: None,
+            unresolved: false,
+            initial_font_size: None,
         };
         assert!(counter_calc_value(&mut parser, depth, &mut budget).is_err());
         assert_eq!(parser.position(), start);
@@ -65,8 +68,11 @@ fn counter_math_rejects_exhausted_work_and_excess_depth_before_reading() {
     let mut budget = CounterCalcBudget {
         remaining: 0,
         exceptional: false,
+        serialization: None,
+        unresolved: false,
+        initial_font_size: None,
     };
-    assert!(counter_calc_whitespace(&mut parser, &mut budget).is_err());
+    assert!(counter_math::whitespace(&mut parser, &mut budget).is_err());
     assert_eq!(parser.position(), start);
 }
 
@@ -75,11 +81,13 @@ fn counter_descriptors_reject_noninteger_and_nonsymbol_tokens() {
     let mut source = ParserInput::new("foo");
     let mut parser = Parser::new(&mut source);
     let mut work = COUNTER_DESCRIPTOR_WORK;
-    assert_eq!(counter_integer(&mut parser, &mut work), None);
+    assert_eq!(counter_integer(&mut parser, &mut work, None), None);
     assert_eq!(parse_counter_symbols(""), None);
     assert_eq!(parse_counter_descriptor("prefix", "1"), None);
     assert_eq!(parse_counter_descriptor("range", "1 \"x\""), None);
     assert_eq!(parse_counter_descriptor("range", "bogus"), None);
+    assert_eq!(parse_counter_descriptor("range", "unknown 10"), None);
+    assert_eq!(parse_counter_descriptor("range", "0 unknown"), None);
     assert_eq!(
         parse_counter_descriptor("range", "auto"),
         Some("auto".into())
@@ -192,8 +200,11 @@ fn counter_math_keeps_zero_sign_inside_min_max_and_clamp() {
         let mut budget = CounterCalcBudget {
             remaining: COUNTER_DESCRIPTOR_WORK,
             exceptional: false,
+            serialization: None,
+            unresolved: false,
+            initial_font_size: None,
         };
-        let value = counter_calc_sum(&mut parser, 0, &mut budget).unwrap();
+        let value = counter_math::parse_sum(&mut parser, 0, &mut budget).unwrap();
         parser.expect_exhausted().unwrap();
         assert!(value.is_infinite(), "{expression}: {value}");
         assert_eq!(value.is_sign_negative(), negative, "{expression}");
@@ -211,9 +222,12 @@ fn counter_math_keeps_zero_sign_inside_min_max_and_clamp() {
         let mut budget = CounterCalcBudget {
             remaining: COUNTER_DESCRIPTOR_WORK,
             exceptional: false,
+            serialization: None,
+            unresolved: false,
+            initial_font_size: None,
         };
         assert!(
-            counter_calc_sum(&mut parser, 0, &mut budget)
+            counter_math::parse_sum(&mut parser, 0, &mut budget)
                 .unwrap()
                 .is_nan(),
             "{expression}"

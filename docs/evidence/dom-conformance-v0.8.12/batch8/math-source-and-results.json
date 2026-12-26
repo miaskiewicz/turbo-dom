@@ -1,0 +1,97 @@
+{
+  "base": "affd43440d73e8eb4d2fba8cf653e34abbb1c56f",
+  "issue": 669,
+  "status": "tested feature pending batch merge; issue stays open until release push",
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "96c8fcddbeeeb42cf55832db3e557aa4369f4e9133b730b2dfcb04be44ab5cfb",
+    "crates/turbo-dom-browser-env/src/browser_env.js": "411eaa34902228899f2ca5fdade371589cbfe9af25c3a1c2a52ac9a48d91a4fc",
+    "crates/turbo-dom-browser-env/src/cssom_parser.rs": "6673ec462cfc77a78a47f4494bd4949f56470bbd9800585ee6597925275b3940",
+    "crates/turbo-dom-browser-env/src/cssom_parser_boundary_tests.rs": "da4d25e958c03672c9d998831e418dff86bcd8b6ac2d519be1e74e8f9a58f499",
+    "crates/turbo-dom-browser-env/src/counter_math.rs": "89da66f090767538d18cf1a96b1ab248d0c8d513fcfcd9cc9bf0ae153835be63",
+    "crates/turbo-dom-browser-env/src/counter_math_0812_tests.rs": "b19413a3b4cb74e408fd523692d74f79c8ce861ed531212deb18ce91b3e4a9f8",
+    "harness/dom-wpt/selection-range-run.mjs": "2d1549695f8f1f958ed80a90e8bae8bc8146a3ca04408d2bfe63790f842e1379",
+    "harness/dom-wpt/suites/counter-math/resources.json": "d6ae05194246ef2b5cd48bf35585c40a936a230ea30c32791ee8de0b94100f0b",
+    "harness/dom-wpt/oracles/counter-math-guards-0812-chrome158.json": "72a428853eeadb5e1ec3413f7334741748491a7c1fd2a74c5343ab136590df78",
+    "harness/dom-wpt/oracles/counter-math-descriptor-0812-chrome158.json": "f83d41cdda4da5844088f33e1c9cb38e63e74ed7d640f58477d9619230487def",
+    "harness/dom-wpt/oracles/counter-math-fonts-0812-chrome158-v2.json": "d1b879f1577b0a6842b8f5d01105c4c83a536d3ee3e69271695cb04b2c8e62e7",
+    "harness/dom-wpt/oracles/counter-math-fonts-0812-chrome158.json": "7a6686d4f7b8e75f3fc922d3c6c5157560a9fcf0a5272025e0c69f7997998d0e",
+    "harness/dom-wpt/oracles/counter-math-context-0812-chrome158.json": "6db20f53c016386bf75840344ae61163e8804fdd473fb9ca004caca4cc7a2587",
+    "harness/dom-wpt/oracles/counter-math-0812-chrome158.json": "55f9701713f3df9183dcb143833d073001931ebb6c5f87b996d3c8242feb0fb3"
+  },
+  "mathControls": {
+    "newNativeRowsPerMode": 789,
+    "nativeModes": [
+      "chrome-158",
+      "spec"
+    ],
+    "admittedMaxWrapperDepth": 60,
+    "fontPreferenceRows": 48,
+    "originalDeepMathRows": 243,
+    "newProbeTotalWithResourceBoundaryRows": 651,
+    "boundedBaselineMismatches": 342,
+    "boundedBaselineRows": 465
+  },
+  "unitRuns": [
+    {
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch8-final-unit-cov/native-counter-r4.log",
+      "pass": 26,
+      "fail": 0
+    },
+    {
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch8-final-unit-cov/pure-parser-r4.log",
+      "pass": 28,
+      "fail": 0
+    }
+  ],
+  "coverage": {
+    "productionRustLines": [
+      695,
+      695
+    ],
+    "productionRustMappedBranchArms": [
+      250,
+      250
+    ],
+    "productionJsChangedLines": [
+      2,
+      2
+    ],
+    "productionJsMappedBranchArms": [
+      2,
+      2
+    ],
+    "mcdc": "not measured",
+    "productionExclusions": []
+  },
+  "gates": {
+    "strictBrowserLibClippy": "pass",
+    "format": "pass",
+    "normalNpmCommitHook": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.52,
+      "featureCommit": "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2"
+    }
+  },
+  "wpt": {
+    "source": "css/css-counter-styles/cssom/cssom-system-setter-getter.html",
+    "subtests": 9,
+    "chrome": "9 pass",
+    "nativeChrome": "9 pass final source",
+    "nativeSpec": "9 pass final source",
+    "npmNativeChrome": "0 pass /9 unexpected failures; CSSCounterStyleRule absent, related npm gap remains open under676",
+    "countsTowardLater200DomOnly": 0
+  },
+  "resourceLimits": {
+    "depth": 64,
+    "mathTokens": 1024,
+    "descriptorWork": 8192,
+    "increased": false
+  },
+  "sdk": "unchanged approved Chrome158/V8 SDK; no fork change",
+  "protected": "user-owned native collection sidecar not staged"
+}

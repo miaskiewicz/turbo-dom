@@ -1,0 +1,10 @@
+{
+  "file": "crates/turbo-dom-browser-env/src/element_tokens.js",
+  "sourceSha256": "7927ff3e329323cfd7c47a0828f09d97e88479eedec7e2ee9d5898e1218ce5f7",
+  "coveredLines": 1,
+  "lines": 1,
+  "coveredBranchArms": 0,
+  "branchArms": 0,
+  "branches": [],
+  "source": "original embedded script, instrumented during actual native unit installs"
+}

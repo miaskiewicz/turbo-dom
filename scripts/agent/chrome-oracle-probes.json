@@ -152,5 +152,12 @@
   "scripts/pi-order-large-0812-chrome-control.mjs": "b8460c7824f6b13de471444b555d55794a6ce909ce4aa97c663f988f4daddf79",
   "scripts/tokenlist-0812-chrome-control.mjs": "4fdc9458ae4ddc3fd82d3a28a7c91b4db69b76dc673666fba0508b4d5c265d88",
   "scripts/xml-entity-limits-0812-chrome-control.mjs": "c6d615e7a33ae976e7f39d0c8dd938a28f4765c66f5279dc43f5563c34a1dac1",
-  "scripts/tokenlist-prototype-0812-chrome-control.mjs": "816fec32ca35ecd3fd6ba0c6bc29f7c79c4c5bf55a809ad5f2a54cc07b592677"
+  "scripts/tokenlist-prototype-0812-chrome-control.mjs": "816fec32ca35ecd3fd6ba0c6bc29f7c79c4c5bf55a809ad5f2a54cc07b592677",
+  "scripts/counter-math-0812-chrome-control.mjs": "e55e93aba944844a1f8d190b1efe5f5222c25bb6d593eb404bd3087450b3d043",
+  "scripts/counter-math-context-0812-chrome-control.mjs": "bd8a38c47e3293670b72416fa8d12724943785c4f0ce76a4286f04edcacb65ef",
+  "scripts/counter-math-guards-0812-chrome-control.mjs": "59bffdfb5d3a36cd39441ed0f4eecd05ee71f5e011a22d181b56594e49bc6f1b",
+  "scripts/counter-math-descriptor-0812-chrome-control.mjs": "ba5419f89ea44cc6c18f56b80802f9cd1606cd3e0b0ec58e8d8015402e914433",
+  "scripts/counter-math-fonts-0812-chrome-control.mjs": "6fd5751500d5c49017e6b885e98fbf21377f629a846a84860309db9f10d04b60",
+  "scripts/counter-math-fonts-0812-v2-chrome-control.mjs": "cd50c65dc6002121b0ba1782300ca747ea0540bab83f26f3f7efbf9377397378",
+  "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3"
 }

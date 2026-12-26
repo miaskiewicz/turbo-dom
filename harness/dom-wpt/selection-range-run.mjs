@@ -33,9 +33,14 @@ if (
 	!["npm", "browserEnv", "chrome"].includes(values.engine) ||
 	!["chrome", "spec"].includes(values.mode) ||
 	!["native", "wasm"].includes(values.parser) ||
-	!["selection-range", "html-pi", "tokenlist", "xml-entities"].includes(
-		values.suite,
-	)
+	![
+		"selection-range",
+		"html-pi",
+		"tokenlist",
+		"xml-entities",
+		"counter-math",
+		"token-contains",
+	].includes(values.suite)
 )
 	throw Error(
 		"Pass --wpt, --engine npm|browserEnv|chrome, --mode chrome|spec and fresh --out",
@@ -109,7 +114,11 @@ try {
 			} else scripts.push(inline);
 		}
 		const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
-		const setup = `(0,eval)(${JSON.stringify(harness)});setup({explicit_done:true});globalThis.__wptRows=[];globalThis.__wptComplete=null;add_result_callback(t=>__wptRows.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});test(()=>assert_unreached("window css assertion proof"),"__window_css_failure_proof");`;
+		const setupOptions =
+			values.suite === "token-contains"
+				? { explicit_done: true, output: false }
+				: { explicit_done: true };
+		const setup = `(0,eval)(${JSON.stringify(harness)});setup(${JSON.stringify(setupOptions)});globalThis.__wptRows=[];globalThis.__wptComplete=null;add_result_callback(t=>__wptRows.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});test(()=>assert_unreached("window css assertion proof"),"__window_css_failure_proof");`;
 		const authored = `for(const script of ${JSON.stringify(scripts)})(0,eval)(script);dispatchEvent(new Event('load'));done();`;
 		// These cases use synchronous DOM calls and promise microtasks, not elapsed timers.
 		const program = `(async()=>{globalThis.__tasks=[];globalThis.setTimeout=(fn,delay)=>{if(!delay)__tasks.push(fn);return 1};globalThis.clearTimeout=()=>{};${setup}${authored}for(let i=0;i<1000&&!__wptComplete;i++){while(__tasks.length)__tasks.shift()();await Promise.resolve();}return JSON.stringify({results:__wptRows,complete:__wptComplete})})()`;
@@ -139,9 +148,11 @@ try {
 				[
 					join(
 						here,
-						values.suite === "tokenlist"
-							? "tokenlist-npm-host.mjs"
-							: "selection-range-npm-host.mjs",
+						values.suite === "token-contains"
+							? "token-contains-npm-host.mjs"
+							: values.suite === "tokenlist"
+								? "tokenlist-npm-host.mjs"
+								: "selection-range-npm-host.mjs",
 					),
 					resolve(values.wpt),
 					file,
@@ -159,15 +170,30 @@ try {
 			data = JSON.parse(run.stdout);
 			host = data.host;
 			if (
-				values.suite === "tokenlist" &&
+				["tokenlist", "token-contains"].includes(values.suite) &&
 				(!host.windowIsNodeGlobal ||
 					!host.arrayIntrinsicIdentity ||
 					!host.genuineParser ||
 					host.helperSha256 !==
-						sha(readFileSync(join(here, "tokenlist-npm-host.mjs"))) ||
+						sha(
+							readFileSync(
+								join(
+									here,
+									values.suite === "token-contains"
+										? "token-contains-npm-host.mjs"
+										: "tokenlist-npm-host.mjs",
+								),
+							),
+						) ||
 					host.sourceSha256 !== resources[file])
 			)
 				throw Error("Token-list owned-global proof failed");
+			if (
+				values.suite === "token-contains" &&
+				(host.teardown !== "fresh-process-exit" ||
+					host.observerProof !== "canonical-runtime-takeRecords")
+			)
+				throw Error("Original classList process/observer proof failed");
 		} else {
 			const path = join(dir, "probe.js");
 			writeFileSync(path, program);
@@ -205,6 +231,7 @@ try {
 				"assert_unreached: window css assertion proof Reached unreachable code"
 		)
 			throw Error("WPT assertion delivery control failed");
+		host.outputSuppressed = values.suite === "token-contains";
 		host.assertionProof = proofs[0];
 		data.results = data.results.filter(
 			(row) => row.name !== "__window_css_failure_proof",
