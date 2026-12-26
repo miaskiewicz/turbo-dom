@@ -158,5 +158,6 @@
   "scripts/counter-math-guards-0812-chrome-control.mjs": "59bffdfb5d3a36cd39441ed0f4eecd05ee71f5e011a22d181b56594e49bc6f1b",
   "scripts/counter-math-descriptor-0812-chrome-control.mjs": "ba5419f89ea44cc6c18f56b80802f9cd1606cd3e0b0ec58e8d8015402e914433",
   "scripts/counter-math-fonts-0812-chrome-control.mjs": "6fd5751500d5c49017e6b885e98fbf21377f629a846a84860309db9f10d04b60",
-  "scripts/counter-math-fonts-0812-v2-chrome-control.mjs": "cd50c65dc6002121b0ba1782300ca747ea0540bab83f26f3f7efbf9377397378"
+  "scripts/counter-math-fonts-0812-v2-chrome-control.mjs": "cd50c65dc6002121b0ba1782300ca747ea0540bab83f26f3f7efbf9377397378",
+  "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3"
 }

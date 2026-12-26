@@ -66,7 +66,16 @@
   "gates": {
     "strictBrowserLibClippy": "pass",
     "format": "pass",
-    "normalNpmCommitHook": "pending"
+    "normalNpmCommitHook": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.52,
+      "featureCommit": "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2"
+    }
   },
   "wpt": {
     "source": "css/css-counter-styles/cssom/cssom-system-setter-getter.html",

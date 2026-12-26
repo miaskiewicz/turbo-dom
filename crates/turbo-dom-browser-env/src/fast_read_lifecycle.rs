@@ -1,4 +1,4 @@
-//! A conservative no-pending-work proof for the five read-only Fast API calls.
+//! A conservative no-pending-work proof for registered read-only Fast API calls.
 use super::*;
 
 pub(super) fn clean(scope: &v8::Isolate) -> bool {

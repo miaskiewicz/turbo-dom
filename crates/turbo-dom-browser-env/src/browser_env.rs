@@ -6295,9 +6295,16 @@ fn el_has_child_nodes(
 #[path = "fast_read_lifecycle.rs"]
 mod fast_read_lifecycle;
 
+#[path = "token_contains.rs"]
+mod token_contains;
+
+#[cfg(test)]
+#[path = "token_contains_tests.rs"]
+mod token_contains_tests;
+
 // V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
 // boundary as ownership_callback: DOM reads can deliver queued reactions.
-// Only the five non-reentrant read bodies below may use this helper: no guest
+// Only the registered non-reentrant read bodies may use this helper: no guest
 // callbacks or native mutations. Pending work still uses the full boundary.
 fn fast_dom_value<T: Copy>(
     receiver: v8::Local<v8::Object>,
@@ -11421,6 +11428,7 @@ pub fn register_css_parser(scope: &mut v8::PinScope) {
     if let Some(namespace) = engine_namespace(scope) {
         let own_box = v8::Boolean::new(scope, cfg!(feature = "host-internals"));
         set_prop(scope, namespace, "cachedOwnBoxEnabled", own_box.into());
+        token_contains::register(scope, namespace);
     }
     bind_method(scope, global, "__parseCssNative", parse_css_native);
     css_shorthand::register(scope, global);

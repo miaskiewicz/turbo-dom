@@ -1,6 +1,7 @@
 # Batch 8: bounded counter math and fast token reads
 
-#669 now has a tested implementation. #614 is next and has no code in this commit.
+#669 is committed as `1f256d80`. #614 also has a tested implementation; see
+[TOKEN-CONTAINS.md](TOKEN-CONTAINS.md).
 Neither issue is closed until the batch is merged and pushed to the release branch.
 
 The counter parser uses CSS-typed number/angle/length/time/frequency/resolution
