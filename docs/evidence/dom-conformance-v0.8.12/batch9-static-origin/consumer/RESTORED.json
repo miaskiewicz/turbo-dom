@@ -1,0 +1,10 @@
+{
+  "releaseSource": "44b7bb5ae280170d9cbd7224e8cac707d8235986",
+  "byteExactPublishedLockRestored": true,
+  "lockSha256": "fe22fa5fe7423b6d38d7ac25bd81ddfc62e2c610c0d29b5144c7c3e14a17bb77",
+  "entirePublishedGraphMatchesBaseline": true,
+  "publishedCoreName": "turbo-dom",
+  "candidatePinCommitted": false,
+  "wrapperExit": 1,
+  "wrapperExitReason": "Final verification queried nonexistent package name turbo-dom-core; corrected independent check confirms all four actual packages and full baseline graph restored. Both actual build exits were0."
+}

@@ -1,0 +1,56 @@
+{
+  "issue": 693,
+  "featureCommit": "c326da81e0f2ede1c93d4a07be38d2e19f654b9c",
+  "verifiedProducerReleaseMerge": "567d86a29c7978a47d15b0a60d6321dc4e3d32f1",
+  "consumerSource": "44b7bb5ae280170d9cbd7224e8cac707d8235986",
+  "driverSha256": "5c6059ad78d44660162fbc083ff72410b6499acf8de20b840d0dca4f995e9f79",
+  "producerOracleIdentical": true,
+  "reports": [
+    {
+      "mode": "baseline",
+      "reportSha256": "72ad215c5adcf5d0674a129a4f167260b05989b90c169d40d26e94f38d9ee5e4",
+      "addonSha256": "4fd950d260542a2948f999d92f3b549d1487f7fd6c7c1b6126541e2a0f1429b6",
+      "actualAddonHashVerified": true,
+      "issueCaptures": 9,
+      "issuePass": 0,
+      "controlCaptures": 9,
+      "controlPass": 9,
+      "apis": [
+        "screenshotCapture",
+        "screenshotWithAssets",
+        "shim"
+      ],
+      "forms": [
+        "chrome-serialized",
+        "original",
+        "surf-serialized"
+      ]
+    },
+    {
+      "mode": "candidate",
+      "reportSha256": "cdc1c4425e1b30ddf9febf206e550ef08809a18d92a3f1032ca16deadedf2196",
+      "addonSha256": "4d569b3e11451823d3c36e61c6e771b82d88ef1a447a6f2a0af18f15506fab92",
+      "actualAddonHashVerified": true,
+      "issueCaptures": 9,
+      "issuePass": 9,
+      "controlCaptures": 9,
+      "controlPass": 9,
+      "apis": [
+        "screenshotCapture",
+        "screenshotWithAssets",
+        "shim"
+      ],
+      "forms": [
+        "chrome-serialized",
+        "original",
+        "surf-serialized"
+      ]
+    }
+  ],
+  "scope": "Exact issue693 original/Chrome-serialized/Surf-serialized markup, two actual native screenshot APIs and real Playwright shim. Red/blue masks checked against independent Chrome158. No-transform full RGBA checked. Issue font/text pixels are not claimed full-image equal.",
+  "graphRestored": true,
+  "originalVerificationWrapperExit": 1,
+  "wrapperCorrection": "Final verification queried nonexistent package name turbo-dom-core; corrected independent check confirms all four actual packages and full baseline graph restored. Both actual build exits were0.",
+  "v8Changes": false,
+  "consumerPinCommit": false
+}

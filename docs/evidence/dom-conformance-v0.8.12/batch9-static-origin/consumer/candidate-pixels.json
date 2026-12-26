@@ -1,0 +1,362 @@
+{
+  "mode": "candidate",
+  "pass": true,
+  "complete": true,
+  "root": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf",
+  "addon": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate.node",
+  "addonSha256": "4d569b3e11451823d3c36e61c6e771b82d88ef1a447a6f2a0af18f15506fab92",
+  "rows": [
+    {
+      "id": "exact-issue693",
+      "form": "original",
+      "api": "screenshotWithAssets",
+      "png": "exact-issue693-original-screenshotWithAssets.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "original",
+      "api": "screenshotCapture",
+      "png": "exact-issue693-original-screenshotCapture.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "original",
+      "api": "shim",
+      "png": "exact-issue693-original-shim.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "chrome-serialized",
+      "api": "screenshotWithAssets",
+      "png": "exact-issue693-chrome-serialized-screenshotWithAssets.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "chrome-serialized",
+      "api": "screenshotCapture",
+      "png": "exact-issue693-chrome-serialized-screenshotCapture.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "chrome-serialized",
+      "api": "shim",
+      "png": "exact-issue693-chrome-serialized-shim.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "surf-serialized",
+      "api": "screenshotWithAssets",
+      "png": "exact-issue693-surf-serialized-screenshotWithAssets.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "surf-serialized",
+      "api": "screenshotCapture",
+      "png": "exact-issue693-surf-serialized-screenshotCapture.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "exact-issue693",
+      "form": "surf-serialized",
+      "api": "shim",
+      "png": "exact-issue693-surf-serialized-shim.png",
+      "pngSha256": "92b002aa301086f3b5d95f4e78f98ed034af80091897006958ca22ff2d52d52a",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 0,
+        "actualCount": 0,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "original",
+      "api": "screenshotWithAssets",
+      "png": "no-transform-original-screenshotWithAssets.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "original",
+      "api": "screenshotCapture",
+      "png": "no-transform-original-screenshotCapture.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "original",
+      "api": "shim",
+      "png": "no-transform-original-shim.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "chrome-serialized",
+      "api": "screenshotWithAssets",
+      "png": "no-transform-chrome-serialized-screenshotWithAssets.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "chrome-serialized",
+      "api": "screenshotCapture",
+      "png": "no-transform-chrome-serialized-screenshotCapture.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "chrome-serialized",
+      "api": "shim",
+      "png": "no-transform-chrome-serialized-shim.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "surf-serialized",
+      "api": "screenshotWithAssets",
+      "png": "no-transform-surf-serialized-screenshotWithAssets.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "surf-serialized",
+      "api": "screenshotCapture",
+      "png": "no-transform-surf-serialized-screenshotCapture.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    },
+    {
+      "id": "no-transform",
+      "form": "surf-serialized",
+      "api": "shim",
+      "png": "no-transform-surf-serialized-shim.png",
+      "pngSha256": "de4189bc98f04c360ae6d48dbe8fc05c1e579af79366621c0913a33a64d8545c",
+      "red": {
+        "expectedCount": 200,
+        "actualCount": 200,
+        "mismatches": 0
+      },
+      "blue": {
+        "expectedCount": 25,
+        "actualCount": 25,
+        "mismatches": 0
+      },
+      "wholeControlMismatches": 0,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "negativeControlPass": true,
+  "actualPixelScope": "Every red/blue pixel compared to independent Chrome158 masks. No-transform control checks full RGBA. Issue text/font pixels are saved but not claimed full-image-equal.",
+  "oracle": {
+    "chromeVersion": "158.0.8127.88",
+    "sourceSha256": "e447bd94f53c21ee047062e14e52eac08060f86f050eac30a5499365ff21f70e",
+    "collectorSha256": "b23880919d9decd569ee1c4d5208d0099c5964822e7fe10835ddfb98783270dc"
+  },
+  "baselinePolicy": "Baseline must exhibit an actual issue693 color-mask failure, preserve all raw outputs and pass the independent no-transform control. Per-API/per-form failures remain explicit.",
+  "limits": "Parent must impose an OS process deadline. No network resources in fixtures. No browser/native full-fingerprint or timing claim."
+}

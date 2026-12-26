@@ -2,8 +2,8 @@
 
 This is the focused producer fix for #693, separate from the general vertical,
 3D and flex/grid profiles in #668/#674. No V8 fork or SDK changes are made.
-Downstream Surf addon/shim acceptance is still pending; this record does not
-claim that issue closure or a complete release validation has happened.
+Downstream Surf addon/shim acceptance is complete. This record does not claim
+a complete release validation or general vertical/3D/flex/grid conformity.
 
 Producer feature commit: c326da81e0f2ede1c93d4a07be38d2e19f654b9c.
 Strict layout/raster all-target Clippy and browser-env library Clippy pass.
@@ -66,3 +66,25 @@ The focused Rust filters are `fixed_static_origin` in layout/raster, and
 Earlier compile/fixture failures are retained as failures, including the real
 original-WPT red/green layering mismatch. No original assertion is filtered or
 rewritten.
+
+## Actual downstream red/green
+
+Surf release source 44b7bb5ae280170d9cbd7224e8cac707d8235986 was built twice
+with the same published V8 SDK. The candidate overrides only the immutable
+normalized layout/raster archives from the tested producer feature commit.
+Both builds passed. The published lock and complete original package graph
+were restored byte-for-byte; no consumer pin or feature commit was made.
+
+The exact reported fixture is captured as original HTML, Chrome-serialized HTML
+and actual Surf live-serialized HTML. Each goes through screenshotWithAssets,
+screenshotCapture and the real Playwright shim in separate baseline/candidate
+Node processes. All nine affected baseline captures show the actual wrong red
+mask; all nine corresponding candidate captures match Chrome 158. Nine separate
+no-transform controls pass in both builds, including complete RGBA equality.
+Thus the candidate has 18/18 successful captures. No issue text/font full-image
+equality is claimed. The reports, exact driver, signed-addon hashes and independent
+verification receipt are under consumer/. The root agent independently checked
+all row counts, API/form inventories, actual addon bytes, oracle identity and
+restored metadata. The original wrapper's final-check exit1 is retained: it queried
+the nonexistent name turbo-dom-core; the corrected check uses turbo-dom and
+confirms the complete published graph was restored. It was not a build failure.
