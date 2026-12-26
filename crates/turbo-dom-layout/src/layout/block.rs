@@ -2219,6 +2219,13 @@ fn flush_empty_inline(
     }
 }
 
+struct DeferredPositioned<'a> {
+    kid: &'a LayoutBox,
+    static_pos: (f32, f32),
+    rtl_right: Option<f32>,
+    fragment_slot: usize,
+}
+
 fn layout_block_flow(
     kids: &[LayoutBox],
     cx: f32,
@@ -2236,7 +2243,7 @@ fn layout_block_flow(
         align: block_align(bs),
         rtl: bs.rtl && !(bs.legacy_align && bs.text_align == Align::Left),
     };
-    let mut deferred: Vec<(&LayoutBox, (f32, f32), Option<f32>)> = Vec::new();
+    let mut deferred = Vec::new();
     // Whether the margins of the next in-flow child were hoisted out this box's top by
     // its caller: the first in-flow child's, and past it each following child's while
     // the earlier ones are empty (self-collapsing; miaskiewicz/turbo-dom#76).
@@ -2257,11 +2264,12 @@ fn layout_block_flow(
         // resolve it against the measured content height, so a `bottom:0; height:33%`
         // overlay lands inside its card instead of collapsing and dropping below it.
         if defer_this_kid(bs, &kbs, ctx) {
-            deferred.push((
+            deferred.push(DeferredPositioned {
                 kid,
-                block_static_position(cx, &flow),
-                rtl_static_right(cx, cw, &flow),
-            ));
+                static_pos: block_static_position(cx, &flow),
+                rtl_right: rtl_static_right(cx, cw, &flow),
+                fragment_slot: frags.len(),
+            });
             continue;
         }
         // `absolute`/`fixed`/`float`: taken out of normal flow, placed on the side
@@ -2369,7 +2377,7 @@ fn defer_absolute_child(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
 /// inset — is known. Exposes `content_h` as the CB height for the duration; the
 /// enclosing box's frame restores `abs_cb_h` afterwards.
 fn place_deferred_abs(
-    deferred: &[(&LayoutBox, (f32, f32), Option<f32>)],
+    deferred: &[DeferredPositioned<'_>],
     cw: f32,
     fs: f32,
     content_h: f32,
@@ -2382,8 +2390,10 @@ fn place_deferred_abs(
     ctx.abs_cb_h = content_h;
     ctx.abs_cb_h_known = true;
     let saved_fixed_cb = ctx.fixed_cb;
-    if deferred.iter().any(|(kid, _, _)| {
-        kid.style
+    if deferred.iter().any(|entry| {
+        entry
+            .kid
+            .style
             .get("position")
             .is_some_and(|position| position.trim().eq_ignore_ascii_case("fixed"))
     }) {
@@ -2391,14 +2401,24 @@ fn place_deferred_abs(
             cb.3 = content_h;
         }
     }
-    for (kid, static_pos, rtl_right) in deferred {
+    // Merge back into the recorded slots in linear time. Box ids need not be
+    // monotonic after anonymous-box generation or native top-layer ordering.
+    let original = std::mem::take(frags);
+    frags.reserve(original.len() + deferred.len());
+    let mut pending = original.into_iter();
+    let mut consumed = 0;
+    for entry in deferred {
+        frags.extend(pending.by_ref().take(entry.fragment_slot - consumed));
+        consumed = entry.fragment_slot;
+        let kid = entry.kid;
         let kbs = positioned_style(kid, cw, fs, ctx);
-        let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, *static_pos);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, entry.static_pos);
         let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-        place_rtl_static(&mut frag, &kbs, *rtl_right);
+        place_rtl_static(&mut frag, &kbs, entry.rtl_right);
         anchor_bottom(&mut frag, &kbs, content_h, ctx);
         frags.push(frag);
     }
+    frags.extend(pending);
     ctx.fixed_cb = saved_fixed_cb;
 }
 
@@ -3551,12 +3571,16 @@ fn own_fixed_child_block(
     containment_owner: bool,
     ctx: &Ctx,
 ) -> Option<(f32, f32, f32, f32)> {
-    (ctx.live_geometry
-        && ((bs.transform.is_some()
-            && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
-            || containment_owner))
+    ((bs.transform.is_some()
+        && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+        || containment_owner)
         .then(|| {
             let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
+            // Static capture already resolved the declared percentage-height basis.
+            // Only live auto-height owners use the separately measured fixed frame.
+            if !ctx.live_geometry {
+                return cb;
+            }
             cb.3 = ctx
                 .fixed_heights
                 .and_then(|heights| heights.get(&lb.node_id).copied())
@@ -4863,6 +4887,200 @@ mod tests {
     use crate::layout::value::LengthPct;
     use crate::tag::Tag;
     use crate::{ComputedStyle, StyledElement, StyledNode};
+
+    fn fixed_origin_node(properties: &[(&str, &str)], children: Vec<StyledNode>) -> StyledNode {
+        StyledNode::Element(StyledElement {
+            tag: Tag::Html("div".into()),
+            attrs: vec![],
+            style: ComputedStyle::from_pairs(
+                properties
+                    .iter()
+                    .map(|&(name, value)| (name.to_string(), value.to_string())),
+            ),
+            children,
+            source: None,
+        })
+    }
+
+    #[test]
+    fn fixed_static_origin_uses_the_same_padding_frame_as_live_layout() {
+        use crate::{Diagnostics, FontRegistry, ImageCtx, NodeId};
+        fn find(fragment: &crate::Fragment, id: NodeId) -> Option<&crate::Fragment> {
+            if fragment.node_id == id {
+                return Some(fragment);
+            }
+            fragment.children.iter().find_map(|child| find(child, id))
+        }
+        for (transform, containment, expected) in [
+            ("translate(10px,20px)", "none", [(45.0, 37.0), (45.0, 37.0)]),
+            ("none", "none", [(5.0, 7.0), (5.0, 7.0)]),
+            ("none", "paint", [(5.0, 7.0), (45.0, 37.0)]),
+            (
+                "translate(0px) invalid(0)",
+                "none",
+                [(5.0, 7.0), (5.0, 7.0)],
+            ),
+        ] {
+            let child = fixed_origin_node(
+                &[
+                    ("display", "block"),
+                    ("position", "fixed"),
+                    ("left", "5px"),
+                    ("top", "7px"),
+                    ("width", "20px"),
+                    ("height", "10px"),
+                ],
+                vec![],
+            );
+            let parent = fixed_origin_node(
+                &[
+                    ("display", "block"),
+                    ("position", "absolute"),
+                    ("left", "40px"),
+                    ("top", "30px"),
+                    ("width", "100px"),
+                    ("height", "80px"),
+                    ("transform", transform),
+                    ("contain", containment),
+                ],
+                vec![child],
+            );
+            let root = build_box_tree(&[parent]);
+            let super::BoxKind::Block(parents) = &root.kind else {
+                panic!("root block");
+            };
+            let super::BoxKind::Block(children) = &parents[0].kind else {
+                panic!("parent block");
+            };
+            let id = children[0].node_id;
+            for (index, live) in [false, true].into_iter().enumerate() {
+                let fragment = super::layout_tree_policy(
+                    &root,
+                    400.0,
+                    (220.0, 220.0),
+                    (live, super::TextLayoutPolicy::default(), false, true),
+                    &FontRegistry::default(),
+                    &ImageCtx::none(),
+                    (&mut Diagnostics::default(), None),
+                )
+                .frag;
+                let fixed = find(&fragment, id).unwrap();
+                assert_eq!(
+                    (fixed.x, fixed.y),
+                    expected[index],
+                    "transform={transform}, contain={containment}, live={live}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn fixed_static_origin_deferred_siblings_keep_source_order() {
+        use crate::{Diagnostics, FontRegistry, ImageCtx};
+        for positions in [
+            vec!["absolute", "fixed", "absolute", "fixed"],
+            vec!["absolute", "absolute"],
+        ] {
+            let children = positions
+                .into_iter()
+                .map(|position| {
+                    fixed_origin_node(
+                        &[
+                            ("display", "block"),
+                            ("position", position),
+                            ("left", "50px"),
+                            ("top", "50px"),
+                            ("width", "100px"),
+                            ("height", "100px"),
+                        ],
+                        vec![],
+                    )
+                })
+                .collect();
+            let root = build_box_tree(&[fixed_origin_node(
+                &[
+                    ("display", "block"),
+                    ("position", "absolute"),
+                    ("left", "100px"),
+                    ("top", "100px"),
+                    ("width", "100px"),
+                ],
+                children,
+            )]);
+            let super::BoxKind::Block(parents) = &root.kind else {
+                panic!("root block");
+            };
+            let super::BoxKind::Block(children) = &parents[0].kind else {
+                panic!("parent block");
+            };
+            let expected: Vec<_> = children.iter().map(|child| child.node_id).collect();
+            let fragment = super::layout_tree_capture(
+                &root,
+                (400.0, 300.0),
+                &FontRegistry::default(),
+                &ImageCtx::none(),
+                &mut Diagnostics::default(),
+            );
+            let actual: Vec<_> = fragment.children[0]
+                .children
+                .iter()
+                .map(|child| child.node_id)
+                .collect();
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
+    fn fixed_static_origin_declared_and_auto_height_anchor_bottom() {
+        use crate::{Diagnostics, FontRegistry, ImageCtx};
+        for (height, expected) in [("80px", 93.0), ("50%", 123.0), ("auto", 93.0)] {
+            let children = vec![
+                fixed_origin_node(&[("display", "block"), ("height", "80px")], vec![]),
+                fixed_origin_node(
+                    &[
+                        ("display", "block"),
+                        ("position", "fixed"),
+                        ("right", "5px"),
+                        ("bottom", "7px"),
+                        ("width", "20px"),
+                        ("height", "10px"),
+                    ],
+                    vec![],
+                ),
+            ];
+            let parent = fixed_origin_node(
+                &[
+                    ("display", "block"),
+                    ("position", "absolute"),
+                    ("left", "40px"),
+                    ("top", "30px"),
+                    ("width", "100px"),
+                    ("height", height),
+                    ("transform", "translate(10px,20px)"),
+                ],
+                children,
+            );
+            let root = build_box_tree(&[parent]);
+            for live in [false, true] {
+                let fragment = super::layout_tree_policy(
+                    &root,
+                    400.0,
+                    (220.0, 220.0),
+                    (live, super::TextLayoutPolicy::default(), false, true),
+                    &FontRegistry::default(),
+                    &ImageCtx::none(),
+                    (&mut Diagnostics::default(), None),
+                )
+                .frag;
+                let fixed = &fragment.children[0].children[1];
+                assert_eq!(
+                    (fixed.x, fixed.y),
+                    (115.0, expected),
+                    "{height}, live={live}"
+                );
+            }
+        }
+    }
 
     fn flex_div() -> StyledNode {
         StyledNode::Element(StyledElement {

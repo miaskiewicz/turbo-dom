@@ -1,0 +1,153 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "results": [
+    {
+      "parser": "native",
+      "mode": "chrome",
+      "name": "transform-containing-block-dynamic-1a.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1a.html",
+        "sourceSha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7",
+        "scriptSha256": "f9394bcc199b3d78fec9f0632ff4d6771cbb989c208eff3d1d63ce17be0a3841",
+        "mode": "chrome",
+        "parser": "native",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "f858b0c74aecdebd473d4b91d4b3e7d3637316c2b42d381ad5db95c03bb56ef8",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "native",
+      "mode": "chrome",
+      "name": "transform-containing-block-dynamic-1b.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1b.html",
+        "sourceSha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c",
+        "scriptSha256": "e08ba3eb446287461555c4f4f152131f722f018b907dc03e7d56d53d85ad2399",
+        "mode": "chrome",
+        "parser": "native",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "ea7cc6418b369ef6eb39b14900b102b8235a2523db73469d0e3d0e7886ad34ef",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "native",
+      "mode": "spec",
+      "name": "transform-containing-block-dynamic-1a.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1a.html",
+        "sourceSha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7",
+        "scriptSha256": "f9394bcc199b3d78fec9f0632ff4d6771cbb989c208eff3d1d63ce17be0a3841",
+        "mode": "spec",
+        "parser": "native",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "f858b0c74aecdebd473d4b91d4b3e7d3637316c2b42d381ad5db95c03bb56ef8",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "native",
+      "mode": "spec",
+      "name": "transform-containing-block-dynamic-1b.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1b.html",
+        "sourceSha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c",
+        "scriptSha256": "e08ba3eb446287461555c4f4f152131f722f018b907dc03e7d56d53d85ad2399",
+        "mode": "spec",
+        "parser": "native",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "ea7cc6418b369ef6eb39b14900b102b8235a2523db73469d0e3d0e7886ad34ef",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "wasm",
+      "mode": "chrome",
+      "name": "transform-containing-block-dynamic-1a.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1a.html",
+        "sourceSha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7",
+        "scriptSha256": "f9394bcc199b3d78fec9f0632ff4d6771cbb989c208eff3d1d63ce17be0a3841",
+        "mode": "chrome",
+        "parser": "wasm",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "f858b0c74aecdebd473d4b91d4b3e7d3637316c2b42d381ad5db95c03bb56ef8",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "wasm",
+      "mode": "chrome",
+      "name": "transform-containing-block-dynamic-1b.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1b.html",
+        "sourceSha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c",
+        "scriptSha256": "e08ba3eb446287461555c4f4f152131f722f018b907dc03e7d56d53d85ad2399",
+        "mode": "chrome",
+        "parser": "wasm",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "ea7cc6418b369ef6eb39b14900b102b8235a2523db73469d0e3d0e7886ad34ef",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "wasm",
+      "mode": "spec",
+      "name": "transform-containing-block-dynamic-1a.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1a.html",
+        "sourceSha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7",
+        "scriptSha256": "f9394bcc199b3d78fec9f0632ff4d6771cbb989c208eff3d1d63ce17be0a3841",
+        "mode": "spec",
+        "parser": "wasm",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "f858b0c74aecdebd473d4b91d4b3e7d3637316c2b42d381ad5db95c03bb56ef8",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    },
+    {
+      "parser": "wasm",
+      "mode": "spec",
+      "name": "transform-containing-block-dynamic-1b.html",
+      "changedPixels": 0,
+      "host": {
+        "file": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-raster/tests/fixtures/wpt-fixed-origin/transform-containing-block-dynamic-1b.html",
+        "sourceSha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c",
+        "scriptSha256": "e08ba3eb446287461555c4f4f152131f722f018b907dc03e7d56d53d85ad2399",
+        "mode": "spec",
+        "parser": "wasm",
+        "genuineParser": true,
+        "ownedRealm": true,
+        "outputSha256": "ea7cc6418b369ef6eb39b14900b102b8235a2523db73469d0e3d0e7886ad34ef",
+        "teardown": "fresh-process-exit"
+      },
+      "rgbaSha256": "5b71b94d5516dccdca7fc2e5745b21a9105fb1a2017a644bd721c0cfa1a6637a"
+    }
+  ],
+  "negativeChangedPixels": 200,
+  "rasterSha256": "0662406098d7106f62fa11de8f26f6ad9f83d34405d9e3b16f78beb0d46da235",
+  "domExpansionCredit": 0,
+  "limitation": "Original DOM mutations and real static bitmap capture; not npm live geometry or a complete WPT layout engine."
+}

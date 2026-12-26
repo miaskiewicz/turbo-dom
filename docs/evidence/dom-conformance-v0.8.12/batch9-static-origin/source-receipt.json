@@ -1,0 +1,38 @@
+{
+  "base": "6c4e53d7ed9ccfb933cc01ca8b5dd00e6d2f1365",
+  "sourceSha256": {
+    "crates/turbo-dom-layout/src/layout/block.rs": "6cc5443d23320cacfbb2c569dd5dcd1b7595140b08540c1813e60e96649926f2",
+    "crates/turbo-dom-browser-env/src/fixed_static_origin_wpt_tests.rs": "fa5068c3c4aabdd2693afa69b887688b13635e2d6679ad225a43bd4ee5c95f13",
+    "crates/turbo-dom-raster/src/fixed_static_origin_tests.rs": "0cde824528653c2393f684413a48fb4c4171804ab127c56fdbab7c78df6e4f53",
+    "harness/dom-wpt/fixed-static-origin-npm-host.mjs": "1f1e29e5ecfa6a04e57d7412622bc4a553160fe14f4c2b7b94c636b485d4c89d",
+    "harness/dom-wpt/fixed-static-origin-run.mjs": "06a250b249f3188e25592d5f9693cc26cfb679683d3826665e3c035a72fd04d7"
+  },
+  "status": "Producer feature committed with normal npm hook, focused unit/WPT/Clippy and100%changed mapped unit coverage; actual downstream Surf addon/shim proof pending",
+  "issue": 693,
+  "otherBatchIssuesStillOpen": [
+    668,
+    674
+  ],
+  "noV8Changes": true,
+  "domWptExpansionCredit": 0,
+  "chromePixelCases": 15,
+  "unitTests": {
+    "layout": 3,
+    "raster": 2,
+    "nativeWpt": 1,
+    "nativeWptFileModeExecutions": 4
+  },
+  "rustCompiler": "1.98.0",
+  "branchInstrumentation": "LLVM22.1.8 -Cinstrument-coverage -Zcoverage-options=branch",
+  "branchLimitations": "MC/DC and implicit library/iterator control flow are not measured source branch categories; explicit source conditions are mapped. Unit controls cover empty/one/multiple deferred children and iterator zero/nonzero slots/tail retention.",
+  "featureCommit": "c326da81e0f2ede1c93d4a07be38d2e19f654b9c",
+  "normalCommitHook": {
+    "passed": 2816,
+    "failed": 0,
+    "existingSkips": 7,
+    "existingTodos": 2,
+    "runtimeLines": 100,
+    "runtimeFunctions": 100,
+    "runtimeBranches": 97.52
+  }
+}

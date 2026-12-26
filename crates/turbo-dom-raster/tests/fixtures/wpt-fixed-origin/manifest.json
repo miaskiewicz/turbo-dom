@@ -1,0 +1,16 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "css/css-transforms/containing-block-dynamic-1-ref.html": {
+      "sha256": "e71e877f5cc56e46ac202d6277154396b71fd703e944f728f1367741e442e003"
+    },
+    "css/css-transforms/transform-containing-block-dynamic-1a.html": {
+      "sha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7"
+    },
+    "css/css-transforms/transform-containing-block-dynamic-1b.html": {
+      "sha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c"
+    }
+  },
+  "type": "unmodified original reftests; DOM mutation followed by static native capture",
+  "domExpansionCredit": 0
+}

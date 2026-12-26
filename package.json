@@ -124,6 +124,7 @@
     "conformance": "node harness/conformance.mjs",
     "conformance:dom:check": "node harness/dom-wpt/release-suite.mjs",
     "conformance:dom:release": "python3 harness/dom-wpt/full-run-controller.py",
+    "conformance:fixed-origin": "node harness/dom-wpt/fixed-static-origin-run.mjs",
     "conformance:delta": "node harness/delta.mjs",
     "bench": "node bench/parse.mjs",
     "bench:construct": "node bench/construct.mjs",

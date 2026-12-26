@@ -66,7 +66,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 | [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Fixed locally in batch 3; native public reads/private export ignore guest String; original npm CSSConditionRule WPT remains unsupported |
 
-| [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Needs current-source reproduction and full acceptance review |
+| [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Producer fix tested in batch9:15Chrome pixel cases,2original WPTs through Rust/npm modes,100%changed unit coverage; actual Surf addon/shim acceptance pending; keep open |
 
 ## Review and validation record
 
