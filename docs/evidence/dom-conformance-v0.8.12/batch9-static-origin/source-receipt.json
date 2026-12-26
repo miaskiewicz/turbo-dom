@@ -7,7 +7,7 @@
     "harness/dom-wpt/fixed-static-origin-npm-host.mjs": "1f1e29e5ecfa6a04e57d7412622bc4a553160fe14f4c2b7b94c636b485d4c89d",
     "harness/dom-wpt/fixed-static-origin-run.mjs": "06a250b249f3188e25592d5f9693cc26cfb679683d3826665e3c035a72fd04d7"
   },
-  "status": "Producer feature committed with normal npm hook, focused unit/WPT/Clippy and100%changed mapped unit coverage; actual downstream Surf addon/shim proof pending",
+  "status": "Producer fix merged and remote-verified; actual Surf addon/shim baseline red/candidate18green independently verified; issue693closedcompleted",
   "issue": 693,
   "otherBatchIssuesStillOpen": [
     668,
@@ -34,5 +34,6 @@
     "runtimeLines": 100,
     "runtimeFunctions": 100,
     "runtimeBranches": 97.52
-  }
+  },
+  "issueClosureComment": "https://github.com/miaskiewicz/turbo-dom/issues/693#issuecomment-8083810210"
 }
