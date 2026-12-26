@@ -2,7 +2,7 @@
 
 #669 is committed as `1f256d80`. #614 also has a tested implementation; see
 [TOKEN-CONTAINS.md](TOKEN-CONTAINS.md).
-Neither issue is closed until the batch is merged and pushed to the release branch.
+Both changes are merged at `4953a1ab137ee19b7992902e5a512017e90d4364`. Issue closure follows verified release push.
 
 The counter parser uses CSS-typed number/angle/length/time/frequency/resolution
 values for the remaining math functions. The native setter preserves symbolic
@@ -44,3 +44,7 @@ reclassified as passes. The broader npm CSS/WPT issue676 stays open. These CSS
 cases do not count toward the later200+ additional DOM-only WPT variants.
 
 No PR, tag, publication or V8 fork change.
+
+Both normal feature hooks pass 2,816 tests, zero failures, seven unchanged optional skips
+and two existing TODOs. Runtime lines/functions are100%; branches97.52%/97.53%.
+The combined final binary also passes all26 related counter-math tests.

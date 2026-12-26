@@ -15,7 +15,7 @@
     "harness/dom-wpt/oracles/token-contains-0812-chrome158.json": "df16460b27c719f32e274e21b92b1db49453a7033216804e300191534a4cb4a0",
     "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3"
   },
-  "status": "tested feature pending commit/batch merge",
+  "status": "merged locally; awaiting verified release push before issue close",
   "unitTests": {
     "pass": 8,
     "fail": 0,
@@ -66,8 +66,8 @@
         }
       },
       {
-        "path": "batch8-token-wpt-native-chrome-v3.json",
-        "sha256": "95ebfb5adf7357256f195609d076a7dcc9d27cdc7f184809fc25271f9c52e4bc",
+        "path": "batch8-token-wpt-final-native-chrome.json",
+        "sha256": "7cf1823493f6bf80d51b793bd446f5b6f123e398680d089f8449cfb00bf2d696",
         "bytes": 285284,
         "engine": "browserEnv",
         "mode": "chrome",
@@ -96,9 +96,9 @@
         }
       },
       {
-        "path": "batch8-token-wpt-npm-native-chrome-v4.json",
-        "sha256": "d2b286c40c78257de71e37906b8dddd6bea995c1aef5d5f1bfbd7686e5c4bb2b",
-        "bytes": 285667,
+        "path": "batch8-token-wpt-final-npm-native-chrome.json",
+        "sha256": "bc8bf6d2eee195b3c19283019947fca1387e0729977f7d959bcb56a754685033",
+        "bytes": 285701,
         "engine": "npm",
         "mode": "chrome",
         "counts": {
@@ -111,9 +111,9 @@
         }
       },
       {
-        "path": "batch8-token-wpt-npm-native-spec.json",
-        "sha256": "f690850dc1fc07beea4f1c51e4059bf385fc738c7536ef9fba2dffdfaa62a531",
-        "bytes": 285655,
+        "path": "batch8-token-wpt-final-npm-native-spec.json",
+        "sha256": "9e9e9440406bb1641eabf3895b9c92ec1685ee67f82651de7b3c421994df2dd3",
+        "bytes": 285689,
         "engine": "npm",
         "mode": "spec",
         "counts": {
@@ -126,9 +126,9 @@
         }
       },
       {
-        "path": "batch8-token-wpt-npm-wasm-chrome.json",
-        "sha256": "93a6d61dedac94949690e1cbe6f17412d2be1cc38fc3eedec1ebce4d841b64a0",
-        "bytes": 285665,
+        "path": "batch8-token-wpt-final-npm-wasm-chrome.json",
+        "sha256": "5176b3ebb8d75361fe5ccbd9245467a9bea16308a490ac50ca0ec421561805db",
+        "bytes": 285699,
         "engine": "npm",
         "mode": "chrome",
         "counts": {
@@ -141,9 +141,9 @@
         }
       },
       {
-        "path": "batch8-token-wpt-npm-wasm-spec.json",
-        "sha256": "9af0be09053421bc77de78a68166baf468acc1b4c68befb5ea89a094990ffb73",
-        "bytes": 285653,
+        "path": "batch8-token-wpt-final-npm-wasm-spec.json",
+        "sha256": "097c4f3ab0bce2d1129051c3790e6d2434751f40a7a1808efba7ac253263b553",
+        "bytes": 285687,
         "engine": "npm",
         "mode": "spec",
         "counts": {
@@ -197,8 +197,18 @@
   "gates": {
     "strictBrowserLibClippy": "pass",
     "format": "pass",
-    "normalNpmHook": "pending"
+    "normalNpmHook": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "linePercent": 100,
+      "functionPercent": 100,
+      "branchPercent": 97.53
+    }
   },
   "sdk": "unchanged public V8 Fast API; no fork update",
-  "protected": "user-owned native collection sidecar not staged"
+  "protected": "user-owned native collection sidecar not staged",
+  "featureCommit": "8f036857c1fa09148e2ffcea8747c54c81a45740",
+  "mergeCommit": "4953a1ab137ee19b7992902e5a512017e90d4364"
 }

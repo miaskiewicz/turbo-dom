@@ -1,7 +1,7 @@
 {
   "base": "affd43440d73e8eb4d2fba8cf653e34abbb1c56f",
   "issue": 669,
-  "status": "tested feature pending batch merge; issue stays open until release push",
+  "status": "merged locally; awaiting verified release push before issue close",
   "sourceSha256": {
     "crates/turbo-dom-browser-env/src/browser_env.rs": "96c8fcddbeeeb42cf55832db3e557aa4369f4e9133b730b2dfcb04be44ab5cfb",
     "crates/turbo-dom-browser-env/src/browser_env.js": "411eaa34902228899f2ca5fdade371589cbfe9af25c3a1c2a52ac9a48d91a4fc",
@@ -93,5 +93,13 @@
     "increased": false
   },
   "sdk": "unchanged approved Chrome158/V8 SDK; no fork change",
-  "protected": "user-owned native collection sidecar not staged"
+  "protected": "user-owned native collection sidecar not staged",
+  "featureCommit": "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2",
+  "mergeCommit": "4953a1ab137ee19b7992902e5a512017e90d4364",
+  "combinedPostTokenRegressions": {
+    "tests": 26,
+    "pass": 26,
+    "fail": 0,
+    "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch8-math-post-token-regressions.log"
+  }
 }

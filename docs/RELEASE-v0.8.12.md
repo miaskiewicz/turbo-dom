@@ -38,11 +38,11 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 |---|---|---|
 | [#290](https://github.com/miaskiewicz/turbo-dom/issues/290) | browser-env XML: quadratic entity expansion is stopped with 'Entity too big' where Chrome builds the document | Tested retained-limit decision, merged/pushed in batch7; closed |
 | [#613](https://github.com/miaskiewicz/turbo-dom/issues/613) | feat(v8): expose typed-array Fast API argument type (FastApiTypedArray / typed-array CType) | Rescoped issue: review no-fork helper/docs separately from fork-level tests; leave fork-required part in v0.9.0 |
-| [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Tested re-scoped classList.contains fast call in batch8; both modes, snapshots,100% changed coverage and paired microbench; pending release merge |
+| [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Fixed/merged batch8:re-scoped contains only; snapshots/modes/WPT/100%changed coverage and18–32%matched-debug microbench latency cuts |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
 | [#667](https://github.com/miaskiewicz/turbo-dom/issues/667) | SVG geometry and animation parity beyond v0.8.11 | Needs current-source reproduction and full acceptance review |
 | [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Needs current-source reproduction and full acceptance review |
-| [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Tested batch8 implementation; 789 native rows/mode, 100% changed unit lines/branches; pending batch merge |
+| [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Fixed/merged batch8:789 native rows/mode,100% changed unit coverage, retained bounds |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
 | [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7: native indexed controls and owned-Node WPT pass; portable/battery gap open |
 | [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) | fix(raster): complete CanvasPattern sampling and alpha parity | Needs current-source reproduction and full acceptance review |
@@ -242,3 +242,11 @@ passes on all paths. These already-selected DOM/DOMParsing assertions do not
 count toward the later200distinct additional DOM-only variants.
 
 Thirteen eligible issues remain after #290 closed. No PR is authorized.
+
+## Batch 8 complete
+
+Counter math (#669) and the re-scoped token-list Fast API (#614) are merged at
+`4953a1ab137ee19b7992902e5a512017e90d4364`. Source-specific receipts, complete WPT reports, changed unit
+coverage and paired microbench data are in
+[the batch8 evidence](evidence/dom-conformance-v0.8.12/batch8/README.md).
+No V8 fork change or PR is made.
