@@ -2,7 +2,7 @@
 
 #669 is committed as `1f256d80`. #614 also has a tested implementation; see
 [TOKEN-CONTAINS.md](TOKEN-CONTAINS.md).
-Both changes are merged at `4953a1ab137ee19b7992902e5a512017e90d4364`. Issue closure follows verified release push.
+Both changes are merged at `4953a1ab137ee19b7992902e5a512017e90d4364`. Release push was independently verified at `82f152f29`; both issues are closed.
 
 The counter parser uses CSS-typed number/angle/length/time/frequency/resolution
 values for the remaining math functions. The native setter preserves symbolic
