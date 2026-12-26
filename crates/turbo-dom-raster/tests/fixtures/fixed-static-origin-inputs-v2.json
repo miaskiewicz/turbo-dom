@@ -1,0 +1,94 @@
+{
+  "viewport": [
+    400,
+    220
+  ],
+  "cases": [
+    {
+      "id": "translated",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "scaled",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:scale(2);transform-origin:0 0\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "identity",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(0px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "no-transform",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "border-padding",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);border:3px solid green;padding:4px\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "clip",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);width:12px;height:12px;overflow:hidden\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "nested-owner",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div style=\"position:absolute;left:20px;top:15px;width:200px;height:150px;transform:translate(3px,4px)\"><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "absolute-control",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:absolute;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "mutated-origin",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>",
+      "mutations": [
+        [
+          "parent",
+          "left",
+          "70px"
+        ],
+        [
+          "parent",
+          "top",
+          "45px"
+        ]
+      ]
+    },
+    {
+      "id": "removed-transform",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>",
+      "mutations": [
+        [
+          "parent",
+          "transform",
+          "none"
+        ]
+      ]
+    },
+    {
+      "id": "added-transform",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>",
+      "mutations": [
+        [
+          "parent",
+          "transform",
+          "translate(10px,20px)"
+        ]
+      ]
+    },
+    {
+      "id": "exact-issue693",
+      "html": "<style>body{margin:0;background:white;font:16px/18px Arial}#parent{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)}#child{position:fixed;left:5px;top:7px;width:20px;height:10px;background:red}</style><div id=\"parent\"><div id=\"child\"></div></div><div>text</div>"
+    },
+    {
+      "id": "bottom-declared",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "bottom-percent",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:50%;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    },
+    {
+      "id": "bottom-auto",
+      "html": "<!doctype html><style>body{margin:0;background:white}</style><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:auto;transform:translate(10px,20px)\"><div style=\"height:80px\"></div><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div>"
+    }
+  ]
+}

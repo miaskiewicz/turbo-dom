@@ -1,0 +1,26 @@
+[
+  {
+    "filter": "cssom_view::hit_clip_ownership_tests::",
+    "exitCode": 0,
+    "passed": 56,
+    "failed": 0
+  },
+  {
+    "filter": "cssom_view::scroll::tests::",
+    "exitCode": 0,
+    "passed": 24,
+    "failed": 0
+  },
+  {
+    "filter": "live::tests::grid_fixed_owner_rejects_unproven_profiles_even_with_host_proof",
+    "exitCode": 0,
+    "passed": 1,
+    "failed": 0
+  },
+  {
+    "filter": "live::tests::multi_flex_fixed_owner_rejects_unproven_profiles",
+    "exitCode": 0,
+    "passed": 1,
+    "failed": 0
+  }
+]

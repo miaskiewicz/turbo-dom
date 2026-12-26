@@ -101,6 +101,9 @@ mod style_extract;
 mod tile_cell;
 #[cfg(test)]
 mod vertical_upright_tests;
+
+#[cfg(test)]
+mod fixed_static_origin_tests;
 #[cfg(feature = "gpu-metal")]
 mod webgl;
 

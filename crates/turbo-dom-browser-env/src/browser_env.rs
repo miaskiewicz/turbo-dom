@@ -9820,6 +9820,10 @@ fn counter_initial_font_size(scope: &mut v8::PinScope) -> f64 {
 #[path = "counter_math_0812_tests.rs"]
 mod counter_math_0812_tests;
 
+#[cfg(test)]
+#[path = "fixed_static_origin_wpt_tests.rs"]
+mod fixed_static_origin_wpt_tests;
+
 fn parse_css_native(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
