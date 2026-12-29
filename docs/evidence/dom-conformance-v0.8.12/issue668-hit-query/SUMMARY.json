@@ -1,0 +1,37 @@
+{
+  "validatedCommit": "508175ae4e1fbc64e05fb657a15e2479e84c3f90",
+  "ownedSourceCommit": "3a50decd4",
+  "changedExecutableLines": [
+    165,
+    165
+  ],
+  "mappedSourceBranchArms": [
+    34,
+    34
+  ],
+  "unitTests": 117,
+  "ordinaryBinarySha256": "20b8560cc2da36d5a533805066bfe35939b44a524d35f95623d9cc4e4f935e73",
+  "instrumentedBinarySha256": "b25558f79448cd6cc246c8a6cc632890263027740115ac0705c9c65560a47ac7",
+  "mixedRows": {
+    "legacyPass": 108,
+    "otherPass": 192,
+    "unsupported": 132,
+    "fail": 0,
+    "xfail": 0,
+    "xpass": 0
+  },
+  "newChangedUnitLinesAndMappedArms100": true,
+  "unmappedCategoriesNotClaimed100": [
+    "match enum arms Some(false)/Some(true)/None",
+    "terminal positive/zero area comparison",
+    "implicit Option/Result and ? paths",
+    "MC/DC",
+    "IR branches"
+  ],
+  "originalWpt": {
+    "ChromeAssertionsPass": 24,
+    "nativeDocumentRuntime": "UNSUPPORTED-no-genuine-layout-host",
+    "npmDocumentRuntime": "UNSUPPORTED-no-genuine-layout-host"
+  },
+  "scope": "bounded hit/query clip slice under668; not whole668 closure; no package publication"
+}
