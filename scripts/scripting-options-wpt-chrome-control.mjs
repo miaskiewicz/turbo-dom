@@ -73,45 +73,54 @@ try {
 			: route.abort();
 	});
 	const page = await context.newPage();
+	await page.addInitScript(() => {
+		globalThis.__issue696Wpt = { result: null };
+		// This is the original harness's supported same-window completion hook.
+		globalThis.completion_callback = (tests, status) => {
+			globalThis.__issue696Wpt.result = {
+				complete: { status: status.status, message: status.message },
+				tests: tests.map((test) => ({
+					name: test.name,
+					status: test.status,
+					message: test.message,
+				})),
+				contentType: document.contentType,
+				compatMode: document.compatMode,
+			};
+		};
+	});
 	const errors = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.goto(`https://issue696.invalid/${source}`, {
 		waitUntil: "load",
 		timeout: 15000,
 	});
-	let deadline;
-	const pending = page.evaluate(
-		() =>
-			new Promise((resolve) => {
-				add_completion_callback((tests, status) =>
-					resolve({
-						complete: { status: status.status, message: status.message },
-						tests: tests.map((test) => ({
-							name: test.name,
-							status: test.status,
-							message: test.message,
-						})),
-						contentType: document.contentType,
-						compatMode: document.compatMode,
-					}),
-				);
-			}),
-	);
-	const result = await Promise.race([
-		pending,
-		new Promise((_, reject) => {
-			deadline = setTimeout(
-				() => reject(Error("WPT completion deadline")),
-				10000,
-			);
-		}),
-	]).finally(() => clearTimeout(deadline));
+	let failure = null;
+	let result = null;
+	try {
+		await page.waitForFunction(
+			() => globalThis.__issue696Wpt.result !== null,
+			undefined,
+			{ timeout: 10000 },
+		);
+		result = await page.evaluate(() => globalThis.__issue696Wpt.result);
+	} catch (error) {
+		failure = String(error);
+	}
+	const observation = await page.evaluate(() => ({
+		readyState: document.readyState,
+		completionCallbackType: typeof globalThis.completion_callback,
+		harnessCallbackType: typeof globalThis.add_completion_callback,
+		observed: globalThis.__issue696Wpt,
+		bodyText: document.body?.textContent ?? null,
+	}));
 	writeFileSync(
 		values.out,
-		`${JSON.stringify({ schema: 1, scope: "Exact original WPT in independent Chrome; no native pass or rewritten expectations", revision: "e4262470e942d456c363f674c6b5eec749845aca", source, chromeVersion: browser.version(), chromeExecutableSha256: pin.executable_sha256, collectorSha256: sha(readFileSync(import.meta.filename)), resources: hashes, launchArgs, requests, errors, result }, null, 2)}\n`,
+		`${JSON.stringify({ schema: 1, scope: "Exact original WPT in independent Chrome; no native pass or rewritten expectations", revision: "e4262470e942d456c363f674c6b5eec749845aca", source, chromeVersion: browser.version(), chromeExecutableSha256: pin.executable_sha256, collectorSha256: sha(readFileSync(import.meta.filename)), resources: hashes, launchArgs, requests, errors, captureStatus: failure ? "observer-timeout" : "complete", failure, observation, result }, null, 2)}\n`,
 		{ flag: "wx" },
 	);
 	await context.close();
+	if (failure) throw Error(failure);
 } finally {
 	await browser.close();
 }
