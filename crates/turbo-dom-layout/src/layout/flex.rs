@@ -219,10 +219,20 @@ fn container_style(container: &LayoutBox, cw: f32, fs: f32, known_height: Option
     }
 }
 
+fn flex_number(value: &str) -> Option<f32> {
+    value
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .or_else(|| {
+            super::value::parse_calculated_number(value).map(|number| number.max(0.0) as f32)
+        })
+        .filter(|number| number.is_finite() && *number >= 0.0)
+        .map(|number| if number == 0.0 { 0.0 } else { number })
+}
+
 fn num(s: &ComputedStyle, prop: &str, default: f32) -> f32 {
-    s.get(prop)
-        .and_then(|v| v.trim().parse().ok())
-        .unwrap_or(default)
+    s.get(prop).and_then(flex_number).unwrap_or(default)
 }
 
 /// The `(flex-grow, flex-shrink)` implied by the `flex` shorthand, so a `flex:1`
@@ -242,7 +252,7 @@ fn flex_grow_shrink(s: &ComputedStyle) -> (f32, f32) {
         rest => {
             let nums: Vec<f32> = basis_tokens(rest)
                 .into_iter()
-                .filter_map(|t| t.parse().ok())
+                .filter_map(flex_number)
                 .collect();
             (
                 nums.first().copied().unwrap_or(1.0),
@@ -864,31 +874,42 @@ pub(crate) fn min_content_width(lb: &LayoutBox, fonts: &FontRegistry) -> f32 {
         if let LengthPct::Px(w) = bs.width {
             return caption_floored(lb, block::to_border(w, bs.box_sizing, frame), fonts);
         }
-        if lb.containment().width {
-            // Size containment (miaskiewicz/turbo-dom#265): sized as if empty.
-            return frame;
-        }
-        if lb.is_replaced() || (lb.orthogonal_root && lb.writing_root) {
-            // A replaced image: its intrinsic / declared size; an orthogonal root: its
-            // laid-out block size.
-            return natural_width(lb, fonts);
-        }
-        let inner = match &lb.kind {
-            BoxKind::Lines(items) => lines_min(
-                items,
-                bs.font_size,
-                fonts,
-                lb.original_units().as_deref(),
-                (lb.uses_html_font_metrics(), lb.native_scale()),
-            ),
-            BoxKind::Table(k) => super::table::min_content_width(k, &lb.style, fonts),
-            BoxKind::Flex(k) | BoxKind::Block(k) | BoxKind::Grid(k) => in_flow(k)
-                .map(|c| margin_box(c, min_content_width(c, fonts)))
-                .fold(0.0_f32, f32::max),
-            BoxKind::Marker(_) => 0.0,
-        };
-        inner + frame
+        intrinsic_min_content_width(lb, &bs, fonts)
     })
+}
+
+// Content measurement excludes this box's preferred width. Descendants still
+// contribute their own sizes, and the flex algorithm applies the specified cap.
+fn intrinsic_min_content_width(lb: &LayoutBox, bs: &BoxStyle, fonts: &FontRegistry) -> f32 {
+    #[cfg(test)]
+    coverage_tests::INTRINSIC_CALLS.with(|count| count.set(count.get() + 1));
+    let frame = bs.padding.horizontal() + bs.border.widths().horizontal();
+    if lb.containment().width {
+        // Size containment (miaskiewicz/turbo-dom#265): sized as if empty.
+        return frame;
+    }
+    // orthogonal_root implies writing_root; copies preserve both.
+    // prepare_root only clears orthogonal_root.
+    if lb.is_replaced() || lb.orthogonal_root {
+        // A replaced image: its intrinsic / declared size; an orthogonal root: its
+        // laid-out block size.
+        return natural_width(lb, fonts);
+    }
+    let inner = match &lb.kind {
+        BoxKind::Lines(items) => lines_min(
+            items,
+            bs.font_size,
+            fonts,
+            lb.original_units().as_deref(),
+            (lb.uses_html_font_metrics(), lb.native_scale()),
+        ),
+        BoxKind::Table(k) => super::table::min_content_width(k, &lb.style, fonts),
+        BoxKind::Flex(k) | BoxKind::Block(k) | BoxKind::Grid(k) => in_flow(k)
+            .map(|c| margin_box(c, min_content_width(c, fonts)))
+            .fold(0.0_f32, f32::max),
+        BoxKind::Marker(_) => 0.0,
+    };
+    inner + frame
 }
 
 /// Cyclic preferred/max percentages compress a replaced min-content contribution
@@ -928,11 +949,123 @@ fn transferred_replaced_minimum(lb: &LayoutBox, bs: &BoxStyle, frame: f32) -> f3
     content.max(0.0) * ratio.unwrap_or(0.0) + frame
 }
 
+// Only fixed, physical horizontal frames can supply this lower bound.
+fn fixed_minimum_frame(item: &LayoutBox, style: &BoxStyle) -> bool {
+    !item.orthogonal_root
+        && matches!(item.style.get("writing-mode"), None | Some("horizontal-tb"))
+        && matches!(
+            item.style.get("visibility"),
+            None | Some("visible" | "hidden")
+        )
+        && ["padding", "margin"].into_iter().all(|name| {
+            super::value::edge_lengths(&item.style, name, style.font_size)
+                .into_iter()
+                .all(|edge| matches!(edge, LengthPct::Px(value) if value.is_finite()))
+        })
+}
+
+fn forced_minimum_part(item: &LayoutBox) -> Option<f32> {
+    let style = item.resolved(ResolveCtx {
+        parent_font_size: DEFAULT_FONT_SIZE,
+        cb_width: 0.0,
+    });
+    if !fixed_minimum_frame(item, &style) {
+        return None;
+    }
+    let LengthPct::Px(minimum) = style.min_width else {
+        return None;
+    };
+    if !minimum.is_finite() || minimum < 0.0 {
+        return None;
+    }
+    let frame = style.padding.horizontal() + style.border.widths().horizontal();
+    let part = block::to_border(minimum, style.box_sizing, frame).max(frame)
+        + style.margin.left
+        + style.margin.right;
+    part.is_finite().then_some(part)
+}
+
+fn fixed_minimum_gap(style: &ComputedStyle) -> Option<f32> {
+    let gap = match style.get("column-gap") {
+        Some("normal") => 0.0,
+        Some(value) => parse_px(value, DEFAULT_FONT_SIZE)?,
+        None if style.get("gap").is_some() => gap_shorthand(style, true)?,
+        None => 0.0,
+    };
+    (gap.is_finite() && gap >= 0.0).then_some(gap)
+}
+
+// A nowrap row cannot compress its items below their forced border-box minima.
+// This is a lower bound, not a general flex intrinsic-size algorithm.
+fn forced_row_minimum(item: &LayoutBox, style: &BoxStyle) -> Option<f32> {
+    let BoxKind::Flex(children) = &item.kind else {
+        return None;
+    };
+    if item.containment().width
+        || !fixed_minimum_frame(item, style)
+        || !matches!(
+            item.style.get("flex-direction"),
+            None | Some("row" | "row-reverse")
+        )
+        || !matches!(item.style.get("flex-wrap"), None | Some("nowrap"))
+    {
+        return None;
+    }
+    let gap = fixed_minimum_gap(&item.style)?;
+    let (count, sum) = in_flow(children).try_fold((0_usize, 0.0_f32), |(count, sum), child| {
+        let sum = sum + forced_minimum_part(child)?;
+        sum.is_finite().then_some((count + 1, sum))
+    })?;
+    if count == 0 {
+        return None;
+    }
+    let frame = style.padding.horizontal() + style.border.widths().horizontal();
+    let minimum = (sum + gap * (count - 1) as f32).max(0.0) + frame;
+    minimum.is_finite().then_some(minimum)
+}
+
+fn row_min_content_width(item: &LayoutBox, fonts: &FontRegistry) -> f32 {
+    // Replaced boxes retain cyclic-percentage compression before content caching.
+    if item.is_replaced() || item.form_control().is_some() {
+        return min_content_width(item, fonts);
+    }
+    item.row_min_content_cached(|| {
+        let bs = item.resolved(ResolveCtx {
+            parent_font_size: DEFAULT_FONT_SIZE,
+            cb_width: 0.0,
+        });
+        if matches!(bs.width, LengthPct::Px(_)) {
+            let content = intrinsic_min_content_width(item, &bs, fonts);
+            forced_row_minimum(item, &bs).map_or(content, |minimum| content.max(minimum))
+        } else {
+            min_content_width(item, fonts)
+        }
+    })
+}
+
+// A specified row iframe has a content-size probe, not a cyclic contribution.
+// Taffy applies min/max using its real containing-block basis after this callback.
+fn iframe_row_minimum(
+    item: &LayoutBox,
+    style: &BoxStyle,
+    probe: (Option<f32>, AvailableSpace, bool),
+) -> Option<f32> {
+    if !matches!(probe, (None, AvailableSpace::MinContent, true)) || !item.native_iframe() {
+        return None;
+    }
+    let LengthPct::Px(width) = style.width else {
+        return None;
+    };
+    let frame = style.padding.horizontal() + style.border.widths().horizontal();
+    Some(block::to_border(width, style.box_sizing, frame).max(frame))
+}
+
 fn measure_width(
     known: Option<f32>,
     avail: AvailableSpace,
     item: &LayoutBox,
     fonts: &FontRegistry,
+    row: bool,
 ) -> f32 {
     match (known, avail) {
         (Some(w), _) => w,
@@ -940,6 +1073,7 @@ fn measure_width(
         // (returning the offer made an align-items:center item fill and never center
         // — a logo column left-aligned; taffy stretches for align:stretch itself).
         (None, AvailableSpace::Definite(w)) => natural_width(item, fonts).min(w),
+        (None, AvailableSpace::MinContent) if row => row_min_content_width(item, fonts),
         (None, AvailableSpace::MinContent) => min_content_width(item, fonts),
         (None, _) => natural_width(item, fonts),
     }
@@ -1139,22 +1273,23 @@ fn measure_item(
     // from the width it is offered; other items from a max-content measurement of
     // their content.
     let mut exact_width = None;
-    let w = match replaced_probe(item, images, fs) {
-        Some(Probe::Fixed(w)) => w,
-        Some(Probe::RatioOnly { ratio }) => {
-            // The width it is given, else the space it is offered (a grid area), else
-            // the container's (a flex base size is probed under a content constraint).
-            let w = known
-                .width
-                .or(avail.width.into_option())
-                .unwrap_or(fill.width);
-            if fill.row && known.width.is_none() {
-                exact_width = ratio_only_row_width(item, (fs, fill.width), known.height, ratio);
+    let w = iframe_row_minimum(item, measured_style, (known.width, avail.width, fill.row))
+        .unwrap_or_else(|| match replaced_probe(item, images, fs) {
+            Some(Probe::Fixed(w)) => w,
+            Some(Probe::RatioOnly { ratio }) => {
+                // The width it is given, else the space it is offered (a grid area), else
+                // the container's (a flex base size is probed under a content constraint).
+                let w = known
+                    .width
+                    .or(avail.width.into_option())
+                    .unwrap_or(fill.width);
+                if fill.row && known.width.is_none() {
+                    exact_width = ratio_only_row_width(item, (fs, fill.width), known.height, ratio);
+                }
+                w
             }
-            w
-        }
-        None => measure_width(known.width, avail.width, item, fonts),
-    };
+            None => measure_width(known.width, avail.width, item, fonts, fill.row),
+        });
     // Memoize the full sub-layout by proposed width: taffy probes each item several
     // times per solve, and each probe recurses a full layout, so nested flex is
     // exponential without this. `fs` (the flex container's font size) is stable per
@@ -2401,6 +2536,9 @@ pub(crate) fn layout_flex(
 #[cfg(test)]
 mod coverage_tests {
     use super::*;
+    thread_local! {
+        pub(super) static INTRINSIC_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
     use crate::layout::boxgen::build_box_tree;
     use crate::tag::{Attr, MarkerKind, Tag};
     use crate::text::FontRegistry;
@@ -3156,6 +3294,614 @@ mod coverage_tests {
         });
         let root = build_box_tree(&[el("div", &[("display", "flex")], vec![directive])]);
         assert_eq!(min_content_width(&root, &fonts), 0.0);
+    }
+
+    #[test]
+    fn flex_factor_calculations_use_typed_dimensionless_math_and_keep_literal_validation() {
+        for (text, expected) in [
+            ("2", Some(2.0)),
+            ("-2", None),
+            ("0", Some(0.0)),
+            ("calc(1 + 2)", Some(3.0)),
+            ("calc(-2)", Some(0.0)),
+            ("calc(1px)", None),
+            ("calc(1 / 0)", None),
+            ("calc(1e40)", None),
+            ("NaN", None),
+            ("bogus", None),
+        ] {
+            assert_eq!(flex_number(text), expected, "{text}");
+        }
+        for text in ["-0", "calc(-0)", "calc(1e-100)", "calc(-1e-100)"] {
+            assert_eq!(
+                flex_number(text).unwrap().to_bits(),
+                0.0_f32.to_bits(),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            num(&cs(&[("flex-shrink", "calc(-2)")]), "flex-shrink", 1.0),
+            0.0
+        );
+        assert_eq!(num(&cs(&[("flex-shrink", "-2")]), "flex-shrink", 1.0), 1.0);
+        assert_eq!(num(&cs(&[]), "flex-grow", 0.0), 0.0);
+        assert_eq!(
+            flex_grow_shrink(&cs(&[("flex", "calc(2) calc(-1) 30px")])),
+            (2.0, 0.0)
+        );
+        assert_eq!(
+            flex_shorthand_basis(&cs(&[("flex", "calc(2) calc(-1) 30px")]), 16.0),
+            Some(Dimension::length(30.0))
+        );
+    }
+
+    #[test]
+    fn iframe_row_content_minima_match_genuine_native_chrome158_controls() {
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/flex-674-adversarial-chrome158.json"
+        ))
+        .unwrap();
+        let cases: Vec<_> = oracle["iframes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|case| case["minimum"] == "auto")
+            .collect();
+        assert_eq!(cases.len(), 16);
+        for case in cases {
+            let html = case["html"].as_str().unwrap();
+            let (tree, snapshot, _) =
+                crate::live::testing::layout(html, "", (800.0, 600.0), Some(1.0));
+            for id in ["container", "target", "peer"] {
+                let node = tree.get_element_by_id(id).unwrap();
+                let rect = crate::cssom_view::metrics::element_geometry(
+                    &snapshot,
+                    crate::live::source_id(crate::live::testing::DOCUMENT, node),
+                )
+                .unwrap()
+                .bounds;
+                for (axis, actual) in [rect.x, rect.y, rect.width, rect.height]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let expected = case[id]["rect"][axis].as_f64().unwrap();
+                    assert!(
+                        (f64::from(actual) - expected).abs() < 0.001,
+                        "{} {id} axis{axis}: {actual} != {expected}",
+                        case["id"]
+                    );
+                }
+            }
+        }
+    }
+
+    fn forced_floor_box(parent: &[(&str, &str)], children: Vec<StyledNode>) -> LayoutBox {
+        let mut style = vec![("display", "flex"), ("width", "200px")];
+        style.extend_from_slice(parent);
+        build_box_tree(&[el("div", &style, children)])
+    }
+
+    fn forced_floor_value(tree: &LayoutBox) -> Option<f32> {
+        let BoxKind::Block(children) = &tree.kind else {
+            panic!("real block root")
+        };
+        let item = &children[0];
+        let style = item.resolved(ResolveCtx {
+            parent_font_size: DEFAULT_FONT_SIZE,
+            cb_width: 0.0,
+        });
+        forced_row_minimum(item, &style)
+    }
+
+    fn forced_floor_child(style: &[(&str, &str)]) -> StyledNode {
+        let mut pairs = vec![("width", "50px"), ("min-width", "50px")];
+        pairs.extend_from_slice(style);
+        el("div", &pairs, vec![])
+    }
+
+    #[test]
+    fn forced_row_minimum_keeps_fixed_frames_margins_and_gap_as_one_lower_bound() {
+        for (parent, child, expected) in [
+            (vec![], vec![], 100.0),
+            (vec![("flex-direction", "row-reverse")], vec![], 100.0),
+            (vec![("gap", "9px 3px")], vec![], 103.0),
+            (vec![("column-gap", "normal")], vec![], 100.0),
+            (vec![("column-gap", "5px")], vec![], 105.0),
+            (
+                vec![],
+                vec![("margin-left", "-5px"), ("margin-right", "2px")],
+                94.0,
+            ),
+            (
+                vec![],
+                vec![("padding", "3px"), ("border", "2px solid black")],
+                120.0,
+            ),
+            (
+                vec![],
+                vec![
+                    ("padding", "3px"),
+                    ("border", "2px solid black"),
+                    ("box-sizing", "border-box"),
+                ],
+                100.0,
+            ),
+            (
+                vec![("padding", "2px"), ("border", "3px solid black")],
+                vec![],
+                110.0,
+            ),
+        ] {
+            let tree = forced_floor_box(
+                &parent,
+                vec![forced_floor_child(&child), forced_floor_child(&child)],
+            );
+            assert_eq!(
+                forced_floor_value(&tree),
+                Some(expected),
+                "{parent:?} {child:?}"
+            );
+        }
+        let tree = forced_floor_box(
+            &[],
+            vec![
+                forced_floor_child(&[]),
+                forced_floor_child(&[]),
+                forced_floor_child(&[("position", "absolute"), ("min-width", "500px")]),
+            ],
+        );
+        assert_eq!(forced_floor_value(&tree), Some(100.0));
+        let fonts = FontRegistry::new();
+        let BoxKind::Block(children) = &tree.kind else {
+            panic!("block")
+        };
+        assert_eq!(min_content_width(&children[0], &fonts), 200.0);
+        INTRINSIC_CALLS.with(|count| count.set(0));
+        for _ in 0..20 {
+            assert_eq!(row_min_content_width(&children[0], &fonts), 100.0);
+        }
+        INTRINSIC_CALLS.with(|count| assert_eq!(count.get(), 1));
+        assert_eq!(min_content_width(&children[0], &fonts), 200.0);
+    }
+
+    #[test]
+    fn forced_row_minimum_rejects_unproved_axes_edges_and_empty_rows() {
+        for parent in [
+            vec![("display", "block")],
+            vec![("flex-direction", "column")],
+            vec![("flex-direction", "unproved-axis")],
+            vec![("flex-wrap", "unproved-wrap")],
+            vec![("flex-wrap", "wrap")],
+            vec![("flex-wrap", "wrap-reverse")],
+            vec![("writing-mode", "vertical-rl")],
+            vec![("contain", "size")],
+            vec![("gap", "10%")],
+            vec![("column-gap", "10%")],
+            vec![("padding-left", "10%")],
+        ] {
+            let tree = forced_floor_box(&parent, vec![forced_floor_child(&[])]);
+            assert_eq!(forced_floor_value(&tree), None, "{parent:?}");
+        }
+        for child in [
+            vec![("min-width", "auto")],
+            vec![("min-width", "50%")],
+            vec![("margin-left", "auto")],
+            vec![("margin-right", "10%")],
+            vec![("padding-left", "10%")],
+            vec![("visibility", "collapse")],
+            vec![("writing-mode", "vertical-rl")],
+        ] {
+            let tree = forced_floor_box(&[], vec![forced_floor_child(&child)]);
+            assert_eq!(forced_floor_value(&tree), None, "{child:?}");
+        }
+        assert_eq!(forced_floor_value(&forced_floor_box(&[], vec![])), None);
+        assert_eq!(
+            forced_floor_value(&forced_floor_box(
+                &[],
+                vec![forced_floor_child(&[("position", "absolute")])]
+            )),
+            None
+        );
+    }
+
+    #[test]
+    fn forced_row_minimum_rejects_nonfinite_and_overflowing_public_style_lengths() {
+        // These are real style-map length strings, not fabricated private flags.
+        for child in [
+            vec![("min-width", "-1px")],
+            vec![("min-width", "1e40px")],
+            vec![("padding-left", "1e40px")],
+            vec![
+                ("min-width", "1e38px"),
+                ("margin-left", "2e38px"),
+                ("margin-right", "2e38px"),
+            ],
+        ] {
+            let tree = forced_floor_box(&[], vec![forced_floor_child(&child)]);
+            assert_eq!(forced_floor_value(&tree), None, "{child:?}");
+        }
+        let huge = [("min-width", "2e38px")];
+        let tree = forced_floor_box(
+            &[],
+            vec![forced_floor_child(&huge), forced_floor_child(&huge)],
+        );
+        assert_eq!(forced_floor_value(&tree), None);
+        for gap in ["-1px", "1e40px", "2e38px"] {
+            let tree = forced_floor_box(
+                &[("column-gap", gap)],
+                vec![
+                    forced_floor_child(&[]),
+                    forced_floor_child(&[]),
+                    forced_floor_child(&[]),
+                ],
+            );
+            assert_eq!(forced_floor_value(&tree), None, "{gap}");
+        }
+        let tree = forced_floor_box(&[("padding", "2e38px")], vec![forced_floor_child(&[])]);
+        assert_eq!(forced_floor_value(&tree), None);
+    }
+
+    struct RatioSvgImages;
+
+    impl crate::image::ImageResolver for RatioSvgImages {
+        fn resolve(&self, name: &str) -> Option<&[u8]> {
+            (name == "ratio.svg")
+                .then_some(br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"/>"#)
+        }
+
+        fn intrinsic(&self, name: &str) -> Option<crate::image::Intrinsic> {
+            self.resolve(name)?;
+            // Public host metadata for this viewBox-only SVG; no private role flags.
+            Some(crate::image::Intrinsic::ratio_only(225, 150, 1.5, true))
+        }
+    }
+
+    fn measure_ratio_resource(
+        row: bool,
+        known: Option<f32>,
+        offer: AvailableSpace,
+        width: &str,
+    ) -> Size<f32> {
+        let image = StyledNode::Element(StyledElement {
+            tag: Tag::Html("img".into()),
+            attrs: vec![Attr {
+                name: "src".into(),
+                value: "ratio.svg".into(),
+            }],
+            style: cs(&[("width", width)]),
+            children: vec![],
+            source: None,
+        });
+        let tree = build_box_tree(&[el("div", &[("display", "flex")], vec![image])]);
+        let BoxKind::Block(rows) = &tree.kind else {
+            panic!("block")
+        };
+        let BoxKind::Flex(items) = &rows[0].kind else {
+            panic!("flex")
+        };
+        let item = &items[0];
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &RatioSvgImages,
+            body_height: None,
+        };
+        let style = item.resolved(ResolveCtx {
+            parent_font_size: 16.0,
+            cb_width: 120.0,
+        });
+        let measure = || {
+            measure_item(
+                Size {
+                    width: known,
+                    height: None,
+                },
+                Size {
+                    width: offer,
+                    height: AvailableSpace::MaxContent,
+                },
+                item,
+                16.0,
+                &fonts,
+                &images,
+                (
+                    true,
+                    true,
+                    Some(1.0),
+                    None,
+                    Fill {
+                        width: 120.0,
+                        row,
+                        column_height: None,
+                    },
+                    &style,
+                ),
+            )
+        };
+        let result = measure();
+        assert_eq!(
+            measure(),
+            result,
+            "same real resource/probe must reuse coherently"
+        );
+        result
+    }
+
+    #[test]
+    fn min_content_resource_probes_keep_fixed_and_ratio_only_svg_dimensions() {
+        for (row, known, offer, width, expected) in [
+            (
+                true,
+                None,
+                AvailableSpace::MaxContent,
+                "auto",
+                (120.0, 80.0),
+            ),
+            (
+                true,
+                Some(60.0),
+                AvailableSpace::MaxContent,
+                "auto",
+                (60.0, 40.0),
+            ),
+            (
+                false,
+                None,
+                AvailableSpace::Definite(90.0),
+                "auto",
+                (90.0, 60.0),
+            ),
+            (true, None, AvailableSpace::MaxContent, "90px", (90.0, 60.0)),
+            (
+                false,
+                None,
+                AvailableSpace::MaxContent,
+                "90px",
+                (90.0, 60.0),
+            ),
+        ] {
+            let measured = measure_ratio_resource(row, known, offer, width);
+            assert_eq!(
+                (measured.width, measured.height),
+                expected,
+                "row={row}, known={known:?}, width={width}"
+            );
+        }
+    }
+
+    fn check_real_writing_flags(item: &LayoutBox) -> usize {
+        if item.orthogonal_root {
+            assert!(
+                item.writing_root,
+                "a different physical axis implies a different writing mode"
+            );
+        }
+        let own = usize::from(item.orthogonal_root);
+        let nested: usize = match &item.kind {
+            BoxKind::Block(children)
+            | BoxKind::Flex(children)
+            | BoxKind::Grid(children)
+            | BoxKind::Table(children) => children.iter().map(check_real_writing_flags).sum(),
+            BoxKind::Lines(items) => items
+                .iter()
+                .filter_map(|item| match item {
+                    InlineItem::Atomic(child) => Some(check_real_writing_flags(child)),
+                    _ => None,
+                })
+                .sum(),
+            BoxKind::Marker(_) => 0,
+        };
+        own + nested
+    }
+
+    #[test]
+    fn intrinsic_writing_roots_keep_axis_implication_through_real_trees_and_copies() {
+        use crate::layout::writing::{Relabel, WritingMode};
+        let html = "<!doctype html><div style='writing-mode:vertical-rl'><div style='writing-mode:vertical-lr;display:flex'><span style='writing-mode:horizontal-tb;display:inline-block'>text</span></div></div><div style='writing-mode:sideways-rl'><div style='writing-mode:sideways-lr'>text</div></div>";
+        let tree = crate::parse_html_tree(html);
+        let styled = crate::style_html_tree(&tree, "", 300.0, &crate::HtmlOptions::default());
+        let boxes = build_box_tree(&styled);
+        let original = check_real_writing_flags(&boxes);
+        assert!(original >= 2);
+        for (from, to) in [
+            (WritingMode::HorizontalTb, WritingMode::VerticalRl),
+            (WritingMode::VerticalRl, WritingMode::HorizontalTb),
+        ] {
+            let copied = boxes.relabelled(Relabel::between(from, to));
+            assert_eq!(check_real_writing_flags(&copied), original);
+        }
+    }
+
+    #[test]
+    fn intrinsic_flex_minimum_keeps_contribution_cache_and_cross_axis_separate() {
+        let fonts = FontRegistry::new();
+        let tree = build_box_tree(&[el(
+            "div",
+            &[("display", "flex")],
+            vec![
+                el("div", &[("width", "100px"), ("padding", "3px")], vec![]),
+                el(
+                    "div",
+                    &[("width", "100px")],
+                    vec![el("div", &[("width", "30px")], vec![])],
+                ),
+                el("div", &[], vec![]),
+            ],
+        )]);
+        let BoxKind::Block(rows) = &tree.kind else {
+            panic!("block root")
+        };
+        let BoxKind::Flex(items) = &rows[0].kind else {
+            panic!("real flex items")
+        };
+        let framed = &items[0];
+        assert_eq!(min_content_width(framed, &fonts), 106.0);
+        assert_eq!(row_min_content_width(framed, &fonts), 6.0);
+        // Content probes must not replace the contribution cache.
+        assert_eq!(min_content_width(framed, &fonts), 106.0);
+        assert_eq!(
+            measure_width(None, AvailableSpace::MinContent, framed, &fonts, false),
+            106.0
+        );
+        assert_eq!(
+            measure_width(None, AvailableSpace::MinContent, framed, &fonts, true),
+            6.0
+        );
+        assert_eq!(
+            measure_width(Some(8.0), AvailableSpace::MinContent, framed, &fonts, true),
+            8.0
+        );
+        assert_eq!(
+            measure_width(None, AvailableSpace::Definite(9.0), framed, &fonts, true),
+            9.0
+        );
+        assert_eq!(
+            measure_width(None, AvailableSpace::MaxContent, framed, &fonts, true),
+            106.0
+        );
+        assert_eq!(row_min_content_width(&items[1], &fonts), 30.0);
+        assert_eq!(min_content_width(&items[1], &fonts), 100.0);
+        assert_eq!(row_min_content_width(&items[2], &fonts), 0.0);
+    }
+
+    #[test]
+    fn intrinsic_flex_minimum_reuses_content_in_both_query_orders_and_policy_changes() {
+        let fonts = FontRegistry::new();
+        for content_first in [false, true] {
+            let tree = build_box_tree(&[el(
+                "div",
+                &[("display", "flex")],
+                vec![el("div", &[("width", "100px"), ("padding", "3px")], vec![])],
+            )]);
+            let BoxKind::Block(rows) = &tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(items) = &rows[0].kind else {
+                panic!("flex items")
+            };
+            let item = &items[0];
+            INTRINSIC_CALLS.with(|count| count.set(0));
+            for _ in 0..20 {
+                if content_first {
+                    assert_eq!(row_min_content_width(item, &fonts), 6.0);
+                }
+                assert_eq!(min_content_width(item, &fonts), 106.0);
+                assert_eq!(row_min_content_width(item, &fonts), 6.0);
+            }
+            INTRINSIC_CALLS.with(|count| assert_eq!(count.get(), 1));
+            item.set_html_layout_policy((true, Some(2.0)));
+            assert_eq!(row_min_content_width(item, &fonts), 6.0);
+            INTRINSIC_CALLS.with(|count| assert_eq!(count.get(), 2));
+            let units = std::sync::Arc::new(std::collections::HashMap::new());
+            item.set_original_units(Some(&units));
+            assert_eq!(row_min_content_width(item, &fonts), 6.0);
+            INTRINSIC_CALLS.with(|count| assert_eq!(count.get(), 3));
+        }
+    }
+
+    #[test]
+    fn intrinsic_flex_minimum_keeps_real_ua_sized_input_and_textarea_minima() {
+        fn controls<'a>(node: &'a LayoutBox, output: &mut Vec<&'a LayoutBox>) {
+            if node.form_control().is_some() {
+                output.push(node);
+            }
+            match &node.kind {
+                BoxKind::Block(children)
+                | BoxKind::Flex(children)
+                | BoxKind::Grid(children)
+                | BoxKind::Table(children) => {
+                    for child in children {
+                        controls(child, output);
+                    }
+                }
+                BoxKind::Lines(items) => {
+                    for item in items {
+                        if let InlineItem::Atomic(child) = item {
+                            controls(child, output);
+                        }
+                    }
+                }
+                BoxKind::Marker(_) => {}
+            }
+        }
+        let fonts = FontRegistry::new();
+        for content_first in [false, true] {
+            let tree = crate::parse_html_tree("<!doctype html><div style='display:flex'><input style='width:auto;padding:0;border:0'><textarea style='width:auto;padding:0;border:0'></textarea></div>");
+            let styled = crate::style_html_tree(&tree, "", 300.0, &crate::HtmlOptions::default());
+            let boxes = build_box_tree(&styled);
+            block::stamp_intrinsic_widths(&boxes, &ImageCtx::none(), &fonts);
+            let mut found = Vec::new();
+            controls(&boxes, &mut found);
+            assert_eq!(found.len(), 2);
+            for item in found {
+                assert!(!item.is_replaced());
+                assert_eq!(item.style.get("width"), Some("auto"));
+                let resolved = item.resolved(ResolveCtx {
+                    parent_font_size: 16.0,
+                    cb_width: 0.0,
+                });
+                assert!(matches!(resolved.width, LengthPct::Px(width) if width > 0.0));
+                let row = content_first.then(|| row_min_content_width(item, &fonts));
+                let contribution = min_content_width(item, &fonts);
+                assert!(contribution > 0.0);
+                assert_eq!(
+                    row.unwrap_or_else(|| row_min_content_width(item, &fonts)),
+                    contribution
+                );
+                assert_eq!(row_min_content_width(item, &fonts), contribution);
+            }
+        }
+    }
+
+    #[test]
+    fn intrinsic_flex_minimum_preserves_text_containment_and_replaced_content() {
+        let fonts = FontRegistry::new();
+        for (pairs, children) in [
+            (
+                vec![("width", "100px")],
+                vec![StyledNode::Text("wide word".into())],
+            ),
+            (
+                vec![("width", "100px"), ("contain", "size"), ("padding", "3px")],
+                vec![el("div", &[("width", "200px")], vec![])],
+            ),
+        ] {
+            let tree = build_box_tree(&[el(
+                "div",
+                &[("display", "flex")],
+                vec![el("div", &pairs, children)],
+            )]);
+            let BoxKind::Block(rows) = &tree.kind else {
+                panic!("block root")
+            };
+            let BoxKind::Flex(items) = &rows[0].kind else {
+                panic!("flex items")
+            };
+            let width = row_min_content_width(&items[0], &fonts);
+            if pairs.iter().any(|(name, _)| *name == "contain") {
+                assert_eq!(width, 6.0);
+            } else {
+                assert!(width > 0.0 && width < 100.0, "{width}");
+            }
+        }
+        let image = StyledNode::Element(StyledElement {
+            tag: Tag::Html("img".into()),
+            attrs: vec![Attr {
+                name: "src".into(),
+                value: "x.png".into(),
+            }],
+            style: cs(&[("width", "40px"), ("height", "20px")]),
+            children: vec![],
+            source: None,
+        });
+        let tree = build_box_tree(&[el("div", &[("display", "flex")], vec![image])]);
+        let BoxKind::Block(rows) = &tree.kind else {
+            panic!("block root")
+        };
+        let BoxKind::Flex(items) = &rows[0].kind else {
+            panic!("flex items")
+        };
+        assert_eq!(row_min_content_width(&items[0], &fonts), 40.0);
+        assert_eq!(min_content_width(&items[0], &fonts), 40.0);
     }
 
     // --- grid track parsers: percentage tracks and the AUTO fallbacks ---

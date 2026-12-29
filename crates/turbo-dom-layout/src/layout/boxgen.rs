@@ -270,6 +270,7 @@ fn memoized<T: Copy>(
 // item enum or force allocations for boxes that never need measurement caching.
 #[derive(Debug, Clone)]
 struct MeasuredSizes {
+    row_min_content: Option<f32>,
     original_units: Option<std::sync::Arc<crate::layout_snapshot::text_units::NativeUnitMap>>,
     values: Vec<([u32; 6], (f32, f32))>,
 }
@@ -522,6 +523,31 @@ impl LayoutBox {
         }
     }
 
+    /// Row flex content minimum, distinct from the preferred-size contribution.
+    pub(crate) fn row_min_content_cached(&self, calculate: impl FnOnce() -> f32) -> f32 {
+        let cached = self
+            .measure_cache
+            .borrow()
+            .as_ref()
+            .and_then(|cache| cache.row_min_content);
+        if let Some(width) = cached {
+            return width;
+        }
+        // Sizing can reenter this box or its children. Keep no record borrow alive.
+        let width = calculate();
+        self.measure_cache
+            .borrow_mut()
+            .get_or_insert_with(|| {
+                Box::new(MeasuredSizes {
+                    row_min_content: None,
+                    original_units: None,
+                    values: Vec::new(),
+                })
+            })
+            .row_min_content = Some(width);
+        width
+    }
+
     /// Memoize each exact proposed width and resolved padding tuple. Intrinsic
     /// grid probes and final area-relative probes can share a width but not a frame.
     pub(crate) fn measure_cached(
@@ -545,6 +571,7 @@ impl LayoutBox {
         let mut storage = self.measure_cache.borrow_mut();
         let cache = storage.get_or_insert_with(|| {
             Box::new(MeasuredSizes {
+                row_min_content: None,
                 values: Vec::new(),
                 original_units: None,
             })
@@ -648,6 +675,7 @@ impl LayoutBox {
             let mut storage = self.measure_cache.borrow_mut();
             let cache = storage.get_or_insert_with(|| {
                 Box::new(MeasuredSizes {
+                    row_min_content: None,
                     values: Vec::new(),
                     original_units: None,
                 })
@@ -678,6 +706,7 @@ impl LayoutBox {
         {
             *storage = None;
         } else if let Some(cache) = storage.as_mut() {
+            cache.row_min_content = None;
             cache.values.clear();
         }
     }
@@ -2628,6 +2657,38 @@ pub(crate) fn anonymous_box(node_id: NodeId, style: ComputedStyle, kind: BoxKind
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn row_content_cache_keeps_reentrant_measurements_and_clears_with_policy() {
+        let root = build_box_tree(&[]);
+        let calls = std::cell::Cell::new(0);
+        let calculate = || {
+            calls.set(calls.get() + 1);
+            let measured = root.measure_cached([0; 6], || (0.0, 0.0));
+            assert_eq!(measured, (0.0, 0.0));
+            root.min_content_cached(|| 0.0)
+        };
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 1);
+        assert_eq!(
+            root.measure_cached([0; 6], || panic!("retained measurement")),
+            (0.0, 0.0)
+        );
+        root.set_html_layout_policy((true, Some(2.0)));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 2);
+        let units = std::sync::Arc::new(std::collections::HashMap::new());
+        root.set_original_units(Some(&units));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 3);
+        root.set_html_layout_policy((false, None));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 4);
+        root.set_original_units(None);
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 5);
+    }
 
     /// miaskiewicz/turbo-dom#265: the inline axis is the height in a vertical writing
     /// mode (the horizontal cases are asserted against Chrome 156 in `live::chrome_tests`).

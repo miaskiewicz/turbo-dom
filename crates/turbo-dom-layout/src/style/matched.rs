@@ -1238,6 +1238,48 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn flex_invalid_literals_preserve_prior_values_but_invalid_vars_unset() {
+        let parent = ComputedStyle::default();
+        for (property, prior, invalid, initial) in [
+            ("flex-grow", "2", "-1", "0"),
+            ("flex-shrink", "3", "-2", "1"),
+            ("flex-basis", "30px", "-50px", "auto"),
+        ] {
+            for (tail, expected) in [
+                (invalid.to_string(), prior),
+                ("var(--bad)".to_string(), initial),
+                ("var(--missing)".to_string(), initial),
+                (format!("var(--missing,{prior})"), prior),
+            ] {
+                let css = format!("--bad:{invalid};{property}:{prior};{property}:{tail}");
+                let raw = declarations(CascadeOrigin::Author, &css);
+                let layered: Vec<_> = raw
+                    .iter()
+                    .cloned()
+                    .map(|matched| LayeredMatchedDeclaration {
+                        matched,
+                        layer: Some(0),
+                    })
+                    .collect();
+                for style in [
+                    resolve_matched_style(&parent, &raw),
+                    resolve_layered_matched_style(&parent, &layered),
+                ] {
+                    assert_eq!(style.get(property), Some(expected), "{css}");
+                }
+            }
+        }
+        let raw = declarations(
+            CascadeOrigin::Author,
+            "flex:2 3 30px;flex-grow:-1;flex-shrink:-2;flex-basis:-50px",
+        );
+        let style = resolve_matched_style(&parent, &raw);
+        assert_eq!(style.get("flex-grow"), Some("2"));
+        assert_eq!(style.get("flex-shrink"), Some("3"));
+        assert_eq!(style.get("flex-basis"), Some("30px"));
+    }
+
+    #[test]
     fn literal_flex_shorthands_cascade_with_longhands() {
         let parent = ComputedStyle::default();
         for (css, grow, shrink, basis) in [

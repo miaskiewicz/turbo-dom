@@ -659,6 +659,12 @@ fn mark_contexts(
 #[cfg(test)]
 mod chrome_tests;
 #[cfg(test)]
+mod flex_allocation_probe_tests;
+#[cfg(test)]
+mod flex_forced_minimum_probe_tests;
+#[cfg(test)]
+mod flex_intrinsic_wpt_tests;
+#[cfg(test)]
 mod list_marker_chrome_tests;
 #[cfg(test)]
 pub(crate) mod testing;

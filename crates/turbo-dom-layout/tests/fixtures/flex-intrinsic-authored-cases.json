@@ -1,0 +1,26 @@
+[
+  {
+    "id": "explicit-minimum-wins-over-maximum",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:20px;height:40px\"><div style=\"height:10px;width:100px;min-width:30px;max-width:20px;flex-basis:0px\"></div></div></body>"
+  },
+  {
+    "id": "maximum-does-not-become-automatic-minimum",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:30px;height:40px\"><div style=\"height:10px;width:100px;max-width:40px\"></div><div style=\"height:10px;width:100px\"></div></div></body>"
+  },
+  {
+    "id": "explicit-minimum-freezes-shrink",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:50px;height:40px\"><div style=\"height:10px;width:100px;min-width:30px\"></div><div style=\"height:10px;width:100px\"></div></div></body>"
+  },
+  {
+    "id": "block-content-contribution",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:100px;height:40px\"><div style=\"height:10px;width:100px;flex-basis:0px\"><div style=\"height:10px;width:30px\"></div></div><div style=\"height:10px;width:40px\"></div></div></body>"
+  },
+  {
+    "id": "replaced-canvas-retains-definite-size",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:100px;height:40px\"><canvas width=40 height=20 style=\"width:40px;height:20px;flex:none\"></canvas><div style=\"height:10px;width:100px\"></div></div></body>"
+  },
+  {
+    "id": "grid-retains-preferred-size-contribution",
+    "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:grid;grid-template-columns:40px;width:100px;height:40px\"><div style=\"height:10px;width:100px\"></div></div></body>"
+  }
+]
