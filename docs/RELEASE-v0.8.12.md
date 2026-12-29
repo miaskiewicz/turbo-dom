@@ -41,7 +41,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Fixed/merged/pushed batch8; closed:contains only; snapshots/modes/WPT/100%changed coverage and18–32%matched-debug microbench latency cuts |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
 | [#667](https://github.com/miaskiewicz/turbo-dom/issues/667) | SVG geometry and animation parity beyond v0.8.11 | Needs current-source reproduction and full acceptance review |
-| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Needs current-source reproduction and full acceptance review |
+| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested bounded vertical capture + sideways box fix; 240 Chrome cases, 3 original WPTs in Rust/npm modes, 100% measured changed-unit coverage; wider profiles and Surf acceptance remain open |
 | [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Fixed/merged/pushed batch8; closed:789 native rows/mode,100% changed unit coverage, retained bounds |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
 | [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7: native indexed controls and owned-Node WPT pass; portable/battery gap open |
@@ -250,3 +250,14 @@ Counter math (#669) and the re-scoped token-list Fast API (#614) are merged at
 coverage and paired microbench data are in
 [the batch8 evidence](evidence/dom-conformance-v0.8.12/batch8/README.md).
 No V8 fork change or PR is made.
+
+## Batch 9 vertical increment
+
+The next tested increment admits a bounded definite vertical fixed-owner capture
+and fixes sideways-lr box coordinates. It does not complete #668/#674. Independent
+Chrome158 geometry/hit controls, three unchanged original WPT reftests, Rust/npm
+strict/Chrome mode adapters and 179/179 changed unit lines plus 108/108 mapped
+branch outcomes pass. See `docs/evidence/dom-conformance-v0.8.12/batch9-vertical-writing/`.
+The WPT files are CSS tests and receive zero credit toward the later 200+ DOM
+expansion. Actual Surf acceptance and broader projective/mixed/nested profiles
+remain pending. No new issue is closed from this increment.

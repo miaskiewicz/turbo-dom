@@ -2,6 +2,9 @@ use super::{SnapshotError, SourceId, SourceIdentity, WillChangeCertificate};
 use crate::layout::value::{display_of, parse_length_pct, Display, DEFAULT_FONT_SIZE};
 use crate::{ComputedStyle, StyledNode};
 
+#[path = "fixed_vertical.rs"]
+mod vertical;
+
 #[derive(Clone, Copy, Default)]
 struct Scope {
     transformed: bool,
@@ -16,6 +19,7 @@ struct Scope {
     parent_simple_flex: bool,
     parent_column: bool,
     parent_grid: bool,
+    vertical_child: bool,
 }
 
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
@@ -118,6 +122,7 @@ pub(super) fn validate(
             parent_simple_flex: false,
             parent_column: false,
             parent_grid: false,
+            vertical_child: false,
         },
         &safe_descendants,
         planar_too_large,
@@ -264,8 +269,7 @@ fn grid_certificates(
             units: &mut units,
             out: &mut out,
         };
-        certify_single_grid(&visit, &mut state)?;
-        certify_multi_grid(&visit, &mut state)?;
+        certify_grid_profiles(&visit, &mut state)?;
         let safe_parent = safe_grid_certificate_parent(element, display);
         let mut next = ancestors;
         if let Some(id) = id {
@@ -529,6 +533,7 @@ fn validate_element(
             parent_simple_flex: simple_flex_scope_parent(element, display, scope),
             parent_grid: matches!(display, Display::Grid | Display::InlineGrid),
             parent_column: column_scope_parent(element, display),
+            vertical_child: vertical::scope_owner(element, scope),
         },
         safe_descendants,
         planar_too_large,
@@ -566,9 +571,19 @@ fn complex_scope(
     contained: bool,
 ) -> bool {
     scope.complex_context
-        || complex_layout(&element.style, display)
+        || (complex_layout(&element.style, display) && !vertical::scope_box(element, scope))
         || (flex_here && scope.transformed && !establishes_transform(&element.style))
         || (other_owner && !contained)
+}
+
+pub(crate) fn vertical_fixed_leaf_owner(element: &crate::StyledElement) -> bool {
+    vertical::owner(element)
+}
+
+fn certify_grid_profiles(visit: &CertificateVisit, state: &mut CertificateState) -> Option<()> {
+    certify_single_grid(visit, state)?;
+    certify_multi_grid(visit, state)?;
+    vertical::certify(visit, state)
 }
 
 fn unsupported_scope_owner(

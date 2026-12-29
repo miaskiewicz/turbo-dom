@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "stage": "tested and committed bounded increment; pending verified release merge/push; #668/#674 remain open",
+  "base": "8100a83a58f98886c93246902fd56223fc9d7c97",
+  "issues": [
+    668,
+    674
+  ],
+  "sourceFiles": {
+    "crates/turbo-dom-layout/src/layout/writing.rs": {
+      "sha256": "53b4d372e2ce830cc1f6d4fe37a94d6bab8082df2f630174840850bea4ecb84a",
+      "runtimePrefixSha256": "96111f7b8c32628537b318eae105d38370328e899b7d621fb7b93b8d4d0df76a",
+      "testModuleStart": 729
+    },
+    "crates/turbo-dom-layout/src/layout/form_paint.rs": {
+      "sha256": "b5c3f95416797fb5605868175a908bbc2db46506a816c39e08a841b797086125",
+      "runtimePrefixSha256": "a63d12215e87cc68ea9c76d5479b20dc3eb5311dc3062359ab5c24ecb5ece34a",
+      "testModuleStart": 679
+    },
+    "crates/turbo-dom-layout/src/layout/value.rs": {
+      "sha256": "9ee447357942a2d253ddb13ade101e07985c3a1c1dce1980dd2ae6f191e1519d",
+      "runtimePrefixSha256": "ae92c3b18c07f836af56cf9aa61d39e678e6def9bff32e85f51462989a12ae4f",
+      "testModuleStart": 4109
+    },
+    "crates/turbo-dom-layout/src/style/cascade.rs": {
+      "sha256": "0355e7c9a3e7c512131f50227bc7bb9b2200e4a822977da03ee9cc981838170b",
+      "runtimePrefixSha256": "265824d3d805ff4ff6b32aeb3755dfa35c1a56a742a13f1eab2c958c509756d4",
+      "testModuleStart": 2571
+    },
+    "crates/turbo-dom-layout/src/cssom_view/scroll.rs": {
+      "sha256": "817c93efd224a3494ae159bbd74c87092db70f83b71ee7ffdf996ca567c41968",
+      "runtimePrefixSha256": "08d09f2155d71127624056dc886984dc8ea2ac972c889837d9b4c0066dfc47fe",
+      "testModuleStart": 1504
+    },
+    "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs": {
+      "sha256": "7fdf939af8c897e63d1ebf0db0f1598c71968e677597ef4eef27974059a92f52",
+      "runtimePrefixSha256": "5b35367228a5616ac94dc10abb5006c95cfc0cfb5a8d4edde5efaf6a2dcc155d",
+      "testModuleStart": 5110
+    },
+    "crates/turbo-dom-layout/src/layout_snapshot/fixed_vertical.rs": {
+      "sha256": "34deccc8aa9e6df819f7e97a77e21a98dff940f7937fa59a1756538903f867f6",
+      "runtimePrefixSha256": "e8faf00faf5980a1d3c1b4106310d8a6b8babbb15bb67c80278d4e78c69b141e",
+      "testModuleStart": 174
+    },
+    "crates/turbo-dom-layout/src/live.rs": {
+      "sha256": "f03b050907aedc8115f1034f1ed094058053ecf252a2a88fd731454db17ac682",
+      "runtimePrefixSha256": "196e0e7b414123f2530b5c7108cb1d084f7d8d85a911d0cb4edee65ff0fb00e7",
+      "testModuleStart": 659
+    },
+    "crates/turbo-dom-browser-env/src/fixed_static_origin_wpt_tests.rs": {
+      "sha256": "f81e971a14671426b206d159e98287742a933f7c4db3935d2150cc792983a695"
+    },
+    "crates/turbo-dom-raster/src/vertical_position_wpt_tests.rs": {
+      "sha256": "90c7e12a3e767d87d429d7337a40237db928d689c6c4fd5e593776af0ee54a55"
+    },
+    "harness/dom-wpt/vertical-position-npm-host.mjs": {
+      "sha256": "d4198cbcdc7b4426c313a21a9013f8462da6a3587235cd2ebee4143f8a27c3ac"
+    },
+    "harness/dom-wpt/vertical-position-run.mjs": {
+      "sha256": "f6d172c124efe53cc0ef72c3fd7e309f18031295c696c4e6dee07a3d1fa99745"
+    },
+    "scripts/fixed-vertical-chrome-control.mjs": {
+      "sha256": "8b7836ee5bc95f907cbcd87e33844332f329327d09ea5cc9aaffe89bca4368af"
+    },
+    "scripts/vertical-reftest-chrome-control.mjs": {
+      "sha256": "2deba41aa8596cfd45515024bcfbbc6d1824070cf23c43ea40539227cd426a76"
+    },
+    "crates/turbo-dom-layout/src/layout_snapshot/fixed_vertical_tests.rs": {
+      "sha256": "dbed7eea2e83706fee79a0ddc59885186d7d09f30d0e7456266a9260afefb6ca"
+    },
+    "crates/turbo-dom-layout/src/live/tests.rs": {
+      "sha256": "c37de54ab1e2a3c78fefec9e0aa74260337e5568cd28493169a156506d232ec1"
+    },
+    "crates/turbo-dom-layout/tests/fixtures/fixed-vertical-0812-chrome158.json": {
+      "sha256": "68d9825eb8144acd6bdeb0b3721ac127376506a75794f9e9ddd52a6f429e4090"
+    },
+    "crates/turbo-dom-raster/tests/fixtures/wpt-vertical-position/manifest.json": {
+      "sha256": "4cac2d55932c1a9ee36202be2dc425aef9704e4fbe9c0d4173c3e853cb492c5d"
+    },
+    "crates/turbo-dom-raster/tests/fixtures/wpt-vertical-position/chrome158.json": {
+      "sha256": "cda134b9312f4bc42faa0e167e73a3c429f8b76406246abe21b28da22c89624f"
+    }
+  },
+  "unitCoverage": {
+    "lines": [
+      179,
+      179
+    ],
+    "mappedSourceBranchArms": [
+      108,
+      108
+    ],
+    "uniquePassed": 142,
+    "executionsPassed": 148,
+    "method": "Actual layout unit binary only, LLVM22 source-branch instrumentation. MC/DC not measured. Exhaustive enum match patterns are not a separate mapped LLVM branch category; explicit mode/direction/round-trip tests supplement them. Complete-visit ID and usize arithmetic guards have source-level invariant proofs; impossible private states were not fabricated.",
+    "exclusions": "Only cfg(test) modules; no production exclusions, skip markers, or floor changes."
+  },
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "geometryHitCases": 240,
+    "newOriginalWptFiles": 3,
+    "pixelsPerWptComparison": 960000
+  },
+  "npm": {
+    "passed": 12,
+    "parserModes": [
+      "native",
+      "wasm"
+    ],
+    "conformanceModes": [
+      "chrome",
+      "spec"
+    ],
+    "viewport": [
+      800,
+      1200
+    ],
+    "rasterTestSha256": "c02e064d1d99b438226030c9c39f12a56e37fd36865fcd810ddb467cf53eeb7b",
+    "domExpansionCredit": 0,
+    "limitation": "npm DOM serialization plus real native static paint; no npm live geometry claim."
+  },
+  "nativeBrowserModes": {
+    "passed": true,
+    "modes": [
+      "Chrome158",
+      "Spec"
+    ],
+    "originalFiles": 3,
+    "sourceAndReferenceCaptures": 12,
+    "reuseScope": "Original static capture path verified before final certificate-only br refusal and cheap-first predicate reorder. Native serialization/WPT code and box/side mappings unchanged; no claim that this is a final whole-issue host capture pass."
+  },
+  "adversarialFindings": [
+    "Original sideways WPT source and reference were both wrong by24900pixels; fixed real reversed inline-axis mapping.",
+    "Real parsed br child was wrongly admitted as ordinary fixed leaf; red retained, explicit unsupported guard added.",
+    "Detailed certificate work preceded mode selection on horizontal pages; cheap mode/position tests moved first. No latency gain claimed."
+  ],
+  "pending": [
+    "Actual new-profile Surf live capture acceptance",
+    "General vertical/orthogonal/nested/nonzero-frame profiles",
+    "General mixed individual transforms,3D/perspective clipping/hits/stacking",
+    "Complete #668/#674 acceptance; no closure from bounded controls"
+  ],
+  "domExpansionCredit": 0,
+  "rawEvidence": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch9-668",
+  "featureCommit": "8106cfac76d41da6abb173015beabb4d1b5b465f",
+  "normalCommitHook": {
+    "passed": 2816,
+    "failed": 0,
+    "existingSkips": 7,
+    "existingTodos": 2,
+    "runtimeLines": 100,
+    "runtimeFunctions": 100,
+    "runtimeBranches": 97.53,
+    "durationMs": 65252.599792,
+    "bypassed": false
+  }
+}

@@ -2750,9 +2750,9 @@ fn logical_corners(style: &ComputedStyle) -> [usize; 4] {
     let block_start = match mode {
         WritingMode::HorizontalTb => 0,
         WritingMode::VerticalRl => 1,
-        WritingMode::VerticalLr => 3,
+        WritingMode::VerticalLr | WritingMode::SidewaysLr => 3,
     };
-    let inline_start = match (mode.vertical(), rtl) {
+    let inline_start = match (mode.vertical(), rtl != (mode == WritingMode::SidewaysLr)) {
         (false, false) => 3,
         (false, true) => 1,
         (true, false) => 0,
@@ -6016,5 +6016,36 @@ mod mapped_vertex_budget_control {
         let accepted = super::path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
         assert_eq!(accepted.points.len(), 256);
         assert!(super::path_clip_spec(&format!("'{data}L2 0'"), 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod sideways_geometry_tests {
+    use super::*;
+
+    #[test]
+    fn sideways_lr_logical_corners_follow_inline_flow_in_each_direction() {
+        for (mode, ltr, rtl) in [
+            ("horizontal-tb", [0, 1, 2, 3], [1, 0, 3, 2]),
+            ("vertical-rl", [1, 2, 3, 0], [2, 1, 0, 3]),
+            ("vertical-lr", [0, 3, 2, 1], [3, 0, 1, 2]),
+            ("sideways-lr", [3, 0, 1, 2], [0, 3, 2, 1]),
+        ] {
+            for (direction, expected) in [("ltr", ltr), ("rtl", rtl)] {
+                let style = ComputedStyle::from_pairs([
+                    ("writing-mode", mode),
+                    ("direction", direction),
+                    ("border-start-start-radius", "1px"),
+                    ("border-start-end-radius", "2px"),
+                    ("border-end-end-radius", "3px"),
+                    ("border-end-start-radius", "4px"),
+                ]);
+                assert_eq!(logical_corners(&style), expected, "{mode}/{direction}");
+                let values = corner_radius_values(&style);
+                for (logical, physical) in expected.into_iter().enumerate() {
+                    assert_eq!(values[physical], Some(format!("{}px", logical + 1)));
+                }
+            }
+        }
     }
 }

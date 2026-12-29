@@ -1,0 +1,44 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "type": "original-unmodified-html-reftests",
+  "viewport": [
+    800,
+    1200
+  ],
+  "deviceScaleFactor": 1,
+  "cases": [
+    {
+      "source": "abs-pos-border-offset-001.html",
+      "reference": "abs-pos-border-offset-001-ref.html"
+    },
+    {
+      "source": "abs-pos-border-offset-002.html",
+      "reference": "abs-pos-border-offset-002-ref.html"
+    },
+    {
+      "source": "abs-pos-border-offset-003.html",
+      "reference": "abs-pos-border-offset-003-ref.html"
+    }
+  ],
+  "resources": {
+    "css/css-writing-modes/abs-pos-border-offset-001-ref.html": {
+      "sha256": "85d0a88b6fde77518c4c2ac386c0d585364579296017179039e063632e07b963"
+    },
+    "css/css-writing-modes/abs-pos-border-offset-001.html": {
+      "sha256": "d94be90cb81396c37467510fe4d35481197364c59982174d1f9714c1e0026821"
+    },
+    "css/css-writing-modes/abs-pos-border-offset-002-ref.html": {
+      "sha256": "eb80bcf0f6886f6e48f9d67d4558fd6b9c98df63bb869a033ec2f2a92b1a8dab"
+    },
+    "css/css-writing-modes/abs-pos-border-offset-002.html": {
+      "sha256": "e55e212674acc2565e768d49fe378d8a571ade35546b29ac4152de50c7d761e2"
+    },
+    "css/css-writing-modes/abs-pos-border-offset-003-ref.html": {
+      "sha256": "ef489eeb84a618aaf1ac00c7dfb6153cbb94594afd27c492b38cd852f0ea7858"
+    },
+    "css/css-writing-modes/abs-pos-border-offset-003.html": {
+      "sha256": "8923cb464f7e26b8267ee23b243e7918b54f5b24ea220e98b64f5110ee577db6"
+    }
+  },
+  "domExpansionCredit": 0
+}
