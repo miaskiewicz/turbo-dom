@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "kind": "CURRENT_NPM_RUNTIME_SOURCE_JOIN_NOT_SINGLE_HEAD_FULL_RERUN",
+  "rootReference": "de9e7830641a2faf7f1dce65193ca7c9a47b927a",
+  "ownExecutedHead": "1bb39f5406a8aa19fd0ac7ee94ab608c0e7992c6",
+  "runtimeFilesExact": 90,
+  "bindingBytesExact": 6,
+  "variants": 401,
+  "uniqueOriginalSources": 400,
+  "newNpmReports": 244,
+  "newReplayVariants": 61,
+  "newReplayIdsBeforeDefaultAvailabilityPerLane": 27058,
+  "lateCurrentRetargetReports": 12,
+  "alreadyCurrentCanonicalNpmReports": 1348,
+  "reusedUnchangedChromeReports": 401,
+  "canonicalReports": 2005,
+  "countsByLane": {
+    "chrome158": {
+      "PASS": 46729,
+      "variants": 401,
+      "executedIds": 47048,
+      "unsupportedVariants": 0,
+      "FAIL": 319
+    },
+    "native/chrome-158": {
+      "PASS": 46729,
+      "variants": 401,
+      "executedIds": 47048,
+      "unsupportedVariants": 0,
+      "FAIL": 319
+    },
+    "native/spec": {
+      "PASS": 46856,
+      "variants": 401,
+      "executedIds": 47048,
+      "unsupportedVariants": 0,
+      "FAIL": 192
+    },
+    "wasm/chrome-158": {
+      "PASS": 46636,
+      "variants": 401,
+      "executedIds": 46962,
+      "unsupportedVariants": 14,
+      "FAIL": 326
+    },
+    "wasm/spec": {
+      "PASS": 46770,
+      "variants": 401,
+      "executedIds": 46962,
+      "unsupportedVariants": 14,
+      "FAIL": 192
+    }
+  },
+  "sourceCommitAndDirtyDiffNotRelabeled": true,
+  "universalProductParityClaim": false,
+  "singleFinalHeadFullRerunClaim": false,
+  "newChromeExecution": false,
+  "productionChanged": false,
+  "originalRowsChanged": false,
+  "newDomExpansionCredit": 0,
+  "nativeBuild": false,
+  "issueClosed": false,
+  "oldClassificationLedgerPacketSha256": "3ed566998b6bd7d72a1c5bba8f55024912358b10aeafc7d1c35cfd7b908a6fe4",
+  "normativeReviewPacketSha256": "eafc9d11183479861eb12aed221096829c9c2551778147617557adc901fc61a7",
+  "packetSha256": "fdf7643b3c849960cdeb51559752d43f458b09f0e8ff608906cc5796b3023475"
+}
