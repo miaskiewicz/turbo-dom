@@ -387,3 +387,9 @@ packet. Both were corrected without changing original assertions.
 Current release scope is26 eligible issues:18 completed and8 remaining. GitHub
 closure follows verified release-branch push. The published consumer SDK and
 pin remain unchanged. No v0.8.12 PR is open.
+
+## PR695 static fit review
+
+The reviewed contribution uses the same contextual text advances for static line-fit and max-content measurement. Two independent adversarial reviews led to an empty-line fast return and stronger retained-text, narrower-wrap, float/table, cursor and edge tests. The native HTML path stays unchanged. Actual new tests improve from baseline1pass/3fail to4pass. Related43unit/57integration/5historicalChrome156 tests and strict Layout/Raster-example lint pass;6freshChrome158 authored controls are retained. Changed production unit coverage is13/13mapped lines and4/4source arms.
+
+The relevant unchanged original CSS WPT is captured through four genuine npm deliveries. Its ordinary min-content relation remains a known raw failure on both baseline and candidate (identical23538pixel difference); all four serialized-reference fidelity checks pass. The reusable strict diagnostic exits nonzero, retains full images/coordinates, and does not claim DOM expansion credit or close #674. See `docs/evidence/dom-conformance-v0.8.12/pr695-static-kerned-fit/`. No release PR/tag/publish is opened.
