@@ -13,9 +13,12 @@ pub fn install_independent_srcdoc_units(
     install_independent_tree(
         scope,
         if source_positions {
-            Tree::parse_srcdoc_utf16_with_source_positions(units)
+            Tree::parse_srcdoc_utf16_with_source_positions_and_options(
+                units,
+                LIVE_HTML_PARSE_OPTIONS,
+            )
         } else {
-            Tree::parse_srcdoc_utf16(units)
+            Tree::parse_srcdoc_utf16_with_options(units, LIVE_HTML_PARSE_OPTIONS)
         },
     );
 }

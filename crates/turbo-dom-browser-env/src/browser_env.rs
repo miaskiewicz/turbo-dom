@@ -980,19 +980,35 @@ impl Drop for DomScope {
     }
 }
 
+// Live HTML pages use the parser scripting flag, independently of script execution.
+const LIVE_HTML_PARSE_OPTIONS: turbo_dom_parser::rtdom::ParseOptions =
+    turbo_dom_parser::rtdom::ParseOptions { scripting: true };
+
+fn live_html_tree(html: &str) -> Tree {
+    Tree::parse_with_processing_instructions_and_options(html, LIVE_HTML_PARSE_OPTIONS)
+}
+
+fn live_html_units_tree(units: &[u16]) -> Tree {
+    Tree::parse_utf16_with_processing_instructions_and_options(units, LIVE_HTML_PARSE_OPTIONS)
+}
+
+fn live_positioned_html_tree(units: &[u16]) -> Tree {
+    Tree::parse_utf16_with_source_positions_and_processing_instructions_and_options(
+        units,
+        LIVE_HTML_PARSE_OPTIONS,
+    )
+}
+
 /// Install an independent native document in the current V8 context. The caller's
 /// document stays live, and callbacks route by their receiver's creation context.
 pub fn install_independent_html(scope: &mut v8::PinScope, html: &str) {
-    install_independent_tree(scope, Tree::parse_with_processing_instructions(html));
+    install_independent_tree(scope, live_html_tree(html));
 }
 pub fn install_independent_html_units(scope: &mut v8::PinScope, units: &[u16]) {
-    install_independent_tree(scope, Tree::parse_utf16_with_processing_instructions(units));
+    install_independent_tree(scope, live_html_units_tree(units));
 }
 pub fn install_independent_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
-    install_independent_tree(
-        scope,
-        Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-    );
+    install_independent_tree(scope, live_positioned_html_tree(units));
 }
 thread_local! { static XML_WINDOW_INSTALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 struct XmlWindowInstallGuard(bool);
@@ -1160,7 +1176,7 @@ fn parse_replacement_document<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     units: &[u16],
 ) -> (v8::Local<'s, v8::Object>, Vec<v8::Local<'s, v8::Object>>) {
-    let tree = Tree::parse_utf16_with_processing_instructions(units);
+    let tree = live_html_units_tree(units);
     let order = script_state::parse_order(&tree);
     let document = parse_html_tree_with(scope, tree, true, None);
     let _owner = DomScope::for_object(scope, document);
@@ -12565,7 +12581,7 @@ mod worker_scope;
 
 pub fn install_with_html(scope: &mut v8::PinScope, html: &str) {
     // A loaded page parses `<?target data?>` like Chrome (turbo-dom#135).
-    install_with_tree(scope, Tree::parse_with_processing_instructions(html));
+    install_with_tree(scope, live_html_tree(html));
 }
 
 thread_local! {
@@ -12667,10 +12683,7 @@ pub fn install_with_html_source_positions(scope: &mut v8::PinScope, html: &str) 
     install_with_utf16_source_positions(scope, &units);
 }
 pub fn install_with_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
-    install_with_tree(
-        scope,
-        Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-    );
+    install_with_tree(scope, live_positioned_html_tree(units));
 }
 fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
     // turbo-dom#385: a context the embedder tagged with `mark_worker_context` skips the
@@ -12950,7 +12963,7 @@ impl SnapshotWindow {
 /// as after any install. The thread's current DOM becomes this window's, as with any
 /// install. `None` when no blob could be built.
 pub fn install_from_snapshot(html: &str) -> Option<SnapshotWindow> {
-    install_tree_from_snapshot(Tree::parse_with_processing_instructions(html))
+    install_tree_from_snapshot(live_html_tree(html))
 }
 
 fn install_tree_from_snapshot(tree: Tree) -> Option<SnapshotWindow> {
