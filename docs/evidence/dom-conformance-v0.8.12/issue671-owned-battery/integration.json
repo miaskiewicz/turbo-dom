@@ -1,0 +1,18 @@
+{
+  "stage": "reviewed harness fix merged; final qualified-native issue acceptance pending",
+  "feature": "134527c24e6ae66102d5a60c899e521df191664d",
+  "sourceMerge": "254ae7271a76c12373f899a414a7e546f2b2cb7c",
+  "normalHook": {
+    "passed": 2816,
+    "failed": 0,
+    "skipped": 7,
+    "todo": 2,
+    "runtimeLines": 100,
+    "runtimeFunctions": 100,
+    "runtimeBranches": 97.53,
+    "rawSha256": "5b6b5ef5eb04fc131d0bc2ea681287e7ca7002beb68af4fe28628783dfe1d64c"
+  },
+  "userScope": "Exact on qualified native hosts; JS fallback limitation retained; no other target certification",
+  "issueClosed": false,
+  "domExpansionCredit": 0
+}

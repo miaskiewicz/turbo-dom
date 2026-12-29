@@ -66,6 +66,16 @@ The fallback retains its documented platform-object gaps. See the
 [collection host scope](../native-collections/README.md); no cross-platform
 native collection distribution is certified by the local prototype.
 
+The v0.8.12 DOMTokenList indexed-reflection guarantee has this same qualified
+native-backend scope. Its real engine handlers supply Chrome's quiet Reflect
+mutation behavior and the separate strict DOM readonly behavior; live values,
+brands and realm identity are checked. Plain JS fallback keeps safe live
+indices but cannot reproduce every Chrome exotic-object definition without
+violating JavaScript Proxy invariants. It retains that explicit gap rather than
+patching host Reflect/Object operations. Native capability must be probed;
+selecting a parser or Chrome policy alone does not qualify a missing host.
+See the [token-list proof and limits](evidence/dom-conformance-v0.8.12/issue671-owned-battery/README.md).
+
 With `observable` omitted, ordinary Windows activate the separate genuine
 Promise-reaction host only with an actual built-in native parser and a supported
 payload. `observable:false` disables it. `{ observable:true }` requires it and

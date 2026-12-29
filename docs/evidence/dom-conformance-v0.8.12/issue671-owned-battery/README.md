@@ -55,7 +55,11 @@ code in this change.
 
 `controls.json.gz` retains four complete fault-control capture sets, exact
 changed-source hashes, the portable witness source and its observed output.
-Historical batch7 proof is unchanged. Normal commit hook is still required.
+Historical batch7 proof is unchanged. The normal commit hook passed on
+`134527c24e6ae66102d5a60c899e521df191664d`: 2,816 passing tests, zero
+failures, seven existing optional skips and two existing TODOs; runtime
+line/function coverage 100%, branch coverage 97.53%. Two missing-asset guard
+failures were preserved before the untouched gate passed. No gate was bypassed.
 
 ## Remaining portable blocker
 
@@ -90,3 +94,14 @@ other runtime builds/platforms and forced JS retain the documented fallback.
 Changing that support contract needs actual host ports and their native branch
 coverage, not a pure-JS descriptor workaround. Therefore #671 remains partial
 and must not close from this battery-only fix.
+
+## Approved v0.8.12 availability scope
+
+The user selected exact behavior on qualified native hosts. Exact indexed
+reflection is promised only when the documented native backend is selected
+and its actual admitted binary/runtime configuration is available. The safe
+portable JS fallback remains explicit; universal pure-JS Chrome exotic-object
+parity is not promised. This does not certify new native targets or change
+fallback behavior. Final qualified native Chrome/strict battery attribution
+and a verified current Rust document-probe run are still pending. #671 stays
+open until that acceptance evidence is complete and its scope is recorded.
