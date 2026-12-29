@@ -1,0 +1,3903 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "f266cbb2135534d0a3cc4667b2a3d76305e1107459b0ac452a5596befb4f613a",
+  "viewport": [
+    400,
+    300
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "cases": [
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "clip",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,9.75px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "clip",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "clip",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10.25px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "inset",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20.25px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "inset",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "inset",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 19.75px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,9.75px 0,9.75px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10px 0,10px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10.25px 0,10.25px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "circle",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(4.875px at 4.875px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "circle",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5px at 5px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "kind": "circle",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5.125px at 5.125px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,9.75px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10.25px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20.25px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 19.75px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,9.75px 0,9.75px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10px 0,10px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10.25px 0,10.25px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(4.875px at 4.875px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5px at 5px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5.125px at 5.125px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "clip",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,9.75px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "clip",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "clip",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10.25px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "inset",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20.25px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "inset",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "inset",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 19.75px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,9.75px 0,9.75px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10px 0,10px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "polygon",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10.25px 0,10.25px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "circle",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(4.875px at 4.875px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "circle",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5px at 5px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "kind": "circle",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5.125px at 5.125px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            99,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            99.25,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            99.5,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            99.75,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            100,
+            95
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            100.25,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            100.5,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            100.75,
+            95
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            101,
+            95
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,9.75px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "clip",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip:rect(0,10.25px,30px,0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20.25px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 20px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "inset",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:inset(0 19.75px 0 0)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,9.75px 0,9.75px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10px 0,10px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "polygon",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:polygon(0 0,10.25px 0,10.25px 30px,0 30px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 9.75,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(4.875px at 4.875px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 10,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5px at 5px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "kind": "circle",
+      "right": 10.25,
+      "html": "<!doctype html><body style=\"margin:0\"><div id=owner style=\"position:absolute;left:100px;top:80px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0\"><div id=inner style=\"position:absolute;left:-10px;top:0;width:30px;height:30px;clip-path:circle(5.125px at 5.125px 15px)\"><div id=target style=\"position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red\"></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            91.63397499999999,
+            92.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            91.85048125,
+            92.615375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            92.0669875,
+            92.740375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            92.28349375,
+            92.865375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            92.5,
+            92.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            92.71650625,
+            93.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            92.9330125,
+            93.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            93.14951875,
+            93.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            93.36602500000001,
+            93.490375
+          ],
+          "hit": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2439 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "1756c165d324e794fae5e8003d5819d51a4e1c611fdabda5b7e4165645f90ed5",
+  "viewport": [
+    400,
+    300
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "cases": [
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "x",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:9.75px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "x",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:10px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110.25,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80.25,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "x",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:10.25px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110.5,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80.5,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "y",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:9.75px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.25,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.25,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "y",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:10px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.5,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "none",
+      "axis": "y",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:10.25px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.75,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.75,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:9.75px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          93.6937484741211,
+          85.375,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          52.71298599243164,
+          44.39423751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:10px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          93.9102554321289,
+          85.5,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          52.92949295043945,
+          44.51923751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:10.25px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          94.12676239013672,
+          85.625,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          53.145999908447266,
+          44.64423751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:9.75px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": true
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": true
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.375,
+          88.9437484741211,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.39423751831055,
+          47.96298599243164,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:10px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.25,
+          89.1602554321289,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.26923751831055,
+          48.17949295043945,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    },
+    {
+      "dpr": 1,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:10.25px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.125,
+          89.37676239013672,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.14423751831055,
+          48.395999908447266,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "x",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:9.75px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "x",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:10px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110.25,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80.25,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "x",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:10.25px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            109.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            109.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            109.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            110,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            110.25,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            110.5,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            110.75,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            111,
+            95.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            111.25,
+            95.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          10,
+          30
+        ],
+        "inner": [
+          110.5,
+          80.5,
+          30,
+          30
+        ],
+        "target": [
+          80.5,
+          50.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "y",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:9.75px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.25,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.25,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "y",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:10px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.5,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.5,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "none",
+      "axis": "y",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:none;transform-origin:0 0}#inner{position:absolute;left:0px;top:10.25px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            115.25,
+            89.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            115.25,
+            89.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            115.25,
+            90
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            115.25,
+            90.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            115.25,
+            90.5
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            115.25,
+            90.75
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            115.25,
+            91
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            115.25,
+            91.25
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            115.25,
+            91.5
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          100.25,
+          80.5,
+          30,
+          10
+        ],
+        "inner": [
+          100.25,
+          90.75,
+          30,
+          30
+        ],
+        "target": [
+          70.25,
+          60.75,
+          90,
+          90
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:9.75px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          93.6937484741211,
+          85.375,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          52.71298599243164,
+          44.39423751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:10px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          93.9102554321289,
+          85.5,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          52.92949295043945,
+          44.51923751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "x",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:10px;height:30px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:10.25px;top:0px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            100.544225,
+            97.990375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            100.76073125,
+            98.115375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            100.9772375,
+            98.240375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            101.19374375,
+            98.365375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            101.41025,
+            98.490375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            101.62675625,
+            98.615375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            101.8432625,
+            98.740375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            102.05976875,
+            98.865375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            102.276275,
+            98.990375
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          85.25,
+          80.5,
+          23.660255432128906,
+          30.980758666992188
+        ],
+        "inner": [
+          94.12676239013672,
+          85.625,
+          40.98076629638672,
+          40.98075866699219
+        ],
+        "target": [
+          53.145999908447266,
+          44.64423751831055,
+          122.94229125976562,
+          122.94227600097656
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 9.75,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:9.75px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": true
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": true
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": true
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": true
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.375,
+          88.9437484741211,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.39423751831055,
+          47.96298599243164,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 10,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:10px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.25,
+          89.1602554321289,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.26923751831055,
+          48.17949295043945,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    },
+    {
+      "dpr": 2,
+      "transform": "rotate(30deg)",
+      "axis": "y",
+      "start": 10.25,
+      "html": "<!doctype html><style>body{margin:0}#owner{position:absolute;left:100.25px;top:80.5px;width:30px;height:10px;overflow:hidden;transform:rotate(30deg);transform-origin:0 0}#inner{position:absolute;left:0px;top:10.25px;width:30px;height:30px;overflow:hidden}#target{position:absolute;left:-30px;top:-30px;width:90px;height:90px;background:red}</style><div id=owner><div id=inner><div id=target></div></div></div>",
+      "points": [
+        {
+          "delta": -1,
+          "point": [
+            108.740375,
+            95.794225
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.75,
+          "point": [
+            108.615375,
+            96.01073125
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.5,
+          "point": [
+            108.490375,
+            96.2272375
+          ],
+          "hit": false
+        },
+        {
+          "delta": -0.25,
+          "point": [
+            108.365375,
+            96.44374375
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0,
+          "point": [
+            108.240375,
+            96.66025
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.25,
+          "point": [
+            108.115375,
+            96.87675625
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.5,
+          "point": [
+            107.990375,
+            97.09326250000001
+          ],
+          "hit": false
+        },
+        {
+          "delta": 0.75,
+          "point": [
+            107.865375,
+            97.30976875
+          ],
+          "hit": false
+        },
+        {
+          "delta": 1,
+          "point": [
+            107.740375,
+            97.526275
+          ],
+          "hit": false
+        }
+      ],
+      "rects": {
+        "owner": [
+          95.25,
+          80.5,
+          30.980758666992188,
+          23.660255432128906
+        ],
+        "inner": [
+          80.125,
+          89.37676239013672,
+          40.98075866699219,
+          40.98076629638672
+        ],
+        "target": [
+          39.14423751831055,
+          48.395999908447266,
+          122.94227600097656,
+          122.94229125976562
+        ]
+      }
+    }
+  ]
+}

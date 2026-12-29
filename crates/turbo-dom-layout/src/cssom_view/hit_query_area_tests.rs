@@ -8,6 +8,12 @@ const PROBE: &str = include_str!("../../../../scripts/hit-query-area-chrome-cont
 const CONTROL: &str = include_str!("../../tests/fixtures/hit-query-area-chrome158.json");
 const SCROLL_PROBE: &str = include_str!("../../../../scripts/hit-query-scroll-chrome-control.mjs");
 const SCROLL_CONTROL: &str = include_str!("../../tests/fixtures/hit-query-scroll-chrome158.json");
+const OPPOSING_PROBE: &str =
+    include_str!("../../../../scripts/hit-query-opposing-chrome-control.mjs");
+const OPPOSING_CONTROL: &str =
+    include_str!("../../tests/fixtures/hit-query-opposing-chrome158.json");
+const MIXED_PROBE: &str = include_str!("../../../../scripts/hit-query-mixed-chrome-control.mjs");
+const MIXED_CONTROL: &str = include_str!("../../tests/fixtures/hit-query-mixed-chrome158.json");
 
 fn control(source: &str, probe: &str, count: usize) -> Value {
     let data: Value = serde_json::from_str(source).unwrap();
@@ -122,4 +128,121 @@ fn public_clip_query_rejects_collapsed_and_unrepresentable_frames() {
             "{transform}"
         );
     }
+}
+
+#[test]
+fn opposing_fractional_clip_queries_match_chrome158() {
+    let data = control(OPPOSING_CONTROL, OPPOSING_PROBE, 24);
+    for case in data["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let (tree, snapshot, styles) = testing::layout_with_fonts(
+            html,
+            stylesheet(html),
+            (400.0, 300.0),
+            Some(1.0),
+            |_| {},
+            &crate::test_support::fixture_fonts(),
+        );
+        let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+        for point in case["points"].as_array().unwrap() {
+            let xy = [
+                point["point"][0].as_f64().unwrap(),
+                point["point"][1].as_f64().unwrap(),
+            ];
+            let got = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), xy).unwrap();
+            assert_eq!(
+                got.contains(&target),
+                point["hit"].as_bool().unwrap(),
+                "{} {} {}: {point}",
+                case["transform"],
+                case["axis"],
+                case["start"]
+            );
+        }
+    }
+}
+
+#[test]
+fn mixed_rectangles_match_and_unproved_shapes_report_their_actual_status() {
+    let data = control(MIXED_CONTROL, MIXED_PROBE, 48);
+    let mut rows = Vec::new();
+    for (index, case) in data["cases"].as_array().unwrap().iter().enumerate() {
+        let (tree, snapshot, styles) = testing::certified_clip_layout_in_viewport(
+            case["html"].as_str().unwrap(),
+            (400.0, 300.0),
+        );
+        let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+        for point in case["points"].as_array().unwrap() {
+            let xy = [
+                point["point"][0].as_f64().unwrap(),
+                point["point"][1].as_f64().unwrap(),
+            ];
+            let expected = point["hit"].as_bool().unwrap();
+            let result = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), xy);
+            let status = mixed_status(&result, target, expected, case["kind"] == "clip");
+            rows.push(serde_json::json!({"case":index,"kind":case["kind"],"point":xy,"chromeHit":expected,"native":format!("{result:?}"),"status":status}));
+        }
+    }
+    assert_eq!(rows.len(), 432);
+    println!("MIXED_QUERY_RAW={}", serde_json::to_string(&rows).unwrap());
+}
+
+fn mixed_status(
+    result: &Result<Vec<crate::layout_snapshot::SourceId>, String>,
+    target: crate::layout_snapshot::SourceId,
+    expected: bool,
+    rectangle: bool,
+) -> &'static str {
+    match result {
+        Ok(hits) => {
+            let actual = hits.contains(&target);
+            if rectangle {
+                assert_eq!(actual, expected, "legacy rectangle");
+            }
+            assert!(!actual || expected, "new false positive");
+            if actual == expected {
+                "PASS"
+            } else {
+                "XFAIL-existing-point-shape-edge"
+            }
+        }
+        Err(error) => {
+            assert!(!rectangle, "legacy rectangle must be supported");
+            assert_eq!(error, "native mixed clip query intersection unavailable");
+            "UNSUPPORTED"
+        }
+    }
+}
+
+fn query_budget_layout(
+    depth: usize,
+    leaves: usize,
+) -> (
+    turbo_dom::Tree,
+    crate::layout_snapshot::LayoutSnapshot,
+    super::scroll::SourceStyles,
+) {
+    let html = format!(
+        "<!doctype html><body style='margin:0'>{}{}{}</body>",
+        "<div class=clip>".repeat(depth),
+        "<i class=leaf></i>".repeat(leaves),
+        "</div>".repeat(depth)
+    );
+    testing::layout_with_fonts(&html,".clip{position:relative;width:10px;height:10px;overflow:hidden}.leaf{position:absolute;left:0;top:0;width:20px;height:20px}",(400.0,300.0),Some(1.0),|_|{},&crate::test_support::fixture_fonts())
+}
+
+#[test]
+fn ordinary_live_node_bound_fits_and_nested_query_work_is_bounded() {
+    let leaves = crate::live::MAX_NODES - 16;
+    let (_tree, snapshot, styles) = query_budget_layout(1, leaves);
+    assert!(snapshot.sources().len() > crate::live::MAX_NODES - 32);
+    let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [5.0, 5.0]).unwrap();
+    assert!(hits.len() >= leaves);
+    let (_tree, snapshot, styles) = query_budget_layout(32, 100);
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [5.0, 5.0]).is_ok());
+    let (_tree, snapshot, styles) = query_budget_layout(32, 2000);
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [5.0, 5.0]).unwrap_err(),
+        "native hit clip query budget exceeded"
+    );
 }
