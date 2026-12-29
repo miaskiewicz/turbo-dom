@@ -239,6 +239,7 @@ fn logical_point(owner: &Fragment, mode: WritingMode, (px, py): (f32, f32)) -> (
     match mode {
         WritingMode::HorizontalTb => (owner.x + px, owner.y + py),
         WritingMode::VerticalLr => (owner.x + py, owner.y + px),
+        WritingMode::SidewaysLr => (owner.x + owner.width - py, owner.y + px),
         WritingMode::VerticalRl => (owner.x + py, owner.y + owner.height - px),
     }
 }
@@ -310,7 +311,7 @@ fn chevron(frag: &Fragment, mode: WritingMode) -> Fragment {
     let quarter = std::f32::consts::FRAC_PI_4;
     let angle = match mode {
         WritingMode::HorizontalTb => quarter,
-        WritingMode::VerticalLr => -quarter,
+        WritingMode::VerticalLr | WritingMode::SidewaysLr => -quarter,
         WritingMode::VerticalRl => 3.0 * quarter,
     };
     let centre = (frag.x + frag.width - 7.0, frag.y + frag.height / 2.0 - 1.5);
@@ -684,6 +685,20 @@ mod tests {
         INDETERMINATE_ATTR, METER_SHADOW_VALUE, METER_TRACK, OPTIMUM, SUBOPTIMAL, SWATCH, TRACK,
         WHITE,
     };
+
+    #[test]
+    fn sideways_lr_native_control_point_uses_reversed_inline_axis() {
+        let mut owner = galley("<input type=checkbox checked style='writing-mode:sideways-lr'>");
+        (owner.x, owner.y, owner.width, owner.height) = (7.0, 11.0, 50.0, 40.0);
+        assert_eq!(
+            super::logical_point(&owner, super::WritingMode::SidewaysLr, (3.0, 5.0)),
+            (52.0, 14.0)
+        );
+        assert_eq!(
+            super::logical_point(&owner, super::WritingMode::SidewaysLr, (0.0, 50.0)),
+            (7.0, 11.0)
+        );
+    }
 
     /// Every box fragment of `body` laid out at 400px: `(x, y, w, h, background,
     /// right border colour and width, top-left radius, turned)`.

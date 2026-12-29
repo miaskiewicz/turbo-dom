@@ -1159,6 +1159,113 @@ fn grid_snapshot_with_proof(html: &str) -> Result<LayoutSnapshot, LiveError> {
     grid_snapshot_with_proof_and_styles(html).map(|(snapshot, _)| snapshot)
 }
 
+#[test]
+fn vertical_fixed_0812_geometry_matches_independent_chrome158() {
+    use crate::cssom_view::{hit, metrics};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-vertical-0812-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-vertical-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 240);
+    let mut failures = Vec::new();
+    for case in oracle["cases"].as_array().unwrap() {
+        let owner = format!("display:{};position:absolute;left:40px;top:30px;width:100px;height:80px;writing-mode:{};direction:{};transform:{};transform-origin:0 0;overflow:hidden",case["display"].as_str().unwrap(),case["mode"].as_str().unwrap(),case["direction"].as_str().unwrap(),case["transform"].as_str().unwrap());
+        let child = format!(
+            "position:fixed;{};width:20px;height:10px",
+            case["inset"].as_str().unwrap()
+        );
+        let html = format!("<!doctype html><body style='margin:0;font:16px/18px Arial'><div id=p style='{owner}'><div id=c style='{child}'></div></div><div id=unrelated>text</div></body>");
+        let (snapshot, styles) = match grid_snapshot_with_proof_and_styles(&html) {
+            Ok(value) => value,
+            Err(error) => {
+                failures.push(format!("{owner};{child}: {error:?}"));
+                continue;
+            }
+        };
+        let tree = Tree::parse(&html);
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (name, key) in [("p", "parent"), ("c", "child")] {
+            let rect = metrics::element_geometry(&snapshot, id(name))
+                .unwrap()
+                .bounds;
+            let got = [rect.x, rect.y, rect.width, rect.height];
+            let want = case[key].as_array().unwrap();
+            assert!(
+                got.into_iter()
+                    .zip(want)
+                    .all(|(a, b)| (f64::from(a) - b.as_f64().unwrap()).abs() < 0.001),
+                "{case}: {name} got{got:?}"
+            );
+        }
+        let r = case["child"].as_array().unwrap();
+        let point = [
+            r[0].as_f64().unwrap() + r[2].as_f64().unwrap() / 2.0,
+            r[1].as_f64().unwrap() + r[3].as_f64().unwrap() / 2.0,
+        ];
+        let hits = hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), point).unwrap();
+        assert_eq!(hits.first() == Some(&id("c")), case["hit"] == "c", "{case}");
+        assert!(metrics::element_geometry(&snapshot, id("unrelated")).is_ok());
+    }
+    assert!(
+        failures.is_empty(),
+        "{} refused controls; first: {}",
+        failures.len(),
+        failures.first().map_or("", String::as_str)
+    );
+}
+
+#[test]
+fn vertical_fixed_0812_rejects_stale_style_and_source_witnesses() {
+    use crate::cssom_view::scroll;
+    use std::collections::BTreeMap;
+    let html = "<!doctype html><body style='margin:0'><div id=p style='position:absolute;left:40px;top:30px;width:100px;height:80px;writing-mode:vertical-rl;transform:translate(10px,20px);overflow:hidden'><div id=c style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div></div></body>";
+    let tree = Tree::parse(html);
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let (snapshot, original) = grid_snapshot_with_proof_and_styles(html).unwrap();
+    let fixed = id("c");
+    assert!(scroll::scroll_translation(&snapshot, &original, fixed, &BTreeMap::new()).is_ok());
+    for (name, property, value) in [
+        ("p", "writing-mode", "vertical-lr"),
+        ("p", "width", "120px"),
+        ("p", "transform", "translate(11px,20px)"),
+        ("p", "font-size", "20px"),
+        ("c", "left", "6px"),
+    ] {
+        let (_, mut styles) = grid_snapshot_with_proof_and_styles(html).unwrap();
+        styles
+            .get_mut(&id(name))
+            .unwrap()
+            .style
+            .set(property, value.into());
+        assert!(
+            scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err(),
+            "changed {name}/{property} cannot reuse the old proof"
+        );
+    }
+    let (_, mut styles) = grid_snapshot_with_proof_and_styles(html).unwrap();
+    styles.get_mut(&fixed).unwrap().parent = None;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    let (_, mut styles) = grid_snapshot_with_proof_and_styles(html).unwrap();
+    styles.remove(&fixed);
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    assert!(scroll::scroll_translation(&snapshot, &original, fixed, &BTreeMap::new()).is_ok());
+}
+
 fn grid_snapshot_with_proof_and_styles(
     html: &str,
 ) -> Result<(LayoutSnapshot, crate::cssom_view::scroll::SourceStyles), LiveError> {

@@ -445,6 +445,7 @@ fn grid_witness_element(element: &crate::StyledElement) -> bool {
             || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(element)))
         || (display == crate::layout::value::Display::InlineFlex
             && crate::layout_snapshot::fixed_containing::safe_inline_flex_parent(element))
+        || crate::layout_snapshot::fixed_containing::vertical_fixed_leaf_owner(element)
 }
 fn enqueue_grid_children<'a>(
     element: &'a crate::StyledElement,

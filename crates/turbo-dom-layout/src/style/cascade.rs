@@ -944,6 +944,7 @@ fn logical_margin_sides(style: &ComputedStyle) -> [usize; 4] {
         WritingMode::HorizontalTb => [0, 2, 3, 1],
         WritingMode::VerticalRl => [1, 3, 0, 2],
         WritingMode::VerticalLr => [3, 1, 0, 2],
+        WritingMode::SidewaysLr => [3, 1, 2, 0],
     };
     if style
         .get("direction")
@@ -1310,13 +1311,7 @@ fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'stati
                 "inset-inline-end" => 3,
                 _ => return None,
             };
-            let mut sides = logical_margin_sides(style);
-            if style
-                .get("writing-mode")
-                .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"))
-            {
-                sides.swap(2, 3);
-            }
+            let sides = logical_margin_sides(style);
             return Some(["top", "right", "bottom", "left"][sides[logical]]);
         }
     };
