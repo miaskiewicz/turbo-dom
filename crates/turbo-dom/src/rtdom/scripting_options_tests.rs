@@ -101,28 +101,30 @@ fn scripting_options_srcdoc_preserves_no_quirks_with_both_policies() {
 
 #[test]
 fn scripting_options_raw_units_keep_lone_surrogates_bom_and_pi_text() {
-    let mut payload = "<b id=hidden>".encode_utf16().collect::<Vec<_>>();
-    payload.extend([0xd800, 0x61, 0xdc00, 0xfeff]);
-    payload.extend("\u{f0000}<?raw text?></b>".encode_utf16());
-    let mut units = "<!doctype html><body><noscript id=off>"
-        .encode_utf16()
-        .collect::<Vec<_>>();
-    units.extend(&payload);
-    units.extend("</noscript><p id=after>end</p>".encode_utf16());
-    let options = ParseOptions { scripting: true };
-    for tree in [
-        Tree::parse_utf16_with_options(&units, options),
-        Tree::parse_utf16_with_processing_instructions_and_options(&units, options),
-        Tree::parse_utf16_with_source_positions_and_processing_instructions_and_options(
-            &units, options,
-        ),
-    ] {
-        let node = element(&tree, "off").unwrap();
-        assert_eq!(tree.text_content_utf16(node), payload);
-        assert!(element(&tree, "hidden").is_none());
-        assert!(tree
-            .handles()
-            .all(|node| tree.node_type(node) != NodeType::ProcessingInstruction));
+    for code_units in [vec![0xfeff], vec![0xd800, 0x61, 0xdc00, 0xfeff]] {
+        let mut payload = "<b id=hidden>".encode_utf16().collect::<Vec<_>>();
+        payload.extend(code_units);
+        payload.extend("\u{f0000}<?raw text?></b>".encode_utf16());
+        let mut units = "<!doctype html><body><noscript id=off>"
+            .encode_utf16()
+            .collect::<Vec<_>>();
+        units.extend(&payload);
+        units.extend("</noscript><p id=after>end</p>".encode_utf16());
+        let options = ParseOptions { scripting: true };
+        for tree in [
+            Tree::parse_utf16_with_options(&units, options),
+            Tree::parse_utf16_with_processing_instructions_and_options(&units, options),
+            Tree::parse_utf16_with_source_positions_and_processing_instructions_and_options(
+                &units, options,
+            ),
+        ] {
+            let node = element(&tree, "off").unwrap();
+            assert_eq!(tree.text_content_utf16(node), payload);
+            assert!(element(&tree, "hidden").is_none());
+            assert!(tree
+                .handles()
+                .all(|node| tree.node_type(node) != NodeType::ProcessingInstruction));
+        }
     }
 }
 

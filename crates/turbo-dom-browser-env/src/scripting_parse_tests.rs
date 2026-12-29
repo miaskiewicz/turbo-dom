@@ -219,3 +219,77 @@ fn scripting_parse_dynamic_noscript_keeps_normal_script_admission() {
     assert_eq!(evaluate(scope, "String(dynamicRan)"), "1");
     reset();
 }
+
+fn original_wpt(scope: &mut v8::PinScope) -> serde_json::Value {
+    use sha2::{Digest, Sha256};
+    let html = include_str!(
+        "../tests/fixtures/scripting-options/domparsing/DOMParser-parseFromString-html.html"
+    );
+    let harness = include_str!("../tests/fixtures/scripting-options/resources/testharness.js");
+    let report = include_str!("../tests/fixtures/scripting-options/resources/testharnessreport.js");
+    for (source, expected) in [
+        (
+            html,
+            "2182f12266e5bafb2e1dacbd649b1bc067deab5c3a65b6bd9ae6e2e90c071e85",
+        ),
+        (
+            harness,
+            "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        ),
+        (
+            report,
+            "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+        ),
+    ] {
+        assert_eq!(format!("{:x}", Sha256::digest(source.as_bytes())), expected);
+    }
+    // Test host pumps only zero-delay tasks. These original tests are synchronous.
+    evaluate(
+        scope,
+        r#"globalThis.__wptTasks=[];globalThis.__wptResult={tests:[],complete:null};globalThis.setTimeout=(fn,delay=0,...args)=>{const task={fn,delay,args,live:true};__wptTasks.push(task);return __wptTasks.length};globalThis.clearTimeout=id=>{if(__wptTasks[id-1])__wptTasks[id-1].live=false};'host-ready'"#,
+    );
+    let source = Tree::parse(html);
+    let scripts = source
+        .handles()
+        .filter(|&node| source.local_name(node) == Some("script"))
+        .collect::<Vec<_>>();
+    assert_eq!(scripts.len(), 3);
+    for node in scripts {
+        match source.get_attribute(node, "src") {
+            Some("/resources/testharness.js") => {
+                evaluate(scope, harness);
+                evaluate(scope, "setup({output:false,explicit_done:true});add_result_callback(t=>__wptResult.tests.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((tests,status)=>{__wptResult.complete={status:status.status,message:status.message,count:tests.length}});'callbacks-ready'");
+            }
+            Some("/resources/testharnessreport.js") => {
+                evaluate(scope, report);
+            }
+            Some(other) => panic!("unreviewed WPT resource {other}"),
+            None => {
+                evaluate(scope, &source.text_content(node));
+            }
+        }
+    }
+    let result = evaluate(scope, "dispatchEvent(new Event('load'));done();for(let i=0;i<__wptTasks.length;i++){if(i>=100)throw Error('unit task budget');const task=__wptTasks[i];if(task.live&&Number(task.delay)===0){task.live=false;task.fn(...task.args)}}JSON.stringify(__wptResult)");
+    serde_json::from_str(&result).unwrap()
+}
+
+#[test]
+fn scripting_parse_original_wpt_domparser_keeps_scripting_disabled() {
+    tests::init_v8();
+    for mode in [DomConformance::Spec, DomConformance::Chrome158] {
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        set_dom_conformance(scope, mode);
+        install_with_html_checked(scope, "<!doctype html><body>");
+        let result = original_wpt(scope);
+        eprintln!("original DOMParser WPT {mode:?}: {result}");
+        assert_eq!(result["complete"]["status"], 0, "{result}");
+        assert_eq!(result["complete"]["count"], 10, "{result}");
+        let tests = result["tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 10);
+        assert!(tests.iter().all(|test| test["status"] == 0), "{result}");
+        reset();
+    }
+}
