@@ -9,8 +9,8 @@ pub(super) fn intersects(
     translation: [f32; 2],
     point: [f64; 2],
 ) -> bool {
-    let area = (a * d - b * c) * f64::from(rect.width) * f64::from(rect.height);
-    if area == 0.0 || !area.is_finite() {
+    let determinant = a * d - b * c;
+    if determinant == 0.0 || !determinant.is_finite() || rect.width == 0.0 || rect.height == 0.0 {
         return false;
     }
     let [x, y] = point.map(|value| (value * 64.0).floor() / 64.0 + 0.5);
