@@ -347,7 +347,7 @@ The diagnostic/control commit's normal hook passed2,816 tests with zero failures
 seven existing skips and two TODOs. Current release scope is25 eligible issues:
 17 closed,8 open. The later200+ distinct new DOM WPT expansion remains pending.
 
-## #676 partial WPT triage and enumeration repair
+## #676 initial WPT triage and enumeration repair
 
 The first64 original variants from the frozen401 selection have source-specific
 fresh Chrome158 and npm native/WASM reports in both conformance modes. Packets
@@ -397,3 +397,11 @@ The relevant unchanged original CSS WPT is captured through four genuine npm del
 ## #668 bounded target-query repair
 
 Border-box target admission now uses the reviewed Chrome158 point-query area, while public strict `contains()` and ancestor/viewport logic stay unchanged. All123scoped units pass, including the50,000-node/nested budget regression. Complete new-helper/parent/square scope has85/85UNIT lines and20/20source arms; strict Layout all-target Clippy and complexity9 pass. All5,692target controls match with0newfalsehits;10oldclipfalsehits and unchangedviewport gaps stay explicit. Full#668 remains open. See `docs/evidence/dom-conformance-v0.8.12/issue668-target-query/`.
+
+## #676 complete current-source WPT triage
+
+The completed frozen401 ledger retains47048 original subtest identities and35 immutable five-lane packets. The current-source join replays61 earlier variants in four npm lanes and joins the already-current captures by exact runtime/binding bytes; it does not pretend all captures were made at one final Git HEAD. Native Chrome-profile outcomes match the independent Chrome158 outcomes, including319 shared raw failures. Strict mode retains192 raw failures explained by the pinned current standards/proposal review. Default WASM has14 unsupported Observable URLs and seven additional executed Chrome-profile collection failures; provisional XML/realm hosts keep their explicit limits.
+
+The native strict collection own-key ordering gap remains open as [#697](https://github.com/miaskiewicz/turbo-dom/issues/697) in v0.9.0. The measured Proxy workaround was rejected for real callback and write regressions; the carrier route needs a matching runtime Receiver/delegation capability. No rejected product code is merged and no universal fork-only theorem is claimed. See the [complete triage disposition](evidence/dom-conformance-v0.8.12/issue676-triage-complete/DISPOSITION.md), [current-source join](evidence/dom-conformance-v0.8.12/issue676-current-source-join/README.md) and [normative classification](evidence/dom-conformance-v0.8.12/issue676-current-normative-review/README.md).
+
+This completes19 of26 eligible release issues; seven remain: #615, #667, #668, #670, #672, #673 and #674. GitHub closure follows the verified release-branch push. Replaying these shipped original variants earns zero credit toward the later200+ distinct new DOM WPT expansion. No release PR, tag or publication is opened.
