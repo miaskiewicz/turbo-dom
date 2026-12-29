@@ -68,6 +68,8 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 | [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Fixed/merged/pushed batch9:15Chrome pixel cases,2original WPTs through Rust/npm modes,100%changed unit coverage; actual Surf baseline9red/candidate18green through both screenshot APIs+realshim; closed after verified push |
 
+| [#696](https://github.com/miaskiewicz/turbo-dom/issues/696) | Parse script-enabled live HTML roots with the correct noscript semantics | Added to v0.8.12 at the user's request from Surf acceptance; producer reproduction and implementation pending, no consumer pin change |
+
 ## Review and validation record
 
 PR #692 original head: `e17234235e1fc50f00b561ae03ca03a2a24b08d6`. Isolated review checkout: `/Users/grzegorz/.codex/worktrees/pr692-adversarial/turbo-dom`. Two adversarial rounds and fixes are complete; local merges61211ffd4/e50724cb3 include the reviewed code. See the batch1 review/evidence below.
@@ -344,3 +346,24 @@ retains all raw IDL failures, host-version boundaries and excluded attempts.
 The diagnostic/control commit's normal hook passed2,816 tests with zero failures,
 seven existing skips and two TODOs. Current release scope is25 eligible issues:
 17 closed,8 open. The later200+ distinct new DOM WPT expansion remains pending.
+
+## #676 current-source WPT triage underway
+
+The first six original variants now match pinned Chrome158 across npm's native
+and WASM parsers in both Chrome and strict modes:2,352 exact subtest names and
+statuses per configuration,30 complete reports, zero raw failures. The
+[sealed packet](evidence/dom-conformance-v0.8.12/issue676-batch1/README.md)
+retains all sources, delivery checks and host classifications. These are six
+already-shipped variants from the frozen401 selection, not a full rerun,
+completion of #676 or credit toward the later200+ additional DOM variants.
+No production runtime change was needed for these six files.
+
+## #696 added to the release queue
+
+The user requested that Surf's newly reproduced live-root noscript parser gap
+be tracked in v0.8.12. The issue's initial Chrome159 result remains159-scoped;
+its isolated Chrome158 control and native producer fix are pending. A private
+Tree mutation, stripped HTML or blanket dynamic noscript script block is not
+an accepted replacement for the parser's scripting semantics. The published
+consumer SDK and pin remain unchanged. Current release scope is26 eligible
+issues:17 closed and9 open. No v0.8.12 PR is open.
