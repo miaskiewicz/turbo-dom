@@ -9,7 +9,7 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Fetch origin/main and create local release branch.
 - [x] Snapshot all 29 open issues and their comments.
 - [x] Read and save issue comments; classify fork dependencies.
-- [x] Assign initial26 eligible issues to GitHub v0.8.12; initially defer #613/#682/#680 after supported-SDK review. #682 has since returned for the bounded no-fork investigation below.
+- [x] Assign26 eligible issues to GitHub v0.8.12; defer #613/#682/#680 after supported-SDK review. The later #682 no-fork experiment below was tested and rejected before returning it to v0.9.0.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
@@ -54,7 +54,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Fixed and merged in batch 6; exact typed bridge through8Mi UTF-16 units, fail-closed beyond limit, Rust/npm/WASM/combined controls |
 | [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
-| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Returned to v0.8.12 for supported native-delegation investigation; receiver accessor absent, but no fork requirement is proved; open, no fix claimed |
+| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Current-native-SDK blocker; tested delegation fixes72 inherited mismatches but introduces18 regressions; failed patch unmerged, issue open on v0.9.0 with exact evidence |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
@@ -290,3 +290,23 @@ claimed and no SDK rebuild was made. Original direct/inherited/Proxy writes,
 brands, document.all, snapshots and shared WPT failures remain acceptance gates.
 There are now27 release issues:17 closed and10 open; only #613 and #680 remain
 in the fork-deferred milestone. See the [milestone decision](https://github.com/miaskiewicz/turbo-dom/issues/682#issuecomment-8192103042).
+
+## #682 current-SDK experiment rejected
+
+The requested recheck briefly returned #682 to v0.8.12 for an actual supported
+native-delegation experiment. Fresh Chrome225-row controls and current-equivalent
+Rust baseline were retained in both modes. Normal and snapshot native tests
+proved the candidate fixes72 inherited cases but regresses18 previously passing
+direct-write/boundary results per profile. No red production code was merged.
+
+For the current native representation, preserving those results needs a supported
+actual-receiver input alongside should-throw mode. The matching Rust/C/public V8
+callback interface lacks it. Simple Proxy aliases also break document.all object
+kind, and JS accessors do not preserve readonly data descriptors and Reflect.set
+results. No safe complete current-API alternative was established. Under the
+user's frozen-fork release rule, #682 returned OPEN to v0.9.0. This is a practical
+SDK blocker, not a proof against every imaginable future architecture. The exact
+failed design is retained at local checkpoint58ec89978 and in
+[issue682-sdk-boundary/README.md](evidence/dom-conformance-v0.8.12/issue682-sdk-boundary/README.md).
+The failed prototype earns no coverage pass, issue closure or new DOM WPT credit.
+Current release scope is26 eligible issues:17 closed and9 open.
