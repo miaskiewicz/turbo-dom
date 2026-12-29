@@ -16734,6 +16734,10 @@ mod perf_gates_tests;
 #[cfg(test)]
 #[path = "document_stream_tests.rs"]
 mod document_stream_tests;
+
+#[cfg(test)]
+#[path = "scripting_parse_tests.rs"]
+mod scripting_parse_tests;
 #[cfg(test)]
 #[path = "selector_clone_oracle_tests.rs"]
 mod selector_clone_oracle_tests;
