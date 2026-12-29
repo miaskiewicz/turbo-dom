@@ -243,6 +243,7 @@ fn original_wpt(scope: &mut v8::PinScope) -> serde_json::Value {
     ] {
         assert_eq!(format!("{:x}", Sha256::digest(source.as_bytes())), expected);
     }
+    install_with_html_checked(scope, html);
     // Test host pumps only zero-delay tasks. These original tests are synchronous.
     evaluate(
         scope,
@@ -282,7 +283,6 @@ fn scripting_parse_original_wpt_domparser_keeps_scripting_disabled() {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         set_dom_conformance(scope, mode);
-        install_with_html_checked(scope, "<!doctype html><body>");
         let result = original_wpt(scope);
         eprintln!("original DOMParser WPT {mode:?}: {result}");
         assert_eq!(result["complete"]["status"], 0, "{result}");
