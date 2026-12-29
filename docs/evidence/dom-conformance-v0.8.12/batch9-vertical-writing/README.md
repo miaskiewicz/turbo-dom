@@ -73,7 +73,9 @@ raw line/branch maps, selected test results and the collector script are saved.
 
 Strict layout/raster all-target Clippy and browser-env library Clippy pass.
 Formatting, CC9, JS checks and whitespace checks pass. The normal commit hook
-runs separately and its result is recorded after completion.
+passes: 2,816 tests, zero failures, seven existing optional skips and two
+existing TODOs; runtime line/function coverage 100%, branch coverage 97.53%.
+Feature commit: `8106cfac76d41da6abb173015beabb4d1b5b465f`.
 
 The browser-env original static-capture test predates the final certificate-only
 `br` refusal and cheap-first predicate reorder. Its DOM serialization code and

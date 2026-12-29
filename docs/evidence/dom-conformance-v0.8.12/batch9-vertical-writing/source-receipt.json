@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "stage": "tested bounded increment; pending normal commit hook and release merge/push; do not close #668 or #674",
+  "stage": "tested and committed bounded increment; pending verified release merge/push; #668/#674 remain open",
   "base": "8100a83a58f98886c93246902fd56223fc9d7c97",
   "issues": [
     668,
@@ -142,5 +142,17 @@
     "Complete #668/#674 acceptance; no closure from bounded controls"
   ],
   "domExpansionCredit": 0,
-  "rawEvidence": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch9-668"
+  "rawEvidence": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch9-668",
+  "featureCommit": "8106cfac76d41da6abb173015beabb4d1b5b465f",
+  "normalCommitHook": {
+    "passed": 2816,
+    "failed": 0,
+    "existingSkips": 7,
+    "existingTodos": 2,
+    "runtimeLines": 100,
+    "runtimeFunctions": 100,
+    "runtimeBranches": 97.53,
+    "durationMs": 65252.599792,
+    "bypassed": false
+  }
 }
