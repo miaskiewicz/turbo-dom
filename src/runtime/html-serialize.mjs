@@ -1,4 +1,4 @@
-import {readPrivateElementAttributes,readPrivateElementNamespace} from './dom.mjs';
+import {readPrivateElementAttributes,readPrivateElementNamespace,readPrivateDocumentTypeIdentity} from './dom.mjs';
 // HTML serialization for innerHTML / outerHTML (WHATWG-ish fragment serializer).
 
 // HTML "serializes as void" (Chrome 156 includes the legacy basefont / bgsound / frame / keygen).
@@ -158,7 +158,26 @@ function serializeText(node,out,xml) {
   const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
   out.push(!xml && RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data, xml));
 }
+const doctypeIndexOf = String.prototype.indexOf, doctypeApply = Reflect.apply;
+function serializeDoctypeId(value, standard) {
+  // DOM-DEVIATION:xml-doctype-id-quotes: Chrome158 retains raw double quotes.
+  const quote = standard && doctypeApply(doctypeIndexOf, value, ['"']) >= 0 ? "'" : '"';
+  return quote + value + quote;
+}
+function serializeXmlDoctype(identity) {
+  let value = '<!DOCTYPE ' + identity.name;
+  if (identity.publicId !== '') value += ' PUBLIC ' + serializeDoctypeId(identity.publicId, identity.standardQuotes);
+  if (identity.systemId !== '') {
+    if (identity.publicId === '') value += ' SYSTEM';
+    value += ' ' + serializeDoctypeId(identity.systemId, identity.standardQuotes);
+  }
+  return value + '>';
+}
 function serializeNode(node, out, xml, namespaces) {
+  if (xml) {
+    const identity = readPrivateDocumentTypeIdentity(node);
+    if (identity !== null) { out.push(serializeXmlDoctype(identity)); return; }
+  }
   switch (node.nodeType) {
     case 1: // element
       serializeElement(node, out, xml, namespaces);

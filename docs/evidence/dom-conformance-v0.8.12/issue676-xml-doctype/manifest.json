@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "packetSha256": "0c2789a86374565563886045924a32d61ea41d1940c180a34e55e98468233faf",
+  "sourceHashes": {
+    "src/runtime/dom.mjs": "d472e1befe551436fbbaa6d24dcb8bfa319b2b39b8853a0308182ade5c754c7a",
+    "src/runtime/html-serialize.mjs": "79a7230b97a91d5df5c54864352657e00819f97e776a95623bb7c69eb0711bcf",
+    "src/runtime/conformance.mjs": "7684a166f9d927bce2061915399837e8a7e0606572d141f478440dd77ababf13",
+    "test/xml-doctype-serialization-0812.test.mjs": "5b10c13d1e80f78d6459b571aa12fa4bb8666507111d185b1c8ad5406be91207",
+    "test/fixtures/xml-doctype-0812-control.js": "c4bf59549969b859700ab02bb7228b309be2878f6bcc881138d8154cda8088f9",
+    "scripts/xml-doctype-0812-chrome-control.mjs": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b",
+    "harness/dom-wpt/oracles/xml-doctype-0812-chrome158-v2.json": "84561e263a7cdeda9a6bfc0672b0c38204dd6dcb5eb68c9921352553c896bd97"
+  },
+  "focusedUnitTests": 16,
+  "changedUnitLines": 32,
+  "changedUnitBranchArms": 31,
+  "changedUnitLinesCovered": 32,
+  "changedUnitBranchArmsCovered": 31,
+  "actualOriginalDomParsingReports": 20,
+  "originalChromeIds": 55,
+  "npmOriginalHtmlIdsPerConfiguration": 38,
+  "npmOriginalXhtmlUnsupportedPerConfiguration": true,
+  "newDomExpansionCredit": 0,
+  "whole401Complete": false,
+  "nativeBuild": false
+}

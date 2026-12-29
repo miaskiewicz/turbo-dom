@@ -278,3 +278,10 @@ strict writes and Object.defineProperty throw. Web IDL rejects readonly Reflect
 mutations. Qualified native interceptors support that distinction; the portable
 Proxy fallback remains explicitly unsupported for Chrome's native invariant
 quirk. See the batch7 evidence; no completed issue or portable pass is claimed.
+
+`xml-doctype-id-quotes` keeps Chrome158 raw double-quoted XML doctype IDs while
+strict mode uses apostrophe delimiters for IDs containing double quotes, per the
+current DOM-Parsing algorithm. It follows the real owner document after adoption.
+Both preserve IDs and the existing HTML bare-doctype path; neither promises
+well-formed output for arbitrary invalid ID contents. See
+[the explicit control and scope](dom-conformance/xml-doctype-id-quotes.md).
