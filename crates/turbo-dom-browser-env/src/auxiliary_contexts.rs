@@ -208,19 +208,13 @@ fn installed_document_id(scope: &mut v8::PinScope, context: v8::Local<v8::Contex
 /// Install only the independent engine/DOM, deferring guest init scripts until
 /// canonical popup identity and host admission have been committed.
 pub fn initialize_document(scope: &mut v8::PinScope, html: &str) {
-    super::install_independent_tree_without_init(
-        scope,
-        super::Tree::parse_with_processing_instructions(html),
-    );
+    super::install_independent_tree_without_init(scope, super::live_html_tree(html));
 }
 
 /// Independent-document staged install retaining original UTF-16 token and
 /// attribute provenance for the host's CSP hash/nonce/source checks.
 pub fn initialize_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
-    super::install_independent_tree_without_init(
-        scope,
-        super::Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-    );
+    super::install_independent_tree_without_init(scope, super::live_positioned_html_tree(units));
 }
 
 /// Staged UTF-16 setup that reports an interrupted bootstrap. The host must
@@ -237,17 +231,14 @@ pub fn try_initialize_utf16_source_positions(
 /// binding's current main tree. It also defers guest init scripts.
 pub fn initialize_root_document(scope: &mut v8::PinScope, html: &str) {
     if !super::is_worker_context(scope.get_current_context()) {
-        super::install_document_body(scope, super::Tree::parse_with_processing_instructions(html));
+        super::install_document_body(scope, super::live_html_tree(html));
     }
 }
 
 /// Primary-document staged install with the same original-source provenance.
 pub fn initialize_root_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
     if !super::is_worker_context(scope.get_current_context()) {
-        super::install_document_body(
-            scope,
-            super::Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-        );
+        super::install_document_body(scope, super::live_positioned_html_tree(units));
     }
 }
 

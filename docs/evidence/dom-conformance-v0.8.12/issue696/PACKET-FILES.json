@@ -1,0 +1,495 @@
+{
+  "nativeSource": "b8288b1d1724cc20d582a1842779659951910a70",
+  "files": {
+    "receipts/red-first-fixture-fault/backup/crates/turbo-dom-browser-env/src/browser_env.rs": {
+      "sha256": "b40a185483ebb560d72943d82df7dfcb3741dfbe112ba924b90472f5399e1c43",
+      "bytes": 669690,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/backup/crates/turbo-dom-browser-env/src/browser_env.rs"
+    },
+    "receipts/red-first-fixture-fault/before.json": {
+      "sha256": "885d03133562cd239f24d1892cec39942d02aa57e035e4ebdd51b6d38a05ab7e",
+      "bytes": 632,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/before.json"
+    },
+    "receipts/red-first-fixture-fault/cargo.log": {
+      "sha256": "9a1230404b4b97f74ba60996f47cea813ff1fc53c577463e8d69555466059d15",
+      "bytes": 2638,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/cargo.log"
+    },
+    "receipts/red-first-fixture-fault/inputs/crates/turbo-dom-browser-env/src/browser_env.rs": {
+      "sha256": "ce977e56864b8805771100f674f338e9f8e1e0f30be3fc27be3b14487ef2a92f",
+      "bytes": 669768,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/inputs/crates/turbo-dom-browser-env/src/browser_env.rs"
+    },
+    "receipts/red-first-fixture-fault/inputs/crates/turbo-dom-browser-env/src/scripting_parse_tests.rs": {
+      "sha256": "83a4c786968137b5879d83a38bd07c979960aa9fb3e9308922c4927aaa764a3e",
+      "bytes": 3808,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/inputs/crates/turbo-dom-browser-env/src/scripting_parse_tests.rs"
+    },
+    "receipts/red-first-fixture-fault/results.json": {
+      "sha256": "5c50289e8cb76efdabaa86c46effa6dab69bdcded10c71e6340aba91bf0de679",
+      "bytes": 701,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/results.json"
+    },
+    "receipts/red-first-fixture-fault/run.py": {
+      "sha256": "f8813737e5d625d5f7ceaf038c990ca4c0f2be7ac4f326a54e92f867b955c864",
+      "bytes": 2743,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r1/run.py"
+    },
+    "receipts/red-valid/backup/crates/turbo-dom-browser-env/src/browser_env.rs": {
+      "sha256": "b40a185483ebb560d72943d82df7dfcb3741dfbe112ba924b90472f5399e1c43",
+      "bytes": 669690,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/backup/crates/turbo-dom-browser-env/src/browser_env.rs"
+    },
+    "receipts/red-valid/before.json": {
+      "sha256": "2d85aa25e53bf465a5136ee3013477594d754bb62b365c599ff77934f180970a",
+      "bytes": 632,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/before.json"
+    },
+    "receipts/red-valid/cargo.log": {
+      "sha256": "2a3f017881a20af738b5ea4247833280b2a865a4ae65b4be44bd46330b45d6fc",
+      "bytes": 2029,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/cargo.log"
+    },
+    "receipts/red-valid/inputs/crates/turbo-dom-browser-env/src/browser_env.rs": {
+      "sha256": "ce977e56864b8805771100f674f338e9f8e1e0f30be3fc27be3b14487ef2a92f",
+      "bytes": 669768,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/inputs/crates/turbo-dom-browser-env/src/browser_env.rs"
+    },
+    "receipts/red-valid/inputs/crates/turbo-dom-browser-env/src/scripting_parse_tests.rs": {
+      "sha256": "30b32bffd28ff187ad9901d02a41b91a2b8deb66d091700e4b55c0639e3bc24f",
+      "bytes": 3873,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/inputs/crates/turbo-dom-browser-env/src/scripting_parse_tests.rs"
+    },
+    "receipts/red-valid/results.json": {
+      "sha256": "bd3612343d1408ce8e61a27611a79f5da11165706ab87ecb86def5c0fea0bcb5",
+      "bytes": 702,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/results.json"
+    },
+    "receipts/red-valid/run.py": {
+      "sha256": "319a1658f0cd0aced510419cf23407aee97b95c6f11f20110eeef0814aed9df2",
+      "bytes": 2743,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-red-root-r2/run.py"
+    },
+    "receipts/green-initial/artifacts.json": {
+      "sha256": "01bbcf2fc4b0edb94ae2afd06bb1c0753565e75ee133463a815f7a96b1eedfde",
+      "bytes": 631,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/artifacts.json"
+    },
+    "receipts/green-initial/browser.log": {
+      "sha256": "5ce770093333f589100131f32722097facfbf0245bff672d698ff23f78902a9d",
+      "bytes": 235011,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/browser.log"
+    },
+    "receipts/green-initial/commands.json": {
+      "sha256": "7c824a3b22008ad36cafc855a2910289924bb7ddd7bf6e7205b832980d235746",
+      "bytes": 986,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/commands.json"
+    },
+    "receipts/green-initial/core.log": {
+      "sha256": "7fb6da33d2e3b4ba2cb6b033a66e0cb4558ff286326824215caa1dcb6bf833fc",
+      "bytes": 55278,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/core.log"
+    },
+    "receipts/green-initial/results.json": {
+      "sha256": "38192b2315716517a65f81d464288ad8390f4c0cfbeae190e4eb6f82968de722",
+      "bytes": 1268,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/results.json"
+    },
+    "receipts/green-initial/run.py": {
+      "sha256": "1de8611b1e70866916537cf5bf52861db588e0d29244de1011c5e7c80905c246",
+      "bytes": 2894,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/run.py"
+    },
+    "receipts/green-initial/source.json": {
+      "sha256": "516cd7b16362b2e1499b7e0afbb80ee80fd9c4720d95d8b5e31da067c7d4cd04",
+      "bytes": 986581,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r1/source.json"
+    },
+    "receipts/green-final/artifacts.json": {
+      "sha256": "3fc548ef705c8bf4a806c19d0ca26e8f669c6814df2cb1f709f0b4249eee06e7",
+      "bytes": 761,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/artifacts.json"
+    },
+    "receipts/green-final/browser.log": {
+      "sha256": "20441704b55d26492aa1708e2ce0c9ab5ea4ce27b1f2305dd55e80e0b2c21c20",
+      "bytes": 236780,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/browser.log"
+    },
+    "receipts/green-final/commands.json": {
+      "sha256": "a9c3cadd9572eea45d66e0005b207c072fb33396c0a4e4db7637ad9a66e771f7",
+      "bytes": 986,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/commands.json"
+    },
+    "receipts/green-final/core.log": {
+      "sha256": "f6be056d7a74ac113514f0c1bc1db33a35ca782ee2385fe163a3bb9c167b018c",
+      "bytes": 55118,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/core.log"
+    },
+    "receipts/green-final/results.json": {
+      "sha256": "2818f1cc6cb97c5e740ca4bcf7e0a2b31a530f85e22d89527efa205967e138bb",
+      "bytes": 1269,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/results.json"
+    },
+    "receipts/green-final/run.py": {
+      "sha256": "617312cba4dced37596d069ab5598a2253e9391e2467d9fa87335c12d2254d04",
+      "bytes": 2894,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/run.py"
+    },
+    "receipts/green-final/source.json": {
+      "sha256": "dc5eececf2292f99486a9e9d41ee9b06879cde43cb45a81b363e90743a98262d",
+      "bytes": 988266,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-green-root-r2/source.json"
+    },
+    "receipts/clippy/cargo.log": {
+      "sha256": "9ef320c761aca74f69b6c6bb2ca581b9997be5d427253193dcd52bd985bd7be7",
+      "bytes": 6908,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-clippy-root-r1/cargo.log"
+    },
+    "receipts/clippy/result.json": {
+      "sha256": "78566b01cb375546b5358727a5e3717d7bb26c909f4a891d234e3a7ba40f4da8",
+      "bytes": 423,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-clippy-root-r1/result.json"
+    },
+    "receipts/coverage/actual/binary-browser.json": {
+      "sha256": "598d49ad157088871abd948d4b540f183c1c3967cbc4b63f1b2a0c1e811bc062",
+      "bytes": 1686,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/binary-browser.json"
+    },
+    "receipts/coverage/actual/binary-core.json": {
+      "sha256": "a2bfd286f86ed6a4f406ad8e96e1a1d9206dd2601ed364ea1757a923d2b6509d",
+      "bytes": 1534,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/binary-core.json"
+    },
+    "receipts/coverage/actual/build-browser.command.json": {
+      "sha256": "90ccb4ed7c3e06c5e4c262d105743918ff9c9817e6bff56073257a6571078454",
+      "bytes": 293,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/build-browser.command.json"
+    },
+    "receipts/coverage/actual/build-browser.log": {
+      "sha256": "250e136e547d98c76e9ef7a7fd6541a6b3d84327bc057dc8219aede0eac17749",
+      "bytes": 235869,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/build-browser.log"
+    },
+    "receipts/coverage/actual/build-core.command.json": {
+      "sha256": "b847cb568bb6168915cb072d8371678901a3b4e21b84d70a2532b05364c7ef46",
+      "bytes": 228,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/build-core.command.json"
+    },
+    "receipts/coverage/actual/build-core.log": {
+      "sha256": "c975f4ed30709bca8f9cf347408fbbd509d5676295c1276b9eec4391d565adde",
+      "bytes": 54560,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/build-core.log"
+    },
+    "receipts/coverage/actual/changed-browser.json": {
+      "sha256": "4e4306f95bda106ed4b95ced1efb1490218be22875e361a7a8dce06bbcac41b9",
+      "bytes": 4153,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/changed-browser.json"
+    },
+    "receipts/coverage/actual/changed-core.json": {
+      "sha256": "1aaff98bd76095f74ae2fbbfee85a1a4f3ef0932e67a72e00e2ba1486e9d01da",
+      "bytes": 6945,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/changed-core.json"
+    },
+    "receipts/coverage/actual/coverage-browser.json": {
+      "sha256": "9b741fd246216622f4c43ba5acb9ab98fecac76f3ef0b8de24a23474af9ac36b",
+      "bytes": 1562584,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/coverage-browser.json"
+    },
+    "receipts/coverage/actual/coverage-browser.lcov": {
+      "sha256": "eef56811066c3e148405f09321c40ea3c41bdf07ca19c4eacada6f1f1fe86e78",
+      "bytes": 188299,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/coverage-browser.lcov"
+    },
+    "receipts/coverage/actual/coverage-core.json": {
+      "sha256": "397c5ee333d4593c89a22e0175f669cecc004c7407bae8db56cb474f336c2209",
+      "bytes": 91505,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/coverage-core.json"
+    },
+    "receipts/coverage/actual/coverage-core.lcov": {
+      "sha256": "141cf3c8a00ff4ebb024b4a1f22f9de9a787a9c5ab7db60a2cb88bee4f7b680c",
+      "bytes": 11686,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/coverage-core.lcov"
+    },
+    "receipts/coverage/actual/export-browser-json.err": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/export-browser-json.err"
+    },
+    "receipts/coverage/actual/export-browser-lcov.err": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/export-browser-lcov.err"
+    },
+    "receipts/coverage/actual/export-core-json.err": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/export-core-json.err"
+    },
+    "receipts/coverage/actual/export-core-lcov.err": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/export-core-lcov.err"
+    },
+    "receipts/coverage/actual/merge-browser.command.json": {
+      "sha256": "b98f466840f6db6efbef4fb51b2c398f94aa430691e7170e0ccafcfbd7adc343",
+      "bytes": 473,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/merge-browser.command.json"
+    },
+    "receipts/coverage/actual/merge-browser.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/merge-browser.log"
+    },
+    "receipts/coverage/actual/merge-core.command.json": {
+      "sha256": "ddb78568cca186a42e248d0a274f3e315864fd839ae98db70db17a750c8caf5a",
+      "bytes": 467,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/merge-core.command.json"
+    },
+    "receipts/coverage/actual/merge-core.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/merge-core.log"
+    },
+    "receipts/coverage/actual/profiles-browser/16259407031114554056_0-22534.profraw": {
+      "sha256": "31b4829ea8a037a4fc75ef8fe4a131a7d95560d83772d73cbcfdd2b5b2013906",
+      "bytes": 1603624,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/profiles-browser/16259407031114554056_0-22534.profraw"
+    },
+    "receipts/coverage/actual/profiles-browser.json": {
+      "sha256": "c4f5bdb5b3c25a036fa7fe2d8c35819ed3184341862a4c1e35b393dde216bf77",
+      "bytes": 427,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/profiles-browser.json"
+    },
+    "receipts/coverage/actual/profiles-core/14475633633325685997_0-10960.profraw": {
+      "sha256": "fa3ec7ec8bc0a1cc2299adcc9e9ddc5da7d2d6e04626e873227f44ebba67efec",
+      "bytes": 458752,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/profiles-core/14475633633325685997_0-10960.profraw"
+    },
+    "receipts/coverage/actual/profiles-core.json": {
+      "sha256": "5430c715ebca8ed37e26c2bcda1ac744fa2eb408d0b876bef88ff226c2e5cd93",
+      "bytes": 424,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/profiles-core.json"
+    },
+    "receipts/coverage/actual/unit-browser.command.json": {
+      "sha256": "f1dacb0e50abf7a15519df1e87c0694bab1ac477f0d564a73268cc0ac2e0af8c",
+      "bytes": 284,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-browser.command.json"
+    },
+    "receipts/coverage/actual/unit-browser.log": {
+      "sha256": "4d92eb58d728491e1a61fdbebfe5322cef5e010a2c0c00d9476c58f55e4b0c26",
+      "bytes": 3055,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-browser.log"
+    },
+    "receipts/coverage/actual/unit-browser.profdata": {
+      "sha256": "3773818defe01b9e2b244dbed865f48f89a9eb3bdcd7a0f261697de1b018c4e8",
+      "bytes": 577688,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-browser.profdata"
+    },
+    "receipts/coverage/actual/unit-core.command.json": {
+      "sha256": "d6c2036efbd697723a4563b2bc9c4ea5824ea7d3bc850adda3f606ab8ed8620b",
+      "bytes": 283,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-core.command.json"
+    },
+    "receipts/coverage/actual/unit-core.log": {
+      "sha256": "cda7e37eb601e9385e6701ae7fa8c8056cdbb91260530db0d7101035fd738bc2",
+      "bytes": 937,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-core.log"
+    },
+    "receipts/coverage/actual/unit-core.profdata": {
+      "sha256": "935753474e4a1022d94c9b4d20507a265446ea1b9903b749e61e03704e677e01",
+      "bytes": 92864,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/unit-core.profdata"
+    },
+    "receipts/coverage/actual/wrapper.jsonl": {
+      "sha256": "643aa1fc928dc866743090d1c173841713f7655a15a0f482410bb21485e1ac9b",
+      "bytes": 6497,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/actual/wrapper.jsonl"
+    },
+    "receipts/coverage/controller/PLAN.json": {
+      "sha256": "eb5102a2d0c11e410edf3017fe1a6fd3dde3642a9accb64e221c6ab9db34980e",
+      "bytes": 8030,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/controller/PLAN.json"
+    },
+    "receipts/coverage/controller/SHA256.json": {
+      "sha256": "dcb1dd1317548ea7be32f0aae35b220c0ca7ce95d276de618b8e010aa53709fa",
+      "bytes": 263,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/controller/SHA256.json"
+    },
+    "receipts/coverage/controller/controller.py": {
+      "sha256": "c60f4ea0413cbee1af8b490a28c82d0c887fd8a184fc33088b428ff00e1d9018",
+      "bytes": 11107,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/controller/controller.py"
+    },
+    "receipts/coverage/controller/rustc-wrapper.py": {
+      "sha256": "9eafe92ba3d56e7148445c611a8f04585671d06d0d9c64909e79e5728518a610",
+      "bytes": 686,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/controller/rustc-wrapper.py"
+    },
+    "receipts/coverage/phases.json": {
+      "sha256": "e629115a24d822a5474b48bd8a5120d105abca71feb723c568730c0db3f456d0",
+      "bytes": 406,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue696-unit-coverage-r1/phases.json"
+    },
+    "receipts/surf-existing158/MANIFEST.json": {
+      "sha256": "070925c6711e817d61e5d7738d14c8dbda4afba814e62e16e088c0191dda483a",
+      "bytes": 1172,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-controls/MANIFEST.json"
+    },
+    "receipts/surf-existing158/SUMMARY.json": {
+      "sha256": "b164d3e2e0b07c8943f05baf1df2081686e3d585e486597745b553be6d8ff84c",
+      "bytes": 97677,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-controls/SUMMARY.json"
+    },
+    "receipts/surf-existing158/chrome.mjs": {
+      "sha256": "5d4b0cf442c886d989bfb4f92b8162f663a9b64b386e985580ffaa124cf4c86d",
+      "bytes": 3706,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-controls/chrome.mjs"
+    },
+    "receipts/surf-existing158/repro.py": {
+      "sha256": "3d609e83fa7b47bc9cd3903c66b2122976cfd5be34e259ad63fb3efd09fba979",
+      "bytes": 8799,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-controls/repro.py"
+    },
+    "receipts/chrome-original-wpt/attempt-r1/RESULT.json": {
+      "sha256": "519fe365a1574b62d2fe0db29e51125c2980b45eca50905fe312ebe51a54c611",
+      "bytes": 640,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-wpt-chrome/attempt-r1/RESULT.json"
+    },
+    "receipts/chrome-original-wpt/attempt-r1/collector.mjs": {
+      "sha256": "f11ab1006d864b9c89da1eda5b16bb2bd4f36e543ffc3bd1f243450eb0648782",
+      "bytes": 3897,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-wpt-chrome/attempt-r1/collector.mjs"
+    },
+    "receipts/chrome-original-wpt/chrome158-r2.json": {
+      "sha256": "aae8b76115b91bf43fddd22b80b9c085a678c6b31bbaf40799b09c557d4c0036",
+      "bytes": 8091,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-wpt-chrome/chrome158-r2.json"
+    },
+    "receipts/fast-gates/RESULT.json": {
+      "sha256": "607f5cce729c3a7012725e6fdd13d47e5f11a765314575a5d03625188889e726",
+      "bytes": 16659,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-fast-gates/RESULT.json"
+    },
+    "receipts/fast-gates/complexity-all-diagnostic.log": {
+      "sha256": "995a9d0c16bc8987dfd14f28b5586d2bd8cbbef21903db9a4adfdff829b9d5a3",
+      "bytes": 194551,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-fast-gates/complexity-all-diagnostic.log"
+    },
+    "receipts/fast-gates/fmt.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-fast-gates/fmt.log"
+    },
+    "receipts/fast-gates/whitespace.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/.evidence/issue696-fast-gates/whitespace.log"
+    },
+    "source-b828/crates/turbo-dom-browser-env/src/auxiliary_contexts.rs": {
+      "sha256": "3c03ee4a24bae47af07229d0e5ed098624926444d18f862b6000b8669227b90c",
+      "bytes": 50172,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/src/browser_env.rs": {
+      "sha256": "fb76bdb853cd2e60477621a330876c34af0f27219421278812e94893bd8369f7",
+      "bytes": 670202,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/src/crate_surface.rs": {
+      "sha256": "77c35b61b13884dce20fa82ef105492e65628b26d96b32c04a19d24ecab7b43b",
+      "bytes": 20375,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/src/scripting_parse_tests.rs": {
+      "sha256": "349156ff6b7aeee8074ec19f5d356f5a569caaf0a0565cb7180fee6a30270b13",
+      "bytes": 12452,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/tests/fixtures/scripting-options/LICENSE.md": {
+      "sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+      "bytes": 1500,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/tests/fixtures/scripting-options/SOURCE.json": {
+      "sha256": "c78c2abf8138ce2e7a7abbc3cccf77bb1ae1071185ef93d58c73d9c607c84753",
+      "bytes": 1327,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/tests/fixtures/scripting-options/domparsing/DOMParser-parseFromString-html.html": {
+      "sha256": "2182f12266e5bafb2e1dacbd649b1bc067deab5c3a65b6bd9ae6e2e90c071e85",
+      "bytes": 3372,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/tests/fixtures/scripting-options/resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "bytes": 198420,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom-browser-env/tests/fixtures/scripting-options/resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "bytes": 1231,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/src/rtdom/conformance.rs": {
+      "sha256": "51a4e99d0736c58a0427edbae4630c69a24797f8291381d058c689d71ef127e0",
+      "bytes": 12131,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/src/rtdom/parser_positions.rs": {
+      "sha256": "cf3fa4275561de7e1b8039751b3ad5f97a6a4ad1d69ff9882a45a3a69203addf",
+      "bytes": 19437,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/src/rtdom/parser_units.rs": {
+      "sha256": "671b348658ca33cedeb02b006e23131d8bf858382b653576c1b7682e93792591",
+      "bytes": 28903,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/src/rtdom/scripting_options_tests.rs": {
+      "sha256": "cd4046cefad1d0607004d3c5e649216b6673f6882443e609c7cd17ca0d9835c0",
+      "bytes": 6977,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/LICENSE.html5lib": {
+      "sha256": "ff512aac9ef231d504be5afaf4429005024e4b2aaf257be39524f37b8402aaf2",
+      "bytes": 1103,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/SOURCE.json": {
+      "sha256": "1cf7ab71b5314ad9f0c83b33ad3b71f49a75f680640d3a2388cf5e6289c7663d",
+      "bytes": 1376,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/noscript01.dat": {
+      "sha256": "e82449304a6371c14ed490384b6d814b7b1eeb1022dbc5caa2045fc8400655d7",
+      "bytes": 4619,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/tests16.dat": {
+      "sha256": "3350be682713afc1f6dad37059f2551709497a3643c38c26e1fe36fd07d23745",
+      "bytes": 46454,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/tests5.dat": {
+      "sha256": "bf80b927082290541781844906abdcb72f091488f7a11e8b7d9ac00076dd4fce",
+      "bytes": 3160,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/crates/turbo-dom/tests/fixtures/scripting-options/webkit02.dat": {
+      "sha256": "03b215350d352faf110df2cc6eac23a44a7f70945b4ea962f0b17bed103459f7",
+      "bytes": 14921,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-b828/scripts/scripting-options-wpt-chrome-control.mjs": {
+      "sha256": "f11ab1006d864b9c89da1eda5b16bb2bd4f36e543ffc3bd1f243450eb0648782",
+      "bytes": 3897,
+      "originalPath": "Git b8288b1d1724cc20d582a1842779659951910a70"
+    },
+    "source-tools/approved-r2-collector.mjs": {
+      "sha256": "deb68e0871efd879c150139a823c6b3c540b4f5b9da749bd39cdf753da94e506",
+      "bytes": 4466,
+      "originalPath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-hit/scripts/scripting-options-wpt-chrome-control.mjs"
+    }
+  }
+}

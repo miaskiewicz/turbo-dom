@@ -1,0 +1,26 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "files": {
+    "domparsing/DOMParser-parseFromString-html.html": {
+      "sha256": "2182f12266e5bafb2e1dacbd649b1bc067deab5c3a65b6bd9ae6e2e90c071e85",
+      "bytes": 3372,
+      "url": "https://raw.githubusercontent.com/web-platform-tests/wpt/e4262470e942d456c363f674c6b5eec749845aca/domparsing/DOMParser-parseFromString-html.html"
+    },
+    "LICENSE.md": {
+      "sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+      "bytes": 1500,
+      "url": "https://raw.githubusercontent.com/web-platform-tests/wpt/e4262470e942d456c363f674c6b5eec749845aca/LICENSE.md"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "bytes": 198420,
+      "url": "https://raw.githubusercontent.com/web-platform-tests/wpt/e4262470e942d456c363f674c6b5eec749845aca/resources/testharness.js"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "bytes": 1231,
+      "url": "https://raw.githubusercontent.com/web-platform-tests/wpt/e4262470e942d456c363f674c6b5eec749845aca/resources/testharnessreport.js"
+    }
+  },
+  "scope": "Exact original resources, no modified assertions. Execution pending."
+}

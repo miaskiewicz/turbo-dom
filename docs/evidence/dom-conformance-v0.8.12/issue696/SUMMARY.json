@@ -1,0 +1,85 @@
+{
+  "scope": "#696 live HTML scripting parse flag only; source-specific unit proof, not whole crate/global coverage or consumer/package publication",
+  "base": "a3ff9eb81580ac425b53c6abdc2df71b65d1e821",
+  "nativeSource": "b8288b1d1724cc20d582a1842779659951910a70",
+  "initialGreenSource": "59c6345d34a8e99849973fe314bbe531306909c4",
+  "finalRustByteIdentity": true,
+  "nativeTests": {
+    "core": 7,
+    "browserEnv": 8,
+    "ignored": 0,
+    "failures": 0
+  },
+  "originals": {
+    "html5libCases": 34,
+    "scriptOff": 26,
+    "scriptOn": 8,
+    "strictParserRuns": 68,
+    "nativeWptModes": [
+      "Spec",
+      "Chrome158"
+    ],
+    "nativeWptTestsPerMode": 10,
+    "independentChrome": "158.0.8127.88",
+    "chromeWptTests": 10
+  },
+  "unitCoverage": {
+    "coveredLines": 98,
+    "mappedLines": 98,
+    "coveredSourceArms": 6,
+    "mappedSourceArms": 6,
+    "files": [
+      {
+        "file": "crates/turbo-dom/src/rtdom/parser_units.rs",
+        "sha256": "671b348658ca33cedeb02b006e23131d8bf858382b653576c1b7682e93792591",
+        "coveredLines": 47,
+        "lineCount": 47,
+        "coveredBranchArms": 6,
+        "branchArmCount": 6
+      },
+      {
+        "file": "crates/turbo-dom/src/rtdom/parser_positions.rs",
+        "sha256": "cf3fa4275561de7e1b8039751b3ad5f97a6a4ad1d69ff9882a45a3a69203addf",
+        "coveredLines": 27,
+        "lineCount": 27,
+        "coveredBranchArms": 0,
+        "branchArmCount": 0
+      },
+      {
+        "file": "crates/turbo-dom-browser-env/src/browser_env.rs",
+        "sha256": "fb76bdb853cd2e60477621a330876c34af0f27219421278812e94893bd8369f7",
+        "coveredLines": 17,
+        "lineCount": 17,
+        "coveredBranchArms": 0,
+        "branchArmCount": 0
+      },
+      {
+        "file": "crates/turbo-dom-browser-env/src/auxiliary_contexts.rs",
+        "sha256": "3c03ee4a24bae47af07229d0e5ed098624926444d18f862b6000b8669227b90c",
+        "coveredLines": 4,
+        "lineCount": 4,
+        "coveredBranchArms": 0,
+        "branchArmCount": 0
+      },
+      {
+        "file": "crates/turbo-dom-browser-env/src/crate_surface.rs",
+        "sha256": "77c35b61b13884dce20fa82ef105492e65628b26d96b32c04a19d24ecab7b43b",
+        "coveredLines": 3,
+        "lineCount": 3,
+        "coveredBranchArms": 0,
+        "branchArmCount": 0
+      }
+    ],
+    "mcdc": "Not measured",
+    "irProxy": false,
+    "productionExclusions": false,
+    "globalFloorChanged": false
+  },
+  "collectorSha256": "deb68e0871efd879c150139a823c6b3c540b4f5b9da749bd39cdf753da94e506",
+  "chromeR2Sha256": "aae8b76115b91bf43fddd22b80b9c085a678c6b31bbaf40799b09c557d4c0036",
+  "retainedFailures": [
+    "First RED inert fixture structure fault; corrected separately",
+    "Chrome R1 late-observer timeout, not a test assertion result"
+  ],
+  "binaryPolicy": "All exact normal/instrumented native unit binaries are saved immutable under Root release evidence; portable packet holds their hashes/metadata and all raw unit profiles/maps, not the large binaries."
+}

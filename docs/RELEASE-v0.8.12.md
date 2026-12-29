@@ -68,7 +68,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 
 | [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Fixed/merged/pushed batch9:15Chrome pixel cases,2original WPTs through Rust/npm modes,100%changed unit coverage; actual Surf baseline9red/candidate18green through both screenshot APIs+realshim; closed after verified push |
 
-| [#696](https://github.com/miaskiewicz/turbo-dom/issues/696) | Parse script-enabled live HTML roots with the correct noscript semantics | Added to v0.8.12 at the user's request from Surf acceptance; producer reproduction and implementation pending, no consumer pin change |
+| [#696](https://github.com/miaskiewicz/turbo-dom/issues/696) | Parse script-enabled live HTML roots with the correct noscript semantics | Live-root parser fix merged after current-source red/green tests, original WPT controls, strict Clippy and complete changed unit coverage; no consumer pin change |
 
 ## Review and validation record
 
@@ -358,12 +358,24 @@ already-shipped variants from the frozen401 selection, not a full rerun,
 completion of #676 or credit toward the later200+ additional DOM variants.
 No production runtime change was needed for these six files.
 
-## #696 added to the release queue
+## #696 live HTML scripting parser fixed
 
-The user requested that Surf's newly reproduced live-root noscript parser gap
-be tracked in v0.8.12. The issue's initial Chrome159 result remains159-scoped;
-its isolated Chrome158 control and native producer fix are pending. A private
-Tree mutation, stripped HTML or blanket dynamic noscript script block is not
-an accepted replacement for the parser's scripting semantics. The published
-consumer SDK and pin remain unchanged. Current release scope is26 eligible
-issues:17 closed and9 open. No v0.8.12 PR is open.
+Live root, independent, staged, snapshot and srcdoc installs now explicitly parse
+with scripting enabled. Existing inert parser entry points, DOMParser, XML and
+plain core defaults keep their prior contracts. Original UTF-16 provenance,
+processing instructions and source positions stay intact. No tree stripping or
+blanket block on dynamically inserted noscript scripts is used.
+
+The [source-specific proof](evidence/dom-conformance-v0.8.12/issue696/README.md)
+retains the native red reproduction,15 passing unit tests,68 original html5lib
+parser runs,10 original WPT tests in each native conformance mode and10 passing
+independent Chrome158 tests. Strict core/browser-env all-target Clippy passed.
+Actual selective unit coverage is98/98 changed mapped executable lines and6/6
+mapped source branch arms. Unmapped constants, imports and delimiters are
+listed; no MC/DC, whole-crate coverage or consumer publication claim is made.
+The failed first test fixture and late Chrome observer attempt remain in the
+packet. Both were corrected without changing original assertions.
+
+Current release scope is26 eligible issues:18 completed and8 remaining. GitHub
+closure follows verified release-branch push. The published consumer SDK and
+pin remain unchanged. No v0.8.12 PR is open.

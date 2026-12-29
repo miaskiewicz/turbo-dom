@@ -2,7 +2,7 @@
 use super::unit_tokenizer::{
     BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts,
 };
-use super::{parser_units, Handle, Tree};
+use super::{parser_units, Handle, ParseOptions, Tree};
 use html5ever::tree_builder::{
     ElementFlags, NodeOrText, QuirksMode, TreeBuilder, TreeBuilderOpts, TreeSink,
 };
@@ -371,14 +371,25 @@ impl Tree {
     /// Parse original DOM-string units and retain token-end source positions.
     #[must_use]
     pub fn parse_utf16_with_source_positions(units: &[u16]) -> Self {
-        Self::positioned_units(units, false, false)
+        Self::positioned_units(units, false, false, ParseOptions::default())
     }
     /// [`Tree::parse_utf16_with_source_positions`] in Chrome 156's processing-instruction
     /// mode (see [`Tree::set_processing_instructions`]): a loaded page's `<?target data?>`
     /// is a processing instruction, and the tree keeps the mode for its fragment parsing.
     #[must_use]
     pub fn parse_utf16_with_source_positions_and_processing_instructions(units: &[u16]) -> Self {
-        let mut tree = Self::positioned_units(units, false, true);
+        Self::parse_utf16_with_source_positions_and_processing_instructions_and_options(
+            units,
+            ParseOptions::default(),
+        )
+    }
+    /// Original-unit PI parsing with token provenance and explicit scripting policy.
+    #[must_use]
+    pub fn parse_utf16_with_source_positions_and_processing_instructions_and_options(
+        units: &[u16],
+        options: ParseOptions,
+    ) -> Self {
+        let mut tree = Self::positioned_units(units, false, true, options);
         tree.set_processing_instructions(true);
         tree
     }
@@ -386,9 +397,22 @@ impl Tree {
     /// which the HTML parser never puts in quirks mode.
     #[must_use]
     pub fn parse_srcdoc_utf16_with_source_positions(units: &[u16]) -> Self {
-        Self::positioned_units(units, true, false)
+        Self::parse_srcdoc_utf16_with_source_positions_and_options(units, ParseOptions::default())
     }
-    fn positioned_units(units: &[u16], iframe_srcdoc: bool, processing_instructions: bool) -> Self {
+    /// Srcdoc token provenance with explicit scripting policy and no quirks mode.
+    #[must_use]
+    pub fn parse_srcdoc_utf16_with_source_positions_and_options(
+        units: &[u16],
+        options: ParseOptions,
+    ) -> Self {
+        Self::positioned_units(units, true, false, options)
+    }
+    fn positioned_units(
+        units: &[u16],
+        iframe_srcdoc: bool,
+        processing_instructions: bool,
+        options: ParseOptions,
+    ) -> Self {
         let queue = Rc::new(BufferQueue::default());
         let input = SourceInput::new(units);
         queue.push_back(input.encoded.as_str().into());
@@ -403,7 +427,7 @@ impl Tree {
         let builder = TreeBuilder::new(
             sink,
             TreeBuilderOpts {
-                scripting_enabled: false,
+                scripting_enabled: options.scripting,
                 iframe_srcdoc,
                 ..Default::default()
             },
