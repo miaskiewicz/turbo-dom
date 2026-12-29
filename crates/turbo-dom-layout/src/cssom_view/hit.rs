@@ -5,6 +5,7 @@
 use super::scroll::{scroll_translation_verified as scroll_translation, SourceStyle, SourceStyles};
 use crate::layout_snapshot::{GeometryKind, LayoutSnapshot, Rect, SourceId};
 use std::collections::{BTreeMap, BTreeSet};
+mod query_area;
 #[must_use]
 pub fn contains(rect: Rect, matrix: [f64; 6], translation: [f32; 2], point: [f64; 2]) -> bool {
     let [a, b, c, d, e, f] = matrix;
@@ -447,7 +448,7 @@ fn ancestor_overflow_clips(
         .ok_or("native hit clip border missing")?;
     let used = border.used_box.ok_or("native hit clip used box missing")?;
     let translation = scroll_translation(snapshot, styles, ancestor, offsets)?;
-    let inside = contains(
+    let inside = query_area::intersects(
         used.padding_rect(border.rect),
         snapshot
             .native_hit_transform(border.index)
