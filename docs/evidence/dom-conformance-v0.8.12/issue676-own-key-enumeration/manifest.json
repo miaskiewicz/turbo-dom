@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "packetSha256": "cb651e1ba023d9cf7c478cb01ccc968b063eaec736299f033ff2a456d8a01207",
+  "productionSourceHashes": {
+    "src/runtime/collections.mjs": "ae6acf021b3e193b830b5416bf020d66b3e591bcef5a8ca66b6c1488d1460dfd",
+    "src/runtime/native-htmlcollection.cjs": "1ca7a56d2733b9f5a961e6a7642d9291e6f26908119954ebfe9ae70db4426efe",
+    "src/runtime/conformance.mjs": "279a33fcfc393f93dcabe3e20a553754cdb95f96487e661ef4e248a14158df02"
+  },
+  "focusedUnitTests": 9,
+  "actualChangedUnitSourceLines": 17,
+  "coveredChangedUnitSourceLines": 17,
+  "actualMappedJsCjsUnitArms": 21,
+  "coveredMappedJsCjsUnitArms": 21,
+  "actualChangedStatements": 29,
+  "coveredChangedStatements": 29,
+  "rawDirectRowsPerLane": 27,
+  "finalNativeChromeExactRows": 27,
+  "finalWasmChromeExactRows": 27,
+  "strictFallbackUnchangedRows": 27,
+  "nativeStrictUnchangedRows": 27,
+  "nativeStrictChromeDifferencesStillVisible": 2,
+  "rawOriginalWptFocusedReports": 12,
+  "rawOriginalWptIdsPerConfiguration": 21,
+  "defaultWasmChromeKnownFailuresStillVisible": 5,
+  "knownPortableThrowingGapFixed": false,
+  "nativeStrictOrderGapFixed": false,
+  "newDomExpansionCredit": 0,
+  "frozen401VariantsTriaged": 64,
+  "whole401Complete": false,
+  "nativeBuild": false
+}

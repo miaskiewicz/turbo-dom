@@ -347,16 +347,24 @@ The diagnostic/control commit's normal hook passed2,816 tests with zero failures
 seven existing skips and two TODOs. Current release scope is25 eligible issues:
 17 closed,8 open. The later200+ distinct new DOM WPT expansion remains pending.
 
-## #676 current-source WPT triage underway
+## #676 partial WPT triage and enumeration repair
 
-The first six original variants now match pinned Chrome158 across npm's native
-and WASM parsers in both Chrome and strict modes:2,352 exact subtest names and
-statuses per configuration,30 complete reports, zero raw failures. The
-[sealed packet](evidence/dom-conformance-v0.8.12/issue676-batch1/README.md)
-retains all sources, delivery checks and host classifications. These are six
-already-shipped variants from the frozen401 selection, not a full rerun,
-completion of #676 or credit toward the later200+ additional DOM variants.
-No production runtime change was needed for these six files.
+The first64 original variants from the frozen401 selection have source-specific
+fresh Chrome158 and npm native/WASM reports in both conformance modes. Packets
+retain exact original names/resources, known shared browser failures, existing
+profile differences and the default WASM Observable unsupported boundary. These
+already-shipped variants do not count toward the later200+ DOM expansion.
+Whole #676 and the remaining frozen selection stay open.
+
+The [XML doctype repair](evidence/dom-conformance-v0.8.12/issue676-xml-doctype/README.md)
+preserves private identifiers and explicitly separates strict-standard and
+Chrome158 quote behavior. Changed unit coverage is32/32 lines and31/31 mapped
+source arms. The [collection enumeration repair](evidence/dom-conformance-v0.8.12/issue676-own-key-enumeration/README.md)
+now matches all27 raw Chrome controls on both collection hosts while preserving
+strict fallback ordering. Its actual unit proof covers17/17 changed source
+lines and21/21 mapped JavaScript/CJS arms. Native strict ordering and the
+portable Chrome throwing-call limitation remain explicit unfixed boundaries;
+no whole-backend parity claim follows from these bounded repairs.
 
 ## #696 live HTML scripting parser fixed
 
