@@ -9,7 +9,7 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Fetch origin/main and create local release branch.
 - [x] Snapshot all 29 open issues and their comments.
 - [x] Read and save issue comments; classify fork dependencies.
-- [x] Assign 26 eligible issues to GitHub v0.8.12; keep #613/#682/#680 in v0.9.0 after supported-SDK boundary review.
+- [x] Assign26 eligible issues to GitHub v0.8.12; defer #613/#682/#680 after supported-SDK review. The later #682 no-fork experiment below was tested and rejected before returning it to v0.9.0.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
@@ -41,10 +41,10 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Fixed/merged/pushed batch8; closed:contains only; snapshots/modes/WPT/100%changed coverage and18–32%matched-debug microbench latency cuts |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
 | [#667](https://github.com/miaskiewicz/turbo-dom/issues/667) | SVG geometry and animation parity beyond v0.8.11 | Needs current-source reproduction and full acceptance review |
-| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested bounded vertical capture + sideways box fix; 240 Chrome cases, 3 original WPTs in Rust/npm modes, 100% measured changed-unit coverage; wider profiles and Surf acceptance remain open |
+| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested vertical/sideways slice plus bounded common-clip hit repair; hit117units,165/165changedlines34/34mappedarms, strictClippy;132mixed shapes explicitlyunsupported, wider3D/host scope staysopen |
 | [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Fixed/merged/pushed batch8; closed:789 native rows/mode,100% changed unit coverage, retained bounds |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
-| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7: native indexed controls and owned-Node WPT pass; portable/battery gap open |
+| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Fixed/merged/pushed and closed under user-approved qualified-native scope;211 indexed controls and42 original WPT reports verified across npm/Rust modes and Chrome; portable fallback limit retained |
 | [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) | fix(raster): complete CanvasPattern sampling and alpha parity | Needs current-source reproduction and full acceptance review |
 | [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) | fix(canvas): integrate real CanvasImageSource pixels and lifecycle | Needs current-source reproduction and full acceptance review |
 | [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) | Complete transformed fixed layout for general flex, grid and auto-height | Needs current-source reproduction and full acceptance review |
@@ -54,8 +54,8 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Fixed and merged in batch 6; exact typed bridge through8Mi UTF-16 units, fail-closed beyond limit, Rust/npm/WASM/combined controls |
 | [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
-| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
-| [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
+| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Current-native-SDK blocker; tested delegation fixes72 inherited mismatches but introduces18 regressions; failed patch unmerged, issue open on v0.9.0 with exact evidence |
+| [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | User chose keep Node support; defer OPEN to v0.9.0, explicit ancestry failure retained; no fork requirement claimed |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Fixed locally in batch 5; 87 Chrome boundary cases and scoped native/WPT controls pass |
@@ -67,6 +67,8 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#694](https://github.com/miaskiewicz/turbo-dom/issues/694) | fix(browser-env): CSS media condition export calls page-replaced String | Fixed locally in batch 3; native public reads/private export ignore guest String; original npm CSSConditionRule WPT remains unsupported |
 
 | [#693](https://github.com/miaskiewicz/turbo-dom/issues/693) | fix(raster): transformed fixed descendants lose ancestor position on static screenshot path | Fixed/merged/pushed batch9:15Chrome pixel cases,2original WPTs through Rust/npm modes,100%changed unit coverage; actual Surf baseline9red/candidate18green through both screenshot APIs+realshim; closed after verified push |
+
+| [#696](https://github.com/miaskiewicz/turbo-dom/issues/696) | Parse script-enabled live HTML roots with the correct noscript semantics | Live-root parser fix merged after current-source red/green tests, original WPT controls, strict Clippy and complete changed unit coverage; no consumer pin change |
 
 ## Review and validation record
 
@@ -261,3 +263,127 @@ branch outcomes pass. See `docs/evidence/dom-conformance-v0.8.12/batch9-vertical
 The WPT files are CSS tests and receive zero credit toward the later 200+ DOM
 expansion. Actual Surf acceptance and broader projective/mixed/nested profiles
 remain pending. No new issue is closed from this increment.
+
+## Batch 10: qualified native token-list scope complete
+
+The user selected exact parity on qualified native hosts for #671. Reviewed
+qualification evidence was merged and pushed at
+`66cd1a9c3ac1874d6f6e6097374e735234a99b1f`, then the GitHub scope was updated
+without removing the original history. Issue #671 is closed after independent
+remote-state verification. At that closure there were17 completed eligible issues and9 open; the subsequent #682 scope return below makes10 open.
+
+All42 original six-file reports match independent pinned Chrome names, statuses,
+resources and failure messages:1,608 passes and one shared raw MathML failure
+per configuration, with the existing strict XFAIL retained. The final Rust
+probe was built on source60573aa with exact SDK and source receipts; both npm
+parsers used the actual qualified native collection backend. No timeout,
+unsupported or XPASS was hidden. These already-shipped WPT sources add zero
+credit to the later200+ distinct new DOM variant requirement. The safe portable
+fallback and unqualified-host limitations remain explicit. Full proof is in
+[issue671-qualified-native/README.md](evidence/dom-conformance-v0.8.12/issue671-qualified-native/README.md).
+
+The user's fresh #680/#682 milestone question was checked against current
+issues and the retained supported-SDK boundary evidence. #680 stays open on
+v0.9.0: pending termination is not visible at the required callback boundary.
+Fresh #682 review found a possible supported native-delegation route, so the
+issue was moved back to v0.8.12 for bounded red/green investigation. The missing
+receiver accessor alone does not establish a fork requirement. No fix is
+claimed and no SDK rebuild was made. Original direct/inherited/Proxy writes,
+brands, document.all, snapshots and shared WPT failures remain acceptance gates.
+There are now27 release issues:17 closed and10 open; only #613 and #680 remain
+in the fork-deferred milestone. See the [milestone decision](https://github.com/miaskiewicz/turbo-dom/issues/682#issuecomment-8192103042).
+
+## #682 current-SDK experiment rejected
+
+The requested recheck briefly returned #682 to v0.8.12 for an actual supported
+native-delegation experiment. Fresh Chrome225-row controls and current-equivalent
+Rust baseline were retained in both modes. Normal and snapshot native tests
+proved the candidate fixes72 inherited cases but regresses18 previously passing
+direct-write/boundary results per profile. No red production code was merged.
+
+For the current native representation, preserving those results needs a supported
+actual-receiver input alongside should-throw mode. The matching Rust/C/public V8
+callback interface lacks it. Simple Proxy aliases also break document.all object
+kind, and JS accessors do not preserve readonly data descriptors and Reflect.set
+results. No safe complete current-API alternative was established. Under the
+user's frozen-fork release rule, #682 returned OPEN to v0.9.0. This is a practical
+SDK blocker, not a proof against every imaginable future architecture. The exact
+failed design is retained at local checkpoint58ec89978 and in
+[issue682-sdk-boundary/README.md](evidence/dom-conformance-v0.8.12/issue682-sdk-boundary/README.md).
+The failed prototype earns no coverage pass, issue closure or new DOM WPT credit.
+Current release scope is26 eligible issues:17 closed and9 open.
+
+## #668 bounded joint-clip repair merged
+
+The hit-query slice is merged at
+`cc7b90ef6674a7fc0d5e9f0d1dd09bd2673f32b2`. All24 owned source/control inputs
+match the actual validated508175ae4 source byte-for-byte. Seven new and110
+retained native units pass; strict layout all-target Clippy and static guards
+pass. Actual unit-only LLVM22 maps cover165/165 changed executable lines and
+34/34 mapped source branch arms. Unmapped enum/terminal-comparison/Result
+categories, their supplemental public controls, and structural guard proofs
+are stated explicitly in the [exact proof](evidence/dom-conformance-v0.8.12/issue668-hit-query/README.md).
+No threshold, source exclusion or MC/DC/IR proxy was used.
+
+The repair intersects the common query region across owning overflow and proven
+legacy rectangles, retaining float/layout-unit admission and a query-wide work
+bound. It matches4,356 measured native/Chrome comparisons. The132 mixed-shape
+comparisons remain explicitly unsupported. Four original WPT files pass24
+Chrome assertions but remain unsupported on standalone npm/Rust document hosts
+without genuine live geometry; no geometry stand-in or original-WPT pass is
+invented. Those sources earn no later DOM expansion credit. Whole #668 remains
+OPEN for the larger transform and qualified-consumer requirements.
+
+## #683 user-approved compatibility deferral
+
+Fresh independent Chrome/Node26 controls and original IDL attribution prove the
+current ancestry/direct-host conflict. Native host interop12/12 passes and both
+npm profiles retain the exact browser ancestry failure. The user chose
+“Keep Node support; defer #683 open.” It stays OPEN on v0.9.0. No runtime source,
+expectation or host global changed, and no new V8 fork is claimed necessary.
+The [complete proof](evidence/dom-conformance-v0.8.12/issue683-host-boundary/README.md)
+retains all raw IDL failures, host-version boundaries and excluded attempts.
+The diagnostic/control commit's normal hook passed2,816 tests with zero failures,
+seven existing skips and two TODOs. Current release scope is25 eligible issues:
+17 closed,8 open. The later200+ distinct new DOM WPT expansion remains pending.
+
+## #676 partial WPT triage and enumeration repair
+
+The first64 original variants from the frozen401 selection have source-specific
+fresh Chrome158 and npm native/WASM reports in both conformance modes. Packets
+retain exact original names/resources, known shared browser failures, existing
+profile differences and the default WASM Observable unsupported boundary. These
+already-shipped variants do not count toward the later200+ DOM expansion.
+Whole #676 and the remaining frozen selection stay open.
+
+The [XML doctype repair](evidence/dom-conformance-v0.8.12/issue676-xml-doctype/README.md)
+preserves private identifiers and explicitly separates strict-standard and
+Chrome158 quote behavior. Changed unit coverage is32/32 lines and31/31 mapped
+source arms. The [collection enumeration repair](evidence/dom-conformance-v0.8.12/issue676-own-key-enumeration/README.md)
+now matches all27 raw Chrome controls on both collection hosts while preserving
+strict fallback ordering. Its actual unit proof covers17/17 changed source
+lines and21/21 mapped JavaScript/CJS arms. Native strict ordering and the
+portable Chrome throwing-call limitation remain explicit unfixed boundaries;
+no whole-backend parity claim follows from these bounded repairs.
+
+## #696 live HTML scripting parser fixed
+
+Live root, independent, staged, snapshot and srcdoc installs now explicitly parse
+with scripting enabled. Existing inert parser entry points, DOMParser, XML and
+plain core defaults keep their prior contracts. Original UTF-16 provenance,
+processing instructions and source positions stay intact. No tree stripping or
+blanket block on dynamically inserted noscript scripts is used.
+
+The [source-specific proof](evidence/dom-conformance-v0.8.12/issue696/README.md)
+retains the native red reproduction,15 passing unit tests,68 original html5lib
+parser runs,10 original WPT tests in each native conformance mode and10 passing
+independent Chrome158 tests. Strict core/browser-env all-target Clippy passed.
+Actual selective unit coverage is98/98 changed mapped executable lines and6/6
+mapped source branch arms. Unmapped constants, imports and delimiters are
+listed; no MC/DC, whole-crate coverage or consumer publication claim is made.
+The failed first test fixture and late Chrome observer attempt remain in the
+packet. Both were corrected without changing original assertions.
+
+Current release scope is26 eligible issues:18 completed and8 remaining. GitHub
+closure follows verified release-branch push. The published consumer SDK and
+pin remain unchanged. No v0.8.12 PR is open.

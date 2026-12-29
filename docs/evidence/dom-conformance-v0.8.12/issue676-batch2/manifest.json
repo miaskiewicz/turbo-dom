@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "45e15c966e821ce690daeb9086f4460920e2a2b5",
+  "packetSha256": "62bfab52ad86cf54267f30f048ab3bf03f1f3f05916ecc8d66228c66ef00c750",
+  "defaultReports": 50,
+  "separateQualifiedDuplicateReports": 2,
+  "variants": 10,
+  "historicalAndCurrentChromeIds": 15047,
+  "defaultWasmUnsupportedFilesPerMode": 1,
+  "defaultWasmExecutedIdsPerMode": 15037,
+  "qualifiedObservableDuplicateIdsPerMode": 10,
+  "productionChanged": false,
+  "nativeBuild": false,
+  "issueComplete": false
+}

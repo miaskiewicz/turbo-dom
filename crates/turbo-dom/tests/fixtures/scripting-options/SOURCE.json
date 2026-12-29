@@ -1,0 +1,36 @@
+{
+  "scope": "Exact original vendored data; no modified fixture values",
+  "localImportCommit": "a2742e12ab82ac5a777a9bbd2c6c2866bc21a4f7",
+  "upstreamFixtureRevision": "Not recorded by original repository import; not inferred",
+  "license": {
+    "url": "https://github.com/html5lib/html5lib-tests/blob/master/LICENSE",
+    "gitBlob": "8812371b41cfc6d2de3eac8c0b2a7a90f9b03428",
+    "sha256": "ff512aac9ef231d504be5afaf4429005024e4b2aaf257be39524f37b8402aaf2"
+  },
+  "files": {
+    "noscript01.dat": {
+      "source": "vendor/html5lib-tests/noscript01.dat",
+      "sha256": "e82449304a6371c14ed490384b6d814b7b1eeb1022dbc5caa2045fc8400655d7",
+      "bytes": 4619,
+      "sameAsOriginalImport": true
+    },
+    "tests5.dat": {
+      "source": "vendor/html5lib-tests/tests5.dat",
+      "sha256": "bf80b927082290541781844906abdcb72f091488f7a11e8b7d9ac00076dd4fce",
+      "bytes": 3160,
+      "sameAsOriginalImport": true
+    },
+    "tests16.dat": {
+      "source": "vendor/html5lib-tests/tests16.dat",
+      "sha256": "3350be682713afc1f6dad37059f2551709497a3643c38c26e1fe36fd07d23745",
+      "bytes": 46454,
+      "sameAsOriginalImport": true
+    },
+    "webkit02.dat": {
+      "source": "vendor/html5lib-tests/webkit02.dat",
+      "sha256": "03b215350d352faf110df2cc6eac23a44a7f70945b4ea962f0b17bed103459f7",
+      "bytes": 14921,
+      "sameAsOriginalImport": true
+    }
+  }
+}

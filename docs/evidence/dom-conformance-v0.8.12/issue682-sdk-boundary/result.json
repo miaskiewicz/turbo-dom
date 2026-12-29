@@ -1,0 +1,726 @@
+{
+  "scope": "Failure of the tested native-delegation strategy, not an impossibility proof for all architectures",
+  "sourceBase": "341a3e7c38dbe1d188011542936766034b7e5050",
+  "independentProbeSha256": "f60fcf24487959c3b819e74f9732ba483f456699a9f799ed9a96c950b06d1d90",
+  "inventory": 225,
+  "coreRows": 220,
+  "retiredWindowDiagnosticRows": 5,
+  "profiles": {
+    "chrome": {
+      "baselineMismatches": 72,
+      "candidateMismatches": 18,
+      "inheritedFixed": 72,
+      "newRegressions": 18,
+      "retiredDiagnosticsMatch": true,
+      "mismatchRows": [
+        {
+          "index": 2,
+          "kind": "HTMLCollection",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "kind": "HTMLCollection",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 36,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 37,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 38,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 45,
+          "kind": "NodeList",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 46,
+          "kind": "NodeList",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 79,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 80,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 81,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 88,
+          "kind": "NodeListStatic",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 89,
+          "kind": "NodeListStatic",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 122,
+          "kind": "NodeListStatic",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 131,
+          "kind": "HTMLAllCollection",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 132,
+          "kind": "HTMLAllCollection",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 165,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 166,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 167,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "spec": {
+      "baselineMismatches": 72,
+      "candidateMismatches": 18,
+      "inheritedFixed": 72,
+      "newRegressions": 18,
+      "retiredDiagnosticsMatch": true,
+      "mismatchRows": [
+        {
+          "index": 2,
+          "kind": "HTMLCollection",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "kind": "HTMLCollection",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 36,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 37,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 38,
+          "kind": "HTMLCollection",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 45,
+          "kind": "NodeList",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 46,
+          "kind": "NodeList",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 79,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 80,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 81,
+          "kind": "NodeList",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 88,
+          "kind": "NodeListStatic",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 89,
+          "kind": "NodeListStatic",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 122,
+          "kind": "NodeListStatic",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 131,
+          "kind": "HTMLAllCollection",
+          "operation": "reflect",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 132,
+          "kind": "HTMLAllCollection",
+          "operation": "explicit-receiver",
+          "receiver": "direct",
+          "fields": {
+            "result": [
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "index": 165,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "direct",
+          "fields": {
+            "receiverOwn": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ],
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 166,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "child",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        },
+        {
+          "index": 167,
+          "kind": "HTMLAllCollection",
+          "operation": "boundary",
+          "receiver": "proxy",
+          "fields": {
+            "descriptor": [
+              null,
+              {
+                "value": "beyond",
+                "writable": true,
+                "enumerable": true,
+                "configurable": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "artifacts": {
+    "base": "341a3e7c38dbe1d188011542936766034b7e5050",
+    "source": {
+      "crates/turbo-dom-browser-env/src/browser_env.rs": "9be626a7a57515c09e99c90f3b0753b96da3fa22f4ced02bc61f767bd3e50b43",
+      "crates/turbo-dom-browser-env/src/document_basics.js": "eb55ce6923d3bd233b22c8602dc55878aacad18099aca279d7ba6a38eec6ae2c",
+      "crates/turbo-dom-browser-env/src/document_legacy.rs": "65921352c59ac40a7031ee6865641c30c783077e66c5302559a863d16b01cf89",
+      "crates/turbo-dom-browser-env/src/document_legacy.js": "a90ff9c8bd4583014be960127f97befb5558f96a90c3c5346e9e146cc301d42c",
+      "crates/turbo-dom-browser-env/src/collection_inherited_tests.rs": "0f6cc568feac01fdbc5444d8356a196caea78d6cdaa2cad2714bdfe112827023",
+      "crates/turbo-dom-browser-env/src/collection_inherited_0812_probe.js": "f60fcf24487959c3b819e74f9732ba483f456699a9f799ed9a96c950b06d1d90",
+      "crates/turbo-dom-browser-env/src/collection_inherited_0812_chrome158.json": "80f5436a07a82a81fa9a4e71b6869ec65c384075610315656bb06fc7a019106c",
+      "scripts/collection-inherited-0812-chrome-control.mjs": "5a979c42a4da111be01d7e946ea88346a31a98eb57a93bc7370e92ab406ce74c"
+    },
+    "sourceUnchanged": true,
+    "artifacts": {
+      "unit": {
+        "sha256": "707a9aa57cd551f013fdd332460ceb041444fe6b902b69b3da29d05cd34d04fe",
+        "artifact": {
+          "reason": "compiler-artifact",
+          "package_id": "path+file:///Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env#0.8.11",
+          "manifest_path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "turbo_dom_browser_env",
+            "src_path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env/src/lib.rs",
+            "edition": "2021",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "host-internals"
+          ],
+          "filenames": [
+            "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/target/debug/deps/turbo_dom_browser_env-d83455cb564a97d9"
+          ],
+          "executable": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/target/debug/deps/turbo_dom_browser_env-d83455cb564a97d9",
+          "fresh": false
+        },
+        "path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-671/.evidence/issue682/prototype-v3/unit"
+      },
+      "wpt_document_probe": {
+        "sha256": "1a0d583091f263e350813a97b64d33398e6b59d2bba9057c93a0d9802195c017",
+        "artifact": {
+          "reason": "compiler-artifact",
+          "package_id": "path+file:///Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env#0.8.11",
+          "manifest_path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env/Cargo.toml",
+          "target": {
+            "kind": [
+              "example"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "wpt_document_probe",
+            "src_path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/crates/turbo-dom-browser-env/examples/wpt_document_probe.rs",
+            "edition": "2021",
+            "doc": false,
+            "doctest": false,
+            "test": false
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "features": [
+            "default",
+            "host-internals"
+          ],
+          "filenames": [
+            "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/target/debug/examples/wpt_document_probe"
+          ],
+          "executable": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/target/debug/examples/wpt_document_probe",
+          "fresh": false
+        },
+        "path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-671/.evidence/issue682/prototype-v3/wpt_document_probe"
+      }
+    }
+  }
+}

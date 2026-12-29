@@ -5816,9 +5816,12 @@ export class DOMParser {
 
 // XMLSerializer — serializes a node back to markup.
 export class XMLSerializer {
+  #serializerBrand;
   serializeToString(node) {
-    if (node.nodeType === DOCUMENT_NODE) return (cssOriginApply(documentBaseMapGet, xmlDeclarations, [node]) || '') + serializeInner(node, true);
-    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node, true);
+    if (!(#serializerBrand in this)) throw new realmTypeError('Illegal invocation');
+    if (!cssNativeNodeBrand(node)) throw new realmTypeError('Expected Node');
+    if (isRuntimeDocument(node)) return (cssOriginApply(documentBaseMapGet, xmlDeclarations, [node]) || '') + serializeInner(node, true);
+    if (isRuntimeFragment(node)) return serializeInner(node, true);
     return serializeOuter(node, true);
   }
 }
@@ -7600,3 +7603,12 @@ for(let i=0;i<nodeRealmTypes.length;i++) {
   cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
 }
 captureRealmTemplate(DOMParser,scopedRealmTemplates);
+
+// A frozen copy never exposes the mutable private identity record.
+export function readPrivateDocumentTypeIdentity(node) {
+  if (!isDocumentType(node)) return null;
+  const identity = privateDoctypeIdentity(node);
+  if (typeof identity.name !== 'string' || typeof identity.publicId !== 'string' || typeof identity.systemId !== 'string') throw new realmTypeError('Invalid doctype identity');
+  return treeFreeze({__proto__:null,name:identity.name,publicId:identity.publicId,systemId:identity.systemId,
+    standardQuotes:documentUsesStandard(privateOwner(node),'xml-doctype-id-quotes')});
+}

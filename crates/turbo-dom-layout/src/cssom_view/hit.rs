@@ -5,6 +5,7 @@
 use super::scroll::{scroll_translation_verified as scroll_translation, SourceStyle, SourceStyles};
 use crate::layout_snapshot::{GeometryKind, LayoutSnapshot, Rect, SourceId};
 use std::collections::{BTreeMap, BTreeSet};
+mod query_area;
 #[must_use]
 pub fn contains(rect: Rect, matrix: [f64; 6], translation: [f32; 2], point: [f64; 2]) -> bool {
     let [a, b, c, d, e, f] = matrix;
@@ -48,6 +49,8 @@ fn point_in_viewport(point: [f64; 2], width: f32, height: f32) -> bool {
 struct CubicClipQuery {
     values: BTreeMap<SourceId, bool>,
     ancestry_units: usize,
+    overflow: query_area::QueryArea,
+    point_shape: bool,
 }
 
 pub fn elements_at_point(
@@ -397,12 +400,34 @@ fn hidden_by_clip_cached(
     point: [f64; 2],
     cubic_clips: &mut CubicClipQuery,
 ) -> Result<bool, String> {
+    cubic_clips.overflow.reset(point);
+    cubic_clips.point_shape = false;
     for &id in ancestors.iter().chain(own.as_ref()) {
+        match legacy_query_clip(snapshot, styles, id, offsets, &mut cubic_clips.overflow)? {
+            Some(false) => return Ok(true),
+            Some(true) => continue,
+            None => {}
+        }
         if clip_rect_excludes(snapshot, styles, id, offsets, point, cubic_clips)? {
             return Ok(true);
         }
     }
-    clipped_for_owner(snapshot, styles, (ancestors, own), offsets, point)
+    let clipped = clipped_for_owner(
+        snapshot,
+        styles,
+        (ancestors, own),
+        offsets,
+        point,
+        &mut cubic_clips.overflow,
+    )?;
+    mixed_query_result(clipped, cubic_clips)
+}
+
+fn mixed_query_result(clipped: bool, cubic_clips: &CubicClipQuery) -> Result<bool, String> {
+    if !clipped && cubic_clips.point_shape && cubic_clips.overflow.extended() {
+        return Err("native mixed clip query intersection unavailable".into());
+    }
+    Ok(clipped)
 }
 
 /// Whether a single ancestor's overflow clips the point. Returns `Ok(None)` when this
@@ -431,10 +456,10 @@ fn ancestor_overflow_clips(
     styles: &SourceStyles,
     ancestor: SourceId,
     offsets: &BTreeMap<SourceId, [f64; 2]>,
-    point: [f64; 2],
-) -> Result<Option<bool>, String> {
+    query: &mut query_area::QueryArea,
+) -> Result<bool, String> {
     if !ancestor_has_clip(snapshot, styles, ancestor)? {
-        return Ok(None);
+        return Ok(false);
     }
     let source = snapshot
         .source(ancestor)
@@ -447,15 +472,14 @@ fn ancestor_overflow_clips(
         .ok_or("native hit clip border missing")?;
     let used = border.used_box.ok_or("native hit clip used box missing")?;
     let translation = scroll_translation(snapshot, styles, ancestor, offsets)?;
-    let inside = contains(
+    let inside = query.intersect(
         used.padding_rect(border.rect),
         snapshot
             .native_hit_transform(border.index)
             .ok_or("native clip transform unavailable")?,
         translation,
-        point,
-    );
-    Ok(if inside { None } else { Some(true) })
+    )?;
+    Ok(!inside)
 }
 
 fn ancestor_has_clip(
@@ -483,7 +507,16 @@ pub fn clipped(
     point: [f64; 2],
 ) -> Result<bool, String> {
     super::scroll::verify_will_change_chain(snapshot, styles, snapshot.will_change_owner_ids())?;
-    clipped_for_owner(snapshot, styles, (ancestors, None), offsets, point)
+    let mut query = query_area::QueryArea::default();
+    query.reset(point);
+    clipped_for_owner(
+        snapshot,
+        styles,
+        (ancestors, None),
+        offsets,
+        point,
+        &mut query,
+    )
 }
 
 fn clipped_for_owner(
@@ -492,6 +525,7 @@ fn clipped_for_owner(
     (ancestors, own): (&[SourceId], Option<SourceId>),
     offsets: &BTreeMap<SourceId, [f64; 2]>,
     point: [f64; 2],
+    query: &mut query_area::QueryArea,
 ) -> Result<bool, String> {
     for (index, ancestor) in ancestors.iter().enumerate() {
         if viewport_overflow(styles, *ancestor) {
@@ -503,7 +537,7 @@ fn clipped_for_owner(
         if !overflow_owns_chain(snapshot, styles, &ancestors[index..], own)? {
             continue;
         }
-        if let Some(true) = ancestor_overflow_clips(snapshot, styles, *ancestor, offsets, point)? {
+        if ancestor_overflow_clips(snapshot, styles, *ancestor, offsets, query)? {
             return Ok(true);
         }
     }
@@ -625,6 +659,43 @@ fn reject_fragmented_polygon(
 }
 
 /// Whether `id`'s `clip: rect()` leaves `point` out.
+fn legacy_query_style(style: &SourceStyle) -> bool {
+    style.style.get("clip").is_some()
+        && style
+            .style
+            .get("clip-path")
+            .is_none_or(|value| value.trim().eq_ignore_ascii_case("none"))
+}
+
+fn legacy_query_clip(
+    snapshot: &LayoutSnapshot,
+    styles: &SourceStyles,
+    id: SourceId,
+    offsets: &BTreeMap<SourceId, [f64; 2]>,
+    query: &mut query_area::QueryArea,
+) -> Result<Option<bool>, String> {
+    let Some(style) = styles.get(&id).filter(|style| legacy_query_style(style)) else {
+        return Ok(None);
+    };
+    let Some(border) = snapshot.source(id).and_then(|source| {
+        source
+            .fragment_indices
+            .iter()
+            .map(|&index| &snapshot.fragments()[index])
+            .find(|fragment| fragment.kind == GeometryKind::BorderBox)
+    }) else {
+        return Ok(None);
+    };
+    let Some(rect) = clip_rect(style, border.rect) else {
+        return Ok(None);
+    };
+    let translation = scroll_translation(snapshot, styles, id, offsets)?;
+    let matrix = snapshot
+        .native_hit_transform(border.index)
+        .ok_or("native clip transform unavailable")?;
+    Ok(Some(query.intersect(rect, matrix, translation)?))
+}
+
 fn clip_rect_excludes(
     snapshot: &LayoutSnapshot,
     styles: &SourceStyles,
@@ -634,6 +705,7 @@ fn clip_rect_excludes(
     cubic_clips: &mut CubicClipQuery,
 ) -> Result<bool, String> {
     if let Some(&excluded) = cubic_clips.values.get(&id) {
+        cubic_clips.point_shape = true;
         return Ok(excluded);
     }
     let Some(style) = styles.get(&id) else {
@@ -652,6 +724,7 @@ fn clip_rect_excludes(
     let Some(clip) = clip_rect(style, border.rect) else {
         return Ok(false);
     };
+    cubic_clips.point_shape = true;
     let translation = scroll_translation(snapshot, styles, id, offsets)?;
     let matrix = snapshot
         .native_hit_transform(border.index)

@@ -3,14 +3,19 @@
 use super::unit_tokenizer::{BufferQueue, Tokenizer, TokenizerOpts, PROCESSING_INSTRUCTION};
 use super::Anchor;
 use super::{
-    core, DoctypeData, DomString, Handle, Namespace, NewNode, NodeType, ProcessingInstructionData,
-    Tree,
+    core, DoctypeData, DomString, Handle, Namespace, NewNode, NodeType, ParseOptions,
+    ProcessingInstructionData, Tree,
 };
 use html5ever::tree_builder::{QuirksMode, TreeBuilder, TreeBuilderOpts};
 use html5ever::{LocalName, QualName};
 use markup5ever_rcdom::RcDom;
 pub(super) const ESCAPE: char = '\u{f0000}';
 const UNIT_BASE: u32 = 0xf0800;
+
+#[cfg(test)]
+#[path = "scripting_options_tests.rs"]
+mod scripting_options_tests;
+
 pub(super) fn encode(units: &[u16]) -> String {
     let mut source = String::new();
     for value in char::decode_utf16(units.iter().copied()) {
@@ -59,12 +64,12 @@ pub(super) fn decode(source: &str) -> Vec<u16> {
 fn mentions_processing_instruction(units: &[u16]) -> bool {
     units.windows(2).any(|pair| pair == [0x3c, 0x3f])
 }
-fn parsed(units: &[u16], processing_instructions: bool) -> RcDom {
+fn parsed(units: &[u16], processing_instructions: bool, options: ParseOptions) -> RcDom {
     parsed_with_form(
         units,
         None,
         false,
-        (false, processing_instructions),
+        (options.scripting, processing_instructions),
         QuirksMode::NoQuirks,
     )
 }
@@ -92,9 +97,10 @@ fn parsed_fragment(
     core::fragment_of(core::walk(&dom.document))
 }
 // The iframe srcdoc document flag: a missing or legacy doctype never selects quirks.
-fn parsed_srcdoc(units: &[u16]) -> RcDom {
+fn parsed_srcdoc(units: &[u16], parse_options: ParseOptions) -> RcDom {
     let options = TreeBuilderOpts {
         iframe_srcdoc: true,
+        scripting_enabled: parse_options.scripting,
         ..Default::default()
     };
     parsed_with_options(units, None, false, options, false)
@@ -293,13 +299,18 @@ impl Tree {
     /// inputs retain the existing lazy buffer path.
     #[must_use]
     pub fn parse_utf16(units: &[u16]) -> Self {
+        Self::parse_utf16_with_options(units, ParseOptions::default())
+    }
+    /// Parse original DOM-string units with an explicit tree-builder policy.
+    #[must_use]
+    pub fn parse_utf16_with_options(units: &[u16], options: ParseOptions) -> Self {
         if let Some(source) = String::from_utf16(units)
             .ok()
             .filter(|_| !units.contains(&0xfeff))
         {
-            return Self::parse(&source);
+            return Self::parse_with(&source, options);
         }
-        let dom = parsed(units, false);
+        let dom = parsed(units, false, options);
         Self::from_units_dom(&dom)
     }
     /// [`Tree::parse`] in Chrome 156's processing-instruction mode: `<?target data?>`
@@ -308,20 +319,39 @@ impl Tree {
     /// `<?` takes the lazy scalar parse unchanged (no UTF-16 copy).
     #[must_use]
     pub fn parse_with_processing_instructions(html: &str) -> Self {
+        Self::parse_with_processing_instructions_and_options(html, ParseOptions::default())
+    }
+    /// PI-aware scalar parsing with an explicit scripting flag. Never runs scripts.
+    #[must_use]
+    pub fn parse_with_processing_instructions_and_options(
+        html: &str,
+        options: ParseOptions,
+    ) -> Self {
         if !html.contains("<?") {
-            let mut tree = Self::parse(html);
+            let mut tree = Self::parse_with(html, options);
             tree.processing_instructions = true;
             return tree;
         }
-        Self::parse_utf16_with_processing_instructions(&html.encode_utf16().collect::<Vec<_>>())
+        Self::parse_utf16_with_processing_instructions_and_options(
+            &html.encode_utf16().collect::<Vec<_>>(),
+            options,
+        )
     }
     /// [`Tree::parse_with_processing_instructions`] over original DOM-string units.
     #[must_use]
     pub fn parse_utf16_with_processing_instructions(units: &[u16]) -> Self {
+        Self::parse_utf16_with_processing_instructions_and_options(units, ParseOptions::default())
+    }
+    /// PI-aware original-unit parsing with an explicit scripting flag.
+    #[must_use]
+    pub fn parse_utf16_with_processing_instructions_and_options(
+        units: &[u16],
+        options: ParseOptions,
+    ) -> Self {
         let mut tree = if mentions_processing_instruction(units) {
-            Self::from_units_dom(&parsed(units, true))
+            Self::from_units_dom(&parsed(units, true, options))
         } else {
-            Self::parse_utf16(units)
+            Self::parse_utf16_with_options(units, options)
         };
         tree.processing_instructions = true;
         tree
@@ -359,7 +389,12 @@ impl Tree {
     /// that the document is never in quirks mode.
     #[must_use]
     pub fn parse_srcdoc_utf16(units: &[u16]) -> Self {
-        Self::from_units_dom(&parsed_srcdoc(units))
+        Self::parse_srcdoc_utf16_with_options(units, ParseOptions { scripting: true })
+    }
+    /// Srcdoc parsing with explicit scripting policy; never selects quirks mode.
+    #[must_use]
+    pub fn parse_srcdoc_utf16_with_options(units: &[u16], options: ParseOptions) -> Self {
+        Self::from_units_dom(&parsed_srcdoc(units, options))
     }
     pub(super) fn from_units_dom(dom: &RcDom) -> Self {
         let node = core::walk(&dom.document);

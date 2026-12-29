@@ -188,6 +188,61 @@ fn fixture_cases() -> Vec<DatTest> {
         .collect()
 }
 
+/// Exact original noscript cases retain their own tree-builder scripting mode.
+#[test]
+fn scripting_options_original_html5lib_noscript_battery() {
+    use super::ParseOptions;
+    use sha2::{Digest, Sha256};
+    let fixtures = [
+        (
+            include_str!("../../tests/fixtures/scripting-options/noscript01.dat"),
+            "e82449304a6371c14ed490384b6d814b7b1eeb1022dbc5caa2045fc8400655d7",
+        ),
+        (
+            include_str!("../../tests/fixtures/scripting-options/tests5.dat"),
+            "bf80b927082290541781844906abdcb72f091488f7a11e8b7d9ac00076dd4fce",
+        ),
+        (
+            include_str!("../../tests/fixtures/scripting-options/tests16.dat"),
+            "3350be682713afc1f6dad37059f2551709497a3643c38c26e1fe36fd07d23745",
+        ),
+        (
+            include_str!("../../tests/fixtures/scripting-options/webkit02.dat"),
+            "03b215350d352faf110df2cc6eac23a44a7f70945b4ea962f0b17bed103459f7",
+        ),
+    ];
+    let mut modes = [0_usize; 2];
+    for (source, expected_hash) in fixtures {
+        assert_eq!(
+            format!("{:x}", Sha256::digest(source.as_bytes())),
+            expected_hash
+        );
+        for case in parse_dat(source) {
+            if case.fragment_context.is_some() || !case.data.contains("<noscript") {
+                continue;
+            }
+            modes[usize::from(case.script_on)] += 1;
+            let options = ParseOptions {
+                scripting: case.script_on,
+            };
+            let units = case.data.encode_utf16().collect::<Vec<_>>();
+            for tree in [
+                Tree::parse_with(&case.data, options),
+                Tree::parse_utf16_with_options(&units, options),
+            ] {
+                assert_eq!(
+                    dump_tree(&tree),
+                    case.document,
+                    "script-on={} input={}",
+                    case.script_on,
+                    case.data
+                );
+            }
+        }
+    }
+    assert_eq!(modes, [26, 8]);
+}
+
 /// A fixture's `#document-fragment` context as an element of a scratch tree:
 /// `svg x` / `math x` are foreign, anything else an HTML element.
 fn fragment_context(tree: &mut Tree, context: &str) -> super::tree::Handle {
