@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "issue": 683,
+  "sourceCommit": "b8c5e34d0d461963c77624c0894c5b692c01a9e9",
+  "productionChanged": false,
+  "packetSha256": "9ce0d15ae154f9ad96a559beb685c2e8d4bc31481867bac5b6ee97511057bf10",
+  "runtimeInputs": {
+    "src/runtime/abort.mjs": "8074d501362edc7deb2b9fe695e4d15ade2c1bbed05c8027130dec9be5e973f8",
+    "src/runtime/abort-signal-state.mjs": "5f161ce82ec80fdecef5e2155ebf6baa0089da9eeba047ae753423bc5a0693f8",
+    "src/runtime/events.mjs": "60316e5f4daf9aa5091bb98c2ba21b0468e35b4bee61b85d4e5bfadef2b6a06c",
+    "src/runtime/window.mjs": "151fcf559387cd023c17b0903405f9fda179a92ce766795df5b1e94cff182a8d",
+    "harness/webidl/dom.json": "f9c149e66eb91b8f8679295e49bd11e5e205ac54562b87c389a79854f4360489",
+    "harness/webidl/npm-worker.mjs": "6ce0e4060b84c748ed23157b0a3b3b98c3504872c470b80ef8a7a830d835c730",
+    "test/fixtures/native-abort-gc-control.js": "e1130d2b3e3520e93c00fb6628a8c3da3be16f1b24a55357bbb3e2ef25df7874",
+    "test/fixtures/native-abort-suppression-control.js": "06f3c44708a035da61ca9ca3f11cb45d8f47a788755a9738a256ca77323b7dad",
+    "test/fixtures/abort-ancestry-0812-control.js": "7a5cbecb45067a9f7e51d731d1293fcd10428d4f3fddc7a4d978d545b032130f",
+    "scripts/abort-ancestry-0812-chrome-control.mjs": "efb7436fd88bdeadf0badce2ca6dd485cbf5fd09c682ba11e66c0c10a0b7d566"
+  }
+}

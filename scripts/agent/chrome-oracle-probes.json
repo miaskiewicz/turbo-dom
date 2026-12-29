@@ -162,5 +162,6 @@
   "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3",
   "scripts/fixed-static-origin-chrome-control.mjs": "b23880919d9decd569ee1c4d5208d0099c5964822e7fe10835ddfb98783270dc",
   "scripts/fixed-vertical-chrome-control.mjs": "8b7836ee5bc95f907cbcd87e33844332f329327d09ea5cc9aaffe89bca4368af",
-  "scripts/vertical-reftest-chrome-control.mjs": "2deba41aa8596cfd45515024bcfbbc6d1824070cf23c43ea40539227cd426a76"
+  "scripts/vertical-reftest-chrome-control.mjs": "2deba41aa8596cfd45515024bcfbbc6d1824070cf23c43ea40539227cd426a76",
+  "scripts/abort-ancestry-0812-chrome-control.mjs": "efb7436fd88bdeadf0badce2ca6dd485cbf5fd09c682ba11e66c0c10a0b7d566"
 }
