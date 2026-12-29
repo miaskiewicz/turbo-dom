@@ -2134,7 +2134,17 @@ impl<'a> Placer<'a> {
     /// the edge overflows the line).
     fn needs_wrap(&mut self, word: &Word, close_after: f32) -> bool {
         if !self.html_font_metrics {
-            return !self.cur.is_empty() && self.x + word.width + close_after > self.lw;
+            // Fit with the advances a shrink-to-fit width is measured with (the cursor
+            // carries the kerning pairs across spaces), so a box sized to its own text
+            // does not wrap it: Arial's space+`A` pair made "Inner A" in a float or a
+            // nested table cell wrap at 10px and 17px.
+            let width = self
+                .advances
+                .as_ref()
+                .map_or(self.x + word.width, |advances| {
+                    advances.candidate_width(word)
+                });
+            return !self.cur.is_empty() && width + close_after > self.lw;
         }
         let width = close_after
             + self

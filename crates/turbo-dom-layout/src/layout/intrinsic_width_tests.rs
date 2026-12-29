@@ -154,3 +154,66 @@ fn production_min_max_width_queries_emit_no_positioned_glyph_lines() {
     assert!(crate::perf::count("layout.intrinsic_line.width_only") >= 2);
     assert_eq!(crate::perf::count("layout.inline_line.emit"), 0);
 }
+
+/// On the static (PDF) path a shrink-to-fit box sized to its own text keeps it on one
+/// line: its max-content width carries the kerning pairs across spaces (the legacy
+/// `kern` table's space+`A` and `T`+space pairs here), so the fit check placing the
+/// words must use the same advances. "Inner A" in a float or a nested table cell
+/// wrapped at some sizes.
+#[test]
+fn static_max_content_holds_text_with_kerned_spaces() {
+    let font = include_bytes!("../../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+    let face = FontFace::from_bytes(font.to_vec(), "Liberation Serif", 400, false).unwrap();
+    let mut fonts = FontRegistry::new();
+    fonts.add(face.clone());
+    let mut wrapped = Vec::new();
+    for text in ["Inner A", "A Year", "Fit To A Width"] {
+        for tenths in 60..=400 {
+            let font_size = tenths as f32 / 10.0;
+            let runs = [InlineRun {
+                node_id: NodeId(1),
+                text: text.into(),
+                face: face.clone(),
+                families: vec!["Liberation Serif".into()],
+                weight: 400,
+                italic: false,
+                font_size,
+                line_height: None,
+                letter_spacing: 0.0,
+                color: Rgba::BLACK,
+                valign: VAlign::Baseline,
+                nowrap: false,
+                preserve_spaces: false,
+                forced_newlines: false,
+                text_transform: crate::text::TextTransform::default(),
+                word_breaking: WordBreaking::default(),
+                upright: UprightText::None,
+                space_advance: std::cell::Cell::new(f32::NAN),
+            }];
+            let policy = (false, None);
+            let width = measure_runs_with_units(
+                &runs,
+                &fonts,
+                f32::MAX,
+                &mut Diagnostics::default(),
+                None,
+                policy,
+            );
+            let laid = layout_runs_with_units(
+                &runs,
+                &fonts,
+                width,
+                &mut Diagnostics::default(),
+                None,
+                policy,
+            );
+            if laid.lines.len() != 1 {
+                wrapped.push(format!("{text:?} at {font_size}px"));
+            }
+        }
+    }
+    assert!(
+        wrapped.is_empty(),
+        "wrapped at its own max-content width: {wrapped:?}"
+    );
+}
