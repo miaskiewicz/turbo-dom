@@ -120,9 +120,9 @@ fn clip_edge(input: &[Point], output: &mut Vec<Point>, from: Point, to: Point, w
 }
 
 fn has_area(polygon: &[Point]) -> bool {
-    if polygon.len() < 3 {
-        return false;
-    }
+    // The square starts with four vertices. A half-plane yields zero, all n,
+    // or k retained + two crossings per retained component (including boundary
+    // duplicates), hence at least three. intersect returns immediately on zero.
     let origin = polygon[0];
     polygon[1..]
         .windows(2)
