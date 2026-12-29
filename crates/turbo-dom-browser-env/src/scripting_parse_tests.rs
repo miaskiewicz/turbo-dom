@@ -89,6 +89,12 @@ fn scripting_parse_domparser_remains_inert_markup() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     install_with_html_checked(scope, "<!doctype html><body>");
-    assert_eq!(evaluate(scope, "JSON.stringify((()=>{const d=new DOMParser().parseFromString('<body><noscript><p id=a>A<p id=b>B</noscript><script>globalThis.inertRan=1<\\/script>', 'text/html');return [d.querySelectorAll('noscript p').length,d.getElementById('a').textContent,d.getElementById('b').textContent,typeof inertRan];})())"), "[2,\"A\",\"B\",\"undefined\"]");
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const d=new DOMParser().parseFromString('<body><noscript><p id=a>A</p><p id=b>B</p></noscript><script>globalThis.inertRan=1</script>', 'text/html');return [d.querySelectorAll('noscript p').length,d.getElementById('a').textContent,d.getElementById('b').textContent,typeof inertRan];})())"#
+        ),
+        "[2,\"A\",\"B\",\"undefined\"]"
+    );
     reset();
 }
