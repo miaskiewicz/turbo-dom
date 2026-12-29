@@ -9,7 +9,7 @@ The user authorizes pushing tested, locally merged batches to the remote release
 - [x] Fetch origin/main and create local release branch.
 - [x] Snapshot all 29 open issues and their comments.
 - [x] Read and save issue comments; classify fork dependencies.
-- [x] Assign 26 eligible issues to GitHub v0.8.12; keep #613/#682/#680 in v0.9.0 after supported-SDK boundary review.
+- [x] Assign initial26 eligible issues to GitHub v0.8.12; initially defer #613/#682/#680 after supported-SDK review. #682 has since returned for the bounded no-fork investigation below.
 - [x] Batch 1: #687 editability, #688 focus reentry, PR #692 with two adversarial rounds.
 - [x] Batch 2: #685 ISO escape recovery, #690 npm decoder profiles and input conversion.
 - [x] Batch 3: #684 private named child Windows, #694 captured CSS String reads.
@@ -54,7 +54,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#679](https://github.com/miaskiewicz/turbo-dom/issues/679) | Preserve UTF-16 in large HTML PI inputs | Fixed and merged in batch 6; exact typed bridge through8Mi UTF-16 units, fail-closed beyond limit, Rust/npm/WASM/combined controls |
 | [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
-| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Fork-dependency review: binding lacks supported receiver accessor; do not guess V8 stack slots |
+| [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Returned to v0.8.12 for supported native-delegation investigation; receiver accessor absent, but no fork requirement is proved; open, no fix claimed |
 | [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
@@ -268,7 +268,7 @@ The user selected exact parity on qualified native hosts for #671. Reviewed
 qualification evidence was merged and pushed at
 `66cd1a9c3ac1874d6f6e6097374e735234a99b1f`, then the GitHub scope was updated
 without removing the original history. Issue #671 is closed after independent
-remote-state verification. There are now17 completed eligible issues and9 open.
+remote-state verification. At that closure there were17 completed eligible issues and9 open; the subsequent #682 scope return below makes10 open.
 
 All42 original six-file reports match independent pinned Chrome names, statuses,
 resources and failure messages:1,608 passes and one shared raw MathML failure
@@ -281,8 +281,12 @@ fallback and unqualified-host limitations remain explicit. Full proof is in
 [issue671-qualified-native/README.md](evidence/dom-conformance-v0.8.12/issue671-qualified-native/README.md).
 
 The user's fresh #680/#682 milestone question was checked against current
-issues and the retained supported-SDK boundary evidence. Both stay open on
-v0.9.0: the pending termination request and indexed-write receiver are not
-available through the current supported hooks. This records the lack of a
-validated safe no-fork route, not a proof that no such design can exist. A
-proved route can bring either issue into this release. No SDK rebuild was made.
+issues and the retained supported-SDK boundary evidence. #680 stays open on
+v0.9.0: pending termination is not visible at the required callback boundary.
+Fresh #682 review found a possible supported native-delegation route, so the
+issue was moved back to v0.8.12 for bounded red/green investigation. The missing
+receiver accessor alone does not establish a fork requirement. No fix is
+claimed and no SDK rebuild was made. Original direct/inherited/Proxy writes,
+brands, document.all, snapshots and shared WPT failures remain acceptance gates.
+There are now27 release issues:17 closed and10 open; only #613 and #680 remain
+in the fork-deferred milestone. See the [milestone decision](https://github.com/miaskiewicz/turbo-dom/issues/682#issuecomment-8192103042).
