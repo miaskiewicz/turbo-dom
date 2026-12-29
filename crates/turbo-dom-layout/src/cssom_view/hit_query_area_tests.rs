@@ -246,3 +246,23 @@ fn ordinary_live_node_bound_fits_and_nested_query_work_is_bounded() {
         "native hit clip query budget exceeded"
     );
 }
+
+#[test]
+fn legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts() {
+    let html="<body style='margin:0'><div id=auto style='position:absolute;width:20px;height:20px;clip:auto;clip-path:none'></div><div id=none style='display:none;position:absolute;clip:rect(0,10px,10px,0)'></div><div id=shape style='position:absolute;width:20px;height:20px;clip:rect(0,20px,20px,0);clip-path:circle(8px at 10px 10px)'></div></body>";
+    let (tree, snapshot, styles) = testing::certified_clip_layout(html);
+    for name in ["auto", "none", "shape"] {
+        let id = source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+        assert!(
+            !hit::hidden_by_clip(
+                &snapshot,
+                &styles,
+                (&[], Some(id)),
+                &BTreeMap::new(),
+                [10.0, 10.0]
+            )
+            .unwrap(),
+            "{name}"
+        );
+    }
+}
