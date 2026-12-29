@@ -800,7 +800,7 @@
       "specUrl": "https://dom.spec.whatwg.org/#interface-htmlcollection",
       "code": {
         "path": "src/runtime/collections.mjs",
-        "line": 258
+        "line": 269
       },
       "additionalCode": [
         {
@@ -955,7 +955,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/collections.mjs",
-          "line": 253
+          "line": 264
         }
       ],
       "documentation": {
@@ -1311,6 +1311,33 @@
         "controlId": "xml-doctype-id-quotes"
       },
       "rationale": "Current DOM-Parsing serializes an ID with apostrophe delimiters when it contains a quotation mark. Independently pinned Chrome158 instead always retains raw quotation-mark delimiters, including both-quote and invalid-character contents. Strict npm follows the current delimiter algorithm while Chrome npm follows that measured output; neither adds require-well-formed checks to XMLSerializer. Selection follows private owner-document policy, and ordinary HTML doctype serialization is unchanged."
+    },
+    {
+      "id": "htmlcollection-own-key-enumeration",
+      "test": {
+        "kind": "direct",
+        "id": "htmlcollection-own-key-enumeration"
+      },
+      "specUrl": "https://www.w3.org/TR/WebIDL/#legacy-platform-object-ownpropertykeys",
+      "code": {
+        "path": "src/runtime/collections.mjs",
+        "line": 296
+      },
+      "additionalCode": [
+        {
+          "path": "src/runtime/native-htmlcollection.cjs",
+          "line": 17
+        }
+      ],
+      "documentation": {
+        "path": "docs/dom-conformance/htmlcollection-own-key-enumeration.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/htmlcollection-own-keys-0812-chrome158.json",
+        "sha256": "2caa900e184db84c929dd19d2e6dbe94cf356f93a03ff3d7bf6b591d7f0dea01",
+        "controlId": "htmlcollection-own-key-enumeration"
+      },
+      "rationale": "Web IDL enumerates indexed keys, visible supported names, ordinary string keys and symbols. Actual pinned Chrome158 puts ordinary strings and symbols before all supported names, including prototype-hidden names. Chrome npm follows that measured enumeration without changing lookup/descriptors; JS spec preserves Web IDL order. Existing native spec expando order is a separately retained backend gap, not claimed fixed by this decision. The portable strict-call limitation is unchanged."
     }
   ]
 }

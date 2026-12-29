@@ -169,5 +169,6 @@
   "scripts/hit-query-opposing-chrome-control.mjs": "1756c165d324e794fae5e8003d5819d51a4e1c611fdabda5b7e4165645f90ed5",
   "scripts/hit-query-mixed-chrome-control.mjs": "f266cbb2135534d0a3cc4667b2a3d76305e1107459b0ac452a5596befb4f613a",
   "scripts/abort-ancestry-0812-chrome-control.mjs": "efb7436fd88bdeadf0badce2ca6dd485cbf5fd09c682ba11e66c0c10a0b7d566",
-  "scripts/xml-doctype-0812-chrome-control.mjs": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b"
+  "scripts/xml-doctype-0812-chrome-control.mjs": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b",
+  "scripts/htmlcollection-own-keys-0812-chrome-control.mjs": "16a7ad66b4f0dde1a8d840462b8788be9ce0acf5ab2028ef58fd780508cfccd9"
 }

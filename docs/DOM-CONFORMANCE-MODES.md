@@ -285,3 +285,10 @@ current DOM-Parsing algorithm. It follows the real owner document after adoption
 Both preserve IDs and the existing HTML bare-doctype path; neither promises
 well-formed output for arbitrary invalid ID contents. See
 [the explicit control and scope](dom-conformance/xml-doctype-id-quotes.md).
+
+HTMLCollection own-key enumeration has a distinct
+[`htmlcollection-own-key-enumeration`](dom-conformance/htmlcollection-own-key-enumeration.md)
+decision. Chrome mode follows measured ordinary-string/symbol-before-name
+order and prototype-hidden enumeration. JS spec keeps Web IDL order. Native
+spec expando order and the portable quiet-versus-throwing mutation gap remain
+explicit limitations; this is not full backend parity.

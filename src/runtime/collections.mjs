@@ -245,6 +245,17 @@ function visibleCollectionElement(target,key,getArray,named) {
   return collectionNamedItem(getArray(),key);
 }
 
+function appendCollectionOwnKeys(result,keys) {
+  for(let i=0;i<keys.length;i++)collectionPush(result,keys[i]);
+}
+function appendCollectionNames(result,seen,target,items,chrome) {
+  const names=collectionNames(items);
+  for(let i=0;i<names.length;i++) {
+    const name=names[i],hidden=chrome?collectionHasOwn(target,name):collectionReflectHas(target,name);
+    if(!hidden&&!collectionApply(collectionSetHas,seen,[name])) {collectionApply(collectionSetAdd,seen,[name]);collectionPush(result,name);}
+  }
+}
+
 function platformCollection(getArray,kind,native=false,owner) {
   const watched=kind==='NodeList'?nodeListPrototype:htmlCollectionPrototype;
   const prototype=watched.prototype;
@@ -282,8 +293,12 @@ function platformCollection(getArray,kind,native=false,owner) {
     ownKeys(target) {
       const items=getArray(), result=[], seen=new CollectionSet();
       for(let i=0;i<items.length;i++) {const key=`${i}`;collectionApply(collectionSetAdd,seen,[key]);collectionPush(result,key);}
-      if(named) {const names=collectionNames(items);for(let i=0;i<names.length;i++){const name=names[i];if(!collectionReflectHas(target,name) && !collectionApply(collectionSetHas,seen,[name])) {collectionApply(collectionSetAdd,seen,[name]);collectionPush(result,name);}}}
-      const own=collectionReflectOwnKeys(target);for(let i=0;i<own.length;i++)collectionPush(result,own[i]);
+      // DOM-DEVIATION:htmlcollection-own-key-enumeration: Chrome puts ordinary keys before all supported names.
+      const chrome=named&&(owner===undefined||!documentUsesStandard(collectionOwner(owner),'htmlcollection-own-key-enumeration'));
+      const own=collectionReflectOwnKeys(target);
+      if(chrome)appendCollectionOwnKeys(result,own);
+      if(named)appendCollectionNames(result,seen,target,items,chrome);
+      if(!chrome)appendCollectionOwnKeys(result,own);
       return result;
     },
     getOwnPropertyDescriptor(target,key) {

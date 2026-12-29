@@ -127,7 +127,7 @@ test('explicit JS fallback retains live keys, named visibility and ordinary prop
  for(const domConformance of ['spec','chrome-158']){
   const env=createEnvironment('<body><i id="x"></i><b name="y"></b></body>',{collectionBackend:'js',domConformance}),list=env.document.body.children,first=list[0],symbol=Symbol('own');
   assert.equal(isNativeHTMLCollection(list),false);assert.deepEqual(Reflect.ownKeys(list),['0','1','x','y']);assert.equal('x'in list,true);assert.equal('missing'in list,false);assert.equal('toString'in list,true);assert.equal(Symbol.iterator in list,true);
-  list.extra='own';list[symbol]=3;assert.deepEqual(Reflect.ownKeys(list),['0','1','x','y','extra',symbol]);assert.deepEqual(Object.keys(list),['0','1','extra']);
+  list.extra='own';list[symbol]=3;assert.deepEqual(Reflect.ownKeys(list),domConformance==='spec'?['0','1','x','y','extra',symbol]:['0','1','extra',symbol,'x','y']);assert.deepEqual(Object.keys(list),['0','1','extra']);
   const child=Object.create(list);assert.equal(Reflect.set(child,'x','own'),domConformance==='spec');assert.equal(list.x,first);
   assert.equal(delete list.extra,true);assert.equal(delete list[symbol],true);env.document.body.appendChild(env.document.createElement('em'));assert.equal(list.length,3);assert.equal(list.item(2).localName,'em');
  }
