@@ -83,7 +83,7 @@ impl QueryArea {
     }
 }
 
-fn square(point: Point) -> [Point; 4] {
+pub(super) fn square(point: Point) -> [Point; 4] {
     let [x, y] = point.map(|value| (f64::from(value as f32) * 64.0).floor() / 64.0);
     [[x, y], [x + 1.0, y], [x + 1.0, y + 1.0], [x, y + 1.0]]
 }
