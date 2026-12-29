@@ -1,0 +1,29 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "css/cssom-view/elementFromPoint-003.html": {
+      "sha256": "b6e80af22073826923023b33b8b20aca3d5e0c701f198af6d602dea3b324358f"
+    },
+    "css/cssom-view/elementFromPoint-subpixel.html": {
+      "sha256": "fc5d6fd6dc48ea270c1d81c65fc0d8f00e5bc745fed91834952763603b678c88"
+    },
+    "css/cssom-view/elementFromPoint-negative-z-index-inline-overflow-clip.html": {
+      "sha256": "41fb3ead95fe420015748927ada82c3ab17a797642ed4004d106abd2d1645cb1"
+    },
+    "css/cssom-view/elementsFromPoint-simple.html": {
+      "sha256": "e7264e0e13dd71525000cbfd2a83cdf7022f26d3c188746dc88d18b5731c2879"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    "css/cssom-view/resources/elementsFromPoint.js": {
+      "sha256": "7b916486bd625b2a94c13433e1da67d4d7f991118102929d15ebf8a394433255"
+    },
+    "LICENSE.md": {
+      "sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570"
+    }
+  }
+}

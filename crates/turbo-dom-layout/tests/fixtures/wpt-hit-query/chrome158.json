@@ -1,0 +1,225 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "3aba5b1e0856131d0976831bbee53534149d5a59b92c5cbc94e0e3343f899fed",
+  "manifestSha256": "149d912ba5aaaa28ad7fa28e5dd71769e6a92b65a04ec3ee1ebfe7b11455bef1",
+  "harnessSuffixSha256": "25dad0088c14d2514e19eb40217be645f7299afe36b11dd7c067cbbdc706db4f",
+  "viewport": [
+    800,
+    600
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "cases": [
+    {
+      "name": "css/cssom-view/elementFromPoint-003.html",
+      "dpr": 1,
+      "sourceSha256": "b6e80af22073826923023b33b8b20aca3d5e0c701f198af6d602dea3b324358f",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Checking whether dynamic changes to visibility interact correctly with\n  table anonymous boxes",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementFromPoint-subpixel.html",
+      "dpr": 1,
+      "sourceSha256": "fc5d6fd6dc48ea270c1d81c65fc0d8f00e5bc745fed91834952763603b678c88",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Hit test top left corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test top right corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test bottom left corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test lower left corner of box",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementFromPoint-negative-z-index-inline-overflow-clip.html",
+      "dpr": 1,
+      "sourceSha256": "41fb3ead95fe420015748927ada82c3ab17a797642ed4004d106abd2d1645cb1",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Hit testing respects single-axis overflow clipping with negative z-index children",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementsFromPoint-simple.html",
+      "dpr": 1,
+      "sourceSha256": "e7264e0e13dd71525000cbfd2a83cdf7022f26d3c188746dc88d18b5731c2879",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "elementsFromPoint for each corner of a simple div",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that has a pseudo-element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that is between another div and its pseudo-element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that has a margin",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div with pointer-events:none",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div with a 3d transform",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementFromPoint-003.html",
+      "dpr": 2,
+      "sourceSha256": "b6e80af22073826923023b33b8b20aca3d5e0c701f198af6d602dea3b324358f",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Checking whether dynamic changes to visibility interact correctly with\n  table anonymous boxes",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementFromPoint-subpixel.html",
+      "dpr": 2,
+      "sourceSha256": "fc5d6fd6dc48ea270c1d81c65fc0d8f00e5bc745fed91834952763603b678c88",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Hit test top left corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test top right corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test bottom left corner of box",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Hit test lower left corner of box",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementFromPoint-negative-z-index-inline-overflow-clip.html",
+      "dpr": 2,
+      "sourceSha256": "41fb3ead95fe420015748927ada82c3ab17a797642ed4004d106abd2d1645cb1",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Hit testing respects single-axis overflow clipping with negative z-index children",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    {
+      "name": "css/cssom-view/elementsFromPoint-simple.html",
+      "dpr": 2,
+      "sourceSha256": "e7264e0e13dd71525000cbfd2a83cdf7022f26d3c188746dc88d18b5731c2879",
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "elementsFromPoint for each corner of a simple div",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that has a pseudo-element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that is between another div and its pseudo-element",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div that has a margin",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div with pointer-events:none",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "elementsFromPoint for each corner of a div with a 3d transform",
+          "status": 0,
+          "message": null
+        }
+      ]
+    }
+  ]
+}
