@@ -20,6 +20,15 @@ fn control(source: &str, probe: &str, count: usize) -> Value {
     data
 }
 
+fn stylesheet(html: &str) -> &str {
+    html.split_once("<style>")
+        .unwrap()
+        .1
+        .split_once("</style>")
+        .unwrap()
+        .0
+}
+
 #[test]
 fn overflow_clip_query_area_matches_chrome158() {
     let data = control(CONTROL, PROBE, 40);
@@ -28,7 +37,7 @@ fn overflow_clip_query_area_matches_chrome158() {
     for (index, case) in cases.iter().enumerate() {
         let (tree, snapshot, styles) = testing::layout_with_fonts(
             case["html"].as_str().unwrap(),
-            "",
+            stylesheet(case["html"].as_str().unwrap()),
             (500.0, 400.0),
             Some(1.0),
             |_| {},
@@ -68,7 +77,7 @@ fn overflow_query_scroll_degenerate_and_containment_match_chrome158() {
     for case in data["cases"].as_array().unwrap() {
         let (tree, snapshot, styles) = testing::layout_with_fonts(
             case["html"].as_str().unwrap(),
-            "",
+            stylesheet(case["html"].as_str().unwrap()),
             (500.0, 400.0),
             Some(1.0),
             |_| {},
