@@ -162,5 +162,10 @@
   "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3",
   "scripts/fixed-static-origin-chrome-control.mjs": "b23880919d9decd569ee1c4d5208d0099c5964822e7fe10835ddfb98783270dc",
   "scripts/fixed-vertical-chrome-control.mjs": "8b7836ee5bc95f907cbcd87e33844332f329327d09ea5cc9aaffe89bca4368af",
-  "scripts/vertical-reftest-chrome-control.mjs": "2deba41aa8596cfd45515024bcfbbc6d1824070cf23c43ea40539227cd426a76"
+  "scripts/vertical-reftest-chrome-control.mjs": "2deba41aa8596cfd45515024bcfbbc6d1824070cf23c43ea40539227cd426a76",
+  "scripts/hit-query-area-chrome-control.mjs": "40fce46cf68d96d193d603f04047ddcff3b5148e4ac5a31d9d3bec409a211c9c",
+  "scripts/hit-query-scroll-chrome-control.mjs": "1ef6c66bcf58d0fd2af22f9ad8e2a3dcf4614e3a047a4bb5ff8afbd7140bb249",
+  "scripts/hit-query-wpt-chrome-control.mjs": "3aba5b1e0856131d0976831bbee53534149d5a59b92c5cbc94e0e3343f899fed",
+  "scripts/hit-query-opposing-chrome-control.mjs": "1756c165d324e794fae5e8003d5819d51a4e1c611fdabda5b7e4165645f90ed5",
+  "scripts/hit-query-mixed-chrome-control.mjs": "f266cbb2135534d0a3cc4667b2a3d76305e1107459b0ac452a5596befb4f613a"
 }
