@@ -17,10 +17,11 @@ import { SIGNAL_GUARD_SOURCE, guardSignal, SIGNAL_GUARD } from './signal-listene
 import { validRuntimeAbortProvider } from './runtime-abort-provider.mjs';
 import { HOST_ABORT_PROVIDER } from './cohorts/npm-window-events.mjs';
 // This child process runs pinned scripts and npm runtime in Node's own realm.
-// Its Window is not the Node global; results are explicitly provisional.
+// Token-list fixtures own that global; other Window routes remain split.
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {createEnvironment} from './npm-conformance-runtime.mjs';
+import {withOwnedGlobalWindow} from '../../src/runtime/owned-global-window.mjs';
 import {snapshotResources} from './resource-snapshot.mjs';
 import {initSentinel,validInitSentinel,INIT_EVENT_SOURCE} from './cohorts/init-event-sentinel.mjs';
 import {CUSTOM_EVENT_SENTINEL,consumeCustomEventSentinel} from './cohorts/npm-window-events.mjs';
@@ -44,7 +45,8 @@ const source=snapshot.frozen.get('/'+file).toString('utf8'), harness=snapshot.fr
 const generatedTitle=reviewedSources[file].generatedTitle;
 const generatedScript=reviewedSources[file].generatedScript === true;
 if(generatedTitle && !source.startsWith('// META: title='+generatedTitle+'\n')) {write({file,outcome:'unsupported',reason:'generated title metadata changed',resources,results:[],complete:null});await new Promise(()=>{});}
-const env=createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source), host=globalThis, nativeSetTimeout=setTimeout, nativeSetImmediate=setImmediate, nativeLogError=console.error.bind(console), realmTypeError=TypeError;
+const create=()=>createEnvironment(generatedTitle ? '<!doctype html><title>Event constructors</title>' : generatedScript ? '<!doctype html>' : source);
+const env=tokenlist ? withOwnedGlobalWindow(create).environment : create(), host=globalThis, nativeSetTimeout=setTimeout, nativeSetImmediate=setImmediate, nativeLogError=console.error.bind(console), realmTypeError=TypeError;
 if(generatedTitle && env.document.title!==generatedTitle) {write({file,outcome:'unsupported',reason:'generated title unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
 if (file===SIGNAL_GUARD_SOURCE && !validRuntimeAbortProvider(env.window)) {write({file,outcome:'unsupported',reason:'runtime abort provider proof failed',resources,results:[],complete:null});await new Promise(()=>{});}
 const realmRangeError=RangeError;
@@ -79,10 +81,10 @@ if(observable) {
 }
 const excluded=new Set(['globalThis','TypeError','Error','RangeError','SyntaxError','ReferenceError','EvalError','URIError','AggregateError','Object','Array','Function','Promise','Symbol','Reflect']);
 if(observable && (typeof env.window.Observable!=='function' || typeof env.window.Subscriber!=='function' || !validRuntimeAbortProvider(env.window))) {write({file,outcome:'unsupported',reason:'Observable runtime provider unavailable',resources,results:[],complete:null});await new Promise(()=>{});}
-for(const key of env.globalKeys) if(typeof key==='string' && !excluded.has(key)) {
+for(const key of tokenlist ? [] : env.globalKeys) if(typeof key==='string' && !excluded.has(key)) {
   try {Object.defineProperty(host,key,{value:env.window[key],writable:true,configurable:true,enumerable:true});} catch {}
 }
-host.window=env.window;host.self=env.window;host.parent=env.window;host.top=env.window;
+if(!tokenlist){host.window=env.window;host.self=env.window;host.parent=env.window;host.top=env.window;}
 const namedGlobals=reviewedSources[file].namedGlobals??[];
 const namedBindings=[];
 for(const name of namedGlobals){
@@ -116,7 +118,7 @@ if(treewalker) {
   catch(error) {write({file,outcome:'unsupported',reason:'TreeWalker runtime intrinsic error proof failed: '+error.message,resources,results:[],complete:null});await new Promise(()=>{});}
 }
 const foreignError=vm.runInNewContext('new TypeError("same-realm-foreign")');
-if (!runtimeErrorIsSameRealm() || RangeError!==realmRangeError || foreignError instanceof realmTypeError || host.window===host || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
+if (!runtimeErrorIsSameRealm() || RangeError!==realmRangeError || foreignError instanceof realmTypeError || (tokenlist ? host.window!==host : host.window===host) || host.self!==host.window || env.document.defaultView!==host.window || TypeError!==realmTypeError) {
   write({file,outcome:'unsupported',reason:'same-realm host identity proof failed',resources,results:[],complete:null});await new Promise(()=>{});
 }
 if(observable) {
@@ -251,6 +253,7 @@ if(observable) {
   process.removeListener('unhandledRejection',unhandledRejection);
   if(asyncErrors.length) {write({file,outcome:'harness-error',reason:'Unhandled Node rejection after WPT execution',resources,results,complete,asyncErrors});await new Promise(()=>{});}
 }
+if(tokenlist && (host.window!==host || host.self!==host || env.document.defaultView!==host)) {write({file,outcome:'unsupported',reason:'DOMTokenList owned global changed during fixture',resources,results,complete});await new Promise(()=>{});}
 if((tokenlist || collection || nodeRoute) && !nativeArrayUnchanged()) {write({file,outcome:'unsupported',reason:collection?'Collection Node Array intrinsics changed during fixture':'DOMTokenList Node Array intrinsics changed during fixture',resources,results,complete});await new Promise(()=>{});}
 if(collection || nodeRoute) {
   try {verifyRuntimeCollectionRealm(env);}

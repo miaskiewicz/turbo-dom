@@ -32,14 +32,16 @@ test('one pinned token-list route needs both realm and callback evidence',()=>{
   const good={file,resources,windowHost:TOKENLIST_NODE_EVIDENCE,outputSuppressed:true,executedSourceSha256:TOKENLIST_NODE_SCRIPT_SHA256};
   assert.equal(validWindowHost('npm',good),true);
   for(const key of ['windowHost','outputSuppressed','executedSourceSha256','resources']){const bad={...good};delete bad[key];assert.equal(validTokenListNodeEvidence(bad),false,key);}
-  for(const key of ['tokenListProof','arrayIntrinsics','listenerSentinel','foreignErrorAssertion']){const host={...good.windowHost};delete host[key];assert.equal(validWindowHost('npm',{...good,windowHost:host}),false,key);}
+  for(const key of ['model','windowIsGlobal','runtimeErrorRealm','scope','assertionSentinel','tokenListProof','arrayIntrinsics','listenerSentinel','foreignErrorAssertion']){const host={...good.windowHost};delete host[key];assert.equal(validWindowHost('npm',{...good,windowHost:host}),false,key);}
   assert.equal(validWindowHost('npm',{...good,windowHost:TOKENLIST_PROOF_EVIDENCE}),false);
+  assert.equal(validWindowHost('npm',{...good,windowHost:{...TOKENLIST_NODE_EVIDENCE,windowIsGlobal:false}}),false);
+  assert.equal(validWindowHost('npm',{...good,windowHost:{...TOKENLIST_NODE_EVIDENCE,model:'npm-event-node-realm-v1'}}),false);
   assert.equal(validWindowHost('npm',{...good,windowHost:{...TOKENLIST_NODE_EVIDENCE,arrayIntrinsics:'engine-node-main-unchanged-v1'}}),false);
   assert.equal(validWindowHost('browserEnv',{file,windowHost:TOKENLIST_PROOF_EVIDENCE,outputSuppressed:true}),true);
 });
 test('real token-list fixture passes all six original rows in the runtime realm',{skip:!root},()=>{
   const report=run();assert.equal(report.complete.status,0);assert.equal(report.results.length,6);assert.ok(report.results.every(row=>row.status===0));
-  assert.equal(validWindowHost('npm',report),true);assert.deepEqual(report.resources,expected(root));
+  assert.equal(validWindowHost('npm',report),true);assert.equal(report.windowHost.windowIsGlobal,true);assert.deepEqual(report.resources,expected(root));
   assert.equal(sha(JSON.stringify(report.results.map(row=>row.name).sort())),SAME_REALM_TOKENLIST_SOURCES[file].namesSha256);
 });
 test('real callback and foreign-error controls reject lost or swallowed assertions',{skip:!root},()=>{
@@ -107,4 +109,16 @@ test('changed pinned bytes, extra resources and root escapes reject',{skip:!root
     let report=run(dir,{...expected(dir),'unused.js':'0'.repeat(64)});assert.equal(report.outcome,'harness-error');assert.equal(report.resourceMismatch,true);
     writeFileSync(join(outside,'escape.js'),'outside');symlinkSync(join(outside,'escape.js'),join(dir,'escape.js'));report=run(dir,{...expected(dir),'escape.js':sha('outside')});assert.equal(report.outcome,'harness-error');assert.equal(report.resourceMismatch,true);assert.match(report.reason,/outside WPT root/);
   }finally{rmSync(dir,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
+});
+
+test('owned Window identity cannot be replaced during the real fixture',{skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'tokenlist-owned-window-fault-'));
+  try {
+    const preload=join(dir,'preload.mjs');
+    writeFileSync(preload,`import vm from 'node:vm';const old=vm.runInThisContext;vm.runInThisContext=function(code,options){const result=Reflect.apply(old,this,[code,options]);if(options?.filename===${JSON.stringify(file)})Object.defineProperty(globalThis,'window',{value:{},configurable:true});return result};`);
+    const report=run(root,expected(root),preload);
+    assert.equal(report.outcome,'unsupported');
+    assert.equal(report.reason,'DOMTokenList owned global changed during fixture');
+    assert.equal(report.results.length,6);
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });
