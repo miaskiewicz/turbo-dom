@@ -55,7 +55,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#680](https://github.com/miaskiewicz/turbo-dom/issues/680) | Stop checkable activation on native listener termination | Deferred to v0.9.0: supported SDK cannot observe the pending termination at this boundary; regression retained |
 | [#681](https://github.com/miaskiewicz/turbo-dom/issues/681) | Preserve radio indeterminate state across document adoption | Fixed locally in batch 4; native normal/snapshot adoption and related Rust/npm WPT pass |
 | [#682](https://github.com/miaskiewicz/turbo-dom/issues/682) | Rust: preserve inherited indexed writes on live collections | Current-native-SDK blocker; tested delegation fixes72 inherited mismatches but introduces18 regressions; failed patch unmerged, issue open on v0.9.0 with exact evidence |
-| [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | Needs current-source reproduction and full acceptance review |
+| [#683](https://github.com/miaskiewicz/turbo-dom/issues/683) | npm: reconcile AbortSignal Web IDL prototype with native Node Request | User chose keep Node support; defer OPEN to v0.9.0, explicit ancestry failure retained; no fork requirement claimed |
 | [#684](https://github.com/miaskiewicz/turbo-dom/issues/684) | browser-env: named iframe WindowProxy lookup returns undefined | Fixed locally in batch 3; native lifecycle/GC/ownership controls and related WPT verified; npm CSSOM limits remain explicit |
 | [#685](https://github.com/miaskiewicz/turbo-dom/issues/685) | TextDecoder: fatal ISO-2022-JP split escape errors poison later decode calls | Fixed locally in batch 2, with native/npm Chrome and strict controls; merged and closed after release integration |
 | [#686](https://github.com/miaskiewicz/turbo-dom/issues/686) | Selection.toString: paragraph followed by BR emits an extra newline | Fixed locally in batch 5; 87 Chrome boundary cases and scoped native/WPT controls pass |
@@ -331,3 +331,16 @@ Chrome assertions but remain unsupported on standalone npm/Rust document hosts
 without genuine live geometry; no geometry stand-in or original-WPT pass is
 invented. Those sources earn no later DOM expansion credit. Whole #668 remains
 OPEN for the larger transform and qualified-consumer requirements.
+
+## #683 user-approved compatibility deferral
+
+Fresh independent Chrome/Node26 controls and original IDL attribution prove the
+current ancestry/direct-host conflict. Native host interop12/12 passes and both
+npm profiles retain the exact browser ancestry failure. The user chose
+“Keep Node support; defer #683 open.” It stays OPEN on v0.9.0. No runtime source,
+expectation or host global changed, and no new V8 fork is claimed necessary.
+The [complete proof](evidence/dom-conformance-v0.8.12/issue683-host-boundary/README.md)
+retains all raw IDL failures, host-version boundaries and excluded attempts.
+The diagnostic/control commit's normal hook passed2,816 tests with zero failures,
+seven existing skips and two TODOs. Current release scope is25 eligible issues:
+17 closed,8 open. The later200+ distinct new DOM WPT expansion remains pending.
