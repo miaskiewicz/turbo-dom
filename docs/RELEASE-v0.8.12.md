@@ -41,7 +41,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#614](https://github.com/miaskiewicz/turbo-dom/issues/614) | perf(browser-env): add fast-call getters (nodeType, childElementCount, classList.contains, numeric computed style) | Fixed/merged/pushed batch8; closed:contains only; snapshots/modes/WPT/100%changed coverage and18–32%matched-debug microbench latency cuts |
 | [#615](https://github.com/miaskiewicz/turbo-dom/issues/615) | feat: fast-call-friendly no-alloc accessors (buffer/scalar) for hot geometry/pointer/text reads | Needs current-source reproduction and full acceptance review |
 | [#667](https://github.com/miaskiewicz/turbo-dom/issues/667) | SVG geometry and animation parity beyond v0.8.11 | Needs current-source reproduction and full acceptance review |
-| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested bounded vertical capture + sideways box fix; 240 Chrome cases, 3 original WPTs in Rust/npm modes, 100% measured changed-unit coverage; wider profiles and Surf acceptance remain open |
+| [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested vertical/sideways slice plus bounded common-clip hit repair; hit117units,165/165changedlines34/34mappedarms, strictClippy;132mixed shapes explicitlyunsupported, wider3D/host scope staysopen |
 | [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Fixed/merged/pushed batch8; closed:789 native rows/mode,100% changed unit coverage, retained bounds |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
 | [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Fixed/merged/pushed and closed under user-approved qualified-native scope;211 indexed controls and42 original WPT reports verified across npm/Rust modes and Chrome; portable fallback limit retained |
@@ -310,3 +310,24 @@ failed design is retained at local checkpoint58ec89978 and in
 [issue682-sdk-boundary/README.md](evidence/dom-conformance-v0.8.12/issue682-sdk-boundary/README.md).
 The failed prototype earns no coverage pass, issue closure or new DOM WPT credit.
 Current release scope is26 eligible issues:17 closed and9 open.
+
+## #668 bounded joint-clip repair merged
+
+The hit-query slice is merged at
+`cc7b90ef6674a7fc0d5e9f0d1dd09bd2673f32b2`. All24 owned source/control inputs
+match the actual validated508175ae4 source byte-for-byte. Seven new and110
+retained native units pass; strict layout all-target Clippy and static guards
+pass. Actual unit-only LLVM22 maps cover165/165 changed executable lines and
+34/34 mapped source branch arms. Unmapped enum/terminal-comparison/Result
+categories, their supplemental public controls, and structural guard proofs
+are stated explicitly in the [exact proof](evidence/dom-conformance-v0.8.12/issue668-hit-query/README.md).
+No threshold, source exclusion or MC/DC/IR proxy was used.
+
+The repair intersects the common query region across owning overflow and proven
+legacy rectangles, retaining float/layout-unit admission and a query-wide work
+bound. It matches4,356 measured native/Chrome comparisons. The132 mixed-shape
+comparisons remain explicitly unsupported. Four original WPT files pass24
+Chrome assertions but remain unsupported on standalone npm/Rust document hosts
+without genuine live geometry; no geometry stand-in or original-WPT pass is
+invented. Those sources earn no later DOM expansion credit. Whole #668 remains
+OPEN for the larger transform and qualified-consumer requirements.
