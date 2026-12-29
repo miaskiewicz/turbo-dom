@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "stage": "tested and committed bounded increment; pending verified release merge/push; #668/#674 remain open",
+  "stage": "tested bounded increment merged, pushed and remotely verified; #668/#674 remain open",
   "base": "8100a83a58f98886c93246902fd56223fc9d7c97",
   "issues": [
     668,
@@ -154,5 +154,8 @@
     "runtimeBranches": 97.53,
     "durationMs": 65252.599792,
     "bypassed": false
-  }
+  },
+  "releaseMerge": "4a0bf6e8f21d5db30b832b7045a70820a88b5008",
+  "releaseBranch": "codex/release-0.8.12",
+  "remoteVerifiedSourceMerge": "4a0bf6e8f21d5db30b832b7045a70820a88b5008"
 }

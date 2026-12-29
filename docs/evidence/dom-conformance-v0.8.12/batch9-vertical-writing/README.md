@@ -2,6 +2,8 @@
 
 This is a tested bounded increment for #668. It does not complete #668 or #674.
 No V8 fork, SDK or consumer dependency changes are made.
+The source merge `4a0bf6e8f21d5db30b832b7045a70820a88b5008` is pushed and
+remote-verified on `codex/release-0.8.12`. #668/#674 stay open.
 
 The live capture path now admits definite, zero-edge ordinary HTML absolute
 owners in vertical-rl/lr, with direct empty fixed leaves and one unambiguous
