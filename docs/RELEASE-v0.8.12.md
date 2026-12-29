@@ -44,7 +44,7 @@ For every behavior change, review upstream WPT coverage. Add relevant WPT source
 | [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) | Fixed containing blocks: vertical writing, 3D and mixed transforms | Tested bounded vertical capture + sideways box fix; 240 Chrome cases, 3 original WPTs in Rust/npm modes, 100% measured changed-unit coverage; wider profiles and Surf acceptance remain open |
 | [#669](https://github.com/miaskiewicz/turbo-dom/issues/669) | fix(cssom): complete bounded counter-style math evaluation | Fixed/merged/pushed batch8; closed:789 native rows/mode,100% changed unit coverage, retained bounds |
 | [#670](https://github.com/miaskiewicz/turbo-dom/issues/670) | Complete browser-aligned frame-aware layer and visibility evidence | Needs current-source reproduction and full acceptance review |
-| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Partial batch7 plus tested owned-global battery fix; qualified native scope approved, JS fallback limit explicit; final scoped Rust/Chrome proof pending |
+| [#671](https://github.com/miaskiewicz/turbo-dom/issues/671) | npm DOMTokenList: complete token validation, indexed properties and realm parity | Fixed/merged/pushed and closed under user-approved qualified-native scope;211 indexed controls and42 original WPT reports verified across npm/Rust modes and Chrome; portable fallback limit retained |
 | [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) | fix(raster): complete CanvasPattern sampling and alpha parity | Needs current-source reproduction and full acceptance review |
 | [#673](https://github.com/miaskiewicz/turbo-dom/issues/673) | fix(canvas): integrate real CanvasImageSource pixels and lifecycle | Needs current-source reproduction and full acceptance review |
 | [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) | Complete transformed fixed layout for general flex, grid and auto-height | Needs current-source reproduction and full acceptance review |
@@ -261,3 +261,28 @@ branch outcomes pass. See `docs/evidence/dom-conformance-v0.8.12/batch9-vertical
 The WPT files are CSS tests and receive zero credit toward the later 200+ DOM
 expansion. Actual Surf acceptance and broader projective/mixed/nested profiles
 remain pending. No new issue is closed from this increment.
+
+## Batch 10: qualified native token-list scope complete
+
+The user selected exact parity on qualified native hosts for #671. Reviewed
+qualification evidence was merged and pushed at
+`66cd1a9c3ac1874d6f6e6097374e735234a99b1f`, then the GitHub scope was updated
+without removing the original history. Issue #671 is closed after independent
+remote-state verification. There are now17 completed eligible issues and9 open.
+
+All42 original six-file reports match independent pinned Chrome names, statuses,
+resources and failure messages:1,608 passes and one shared raw MathML failure
+per configuration, with the existing strict XFAIL retained. The final Rust
+probe was built on source60573aa with exact SDK and source receipts; both npm
+parsers used the actual qualified native collection backend. No timeout,
+unsupported or XPASS was hidden. These already-shipped WPT sources add zero
+credit to the later200+ distinct new DOM variant requirement. The safe portable
+fallback and unqualified-host limitations remain explicit. Full proof is in
+[issue671-qualified-native/README.md](evidence/dom-conformance-v0.8.12/issue671-qualified-native/README.md).
+
+The user's fresh #680/#682 milestone question was checked against current
+issues and the retained supported-SDK boundary evidence. Both stay open on
+v0.9.0: the pending termination request and indexed-write receiver are not
+available through the current supported hooks. This records the lack of a
+validated safe no-fork route, not a proof that no such design can exist. A
+proved route can bring either issue into this release. No SDK rebuild was made.

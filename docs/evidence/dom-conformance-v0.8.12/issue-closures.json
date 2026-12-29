@@ -1,5 +1,5 @@
 {
-  "releaseHead": "2442530e56bd127ae83aa2c02159b48219ae5813",
+  "releaseHead": "66cd1a9c3ac1874d6f6e6097374e735234a99b1f",
   "issues": [
     {
       "number": 687,
@@ -98,6 +98,14 @@
       "state": "closed",
       "stateReason": "completed",
       "comment": "https://github.com/miaskiewicz/turbo-dom/issues/693#issuecomment-8083810210"
+    },
+    {
+      "number": 671,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/671#issuecomment-8192008202",
+      "merge": "66cd1a9c3ac1874d6f6e6097374e735234a99b1f",
+      "scope": "User-approved exact parity on qualified native hosts; portable fallback limit retained"
     }
   ]
 }
