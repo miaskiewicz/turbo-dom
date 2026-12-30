@@ -27,6 +27,7 @@ pub use document_checkpoint::DocumentCheckpoint;
 pub mod file;
 pub mod location;
 pub mod mutations;
+pub mod network_image;
 pub mod node_ref;
 pub mod query;
 pub mod serialize;
