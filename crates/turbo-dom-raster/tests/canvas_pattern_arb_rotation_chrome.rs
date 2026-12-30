@@ -50,6 +50,57 @@ fn is_uniform_scaled_rotation(linear: [f64; 4]) -> bool {
         .any(|target| (scale_sq - target).abs() <= f32::EPSILON * target * 8.0)
 }
 
+fn case_transform(cp: &serde_json::Value) -> [f64; 6] {
+    cp["transform"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_f64().unwrap())
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap()
+}
+
+fn raster_admits_case(admit_fixture: bool, cp: &serde_json::Value) -> bool {
+    let repeats_both = cp["repetition"].as_str().unwrap() == "repeat";
+    let smoothing = cp["smoothing"].as_bool().unwrap_or(true);
+    let transform = case_transform(cp);
+    let linear = [transform[0], transform[1], transform[2], transform[3]];
+    let diagonal_hazard = (transform[4] != 0.0 || transform[5] != 0.0)
+        && (linear[0] as f32).abs() == (linear[1] as f32).abs();
+    let shape_admits = is_identity(linear)
+        || is_uniform_scale(linear)
+        || is_right_angle(linear)
+        || (is_uniform_scaled_rotation(linear) && !diagonal_hazard);
+    admit_fixture && !smoothing && repeats_both && shape_admits
+}
+
+fn expected_rgba(row: &serde_json::Value) -> Vec<u8> {
+    row["rgba"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_u64().unwrap() as u8)
+        .collect()
+}
+
+fn check_case(row: &serde_json::Value, counts: &mut (usize, usize)) {
+    let id = row["id"].as_str().unwrap();
+    let admit_fixture = row["admit"].as_bool().unwrap();
+    let log = row["ops"].to_string();
+    let result = turbo_dom_raster::canvas_ops_rgba(6, 4, &log);
+    let ops = row["ops"].as_array().unwrap();
+    let cp = &ops[ops.len() - 1][2]["__canvasPattern"];
+    if raster_admits_case(admit_fixture, cp) {
+        counts.0 += 1;
+        let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));
+        assert_eq!(actual, expected_rgba(row), "case {id}");
+    } else {
+        counts.1 += 1;
+        assert!(result.is_err(), "case {id} must stay rejected, got {result:?}");
+    }
+}
+
 #[test]
 fn arb_rotation_patterns_match_chrome158() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
@@ -66,56 +117,11 @@ fn arb_rotation_patterns_match_chrome158() {
         fixture["probeSha256"]
     );
     assert_eq!(fixture["browser"], "158.0.8127.88");
-    let rows = fixture["cases"].as_array().unwrap();
-    let mut admitted = 0usize;
-    let mut rejected = 0usize;
-    for row in rows {
-        let id = row["id"].as_str().unwrap();
-        let admit_fixture = row["admit"].as_bool().unwrap();
-        let log = row["ops"].to_string();
-        let result = turbo_dom_raster::canvas_ops_rgba(6, 4, &log);
-        let ops = row["ops"].as_array().unwrap();
-        let last_op = &ops[ops.len() - 1];
-        let cp = &last_op[2]["__canvasPattern"];
-        let repetition = cp["repetition"].as_str().unwrap();
-        let repeats_both = repetition == "repeat";
-        let smoothing = cp["smoothing"].as_bool().unwrap_or(true);
-        let transform: [f64; 6] = cp["transform"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|n| n.as_f64().unwrap())
-            .collect::<Vec<_>>()
-            .try_into()
-            .unwrap();
-        let linear = [transform[0], transform[1], transform[2], transform[3]];
-        let diagonal_hazard = (transform[4] != 0.0 || transform[5] != 0.0)
-            && (linear[0] as f32).abs() == (linear[1] as f32).abs();
-        let raster_admits = admit_fixture
-            && !smoothing
-            && repeats_both
-            && (is_identity(linear)
-                || is_uniform_scale(linear)
-                || is_right_angle(linear)
-                || (is_uniform_scaled_rotation(linear) && !diagonal_hazard));
-        if raster_admits {
-            admitted += 1;
-            let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));
-            let expected: Vec<u8> = row["rgba"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|n| n.as_u64().unwrap() as u8)
-                .collect();
-            assert_eq!(actual, expected, "case {id}");
-        } else {
-            rejected += 1;
-            assert!(
-                result.is_err(),
-                "case {id} must stay rejected, got {result:?}"
-            );
-        }
+    let mut counts = (0usize, 0usize);
+    for row in fixture["cases"].as_array().unwrap() {
+        check_case(row, &mut counts);
     }
+    let (admitted, rejected) = counts;
     // Admitted (turbo-dom#672 arb-rotation increment): 4 non-diagonal rotations
     // (`rotate30-repeat`, `rotate60-repeat`, `rotate73-translate-neg-repeat`,
     // `rotate120-repeat`), 1 diagonal rotation with zero translate
