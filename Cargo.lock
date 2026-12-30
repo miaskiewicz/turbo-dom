@@ -2797,6 +2797,7 @@ version = "0.8.11"
 dependencies = [
  "cssparser",
  "encoding_rs",
+ "image",
  "kurbo",
  "lightningcss",
  "proc-macro2",

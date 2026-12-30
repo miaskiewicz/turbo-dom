@@ -68,3 +68,10 @@ pub use browser_env::{
 pub use browser_env::host_internals;
 #[cfg(feature = "test-support")]
 pub use browser_env::test_support;
+
+/// Animated WebP container decode (turbo-dom#673, animated WebP slice).
+/// Re-exports `image_webp_anim::{decode_animated_webp, AnimatedWebpFrames,
+/// WebpFrame, WebpBlend, WebpDispose, WebpError}` so embedders (turbo-test,
+/// turbo-surf) can read per-frame RGBA + container metadata without walking
+/// into `browser_env`'s module tree.
+pub use browser_env::image_webp_anim;
