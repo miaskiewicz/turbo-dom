@@ -732,7 +732,11 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt
       - name: rustfmt-clean workspace (turbo-dom#19)
-        run: cargo fmt --all --check
+        # --all also reformats checksum-pinned generated path dependencies.
+        # Check every authored workspace package; generators guard derivative trees.
+        run: >-
+          cargo fmt -p turbo-dom-parser -p turbo-dom -p turbo-dom-browser-env
+          -p turbo-dom-layout -p turbo-dom-raster --check
       - name: One release version everywhere
         run: python scripts/check-versions.py
       - name: Cargo.lock is current (resolves the [patch] candidate rev without re-locking)

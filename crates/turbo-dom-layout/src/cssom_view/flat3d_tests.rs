@@ -778,3 +778,74 @@ fn affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path() {
         }
     }
 }
+
+#[test]
+fn affine_flat_3d_real_scope_and_origin_rejections_keep_plain_capture_paths() {
+    for (name, transform, owner_size, origin, child, sibling, supported) in [
+        (
+            "invalid-depth-is-not-an-owner",
+            "scaleZ(nope)",
+            "width:20px;height:12px",
+            "0 0",
+            "",
+            "",
+            true,
+        ),
+        (
+            "clamped-depth-with-unproved-auto-width",
+            "scaleZ(1e100)",
+            "width:auto;height:12px",
+            "0 0",
+            "",
+            "",
+            false,
+        ),
+        (
+            "supported-2d-owner-fixed-table-is-complex",
+            "translate(1px,0px)",
+            "width:20px;height:12px",
+            "0 0",
+            "<div id=complex style='position:fixed;display:table;width:10px;height:10px'></div>",
+            "",
+            false,
+        ),
+        (
+            "flat-depth-and-ordinary-auto-height-sibling",
+            "rotateX(0deg)",
+            "width:20px;height:12px",
+            "0 0",
+            "",
+            "<div id=aux style='display:block;width:8px;height:auto;transform:translate(1px,0px)'></div>",
+            true,
+        ),
+        (
+            "origin-non-css-vertical-tab",
+            "rotateX(0deg)",
+            "width:20px;height:12px",
+            "0px\u{000b}0px",
+            "",
+            "",
+            false,
+        ),
+    ] {
+        let html = format!("<!doctype html><style>html,body{{display:block;margin:0}}head{{display:none}}#owner{{display:block;{owner_size};transform:{transform};transform-origin:{origin}}}</style><body><div id=owner>{child}</div>{sibling}</body>");
+        let mut inspected = false;
+        let result = capture_inspected(&html, 1, |styled| {
+            inspected = true;
+            let styles = testing::collect(styled);
+            let style = styles.values().find(|entry| entry.style.get("transform") == Some(transform)).expect("the real cascade retains this exact transform input");
+            assert_eq!(style.style.get("transform-origin"), Some(origin), "{name}");
+            assert_eq!(style.style.get("height"), Some("12px"), "{name}");
+        });
+        assert!(inspected, "{name}: real post-cascade source walk ran");
+        if supported {
+            let (tree, snapshot, _) = result.unwrap_or_else(|error| panic!("{name}: {error:?}"));
+            let owner = live::source_id(1, tree.get_element_by_id("owner").unwrap());
+            let rect = metrics::element_geometry(&snapshot, owner).unwrap().bounds;
+            assert_eq!((rect.width, rect.height), (20., 12.), "{name}");
+        } else {
+            let error = result.err().unwrap_or_else(|| panic!("{name}: expected an explicit unsupported capture"));
+            assert!(matches!(&error, LiveError::Snapshot(crate::layout_snapshot::SvgSnapshotError::Text(crate::layout_snapshot::TextSnapshotError::Snapshot(crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock)))), "{name}: {error:?}");
+        }
+    }
+}

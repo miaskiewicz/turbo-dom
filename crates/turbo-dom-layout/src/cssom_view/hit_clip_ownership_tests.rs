@@ -1133,6 +1133,26 @@ fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
             ))
         )
     );
+    assert_eq!(
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../tests/fixtures/fixed-column-flex-chrome158.json"
+            ))
+        ),
+        "522a5d40f06f98bbd9d00e90241d57b1a5e67ee5859331262914933d0b4544b3"
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 25);
+    assert_eq!(
+        cases[23],
+        serde_json::json!({
+            "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+            "item": "width:100px;height:80px;flex-grow:-1;transform:translate(1px,0px)",
+            "unsupported": true,
+            "rects": [[1,0,100,50], [51,25,20,25]]
+        })
+    );
     assert_eq!(oracle["cases"][0]["rects"][0][3], 50);
     let pseudo = oracle["cases"]
         .as_array()
@@ -1141,7 +1161,7 @@ fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
         .find(|case| case["pseudo"] == true)
         .unwrap();
     assert_eq!(pseudo["rects"][0][3], 80);
-    for case in oracle["cases"].as_array().unwrap() {
+    for (case_index, case) in cases.iter().enumerate() {
         if case["pseudo"] == true {
             continue;
         }
@@ -1206,11 +1226,20 @@ fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if case["unsupported"] == true {
+        // This exact invalid literal is discarded before winner selection.
+        // Every other historical unsupported case keeps its rejection check.
+        let discarded_negative_grow = case_index == 23;
+        if case["unsupported"] == true && !discarded_negative_grow {
             assert!(result.is_err(), "{case}");
             continue;
         }
         let (snapshot, styles) = result.unwrap();
+        if discarded_negative_grow {
+            let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+            // Omitted longhand and shorthand select the typed initial grow of zero.
+            assert_eq!(styles[&owner].style.get("flex-grow"), None);
+            assert_eq!(styles[&owner].style.get("flex"), None);
+        }
         for (index, id) in ["owner", "target"].into_iter().enumerate() {
             let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
             let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;

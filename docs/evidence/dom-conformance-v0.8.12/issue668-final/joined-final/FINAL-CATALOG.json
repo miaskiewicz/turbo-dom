@@ -1,0 +1,3616 @@
+{
+  "selected": {
+    "turbo_dom_layout": [
+      "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_coarse_grid_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "cssom_view::flat3d_tests::affine_flat_3d_context_rejects_unproved_effects_and_projective_rows",
+      "cssom_view::flat3d_tests::affine_flat_3d_full_inverse_controls_keep_hit_admission_honest",
+      "cssom_view::flat3d_tests::affine_flat_3d_generated_inline_flow_rejects_legacy_projection_substitution",
+      "cssom_view::flat3d_tests::affine_flat_3d_geometry_origins_boundaries_and_containing_blocks_match_chrome158",
+      "cssom_view::flat3d_tests::affine_flat_3d_hit_domain_uses_real_layoutunit_offsets_ends_and_extents",
+      "cssom_view::flat3d_tests::affine_flat_3d_hit_rejects_changed_styles_sources_and_parents",
+      "cssom_view::flat3d_tests::affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path",
+      "cssom_view::flat3d_tests::affine_flat_3d_paint_capability_follows_visible_cascaded_snapshot_sources",
+      "cssom_view::flat3d_tests::affine_flat_3d_paint_query_preserves_existing_planar_contracts",
+      "cssom_view::flat3d_tests::affine_flat_3d_real_document_rejects_unproved_owners_and_capture_budget",
+      "cssom_view::flat3d_tests::affine_flat_3d_static_absolute_children_use_the_certified_owner_frame",
+      "cssom_view::flat_depth_chrome_tests::affine_flat_3d_single_fixed_depth_matches_original_chrome158",
+      "cssom_view::hit::clip_tests::calculated_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::certified_path_holes_match_chrome158_hit",
+      "cssom_view::hit::clip_tests::certified_used_clip_lengths_are_not_zoomed_twice",
+      "cssom_view::hit::clip_tests::certified_zero_arc_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::certified_zoomed_linear_path_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::circle_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::circle_radius_and_outside_center_match_chrome158_hit",
+      "cssom_view::hit::clip_tests::conservative_cubic_bounds_real_fragment_ancestry_work",
+      "cssom_view::hit::clip_tests::conservative_cubic_crossing_matches_chrome158",
+      "cssom_view::hit::clip_tests::conservative_cubic_hits_match_chrome158_away_from_edges",
+      "cssom_view::hit::clip_tests::conservative_cubic_hole_matches_chrome158",
+      "cssom_view::hit::clip_tests::conservative_cubic_ignores_real_move_only_contours",
+      "cssom_view::hit::clip_tests::conservative_cubic_refuses_cross_owner_native_border_joins",
+      "cssom_view::hit::clip_tests::conservative_cubic_refuses_line_and_curve_near_hulls",
+      "cssom_view::hit::clip_tests::conservative_cubic_rejects_legacy_and_unsupported_transforms",
+      "cssom_view::hit::clip_tests::conservative_cubic_rejects_stale_styles_transforms_and_scroll",
+      "cssom_view::hit::clip_tests::containment_inverts_a_scaled_translated_matrix_after_the_scroll_translation",
+      "cssom_view::hit::clip_tests::cubic_clip_hit_is_explicitly_unavailable",
+      "cssom_view::hit::clip_tests::cubic_clip_proof_is_cached_and_budgeted_per_query",
+      "cssom_view::hit::clip_tests::cubic_hit_source_proof_budget_fails_closed",
+      "cssom_view::hit::clip_tests::ellipse_shape_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::elliptical_inset_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::fractional_zoomed_xywh_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::inset_clip_hit_uses_transformed_border_box",
+      "cssom_view::hit::clip_tests::inset_reference_requires_native_html_namespace",
+      "cssom_view::hit::clip_tests::invalid_calculated_clip_does_not_hide_native_box",
+      "cssom_view::hit::clip_tests::path_contours_apply_nonzero_orientation",
+      "cssom_view::hit::clip_tests::percentage_inset_radius_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::polygon_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::polygon_clip_rejects_split_inline_reference_boxes",
+      "cssom_view::hit::clip_tests::polygon_winding_ignores_short_contours_and_counts_signed_crossings",
+      "cssom_view::hit::clip_tests::rect_shape_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::rectangular_shape_edges_match_chrome158_hit",
+      "cssom_view::hit::clip_tests::rounded_inset_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::scaled_fitted_round_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::self_intersecting_polygon_fill_rules_match_chrome158",
+      "cssom_view::hit::clip_tests::svg_arc_clip_reports_approximation_gap_before_native_hit_claim",
+      "cssom_view::hit::clip_tests::the_root_element_is_the_parentless_html_element_last_hit",
+      "cssom_view::hit::clip_tests::unknown_ancestors_never_clip_and_one_axis_clipping_is_an_explicit_gap",
+      "cssom_view::hit::clip_tests::xywh_clip_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::zero_axis_inset_radius_matches_chrome158_hit",
+      "cssom_view::hit::clip_tests::zoomed_circle_hit_matches_chrome158",
+      "cssom_view::hit::clip_tests::zoomed_fitted_ellipses_match_chrome158_hit",
+      "cssom_view::hit::clip_tests::zoomed_polygon_hit_matches_chrome158",
+      "cssom_view::hit::tests::actual_inverse_transform_excludes_axis_bounds_and_degenerate_boxes",
+      "cssom_view::hit::tests::clip_rect_does_not_clip_when_it_does_not_apply_or_is_invalid",
+      "cssom_view::hit::tests::clip_rect_resolves_offsets_auto_edges_units_and_zoom",
+      "cssom_view::hit::tests::glyphless_runs_do_not_claim_hits_or_seen_sources",
+      "cssom_view::hit::tests::polygon_edge_boundaries_and_signed_crossings",
+      "cssom_view::hit_clip_ownership_tests::baseline_inline_block_requires_proof_and_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::clip_ownership_matches_supported_chrome159_controls",
+      "cssom_view::hit_clip_ownership_tests::column_flex_fixed_geometry_requires_proof_and_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::column_flex_nested_in_flex_or_grid_remains_guarded",
+      "cssom_view::hit_clip_ownership_tests::column_flex_variable_and_malformed_factors_remain_guarded",
+      "cssom_view::hit_clip_ownership_tests::column_proof_does_not_change_item_without_fixed_child",
+      "cssom_view::hit_clip_ownership_tests::composed_transform_fixed_descendant_hits_and_clips_at_used_frame",
+      "cssom_view::hit_clip_ownership_tests::containment_scroll_moves_fixed_and_absolute_siblings_together",
+      "cssom_view::hit_clip_ownership_tests::fixed_descendant_escapes_ordinary_overflow_for_public_hit",
+      "cssom_view::hit_clip_ownership_tests::fullscreen_boundary_resets_fixed_scroll_ownership",
+      "cssom_view::hit_clip_ownership_tests::fullscreen_clears_unsupported_outer_fixed_owners",
+      "cssom_view::hit_clip_ownership_tests::individual_rotate_cancelling_ancestor_transforms_match_chrome",
+      "cssom_view::hit_clip_ownership_tests::individual_rotate_far_reference_hit_and_scroll_match_chrome",
+      "cssom_view::hit_clip_ownership_tests::individual_rotate_large_reference_hit_and_scroll_match_chrome",
+      "cssom_view::hit_clip_ownership_tests::individual_scale_under_unproven_ancestor_preserves_legacy_absolute_owner",
+      "cssom_view::hit_clip_ownership_tests::individual_translate_under_unproven_ancestor_preserves_legacy_absolute_owner",
+      "cssom_view::hit_clip_ownership_tests::inline_block_fixed_descendant_scrolls_and_is_clipped",
+      "cssom_view::hit_clip_ownership_tests::large_baseline_fixed_owner_is_guarded_with_proof",
+      "cssom_view::hit_clip_ownership_tests::live_relative_inline_variable_insets_remain_guarded",
+      "cssom_view::hit_clip_ownership_tests::planar_3d_preserve_depth_does_not_guess_hit_order",
+      "cssom_view::hit_clip_ownership_tests::propagated_body_does_not_clip_public_hit",
+      "cssom_view::hit_clip_ownership_tests::redundant_will_change_keeps_fixed_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::relative_inline_block_fixed_descendant_scrolls_and_is_clipped",
+      "cssom_view::hit_clip_ownership_tests::relative_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::relative_will_change_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::relative_will_change_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::stale_foreign_containment_provenance_is_an_error",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_stacking_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_stacking_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_stacking_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_stacking_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_anchors_absolute_child_without_fixed_sibling",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_stacking_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::standalone_will_change_anchors_absolute_child_without_fixed_sibling",
+      "cssom_view::hit_clip_ownership_tests::standalone_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "cssom_view::hit_clip_ownership_tests::standalone_will_change_rejects_stale_or_missing_source_styles",
+      "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_fixed_ancestor_preserves_legacy_absolute_owner",
+      "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_transformed_ancestor_matches_chrome",
+      "cssom_view::hit_clip_ownership_tests::transform_inside_fullscreen_establishes_new_fixed_scope",
+      "cssom_view::hit_clip_ownership_tests::transformed_fixed_descendant_scrolls_and_is_clipped",
+      "cssom_view::hit_clip_ownership_tests::viewport_overflow_uses_the_viewport_instead_of_the_root_border_box",
+      "cssom_view::hit_query_area_tests::legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts",
+      "cssom_view::hit_query_area_tests::mixed_rectangles_match_and_unproved_shapes_report_their_actual_status",
+      "cssom_view::hit_query_area_tests::opposing_fractional_clip_queries_match_chrome158",
+      "cssom_view::hit_query_area_tests::ordinary_live_node_bound_fits_and_nested_query_work_is_bounded",
+      "cssom_view::hit_query_area_tests::overflow_clip_query_area_matches_chrome158",
+      "cssom_view::hit_query_area_tests::overflow_query_scroll_degenerate_and_containment_match_chrome158",
+      "cssom_view::hit_query_area_tests::public_clip_query_rejects_collapsed_and_unrepresentable_frames",
+      "cssom_view::hit_stacking_tests::actual_stacking_context_keeps_positive_z_descendant_inside",
+      "cssom_view::hit_stacking_tests::non_positioned_flex_and_grid_items_keep_their_own_z_context",
+      "cssom_view::hit_stacking_tests::ordinary_static_z_and_opaque_value_do_not_create_contexts",
+      "cssom_view::hit_stacking_tests::positioned_auto_ancestor_does_not_trap_positive_z_descendant",
+      "cssom_view::hit_stacking_tests::public_native_hit_matches_source_pinned_chrome159_static_inverses",
+      "cssom_view::hit_target_query_tests::near_singular_hit_keeps_native_double_matrix_and_saturates_local_bounds",
+      "cssom_view::hit_target_query_tests::target_query_case26_matches_chrome_without_changing_point_contains",
+      "cssom_view::hit_target_query_tests::target_query_controls_match_and_clip_viewport_profiles_retain_raw_status",
+      "cssom_view::hit_target_query_tests::target_query_extreme_public_affine_maps_clamp_float_coordinates",
+      "cssom_view::hit_target_query_tests::target_query_rejects_empty_and_float_non_normal_public_frames",
+      "cssom_view::hit_target_query_tests::unrepresentable_live_affine_frame_is_rejected_before_target_hit",
+      "html_layout::tests::layout_boxes_loads_an_image_inputs_data_uri",
+      "html_layout::tests::layout_boxes_reports_transformed_bounding_box",
+      "html_layout::tests::layout_boxes_sizes_a_data_uri_image_by_intrinsic_aspect",
+      "layout::block::flat3d_gap_tests::affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit",
+      "layout::block::flat3d_gap_tests::affine_flat_3d_queue_walks_real_flex_grid_table_and_atomic_boxes",
+      "layout::block::gap_tests::compound_image_without_fixed_children_keeps_border_and_image_boxes",
+      "layout::block::gap_tests::missing_fixed_owner_rejects_refinement_instead_of_accepting_partial_metrics",
+      "layout::value::affine::flat::mixed_angle_case_tests::affine_flat_3d_mixed_angle_units_preserve_numeric_and_identifier_case",
+      "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_finite_raw_inverse_rejects_normalized_xy_overflow",
+      "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_four_authored_homogeneous_factors_reject_raw_w_underflow",
+      "layout::value::affine::flat::tests::affine_flat_3d_homogeneous_scale_and_nonzero_origin_use_real_4d_math",
+      "layout::value::affine::flat::tests::affine_flat_3d_list_keeps_depth_until_the_flat_boundary",
+      "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_mixed_planar_and_depth_lists_keep_order_and_percentages",
+      "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_origin_grammar_rejects_unproved_positions",
+      "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_projection_checks_the_actual_origin_style",
+      "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_bad_primitive_arity_and_depth_percentages",
+      "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_non_affine_nonfinite_and_unrepresentable_results",
+      "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision",
+      "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_raw_homogeneous_weights_control_inverse_admission",
+      "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_used_scale_axis_and_invalid_matrix_inputs_are_explicit",
+      "layout::value::affine::tests::embedded_matrix3d_preserves_values_composition_and_origin",
+      "layout::value::affine::tests::embedded_matrix3d_raw_lists_compose_both_orders_without_loss_or_overflow",
+      "layout::value::affine::tests::embedded_matrix3d_rejects_every_depth_perspective_and_nonfinite_component",
+      "layout::value::affine::tests::native_angle_units_and_unsupported_lists_preserve_explicit_absence",
+      "layout::value::transform_tests::angle_units_radians_and_bare_number",
+      "layout::writing::tests::orthogonal_roots_fit_the_available_size",
+      "layout::writing::tests::vertical_boxes_lay_out_without_per_element_failures",
+      "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_function_guard_rejects_real_css_syntax_and_untrusted_styles",
+      "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_input_size_guard_checks_both_exact_limits",
+      "layout_snapshot::fixed_containing::flat3d::used_number_policy_tests::affine_flat_3d_clamped_numbers_are_scoped_to_depth_transform_styles",
+      "layout_snapshot::fixed_containing::flat_numeric_policy_tests::affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar",
+      "layout_snapshot::fixed_containing::tests::embedded_matrix3d_admission_keeps_all_depth_and_list_guards",
+      "layout_snapshot::focused_context_budget_tests::focused_context_inventory_discards_over_budget_real_boxes",
+      "layout_snapshot::native_hit_public_input_gap_tests::real_identity_count_boundary_keeps_geometry_without_over_budget_hit_proof",
+      "layout_snapshot::native_hit_public_input_gap_tests::real_partial_identity_capture_clears_all_optional_hit_proofs",
+      "live::tests::transformed_flex_and_grid_containers_match_chrome158",
+      "layout_snapshot::fixed_containing::final_flat_3d_grammar_gap_tests::affine_flat_3d_function_grammar_rejects_non_css_whitespace_and_unknown_names",
+      "layout_snapshot::fixed_containing::flat3d::final_flat_3d_budget_gap_tests::affine_flat_3d_enabled_rejects_actual_257_root_forest_before_source_walk",
+      "layout_snapshot::fixed_containing::flat3d::final_flat_3d_source_gap_tests::affine_flat_3d_clip_context_cannot_bless_uncascaded_style",
+      "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_optional_hidden_identity_retains_explicit_missing_proof_error",
+      "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_real_marker_tags_are_captured_without_forging_proofs",
+      "layout::block::flat3d_gap_tests::affine_flat_3d_real_marker_and_static_image_paths_keep_finite_layout",
+      "layout::block::flat3d_gap_tests::affine_flat_3d_orthogonal_extent_uses_real_vertical_box_tree",
+      "cssom_view::flat3d_tests::affine_flat_3d_real_scope_and_origin_rejections_keep_plain_capture_paths",
+      "live::tests::coverage_live_witness_rejects_real_oversized_capture_and_path_totals",
+      "live::tests::coverage_live_witness_rejects_host_composition_changes_at_budget_boundaries",
+      "live::flex_css64_native_tests::native_flex_css64_witness_rejects_duplicate_dropped_and_changed_real_sources",
+      "live::flex_css64_native_tests::native_flex_css64_witness_traverses_real_nonflex_text_and_bounds",
+      "live::flex_css64_native_tests::native_flex_css64_source_syntax_guards_keep_same_input_floating",
+      "live::flex_css64_native_tests::native_flex_css64_real_leaf_and_nested_source_controls",
+      "live::flex_css64_native_tests::native_flex_css64_public_snapshot_wrappers_keep_floating_default",
+      "layout::flex::native_tree::allocation::tests::changed_original_output_or_children_cannot_reuse_staged_receipt",
+      "layout::flex::native_tree::allocation::tests::exact_staged_request_reuses_only_actual_completed_output_and_children",
+      "layout::flex::native_tree::allocation::tests::nonfinite_public_completion_and_request_values_are_refused",
+      "layout::flex::native_tree::allocation::tests::ordinary_programmatic_styles_use_existing_basis_and_length_grammar",
+      "layout::flex::native_tree::allocation::tests::real_tree_same_style_set_disarms_source_and_repeated_root_gets_new_epoch",
+      "layout::flex::native_tree::allocation::tests::refusal_absent_pending_invalidation_and_foreign_source_are_not_success",
+      "layout::flex::coverage_tests::min_content_resource_probes_keep_fixed_and_ratio_only_svg_dimensions",
+      "layout::flex::coverage_tests::intrinsic_writing_roots_keep_axis_implication_through_real_trees_and_copies",
+      "live::flex_intrinsic_wpt_tests::iframe_auto_width_keeps_genuine_native_replaced_minimum_path",
+      "style::cascade::matched::paragraph_origin_tests::logical_box_properties_follow_cascade_and_flow",
+      "layout_snapshot::fixed_containing::tests::percentage_row_basis_axis_rejects_lost_literal_precision",
+      "layout_snapshot::fixed_containing::tests::percentage_row_basis_requires_literal_exact_bounded_definite_axis",
+      "layout_snapshot::fixed_containing::tests::percentage_row_basis_uses_definite_inner_width_before_gap_distribution",
+      "live::tests::percentage_row_basis_matches_chrome158",
+      "live::tests::percentage_row_basis_rejects_stale_actual_composition_order_and_removed_sources",
+      "live::tests::percentage_row_basis_retains_profile_and_freshness_guards",
+      "layout_snapshot::fixed_containing::tests::literal_flex_allocation_rejects_unproved_factors_and_basis",
+      "live::tests::literal_flex_factors_match_chrome158",
+      "style::cascade::matched::paragraph_origin_tests::literal_flex_flow_shorthands_keep_cascade_order_and_token_boundaries",
+      "style::cascade::matched::paragraph_origin_tests::literal_flex_shorthands_cascade_with_longhands",
+      "style::cascade::matched::paragraph_origin_tests::flex_invalid_literals_preserve_prior_values_but_invalid_vars_unset",
+      "layout::boxgen::tests::row_content_cache_keeps_reentrant_measurements_and_clears_with_policy",
+      "layout::flex::coverage_tests::intrinsic_flex_minimum_keeps_contribution_cache_and_cross_axis_separate",
+      "layout::flex::coverage_tests::intrinsic_flex_minimum_keeps_real_ua_sized_input_and_textarea_minima",
+      "layout::flex::coverage_tests::intrinsic_flex_minimum_preserves_text_containment_and_replaced_content",
+      "layout::flex::coverage_tests::intrinsic_flex_minimum_reuses_content_in_both_query_orders_and_policy_changes",
+      "layout::flex::coverage_tests::flex_factor_calculations_use_typed_dimensionless_math_and_keep_literal_validation",
+      "layout::flex::coverage_tests::iframe_row_content_minima_match_genuine_native_chrome158_controls",
+      "html_layout::tests::html_stylesheet_split_text_keeps_sheet_separators_and_ignores_comments",
+      "html_layout::tests::xml_stylesheet_namespaces_accept_xhtml_svg_and_reject_foreign",
+      "html_layout::tests::xml_stylesheet_text_cdata_order_and_comments_preserve_tokens",
+      "live::flex_intrinsic_wpt_tests::original_flex_wpt_main_axis_matches_independent_chrome158",
+      "live::flex_intrinsic_wpt_tests::flex_intrinsic_minimum_preserves_explicit_bounds_content_replaced_and_grid",
+      "layout::flex::coverage_tests::min_content_replaced_image_and_directive",
+      "layout::flex::coverage_tests::inline_block_atomic_measured_in_line",
+      "layout::flex::coverage_tests::cyclic_replaced_minimum_preserves_calc_frames_and_minimum_floors",
+      "layout::boxgen::tests::reusable_box_tree_resets_intrinsic_measurement_and_placement_policy",
+      "layout::boxgen::tests::original_unit_policy_reuse_releases_stale_intrinsic_and_measure_caches",
+      "live::chrome_tests::auto_width_tables_shrink_to_fit_like_chrome_156",
+      "live::chrome_tests::vertical_writing_modes_lay_out_like_chrome_156",
+      "layout::flex::coverage_tests::forced_row_minimum_keeps_fixed_frames_margins_and_gap_as_one_lower_bound",
+      "layout::flex::coverage_tests::forced_row_minimum_rejects_nonfinite_and_overflowing_public_style_lengths",
+      "layout::flex::coverage_tests::forced_row_minimum_rejects_unproved_axes_edges_and_empty_rows",
+      "live::flex_forced_minimum_probe_tests::forced_minimum_native_admitted_profiles_match_chrome158",
+      "live::flex_css64_native_tests::native_flex_css64_proved_sources_match_retained_chrome158",
+      "live::flex_css64_native_tests::native_flex_css64_unproved_factors_and_contexts_use_real_floating_path"
+    ],
+    "turbo_dom_raster": [
+      "prepared::arc_admission_contracts::arc_origin_admission_tracks_actual_layout_offsets",
+      "prepared::prepared_public_clip_gap_tests::actual_legacy_clip_intersection_cannot_reuse_larger_polygon_reference",
+      "prepared::prepared_public_clip_gap_tests::actual_polygon_vertex_budget_rejects_all_output_apis",
+      "prepared::tests::bounded_arc_static_paint_and_rejections",
+      "region::tests::rejects_invalid_regions_and_decoded_buffers",
+      "scene::empty_sample_contracts::excluding_one_source_keeps_neighbor_image_pixels_and_resources",
+      "scene::empty_sample_contracts::fragmented_polygon_reference_refuses_retained_and_vector_paint",
+      "scene::tests::html_capture_transfers_decoded_pixel_storage_without_copying",
+      "transform_paint_admission_tests::affine_flat_3d_prepared_keeps_stock_planar_and_overridden_hidden_sources",
+      "transform_paint_admission_tests::affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry",
+      "transform_paint_admission_tests::affine_flat_3d_prepared_owned_versions_keep_their_capture_capability",
+      "transform_paint_admission_tests::affine_flat_3d_preserves_real_static_planar_image_pixels",
+      "transform_paint_admission_tests::affine_flat_3d_scene_handoff_keeps_real_planar_pixels_and_image_validation"
+    ]
+  },
+  "required668": [
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_coarse_grid_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_coarse_grid_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 1.509917499992298,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-0.log",
+      "logSha256": "f8d156075c437147e8d7078c7996deb83a35d2173a4112add9b5c16851c617bd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 1.6027569169964409,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-1.log",
+      "logSha256": "23ec84b74b57bc04faa3dc280c811257da92971dfd6df89db42b6a8d6a0b9f3e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_context_rejects_unproved_effects_and_projective_rows",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_context_rejects_unproved_effects_and_projective_rows",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.17679745799978264,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-2.log",
+      "logSha256": "d2e7e7334bf050811427ed52da6b660a7db5ca587aa049a042889dacb977f9f2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_full_inverse_controls_keep_hit_admission_honest",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_full_inverse_controls_keep_hit_admission_honest",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.9567824999976438,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-3.log",
+      "logSha256": "100805a2232ecfd034ba4843119f6e0fcc1bdc4071f8f42172c5aea6d766ded0"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_generated_inline_flow_rejects_legacy_projection_substitution",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_generated_inline_flow_rejects_legacy_projection_substitution",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0406258339935448,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-4.log",
+      "logSha256": "e18e5fc90461511663ec1cfbddeb232a218364234a36615a6f1e3a0e2248336f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_geometry_origins_boundaries_and_containing_blocks_match_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_geometry_origins_boundaries_and_containing_blocks_match_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 2.0763205000112066,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-5.log",
+      "logSha256": "9e430439a9d01c95b88bac33e41baf95b08494b12f48feb441906301d8ea9272"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_hit_domain_uses_real_layoutunit_offsets_ends_and_extents",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_hit_domain_uses_real_layoutunit_offsets_ends_and_extents",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.10276037501171231,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-6.log",
+      "logSha256": "3b2621d28a67bcdea4dc6aaa2bf2975bf0bbb618fde0591bc21f48b58d86a0ce"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_hit_rejects_changed_styles_sources_and_parents",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_hit_rejects_changed_styles_sources_and_parents",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.06110350000381004,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-7.log",
+      "logSha256": "8751accfafa1a6c067d2712ab83e7d6ded8f443ef386a53cd8ae02c716c57563"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.11210641599609517,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-8.log",
+      "logSha256": "61d738174a505acde7be95d72a82ad577b8f1d44eaa8ab5353e15ea72beaf06c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_paint_capability_follows_visible_cascaded_snapshot_sources",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_paint_capability_follows_visible_cascaded_snapshot_sources",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.08672279199527111,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-9.log",
+      "logSha256": "f1a55d444455a366f6c1915ab48224d7ed8c49250e98f50d6db2f7e00b4ea427"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_paint_query_preserves_existing_planar_contracts",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_paint_query_preserves_existing_planar_contracts",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006523832998936996,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-10.log",
+      "logSha256": "c9aaf14cbdc658b65352640cffb26648523a11c4eaa5a4943cc3c9e8a31d657e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_real_document_rejects_unproved_owners_and_capture_budget",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_real_document_rejects_unproved_owners_and_capture_budget",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.10617683301097713,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-11.log",
+      "logSha256": "8cadcfd11cdfd4ff3bd8930235cb6f3779e72bd84576b86b1ba7a2fd1133b338"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_static_absolute_children_use_the_certified_owner_frame",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_static_absolute_children_use_the_certified_owner_frame",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.2642287080088863,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-12.log",
+      "logSha256": "4e3dd4e6ffccd6880f92ac3118f50b33ea055ef2b6ae8e0e2acf4484f97bc1fd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat_depth_chrome_tests::affine_flat_3d_single_fixed_depth_matches_original_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat_depth_chrome_tests::affine_flat_3d_single_fixed_depth_matches_original_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.027899042004719377,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-13.log",
+      "logSha256": "e68a48af915918e14067d13b90b501ba18b55faf689a3148d731a35656fd0764"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::calculated_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::calculated_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01722074999997858,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-14.log",
+      "logSha256": "14b833994e446c151a8f37debda4d55259a3082413854a067842ad53a2005541"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::certified_path_holes_match_chrome158_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::certified_path_holes_match_chrome158_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017316124998615123,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-15.log",
+      "logSha256": "deac074ca0bf74a5f5fc896271a4d802905cb7fd9203ecda7812d72ea4470a00"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::certified_used_clip_lengths_are_not_zoomed_twice",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::certified_used_clip_lengths_are_not_zoomed_twice",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017474291991675273,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-16.log",
+      "logSha256": "c0f26f94290541d01d210768f0bed97027d176e3cfa01e339b4e0f7ec186cb3d"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::certified_zero_arc_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::certified_zero_arc_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018263708989252336,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-17.log",
+      "logSha256": "ed152c0c0c073fe1859cb60f95a2540aa8012da96654d09b9a8321488494c4ea"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::certified_zoomed_linear_path_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::certified_zoomed_linear_path_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01910716599377338,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-18.log",
+      "logSha256": "793d990c3db753da27067e120810adce5f6897d9f6e109a0472a1ec7fc9dbaf9"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::circle_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::circle_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.019671499991090968,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-19.log",
+      "logSha256": "4316b4b3780c85f3cd213a19614e16d3e6a53203f01e7cbe3a091ca1a0f5fe42"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::circle_radius_and_outside_center_match_chrome158_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::circle_radius_and_outside_center_match_chrome158_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.03619691698986571,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-20.log",
+      "logSha256": "58063173ffde97e7c8c7f558905587090925691ea2c62bba8aceeadfc9a35100"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_bounds_real_fragment_ancestry_work",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_bounds_real_fragment_ancestry_work",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025206042002537288,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-21.log",
+      "logSha256": "0380af2ab04dc7747ba1667184fcb6539509e533d8ed5802422d3bd622e529c0"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_crossing_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_crossing_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017732416992657818,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-22.log",
+      "logSha256": "c4cea95e0e58c3b608d48132c115551b6085a51166686a9bca6e32d90bde98d8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_hits_match_chrome158_away_from_edges",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_hits_match_chrome158_away_from_edges",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018169667004258372,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-23.log",
+      "logSha256": "5b63ffe08b467a1eb0834f442b9fcb6c080a84523202dfabd3b40726cae0f222"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_hole_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_hole_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017814499995438382,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-24.log",
+      "logSha256": "a3216d2646a300fa04e4cbd61f5edb098ca5cfaf23fcd093d5afa5c8182ae7ef"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_ignores_real_move_only_contours",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_ignores_real_move_only_contours",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016751167000620626,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-25.log",
+      "logSha256": "9bcc8f2e2936858d0108b03d30baf8df4ef2faee7b9c74c375a2ea85a5c80c1b"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_refuses_cross_owner_native_border_joins",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_refuses_cross_owner_native_border_joins",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017298291000770405,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-26.log",
+      "logSha256": "32990377905de687ce35d9ab1dd512511d9be653a4bbf7e7694fdb800b577659"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_refuses_line_and_curve_near_hulls",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_refuses_line_and_curve_near_hulls",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016763792009442113,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-27.log",
+      "logSha256": "6bebd500bdb482a8887ca982358f189ac2947df85b5cb9d7ac241d8f5b1bee2f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_rejects_legacy_and_unsupported_transforms",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_rejects_legacy_and_unsupported_transforms",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.03311587499047164,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-28.log",
+      "logSha256": "832c62a0b3d6ea8c8d2f0968242a6f0040f2c1b92ddcc2526a81794a1ab900a8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::conservative_cubic_rejects_stale_styles_transforms_and_scroll",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::conservative_cubic_rejects_stale_styles_transforms_and_scroll",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0169048749958165,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-29.log",
+      "logSha256": "a4918be8e0cd11e5644a4eab96857b484be90ced9c1cc29dc2283f5de58ef29b"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::containment_inverts_a_scaled_translated_matrix_after_the_scroll_translation",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::containment_inverts_a_scaled_translated_matrix_after_the_scroll_translation",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006085583008825779,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-30.log",
+      "logSha256": "62e5abcf4cd252a3fe1b818e37d6e6039a45260b73957998323dcae3bf93a3fd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::cubic_clip_hit_is_explicitly_unavailable",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::cubic_clip_hit_is_explicitly_unavailable",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024432249992969446,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-31.log",
+      "logSha256": "73dd620cc39f18bd78d9ee8030af97b49004c6bdc59b9ff48a1d9786b96affeb"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::cubic_clip_proof_is_cached_and_budgeted_per_query",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::cubic_clip_proof_is_cached_and_budgeted_per_query",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017053332994692028,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-32.log",
+      "logSha256": "d7daec26d91e00589e83898b74d4f4b27df7848212bcde2f5e27cd202bddf70f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::cubic_hit_source_proof_budget_fails_closed",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::cubic_hit_source_proof_budget_fails_closed",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.17990979200112633,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-33.log",
+      "logSha256": "cb966025b103cdaa87b86ed3519ca66d65c22c516f4942b7bb581525b5c3fb62"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::ellipse_shape_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::ellipse_shape_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01740808399335947,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-34.log",
+      "logSha256": "3305e9d19fcbb9dede02543a701186ae1031eee4459fd7e8776480a6176b4d30"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::elliptical_inset_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::elliptical_inset_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01706704199023079,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-35.log",
+      "logSha256": "8e1ac141c39eb37fe61c80259ac7435ac20add85a4b6f6bd5cde7f23cc87a4b7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::fractional_zoomed_xywh_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::fractional_zoomed_xywh_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01704329099447932,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-36.log",
+      "logSha256": "6716ca0949486969b03f012ac344cf815385d58cddccc03e4f003bc4831ddbea"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::inset_clip_hit_uses_transformed_border_box",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::inset_clip_hit_uses_transformed_border_box",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016704541005310602,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-37.log",
+      "logSha256": "7ef0a6236129fd5980eb6634b1977be6b1c12324ad1495ba9c906436b47cb3e3"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::inset_reference_requires_native_html_namespace",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::inset_reference_requires_native_html_namespace",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017337999990559183,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-38.log",
+      "logSha256": "c67f00a36e65ae70c30c34bacfe1b0f2242571f7b40c73d7bae6c206c5cd498e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::invalid_calculated_clip_does_not_hide_native_box",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::invalid_calculated_clip_does_not_hide_native_box",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.049515667007653974,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-39.log",
+      "logSha256": "b9eaef3f8cab87ec793c999f3a903c40897d28eb496884ce6ccef8105c4e3f80"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::path_contours_apply_nonzero_orientation",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::path_contours_apply_nonzero_orientation",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016748500012909062,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-40.log",
+      "logSha256": "c9d9c1cdb3688286c5f1d77a89c3bf111232572ec3d4f636f707376b50a35ce2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::percentage_inset_radius_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::percentage_inset_radius_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01710491700214334,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-41.log",
+      "logSha256": "a86a5f8a9793ab9de88b5ee9078600efce5fbcc83ab4b3e4b8e9d32d865da241"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::polygon_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::polygon_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018402250003418885,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-42.log",
+      "logSha256": "012ffd0da3e484673d88f3b121a8e3ac522c8d93b915b7f6ea59a6a1e214b761"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::polygon_clip_rejects_split_inline_reference_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::polygon_clip_rejects_split_inline_reference_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024460499989800155,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-43.log",
+      "logSha256": "134329a3799ef256a1df0c3ce29966aa6633585ac218a4c1edd4cf62774709f3"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::polygon_winding_ignores_short_contours_and_counts_signed_crossings",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::polygon_winding_ignores_short_contours_and_counts_signed_crossings",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006517375004477799,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-44.log",
+      "logSha256": "7ea76c414969ec2a73ae5ad4b3f02c4c709fb541b720430fec80536dedff9ad2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::rect_shape_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::rect_shape_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01865154098777566,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-45.log",
+      "logSha256": "cd27c7dfbf250708acb86324e8f7cc0d835c01481d268adae4d8ae14ec78eb2f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::rectangular_shape_edges_match_chrome158_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::rectangular_shape_edges_match_chrome158_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.04422237499966286,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-46.log",
+      "logSha256": "ccc865a2d4c06d913bc19345585cbee22294cbfe874309df93ba21632c9eeb2c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::rounded_inset_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::rounded_inset_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017397125004208647,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-47.log",
+      "logSha256": "0b3198d0ef087e18fa959daac36ee4679d9364c48bd34f16eb91c386ce1c921f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::scaled_fitted_round_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::scaled_fitted_round_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01681487499445211,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-48.log",
+      "logSha256": "c6cc4fa2a4799667953e304990cf62d58ddcee4d39f0e1a054b5d2dc9661444c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::self_intersecting_polygon_fill_rules_match_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::self_intersecting_polygon_fill_rules_match_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025352957993163727,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-49.log",
+      "logSha256": "372ab69a2b120d068088f5c290a512fb6feb57df9d301bef1febf12fa862a0f7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::svg_arc_clip_reports_approximation_gap_before_native_hit_claim",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::svg_arc_clip_reports_approximation_gap_before_native_hit_claim",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01655999998911284,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-50.log",
+      "logSha256": "66b4eb9670b29db98ec1647073c44b5f0520e9aa2f8c890e0686e1f0a22e4a2e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::the_root_element_is_the_parentless_html_element_last_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::the_root_element_is_the_parentless_html_element_last_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016347541997674853,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-51.log",
+      "logSha256": "39cf53afab2d43ffbd45fba38d3b34c7e3c0a2e2937f98b1703737594197825d"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::unknown_ancestors_never_clip_and_one_axis_clipping_is_an_explicit_gap",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::unknown_ancestors_never_clip_and_one_axis_clipping_is_an_explicit_gap",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01701870799297467,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-52.log",
+      "logSha256": "59b6e29a0cd79c316b24b49de20046cea281b6681938772ea6bdbc748bf17425"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::xywh_clip_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::xywh_clip_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0171611250116257,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-53.log",
+      "logSha256": "d626550a2ea052429e82fecf5a1a21d24ca8c6f83123a5f4e2235e2a80e2e1bb"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::zero_axis_inset_radius_matches_chrome158_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::zero_axis_inset_radius_matches_chrome158_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016429334005806595,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-54.log",
+      "logSha256": "c7164043ecdf4a01fc491fcb4f10cd2dd37d5afdc2313650c228457a738f7cf8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::zoomed_circle_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::zoomed_circle_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017081917001632974,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-55.log",
+      "logSha256": "891f0ede5c1e24a34fefa61c9f6f0c9b61a4105f6b9d2d319105350f7cecca28"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::zoomed_fitted_ellipses_match_chrome158_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::zoomed_fitted_ellipses_match_chrome158_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01748349999252241,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-56.log",
+      "logSha256": "262af4247b7160f93fa43a54874539e7afe2a9c131a49433ac7a949120a2b856"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::clip_tests::zoomed_polygon_hit_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::clip_tests::zoomed_polygon_hit_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016970333002973348,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-57.log",
+      "logSha256": "46cb22de55ad4bf2cd4d263ca5262ef56be24f81144c2c3ab88151cabf154f85"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::tests::actual_inverse_transform_excludes_axis_bounds_and_degenerate_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::tests::actual_inverse_transform_excludes_axis_bounds_and_degenerate_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.005374833999667317,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-58.log",
+      "logSha256": "7b7fc9a07b3ca6f8225192ed6e229902a801713f7d3deaa910eb8e4d6b86e0bd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::tests::clip_rect_does_not_clip_when_it_does_not_apply_or_is_invalid",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::tests::clip_rect_does_not_clip_when_it_does_not_apply_or_is_invalid",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.012239375006174669,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-59.log",
+      "logSha256": "cda1caa9237012042fbfd4a2bc401034dc3a7ddd8aeb11a7252d30f8225c9848"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::tests::clip_rect_resolves_offsets_auto_edges_units_and_zoom",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::tests::clip_rect_resolves_offsets_auto_edges_units_and_zoom",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006742249999660999,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-60.log",
+      "logSha256": "bd22c2e6e81c623c24284a1f708b55c89d9ea0e0b0002ab1d0e2a732408e13e2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::tests::glyphless_runs_do_not_claim_hits_or_seen_sources",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::tests::glyphless_runs_do_not_claim_hits_or_seen_sources",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02257225000357721,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-61.log",
+      "logSha256": "a048a9cdfda0fe4d5a78c5027e36e791771c23d7148e60e896120f71aaf14e43"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit::tests::polygon_edge_boundaries_and_signed_crossings",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit::tests::polygon_edge_boundaries_and_signed_crossings",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006087417001253925,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-62.log",
+      "logSha256": "4eb6e5c7714aab43662c52faace98fce90f62381da1833eeb2f246265f35661e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::baseline_inline_block_requires_proof_and_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::baseline_inline_block_requires_proof_and_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.09792387500056066,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-63.log",
+      "logSha256": "1d2de3ea4e5b1a092462a75203bdf837fad1ee8c5e98a00509bb1f2a2a5620c0"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::clip_ownership_matches_supported_chrome159_controls",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::clip_ownership_matches_supported_chrome159_controls",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.51576725000632,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-64.log",
+      "logSha256": "8ad22b28fb1f387d232c70b0b72f51a7225dfaac99c0969d3ec5d1022ebb5921"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::column_flex_fixed_geometry_requires_proof_and_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::column_flex_fixed_geometry_requires_proof_and_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.22544070798903704,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-65.log",
+      "logSha256": "c258a680221da89238800293bd72ec08d15c42fd453fce8cdac5e8b52dfde7eb"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::column_flex_nested_in_flex_or_grid_remains_guarded",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::column_flex_nested_in_flex_or_grid_remains_guarded",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026470915996469557,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-66.log",
+      "logSha256": "1428c66947a13e237711fc43db391cbef2db8860bdc34fd37b476a09660fe85f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::column_flex_variable_and_malformed_factors_remain_guarded",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::column_flex_variable_and_malformed_factors_remain_guarded",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.07480112499615643,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-67.log",
+      "logSha256": "27f6c9bcca860a99001489d888c23afba04ae6776920413466686a2ab270d434"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::column_proof_does_not_change_item_without_fixed_child",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::column_proof_does_not_change_item_without_fixed_child",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.019133124995278195,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-68.log",
+      "logSha256": "dd795ce40a3dd7a5b8214f80e0a94b65f87f69961ddd2f78e1d39f85681f5369"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::composed_transform_fixed_descendant_hits_and_clips_at_used_frame",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::composed_transform_fixed_descendant_hits_and_clips_at_used_frame",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02368462500453461,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-69.log",
+      "logSha256": "e86a043beef4a236b68673add98cdd510f975e7cf1d2a18b945257c92a1d4bca"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::containment_scroll_moves_fixed_and_absolute_siblings_together",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::containment_scroll_moves_fixed_and_absolute_siblings_together",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026452625010279007,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-70.log",
+      "logSha256": "88f1768e7f3066611ab28b4b44af7f58193bd51838677fd34164f4f33a52df45"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::fixed_descendant_escapes_ordinary_overflow_for_public_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::fixed_descendant_escapes_ordinary_overflow_for_public_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0260936670092633,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-71.log",
+      "logSha256": "7ed25929a5acea0357e2f0262e934d8a47431909066f02b68cb77cab6e02733a"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::fullscreen_boundary_resets_fixed_scroll_ownership",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::fullscreen_boundary_resets_fixed_scroll_ownership",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02513475000159815,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-72.log",
+      "logSha256": "dfa939eb4ad4511e7f16ef9ad7d2f251448a8608e3f366582ef655ec3556d5f5"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::fullscreen_clears_unsupported_outer_fixed_owners",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::fullscreen_clears_unsupported_outer_fixed_owners",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026368291990365833,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-73.log",
+      "logSha256": "c65c7aec2896e096e77515d8714b863413bb2896d3b765fc3f7c32ca429d6dc9"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::individual_rotate_cancelling_ancestor_transforms_match_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::individual_rotate_cancelling_ancestor_transforms_match_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.059407791995909065,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-74.log",
+      "logSha256": "23126507a8e492299e45556c004b416c4b568b7bbdd2c04409341b83e04b3743"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::individual_rotate_far_reference_hit_and_scroll_match_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::individual_rotate_far_reference_hit_and_scroll_match_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.05503037500602659,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-75.log",
+      "logSha256": "203f1b7d3b2899217f2e793f706f2ad8bc4af328828f232f01b704e19590be96"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::individual_rotate_large_reference_hit_and_scroll_match_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::individual_rotate_large_reference_hit_and_scroll_match_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.05551583299529739,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-76.log",
+      "logSha256": "a5fa703000eb4d2e2b14a664a93857d4896177b896154c27763794a713dfb75e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::individual_scale_under_unproven_ancestor_preserves_legacy_absolute_owner",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::individual_scale_under_unproven_ancestor_preserves_legacy_absolute_owner",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024665040997206233,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-77.log",
+      "logSha256": "e0a34f6db1b71d5b321e653b1f29bd24275f8260c89a0870b7cca1f2bfc4f51f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::individual_translate_under_unproven_ancestor_preserves_legacy_absolute_owner",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::individual_translate_under_unproven_ancestor_preserves_legacy_absolute_owner",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024443957998300903,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-78.log",
+      "logSha256": "a8e863b90c580b886895f1cc127fa854ad26a4cea23adff31eac5aa1b71ba3c1"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::inline_block_fixed_descendant_scrolls_and_is_clipped",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::inline_block_fixed_descendant_scrolls_and_is_clipped",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024538875004509464,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-79.log",
+      "logSha256": "745380e051f6ef0efb896ea4d25253a3de9c3246198ebfb58b6cb403eb664f16"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::large_baseline_fixed_owner_is_guarded_with_proof",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::large_baseline_fixed_owner_is_guarded_with_proof",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.1129335839941632,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-80.log",
+      "logSha256": "40e09fc7bd4f322ac6e97c3ddde580d924da711f3b944e86377e7015488f1cfd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::live_relative_inline_variable_insets_remain_guarded",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::live_relative_inline_variable_insets_remain_guarded",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.03389729199989233,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-81.log",
+      "logSha256": "4767ab2121b1deca38a51fb485c83993bf050e636772ecceb31330e3739a3f35"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::planar_3d_preserve_depth_does_not_guess_hit_order",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::planar_3d_preserve_depth_does_not_guess_hit_order",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.04901270799746271,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-82.log",
+      "logSha256": "6b01312072b01b8879001b6f001a5772464c9116659c857f230b6798b7d1076a"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::propagated_body_does_not_clip_public_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::propagated_body_does_not_clip_public_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02480516598734539,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-83.log",
+      "logSha256": "8514d4f00c669809b6618f962d86bd675a537b3dbfeb57c690eb4f7992fef793"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::redundant_will_change_keeps_fixed_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::redundant_will_change_keeps_fixed_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024915041998610832,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-84.log",
+      "logSha256": "5e4dc81f460f5c63935aab15dc4b13baf033109b8549aae96abf32d98f120738"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::relative_inline_block_fixed_descendant_scrolls_and_is_clipped",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::relative_inline_block_fixed_descendant_scrolls_and_is_clipped",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.023490583000238985,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-85.log",
+      "logSha256": "39328c5c179ce0f2f21d5bc27a1eaa5717c2b1cae46f21dc355979abc0d045e1"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::relative_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::relative_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0255381250026403,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-86.log",
+      "logSha256": "9ff133fa48ba41e7fbb9ea85703cba6b457a19fd9698dd8cdb62111baf420157"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::relative_will_change_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::relative_will_change_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02425812500587199,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-87.log",
+      "logSha256": "707106461c706bbbba56689d2e5acb4c9819d1c1c5d12d8fb8c0159b95b5c27e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::relative_will_change_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::relative_will_change_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02455616698716767,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-88.log",
+      "logSha256": "e5774f2825f84783f290a663131867b1b56b36eb9c599c233cf9da3b16adc051"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::stale_foreign_containment_provenance_is_an_error",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::stale_foreign_containment_provenance_is_an_error",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026929375002509914,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-89.log",
+      "logSha256": "d09ed2ad5b54766f612df899e890c3fbbf7a713f7de8fecf08314514f1568789"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.031639916996937245,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-90.log",
+      "logSha256": "d336dc2894189b06da5aab60c177d9aa22125adfbf4b4c0625ff5b89857791ee"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.028145167001639493,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-91.log",
+      "logSha256": "27d086ced640058e2d132c9d979147b8fab62b0476a0c9a556d5c4bffc659c58"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_stacking_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_stacking_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0258789999934379,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-92.log",
+      "logSha256": "c634a2244c095c52c5c3370b5792a70f06cecadb3af549a4bbc84803a6773f4a"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_identity_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026617833995260298,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-93.log",
+      "logSha256": "70940e3279f965d06f5df38c21c3800688b366d3d90b1329b7c151b7232ffd55"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025674165997770615,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-94.log",
+      "logSha256": "9d0b7659e6c3aea03d821c13074d07653973ce099be9fd8be6e178181fc114f4"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025879542008624412,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-95.log",
+      "logSha256": "5c0e979f7d3d8fde3be859797d5413c6c8d3cb98df5aae932e9b1cc4c3c7d632"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_stacking_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_stacking_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025069750001421198,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-96.log",
+      "logSha256": "ea942fb49c9c1d7d1ee835c6bc7c4f768078a1f5d821aa1209ee6ed82f4e8f41"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_percent_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02515383399440907,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-97.log",
+      "logSha256": "92d81a84aebf749bd9b50ac33af58be67d07696a4aaf41f4ed3cec03eb6bfb20"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025245000011636876,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-98.log",
+      "logSha256": "c5ef55b40025b1b350d2107086290e02cfbdcd9e3d34bee5849a4b471d16c123"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02395670799887739,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-99.log",
+      "logSha256": "7b7c37961b2680aeb269f023eb08597854cc69030f455bdf28a66b11bbbb70b7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_stacking_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_stacking_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024304499995196238,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-100.log",
+      "logSha256": "0eca3e13e35695685c0855bb9b05dab517a7c282b91a5d387b97847357aa12d8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_rotate_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.027276999986497685,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-101.log",
+      "logSha256": "754ca12f12221e1e1d3329da800dc6b44997d8195a788c126b5ae43083701626"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026887416999670677,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-102.log",
+      "logSha256": "919a4d1268650863e9553fb5b7f1b6faae2cdfb8e6f5ea62b16780962b08fc12"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026586291001876816,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-103.log",
+      "logSha256": "22aa9da452c1602c9ae5a6c7ff66d48834235e10bb5ded9363e9f4b75a8adcd2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_stacking_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_stacking_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025131874994258396,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-104.log",
+      "logSha256": "d24c3d50d2e84776b9fd08131f91a93924dcc0deed0675dd5d683c8e8a3654a1"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_scale_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025686209002742544,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-105.log",
+      "logSha256": "9366da817ebbd0be21ab6e07cc56b08c18d0097ec137e60596db4c5cdf598c06"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_anchors_absolute_child_without_fixed_sibling",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_anchors_absolute_child_without_fixed_sibling",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025136958007351495,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-106.log",
+      "logSha256": "b1fa17c074aabef07f22365fd0d2709597a936b47be344eb2466539ec87aa0bf"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.027562083007069305,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-107.log",
+      "logSha256": "54e08f76b0b8c423a3f2bad81c2b10d6da8e02606636f1fe96d65760e41adfb3"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024256125005194917,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-108.log",
+      "logSha256": "8655d8843a7860b43622dc4abdfa1a87ad998ee36b994588a72ab558eafdd6d7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_stacking_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_stacking_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024770584001089446,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-109.log",
+      "logSha256": "59fb1f228f625a180c4e2dc475a3278b72f10145d7a27bf972e70aeeb4ede32e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_individual_translate_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.026451625002664514,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-110.log",
+      "logSha256": "c9170d6394b883d66bdf01833f18bc62725821f3f70451ffdeaf6c3dcb7a9d27"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_will_change_anchors_absolute_child_without_fixed_sibling",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_will_change_anchors_absolute_child_without_fixed_sibling",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02538237499538809,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-111.log",
+      "logSha256": "4d226f66b09d2b8c1f3957bf562b9794fb9ef20054b49b6b819c33547f7828d5"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_will_change_owner_matches_chrome_geometry_scroll_hit_and_clip",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025502958000288345,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-112.log",
+      "logSha256": "bc863c475e51d255507b05e48e28a6e7e755ca84a442776d94667fe6af41038c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_will_change_rejects_stale_or_missing_source_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_will_change_rejects_stale_or_missing_source_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024661166986334138,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-113.log",
+      "logSha256": "264e98cc4b535ff7d1e1774bf5fe4e5b34624b04c8f8ace1a59f5523cbf722d6"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_fixed_ancestor_preserves_legacy_absolute_owner",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_fixed_ancestor_preserves_legacy_absolute_owner",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024532042007194832,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-114.log",
+      "logSha256": "2a1f85d273871474ad14d58b320a9d4e611a2ce4baa36f55b5749eccc34ed889"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_transformed_ancestor_matches_chrome",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::standalone_will_change_under_transformed_ancestor_matches_chrome",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0253689170058351,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-115.log",
+      "logSha256": "506a97abec6e26afb400cac2dc53c79b89f7ce3cf7cf197d6938cb1d6f343a24"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::transform_inside_fullscreen_establishes_new_fixed_scope",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::transform_inside_fullscreen_establishes_new_fixed_scope",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02566795800521504,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-116.log",
+      "logSha256": "b9b64cc35913df6c99e4451f4d5424cf414bab51c31b064f3d3231bd638723c1"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::transformed_fixed_descendant_scrolls_and_is_clipped",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::transformed_fixed_descendant_scrolls_and_is_clipped",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024266583001008257,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-117.log",
+      "logSha256": "d2b45eb521b96024816277bc38cb5f33cc72abc98611db65d137eeadf9a88bbd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_clip_ownership_tests::viewport_overflow_uses_the_viewport_instead_of_the_root_border_box",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_clip_ownership_tests::viewport_overflow_uses_the_viewport_instead_of_the_root_border_box",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.023507624995545484,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-118.log",
+      "logSha256": "bb8981e9950fb3952f4d2063650732e8e3e0ea6ed4b064a87f3057727fc4d0e7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018324750009924173,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-119.log",
+      "logSha256": "c8e40db9489b1bef2abd2874cec814920a6eaac84db502a35f45c682869e9240"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::mixed_rectangles_match_and_unproved_shapes_report_their_actual_status",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::mixed_rectangles_match_and_unproved_shapes_report_their_actual_status",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.45973033300833777,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-120.log",
+      "logSha256": "ef30cdad4e09a372bfe4ad10cae38ef57c1905087d1d15de6fedd33b878f0086"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::opposing_fractional_clip_queries_match_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::opposing_fractional_clip_queries_match_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.3622340829897439,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-121.log",
+      "logSha256": "1f74230051e4b553d4fec187b1d8c1abd6f5bd8a8f4ed88871c65480719d48b7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::ordinary_live_node_bound_fits_and_nested_query_work_is_bounded",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::ordinary_live_node_bound_fits_and_nested_query_work_is_bounded",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 9.70455216699338,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-122.log",
+      "logSha256": "c8ec2e70aba2483328a6471024ac0b0b5cc18a40453c3920f95ecb3eecc3e58c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::overflow_clip_query_area_matches_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::overflow_clip_query_area_matches_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.7377613749995362,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-123.log",
+      "logSha256": "cceef2f516b9c5ebbd686131396b297ba52104e10f2b3b64bedbcf7865852583"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::overflow_query_scroll_degenerate_and_containment_match_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::overflow_query_scroll_degenerate_and_containment_match_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.313282666989835,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-124.log",
+      "logSha256": "068c6bdcf61762ebec4f91caea29f8b36031ee2138d4e4753b71ced9d6d245d6"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_query_area_tests::public_clip_query_rejects_collapsed_and_unrepresentable_frames",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_query_area_tests::public_clip_query_rejects_collapsed_and_unrepresentable_frames",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.027126499990117736,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-125.log",
+      "logSha256": "e6f84aeb4f8682a9cd5f78f77db840d13d2894788e06dcfb5a2d5f5fc2423786"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_stacking_tests::actual_stacking_context_keeps_positive_z_descendant_inside",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_stacking_tests::actual_stacking_context_keeps_positive_z_descendant_inside",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.12503070800448768,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-126.log",
+      "logSha256": "f5f4a429f357dd7366c0beaf4d383fde15c807dca0ec1d6dadc6dce1ad31bf23"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_stacking_tests::non_positioned_flex_and_grid_items_keep_their_own_z_context",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_stacking_tests::non_positioned_flex_and_grid_items_keep_their_own_z_context",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.039312209002673626,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-127.log",
+      "logSha256": "acacbaf07bf169d59d89ad011bace00d5de0bec3be20fd2388498ad281b423e6"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_stacking_tests::ordinary_static_z_and_opaque_value_do_not_create_contexts",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_stacking_tests::ordinary_static_z_and_opaque_value_do_not_create_contexts",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.038776917004724964,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-128.log",
+      "logSha256": "25004ddd984fe7f226464324ca3d2d88b430b329e0e95f02fb08a50590ca319c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_stacking_tests::positioned_auto_ancestor_does_not_trap_positive_z_descendant",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_stacking_tests::positioned_auto_ancestor_does_not_trap_positive_z_descendant",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024113499996019527,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-129.log",
+      "logSha256": "3e0c860ad6dce3c0ef01aabbea0a3b974cde126adf55cb78bde1e7526faee393"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_stacking_tests::public_native_hit_matches_source_pinned_chrome159_static_inverses",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_stacking_tests::public_native_hit_matches_source_pinned_chrome159_static_inverses",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.1676374999951804,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-130.log",
+      "logSha256": "6eaca7e4c771a3e8870d34c0c36ba98146ffe0df3d9882602271943b474cc702"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::near_singular_hit_keeps_native_double_matrix_and_saturates_local_bounds",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::near_singular_hit_keeps_native_double_matrix_and_saturates_local_bounds",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024391291008214466,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-131.log",
+      "logSha256": "bdb9d9701bdf4833cae00845f673c263bbf44dc3e533d626e979f02eb304ceaa"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::target_query_case26_matches_chrome_without_changing_point_contains",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::target_query_case26_matches_chrome_without_changing_point_contains",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0407733749889303,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-132.log",
+      "logSha256": "9eff5cd2f0502509533944a1d18363b42e6908e61ea604122631118728262f5c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::target_query_controls_match_and_clip_viewport_profiles_retain_raw_status",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::target_query_controls_match_and_clip_viewport_profiles_retain_raw_status",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 2.37497308300226,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-133.log",
+      "logSha256": "da0948aff1c693d716c75c9047ccd1da3078c1e4b0dc306af28eaf359b6c6893"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::target_query_extreme_public_affine_maps_clamp_float_coordinates",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::target_query_extreme_public_affine_maps_clamp_float_coordinates",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.08019279199652374,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-134.log",
+      "logSha256": "56e392433c47196c94fd6baef4d35fad7fd82bf2965e16e5a9c032a8269eb4a7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::target_query_rejects_empty_and_float_non_normal_public_frames",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::target_query_rejects_empty_and_float_non_normal_public_frames",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.06598679099988658,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-135.log",
+      "logSha256": "83e1a08a21af1f76411be80d9c4827dfb9206641cf2c0b0be15692d5264bfc6c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::hit_target_query_tests::unrepresentable_live_affine_frame_is_rejected_before_target_hit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::hit_target_query_tests::unrepresentable_live_affine_frame_is_rejected_before_target_hit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0231042920058826,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-136.log",
+      "logSha256": "9a2c48864ed5b1017b9c13ea59f4e59f019e40278e98f9a382fc91475b41f7ed"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "html_layout::tests::layout_boxes_loads_an_image_inputs_data_uri",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "html_layout::tests::layout_boxes_loads_an_image_inputs_data_uri",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.01836616700165905,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-137.log",
+      "logSha256": "9d6ef30fb541be3b79cc410f95ea448b9480c463616726f18006779e7971147f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "html_layout::tests::layout_boxes_reports_transformed_bounding_box",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "html_layout::tests::layout_boxes_reports_transformed_bounding_box",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017202874994836748,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-138.log",
+      "logSha256": "7b6c5e292eb3c733d7603b62fdf06b784050b017b8c53a5b2b39fc387fa7cbe8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "html_layout::tests::layout_boxes_sizes_a_data_uri_image_by_intrinsic_aspect",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "html_layout::tests::layout_boxes_sizes_a_data_uri_image_by_intrinsic_aspect",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.017044541993527673,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-139.log",
+      "logSha256": "b33b4788132af815d16246c5afdd4cb63aad5590c532e52a8958a278a861f77b"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::flat3d_gap_tests::affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::flat3d_gap_tests::affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.05708237498765811,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-140.log",
+      "logSha256": "77707357d40576d73355801b4bcd1cd82e3a721e7ed09c99a19e4c8d6528fb6b"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::flat3d_gap_tests::affine_flat_3d_queue_walks_real_flex_grid_table_and_atomic_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::flat3d_gap_tests::affine_flat_3d_queue_walks_real_flex_grid_table_and_atomic_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024938332993770018,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-141.log",
+      "logSha256": "419ac3d3e4ca520d6834383c7f2c2c9c8a68b546286f731173d1c0b432a812d5"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::gap_tests::compound_image_without_fixed_children_keeps_border_and_image_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::gap_tests::compound_image_without_fixed_children_keeps_border_and_image_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006972125003812835,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-142.log",
+      "logSha256": "81ed045eef5b9615de5d1e6a6172aed1a43a695a236a21f898363afafa9cc6d4"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::gap_tests::missing_fixed_owner_rejects_refinement_instead_of_accepting_partial_metrics",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::gap_tests::missing_fixed_owner_rejects_refinement_instead_of_accepting_partial_metrics",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.015124290992389433,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-143.log",
+      "logSha256": "83c570cc772cda846f2d6be52f790eb57596f13e3c335276dafb672b6d3ac141"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::mixed_angle_case_tests::affine_flat_3d_mixed_angle_units_preserve_numeric_and_identifier_case",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::mixed_angle_case_tests::affine_flat_3d_mixed_angle_units_preserve_numeric_and_identifier_case",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0070189580001169816,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-144.log",
+      "logSha256": "f276e41399869e315b6d4903a614af7a0c955c6852657d607fbbdabf9cc13990"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_finite_raw_inverse_rejects_normalized_xy_overflow",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_finite_raw_inverse_rejects_normalized_xy_overflow",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006841541005996987,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-145.log",
+      "logSha256": "3ba50dfe75baef78700fa9bb80b4751712b66601179ff6de2cd9b81919d5b5fd"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_four_authored_homogeneous_factors_reject_raw_w_underflow",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_four_authored_homogeneous_factors_reject_raw_w_underflow",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006663042004220188,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-146.log",
+      "logSha256": "067d6ac1c9d81614040644261818d60f5a4dafb8fcb3dedbf0c20052d133b256"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::tests::affine_flat_3d_homogeneous_scale_and_nonzero_origin_use_real_4d_math",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::tests::affine_flat_3d_homogeneous_scale_and_nonzero_origin_use_real_4d_math",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.005923375007114373,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-147.log",
+      "logSha256": "1b0207d99daf1a500c7ed67fa8bd17b7e4f7e2f381613fd09f72938c44e37293"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::tests::affine_flat_3d_list_keeps_depth_until_the_flat_boundary",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::tests::affine_flat_3d_list_keeps_depth_until_the_flat_boundary",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.00626087500131689,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-148.log",
+      "logSha256": "e51d207eb8db81994d8966859a405486e528f36bd266908c10012e0a7b3517a0"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_mixed_planar_and_depth_lists_keep_order_and_percentages",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_mixed_planar_and_depth_lists_keep_order_and_percentages",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006337999991956167,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-149.log",
+      "logSha256": "8fb9966d3529dd07a6203992998a38e78c88f4f44d6a1f6b9b8ce5a7b2ad1ef4"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_origin_grammar_rejects_unproved_positions",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_origin_grammar_rejects_unproved_positions",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006007291987771168,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-150.log",
+      "logSha256": "91cd4f1a74c22e37485f80473dd96eaf940a30cd17180ae28b5729c86d957f2d"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_projection_checks_the_actual_origin_style",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_projection_checks_the_actual_origin_style",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006396583004971035,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-151.log",
+      "logSha256": "2f38283226e58eaa9f0d39bf5d5f692118808ba5092ab4c6757fae132d440058"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_bad_primitive_arity_and_depth_percentages",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_bad_primitive_arity_and_depth_percentages",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.005752209006459452,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-152.log",
+      "logSha256": "326afde9168d32748cf65dc3b49f47dffb3d8cf2090988a724c379d46c480b1c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_non_affine_nonfinite_and_unrepresentable_results",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_non_affine_nonfinite_and_unrepresentable_results",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006482500000856817,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-153.log",
+      "logSha256": "795c11c318494f00d8ca69233797d70909a1b69d44e27c742aed70a7f072b5ee"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0062395830027526245,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-154.log",
+      "logSha256": "c3a7705d536dd55277fcba162f8f3f640e5221dd282f5f94b893e62f14b221be"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_raw_homogeneous_weights_control_inverse_admission",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_raw_homogeneous_weights_control_inverse_admission",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006146166997496039,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-155.log",
+      "logSha256": "a7b354b056f00a5b6520e564efe7b1c5e6f84426e21dd613fb0d63897154907c"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_used_scale_axis_and_invalid_matrix_inputs_are_explicit",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_used_scale_axis_and_invalid_matrix_inputs_are_explicit",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006084208012907766,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-156.log",
+      "logSha256": "e4b37556e540c78e960904c27648d1f4ef6722260fcac3129d898d32f6cf9a4b"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::tests::embedded_matrix3d_preserves_values_composition_and_origin",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::tests::embedded_matrix3d_preserves_values_composition_and_origin",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0057470410101814196,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-157.log",
+      "logSha256": "548b661fb41d9b90a8a29003939204dab21c818338399148f9198c964b0a124a"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::tests::embedded_matrix3d_raw_lists_compose_both_orders_without_loss_or_overflow",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::tests::embedded_matrix3d_raw_lists_compose_both_orders_without_loss_or_overflow",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.005999542001518421,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-158.log",
+      "logSha256": "cc2843f279498f5e2e549c1abf1445de17090e8698b5aaf9fe8e5b3dc1f5d7d8"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::tests::embedded_matrix3d_rejects_every_depth_perspective_and_nonfinite_component",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::tests::embedded_matrix3d_rejects_every_depth_perspective_and_nonfinite_component",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006512292005936615,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-159.log",
+      "logSha256": "aead6ac762280d776e1e93f15aaaa5026cf2f1b6aa7c53859738b22cc6b399ce"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::affine::tests::native_angle_units_and_unsupported_lists_preserve_explicit_absence",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::affine::tests::native_angle_units_and_unsupported_lists_preserve_explicit_absence",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006655374992988072,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-160.log",
+      "logSha256": "00e33ca91946f8acff6ec51bb796931eb6ad48e263857f460c1810a1d5aa75e7"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::value::transform_tests::angle_units_radians_and_bare_number",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::value::transform_tests::angle_units_radians_and_bare_number",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006263250004849397,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-161.log",
+      "logSha256": "daee23ac85bfbff1d6b66b9661334561524bd42391a728ea59d194cf83fae06e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::writing::tests::orthogonal_roots_fit_the_available_size",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::writing::tests::orthogonal_roots_fit_the_available_size",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.024702583003090695,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-162.log",
+      "logSha256": "89c28037ffa47a222d6b8d60fda0a46fe984f28e76bfcaff849c8583013e8912"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::writing::tests::vertical_boxes_lay_out_without_per_element_failures",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::writing::tests::vertical_boxes_lay_out_without_per_element_failures",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.031791875007911585,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-163.log",
+      "logSha256": "1be331677321d1e17d1d69711145d32062e8049ee7a9f47dba65777d171b46e2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_function_guard_rejects_real_css_syntax_and_untrusted_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_function_guard_rejects_real_css_syntax_and_untrusted_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006863582995720208,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-164.log",
+      "logSha256": "61a039dab0a9c17248d7d2a2161c06069a405d84e2f43b7c4d80f8ba4a9905bf"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_input_size_guard_checks_both_exact_limits",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_input_size_guard_checks_both_exact_limits",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006056292011635378,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-165.log",
+      "logSha256": "9926757220a2f943455550434bd257dfadbf02f6b69ee551b86d7d3d5c9dd009"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat3d::used_number_policy_tests::affine_flat_3d_clamped_numbers_are_scoped_to_depth_transform_styles",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat3d::used_number_policy_tests::affine_flat_3d_clamped_numbers_are_scoped_to_depth_transform_styles",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006345292000332847,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-166.log",
+      "logSha256": "cec9d4ef711adfbeb18deea62ce6b80b695612240897cb96f6b93570a49a3c91"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat_numeric_policy_tests::affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat_numeric_policy_tests::affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006209000013768673,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-167.log",
+      "logSha256": "10290d5affa2f403671b00e190f5a565965c149b4e592fdae1c4b0ebc1fe6c5e"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::tests::embedded_matrix3d_admission_keeps_all_depth_and_list_guards",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::tests::embedded_matrix3d_admission_keeps_all_depth_and_list_guards",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.00650012498954311,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-168.log",
+      "logSha256": "f6871838002ec9a6426433a6deee08c77c9f833898df07925c3d0eaf62ce5b4f"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::focused_context_budget_tests::focused_context_inventory_discards_over_budget_real_boxes",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::focused_context_budget_tests::focused_context_inventory_discards_over_budget_real_boxes",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.06692445899534505,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-169.log",
+      "logSha256": "b4259cf282764a72495b8aaff22c08367cbf8e85810b9b5caa3757ac857f2d39"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::native_hit_public_input_gap_tests::real_identity_count_boundary_keeps_geometry_without_over_budget_hit_proof",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::native_hit_public_input_gap_tests::real_identity_count_boundary_keeps_geometry_without_over_budget_hit_proof",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.9938577909924788,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-170.log",
+      "logSha256": "1fedb3974f709f83911178f7ad4cdd8d3b04fd1f0ebd62c48a7dbcff40bd0eb2"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::native_hit_public_input_gap_tests::real_partial_identity_capture_clears_all_optional_hit_proofs",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::native_hit_public_input_gap_tests::real_partial_identity_capture_clears_all_optional_hit_proofs",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.025149125009193085,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-171.log",
+      "logSha256": "16d27ac3e0c9f693070ecfa48bd508483a22db5f1c269d0172c717477d181b70"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "live::tests::transformed_flex_and_grid_containers_match_chrome158",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "live::tests::transformed_flex_and_grid_containers_match_chrome158",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 6.288695292008924,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-172.log",
+      "logSha256": "a0052c350432fe7ae02b3dbfe0ec78f04587976bea962378844f59bc48f18a03"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::final_flat_3d_grammar_gap_tests::affine_flat_3d_function_grammar_rejects_non_css_whitespace_and_unknown_names",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::final_flat_3d_grammar_gap_tests::affine_flat_3d_function_grammar_rejects_non_css_whitespace_and_unknown_names",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0066466249991208315,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-173.log",
+      "logSha256": "27bfa7424efb069be0c4e250cb247122476e9c1bb256c0f7da726c6b54b92017"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat3d::final_flat_3d_budget_gap_tests::affine_flat_3d_enabled_rejects_actual_257_root_forest_before_source_walk",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat3d::final_flat_3d_budget_gap_tests::affine_flat_3d_enabled_rejects_actual_257_root_forest_before_source_walk",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.009752833997481503,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-174.log",
+      "logSha256": "c14b2274a3ed6878951854c911a0028ac4f305069fee56635227c7d03cb4a8cb"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::fixed_containing::flat3d::final_flat_3d_source_gap_tests::affine_flat_3d_clip_context_cannot_bless_uncascaded_style",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::fixed_containing::flat3d::final_flat_3d_source_gap_tests::affine_flat_3d_clip_context_cannot_bless_uncascaded_style",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.08389441701001488,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-175.log",
+      "logSha256": "757aed520dc9c8b1e22f261bc5c2c9855892c821ae8b799dd8059344f1f7e2ce"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_optional_hidden_identity_retains_explicit_missing_proof_error",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_optional_hidden_identity_retains_explicit_missing_proof_error",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02332616700732615,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-176.log",
+      "logSha256": "110fd0e6e823b1b4448a0d1633edd89fcc34b646e5c66ff613a7bc0e8758b6a0"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_real_marker_tags_are_captured_without_forging_proofs",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout_snapshot::final_flat_3d_real_source_gap_tests::affine_flat_3d_real_marker_tags_are_captured_without_forging_proofs",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02305550000164658,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-177.log",
+      "logSha256": "65ab9327003268148c3f898da6393386ad259956b4e9d409ef9ddf54f1d6fe60"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::flat3d_gap_tests::affine_flat_3d_real_marker_and_static_image_paths_keep_finite_layout",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::flat3d_gap_tests::affine_flat_3d_real_marker_and_static_image_paths_keep_finite_layout",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.023330875003011897,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-178.log",
+      "logSha256": "38d60819ad246944a349de77dbd68b4e39edc39484282f9f9e5d5ac254326ab3"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "layout::block::flat3d_gap_tests::affine_flat_3d_orthogonal_extent_uses_real_vertical_box_tree",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "layout::block::flat3d_gap_tests::affine_flat_3d_orthogonal_extent_uses_real_vertical_box_tree",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.03700379200745374,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-179.log",
+      "logSha256": "3de4051f47c26e62f3ad21eb2d909ace81dd38f5316dab39592cbe797af72038"
+    },
+    {
+      "crate": "turbo_dom_layout",
+      "name": "cssom_view::flat3d_tests::affine_flat_3d_real_scope_and_origin_rejections_keep_plain_capture_paths",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_layout.bin",
+        "--exact",
+        "cssom_view::flat3d_tests::affine_flat_3d_real_scope_and_origin_rejections_keep_plain_capture_paths",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.07990812500065658,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_layout-180.log",
+      "logSha256": "fa8971886f222abe71d51f27fc592e1680c24b68a20983a5d344f8354e12dbb4"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "prepared::arc_admission_contracts::arc_origin_admission_tracks_actual_layout_offsets",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "prepared::arc_admission_contracts::arc_origin_admission_tracks_actual_layout_offsets",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.09881220800161827,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-0.log",
+      "logSha256": "72834e94d6a0a3ad7f2bec5d29760e1b2af4e5dd9016bee2c8ff31b9ef9f14be"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "prepared::prepared_public_clip_gap_tests::actual_legacy_clip_intersection_cannot_reuse_larger_polygon_reference",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "prepared::prepared_public_clip_gap_tests::actual_legacy_clip_intersection_cannot_reuse_larger_polygon_reference",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.02831341599812731,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-1.log",
+      "logSha256": "fea087b41c4cae9f5c78dbf17296b595e2a4c5285e61ccb275c8a275db8847e9"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "prepared::prepared_public_clip_gap_tests::actual_polygon_vertex_budget_rejects_all_output_apis",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "prepared::prepared_public_clip_gap_tests::actual_polygon_vertex_budget_rejects_all_output_apis",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.03030524999485351,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-2.log",
+      "logSha256": "d5c889dfed17c3baf691f144c73149c41a6ed2a012d9d06b2f1d1f14586910ee"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "prepared::tests::bounded_arc_static_paint_and_rejections",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "prepared::tests::bounded_arc_static_paint_and_rejections",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.06159170900355093,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-3.log",
+      "logSha256": "27d0a267cf3f0a01082d2ef2e42637c51c8ef5b013f0593c937162d17b68c3d7"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "region::tests::rejects_invalid_regions_and_decoded_buffers",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "region::tests::rejects_invalid_regions_and_decoded_buffers",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.006518541005789302,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-4.log",
+      "logSha256": "767ceea4e7b68db7e34b4c6b576c8859174dbfa191bd4016801291cc6df9781d"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "scene::empty_sample_contracts::excluding_one_source_keeps_neighbor_image_pixels_and_resources",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "scene::empty_sample_contracts::excluding_one_source_keeps_neighbor_image_pixels_and_resources",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018620457994984463,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-5.log",
+      "logSha256": "2cd6e58ac7cc4d50d80a40d39b9f10e898f4bcb5c52591dcfd06a5e192124001"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "scene::empty_sample_contracts::fragmented_polygon_reference_refuses_retained_and_vector_paint",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "scene::empty_sample_contracts::fragmented_polygon_reference_refuses_retained_and_vector_paint",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.018108958000084385,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-6.log",
+      "logSha256": "cf16e6c7d393df317747e0d6bf98ea491540a20f5f495690c12af36a8f66ff52"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "scene::tests::html_capture_transfers_decoded_pixel_storage_without_copying",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "scene::tests::html_capture_transfers_decoded_pixel_storage_without_copying",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.019481916999211535,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-7.log",
+      "logSha256": "f36aa14e04e3193b891dbd288481b8641606bef0ca14e1a5f3bfc16e40d9946b"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "transform_paint_admission_tests::affine_flat_3d_prepared_keeps_stock_planar_and_overridden_hidden_sources",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "transform_paint_admission_tests::affine_flat_3d_prepared_keeps_stock_planar_and_overridden_hidden_sources",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.22080954200646374,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-8.log",
+      "logSha256": "48e5ab4d7ec3c8dae5eb734147f4a780bcb1b5624d3339de2d363f965d497cfe"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "transform_paint_admission_tests::affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "transform_paint_admission_tests::affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.0999792500078911,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-9.log",
+      "logSha256": "3ad7174acbfee9b453c29b736829c9ed2af2ff39bb6dce968110bd89bea1392a"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "transform_paint_admission_tests::affine_flat_3d_prepared_owned_versions_keep_their_capture_capability",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "transform_paint_admission_tests::affine_flat_3d_prepared_owned_versions_keep_their_capture_capability",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.047283250009058975,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-10.log",
+      "logSha256": "3456aa2e0e625aa84b8f569222c253f9e22028d149873306fc2140a49c5699f3"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "transform_paint_admission_tests::affine_flat_3d_preserves_real_static_planar_image_pixels",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "transform_paint_admission_tests::affine_flat_3d_preserves_real_static_planar_image_pixels",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.016795167000964284,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-11.log",
+      "logSha256": "1efd52b7b2f3854f20b835386f813a347a594347c58d53e27c000f24ebc6b493"
+    },
+    {
+      "crate": "turbo_dom_raster",
+      "name": "transform_paint_admission_tests::affine_flat_3d_scene_handoff_keeps_real_planar_pixels_and_image_validation",
+      "argv": [
+        "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/turbo_dom_raster.bin",
+        "--exact",
+        "transform_paint_admission_tests::affine_flat_3d_scene_handoff_keeps_real_planar_pixels_and_image_validation",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "exit": 0,
+      "passed": true,
+      "elapsedSeconds": 0.10647724999580532,
+      "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/issue668-final-r4/tests/turbo_dom_raster-12.log",
+      "logSha256": "e9bb1e57348ebfefeaa6a7b5e443f79540bd3322dbbaacdbee1e6f6fa2d730af"
+    }
+  ],
+  "required674": [
+    "html_layout::tests::html_stylesheet_split_text_keeps_sheet_separators_and_ignores_comments",
+    "html_layout::tests::xml_stylesheet_namespaces_accept_xhtml_svg_and_reject_foreign",
+    "html_layout::tests::xml_stylesheet_text_cdata_order_and_comments_preserve_tokens",
+    "layout::boxgen::tests::original_unit_policy_reuse_releases_stale_intrinsic_and_measure_caches",
+    "layout::boxgen::tests::reusable_box_tree_resets_intrinsic_measurement_and_placement_policy",
+    "layout::boxgen::tests::row_content_cache_keeps_reentrant_measurements_and_clears_with_policy",
+    "layout::flex::coverage_tests::cyclic_replaced_minimum_preserves_calc_frames_and_minimum_floors",
+    "layout::flex::coverage_tests::flex_factor_calculations_use_typed_dimensionless_math_and_keep_literal_validation",
+    "layout::flex::coverage_tests::forced_row_minimum_keeps_fixed_frames_margins_and_gap_as_one_lower_bound",
+    "layout::flex::coverage_tests::forced_row_minimum_rejects_nonfinite_and_overflowing_public_style_lengths",
+    "layout::flex::coverage_tests::forced_row_minimum_rejects_unproved_axes_edges_and_empty_rows",
+    "layout::flex::coverage_tests::iframe_row_content_minima_match_genuine_native_chrome158_controls",
+    "layout::flex::coverage_tests::inline_block_atomic_measured_in_line",
+    "layout::flex::coverage_tests::intrinsic_flex_minimum_keeps_contribution_cache_and_cross_axis_separate",
+    "layout::flex::coverage_tests::intrinsic_flex_minimum_keeps_real_ua_sized_input_and_textarea_minima",
+    "layout::flex::coverage_tests::intrinsic_flex_minimum_preserves_text_containment_and_replaced_content",
+    "layout::flex::coverage_tests::intrinsic_flex_minimum_reuses_content_in_both_query_orders_and_policy_changes",
+    "layout::flex::coverage_tests::intrinsic_writing_roots_keep_axis_implication_through_real_trees_and_copies",
+    "layout::flex::coverage_tests::min_content_replaced_image_and_directive",
+    "layout::flex::coverage_tests::min_content_resource_probes_keep_fixed_and_ratio_only_svg_dimensions",
+    "layout::flex::native_tree::allocation::tests::changed_original_output_or_children_cannot_reuse_staged_receipt",
+    "layout::flex::native_tree::allocation::tests::exact_staged_request_reuses_only_actual_completed_output_and_children",
+    "layout::flex::native_tree::allocation::tests::nonfinite_public_completion_and_request_values_are_refused",
+    "layout::flex::native_tree::allocation::tests::ordinary_programmatic_styles_use_existing_basis_and_length_grammar",
+    "layout::flex::native_tree::allocation::tests::real_tree_same_style_set_disarms_source_and_repeated_root_gets_new_epoch",
+    "layout::flex::native_tree::allocation::tests::refusal_absent_pending_invalidation_and_foreign_source_are_not_success",
+    "layout_snapshot::fixed_containing::tests::literal_flex_allocation_rejects_unproved_factors_and_basis",
+    "layout_snapshot::fixed_containing::tests::percentage_row_basis_axis_rejects_lost_literal_precision",
+    "layout_snapshot::fixed_containing::tests::percentage_row_basis_requires_literal_exact_bounded_definite_axis",
+    "layout_snapshot::fixed_containing::tests::percentage_row_basis_uses_definite_inner_width_before_gap_distribution",
+    "live::chrome_tests::auto_width_tables_shrink_to_fit_like_chrome_156",
+    "live::chrome_tests::vertical_writing_modes_lay_out_like_chrome_156",
+    "live::flex_css64_native_tests::native_flex_css64_proved_sources_match_retained_chrome158",
+    "live::flex_css64_native_tests::native_flex_css64_public_snapshot_wrappers_keep_floating_default",
+    "live::flex_css64_native_tests::native_flex_css64_real_leaf_and_nested_source_controls",
+    "live::flex_css64_native_tests::native_flex_css64_source_syntax_guards_keep_same_input_floating",
+    "live::flex_css64_native_tests::native_flex_css64_unproved_factors_and_contexts_use_real_floating_path",
+    "live::flex_css64_native_tests::native_flex_css64_witness_rejects_duplicate_dropped_and_changed_real_sources",
+    "live::flex_css64_native_tests::native_flex_css64_witness_traverses_real_nonflex_text_and_bounds",
+    "live::flex_forced_minimum_probe_tests::forced_minimum_native_admitted_profiles_match_chrome158",
+    "live::flex_intrinsic_wpt_tests::flex_intrinsic_minimum_preserves_explicit_bounds_content_replaced_and_grid",
+    "live::flex_intrinsic_wpt_tests::iframe_auto_width_keeps_genuine_native_replaced_minimum_path",
+    "live::flex_intrinsic_wpt_tests::original_flex_wpt_main_axis_matches_independent_chrome158",
+    "live::tests::coverage_live_witness_rejects_host_composition_changes_at_budget_boundaries",
+    "live::tests::coverage_live_witness_rejects_real_oversized_capture_and_path_totals",
+    "live::tests::literal_flex_factors_match_chrome158",
+    "live::tests::percentage_row_basis_matches_chrome158",
+    "live::tests::percentage_row_basis_rejects_stale_actual_composition_order_and_removed_sources",
+    "live::tests::percentage_row_basis_retains_profile_and_freshness_guards",
+    "style::cascade::matched::paragraph_origin_tests::flex_invalid_literals_preserve_prior_values_but_invalid_vars_unset",
+    "style::cascade::matched::paragraph_origin_tests::literal_flex_flow_shorthands_keep_cascade_order_and_token_boundaries",
+    "style::cascade::matched::paragraph_origin_tests::literal_flex_shorthands_cascade_with_longhands",
+    "style::cascade::matched::paragraph_origin_tests::logical_box_properties_follow_cascade_and_flow"
+  ],
+  "components": {
+    "668": 194,
+    "674": 53,
+    "unique": 247,
+    "overlap": 0
+  }
+}
