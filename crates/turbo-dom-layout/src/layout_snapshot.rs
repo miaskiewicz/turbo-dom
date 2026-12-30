@@ -32,6 +32,8 @@ pub use preserve_3d::{
     Mat4x4 as Preserve3dMat4x4, PreserveClassification, TransformStyle as Preserve3dTransformStyle,
     IDENTITY_4X4 as PRESERVE_3D_IDENTITY_4X4,
 };
+pub mod focus_ring;
+pub use focus_ring::{BorderStyle, FocusRingGeometry};
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
@@ -419,6 +421,10 @@ pub struct LayoutSnapshot {
     /// Pure scroll / overscroll / snap / contain style per identity
     /// (miaskiewicz/turbo-dom#670).
     scroll_containment: BTreeMap<SourceId, ScrollContainment>,
+    /// Outline longhands for each source whose `outline-style` is admitted as
+    /// a focus-ring style (miaskiewicz/turbo-dom#670). The ring rectangle is
+    /// resolved against the source's border-box at query time.
+    focus_rings: BTreeMap<SourceId, focus_ring::OutlineInfo>,
 }
 
 impl LayoutSnapshot {
@@ -1721,6 +1727,7 @@ fn capture_styled_with_plan(
     );
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
+    let focus_rings = focus_ring::capture(styled, &build_sources);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
@@ -1818,6 +1825,7 @@ fn capture_styled_with_plan(
         aria_hidden: aria::capture(styled, identities),
         aria_disabled: aria_disabled::capture(styled, identities),
         scroll_containment: scroll_restriction::collect(styled, identities),
+        focus_rings,
     };
     // tab_order depends on the finalized interactivity map, so it is filled
     // after the snapshot is constructed.
