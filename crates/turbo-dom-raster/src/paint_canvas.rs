@@ -239,18 +239,50 @@ fn supported_pattern_pair(
     // across three no-repeat captures in `canvas_pattern_smoothing_chrome158`).
     // Smoothing on the `normal` INTEGER-translate shape stays admitted regardless
     // of repeat mode — bilinear at a pixel-aligned sample reduces to the single
-    // nearest texel, no half-tie. Fractional-translate smoothing + no-repeat hits
-    // the same half-tie problem (one byte in the captured row), so it stays
-    // rejected like the scale / rotation shapes. Fractional scale, arbitrary
-    // rotation and skew stay rejected under smoothing exactly as under nearest
-    // sampling.
+    // nearest texel, no half-tie.
+    //
+    // turbo-dom#672 partial no-repeat follow-up widens smoothing + no-repeat to
+    // two additional shapes that Chrome 158's `canvas_pattern_smooth_partial_no_repeat`
+    // fixture confirms byte-exact under the released `round_half_down` composite:
+    // uniform integer scale 4..=16 (the scale-2 capture still surfaces the half-tie
+    // on at least one pixel, so it stays rejected) and any right-angle rotation
+    // (`orthogonal_pattern_matrix`). Both are gated on INTEGER translate so the
+    // fractional-translate half-tie shape stays rejected under scale / rotation
+    // too. Fractional scale, arbitrary rotation and skew stay rejected under
+    // smoothing exactly as under nearest sampling.
     let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(combined);
-    if smoothing && !repeats_both_axes {
-        return normal && is_integer_pattern_translation(pattern, combined);
-    }
     let scaled = integer_pattern_scale(pattern) && integer_pattern_scale(combined);
     let rotated = orthogonal_pattern_matrix(pattern) && orthogonal_pattern_matrix(combined);
+    if smoothing && !repeats_both_axes {
+        return smoothing_no_repeat_admits(pattern, combined, normal, rotated);
+    }
     normal || scaled || rotated
+}
+
+fn smoothing_no_repeat_admits(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    normal: bool,
+    rotated: bool,
+) -> bool {
+    let integer_translate = is_integer_pattern_translation(pattern, combined);
+    let wide_scaled = integer_pattern_scale_at_least_four(pattern)
+        && integer_pattern_scale_at_least_four(combined);
+    integer_translate && (normal || wide_scaled || rotated)
+}
+
+fn integer_pattern_scale_at_least_four([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    // Scale-4..=16-only companion to `integer_pattern_scale`. Chrome 158's
+    // half-tie readback problem documented in `supported_pattern_pair` still
+    // hits uniform integer scale 2 + no-repeat + smoothing (captured
+    // `smooth-scale2-no-repeat` / `smooth-translucent-scale2-no-repeat`), so
+    // the smoothing + no-repeat admission excludes scale 2 explicitly.
+    (4.0..=16.0).contains(&a)
+        && a.fract() == 0.0
+        && b == 0.0
+        && c == 0.0
+        && d == a
+        && bounded_pattern_translation(e, f)
 }
 
 fn is_integer_pattern_translation(pattern: [f32; 6], combined: [f32; 6]) -> bool {
@@ -1001,6 +1033,89 @@ mod tests {
         assert!(pattern_translation_half_tie(0.0, 1.5));
         assert!(!pattern_translation_half_tie(0.25, 0.75));
         assert!(!pattern_translation_half_tie(0.0, 0.0));
+    }
+
+    #[test]
+    fn smoothing_no_repeat_admits_wide_integer_scale_and_right_angle_rotation() {
+        // turbo-dom#672 partial no-repeat follow-up: these shapes are byte-
+        // exact against Chrome 158 under the released `round_half_down`
+        // composite (captured in
+        // `canvas_pattern_smooth_partial_no_repeat_chrome158`).
+        for matrix in [
+            [4., 0., 0., 4., 0., 0.],
+            [8., 0., 0., 8., 0., 0.],
+            [16., 0., 0., 16., 0., 0.],
+            [0., 1., -1., 0., 0., 0.],
+            [-1., 0., 0., -1., 0., 0.],
+            [0., -1., 1., 0., 0., 0.],
+        ] {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape_no_repeat(matrix, true)), 1.)
+                    .is_ok(),
+                "wide no-repeat smoothing must admit {matrix:?}"
+            );
+        }
+        // Scale-4+ and right-angle rotation with an integer non-zero translate
+        // on both the pattern and the CTM stay admitted — both the pattern
+        // matrix and the combined CTM->pattern matrix pass
+        // `integer_pattern_scale_at_least_four` / `orthogonal_pattern_matrix`
+        // + `is_integer_pattern_translation`.
+        assert!(check_pattern_transform(
+            Matrix([1., 0., 0., 1., 3., -2.]),
+            Some(shape_no_repeat([4., 0., 0., 4., 1., 1.], true)),
+            1.
+        )
+        .is_ok());
+        assert!(check_pattern_transform(
+            Matrix([1., 0., 0., 1., 3., -2.]),
+            Some(shape_no_repeat([0., 1., -1., 0., 2., 5.], true)),
+            1.
+        )
+        .is_ok());
+
+        // Negatives: scale 2 + no-repeat + smoothing, fractional translate +
+        // no-repeat + smoothing, and the translucent-source scale 2 case
+        // (rejected by the transform predicate — no source-alpha inspection
+        // needed). The 45-degree rotation stays rejected for every mode.
+        let frac_1_sqrt_2 = std::f32::consts::FRAC_1_SQRT_2;
+        let negatives: [[f32; 6]; 4] = [
+            [2., 0., 0., 2., 0., 0.],
+            [1., 0., 0., 1., 0.25, 0.75],
+            [2., 0., 0., 2., 0., 0.],
+            [frac_1_sqrt_2, frac_1_sqrt_2, -frac_1_sqrt_2, frac_1_sqrt_2, 0., 0.],
+        ];
+        for matrix in negatives {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape_no_repeat(matrix, true)), 1.)
+                    .is_err(),
+                "wide no-repeat smoothing must reject {matrix:?}"
+            );
+        }
+        // A fractional translate on an otherwise admitted scale-4 / rotation
+        // shape also stays rejected — the smoothing-no-repeat admission
+        // requires BOTH the pattern and the combined CTM translate to be
+        // integer, not just the transform's rotation / scale axes.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([4., 0., 0., 4., 0.25, 0.75], true)),
+            1.
+        )
+        .is_err());
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([0., 1., -1., 0., 0.25, 0.75], true)),
+            1.
+        )
+        .is_err());
+        // The scale predicate itself only matches 4..=16 on uniform axes.
+        assert!(integer_pattern_scale_at_least_four([4., 0., 0., 4., 0., 0.]));
+        assert!(integer_pattern_scale_at_least_four([16., 0., 0., 16., -5., 7.]));
+        assert!(!integer_pattern_scale_at_least_four([2., 0., 0., 2., 0., 0.]));
+        assert!(!integer_pattern_scale_at_least_four([3., 0., 0., 3., 0., 0.]));
+        assert!(!integer_pattern_scale_at_least_four([4.5, 0., 0., 4.5, 0., 0.]));
+        assert!(!integer_pattern_scale_at_least_four([4., 0., 0., 8., 0., 0.]));
+        assert!(!integer_pattern_scale_at_least_four([4., 1., 0., 4., 0., 0.]));
+        assert!(!integer_pattern_scale_at_least_four([17., 0., 0., 17., 0., 0.]));
     }
 
     #[test]

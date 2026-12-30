@@ -5,16 +5,21 @@
 //! store, matching Chrome 158 byte-exact on every captured REPEATING-tile row
 //! including the translucent-source and globalAlpha-0.5 captures. Smoothing on
 //! a NON-repeating pattern surfaces the five-byte Chrome half-tie readback
-//! problem for the integer-scale / right-angle / fractional-translate shapes
+//! problem for the scale-2, fractional-translate and translucent-scale shapes
 //! (`src_premul + dst * inv_a` lands on an exact `.5` that Chrome's internal
 //! `SkRasterPipeline` rounding resolves differently from every `.ceil()`,
 //! `round_half_away`, `round_half_to_even` and `SkMulDiv255Round` chain), so
-//! the admission gate keeps those specific combinations rejected. Smoothing on
-//! the identity-plus-translate (`normal`) shape stays admitted regardless of
-//! repeat mode — its sample position is pixel-aligned, so bilinear reduces to
-//! the single nearest texel and has no composite `.5` tie to resolve.
-//! Fractional scale, arbitrary rotation and skew stay rejected under smoothing
-//! exactly as under nearest sampling.
+//! the admission gate keeps those combinations rejected. Smoothing on the
+//! identity-plus-INTEGER-translate (`normal`) shape stays admitted regardless
+//! of repeat mode — its sample position is pixel-aligned, so bilinear reduces
+//! to the single nearest texel and has no composite `.5` tie to resolve.
+//! turbo-dom#672 partial no-repeat follow-up also widens smoothing + no-repeat
+//! to uniform integer scale 4..=16 and right-angle rotation when the pattern
+//! is translated by an integer vector; those shapes composite byte-exact with
+//! `round_half_down` and are gated additionally by the
+//! `canvas_pattern_smooth_partial_no_repeat_chrome158` fixture. Fractional
+//! scale, arbitrary rotation and skew stay rejected under smoothing exactly
+//! as under nearest sampling.
 use sha2::{Digest, Sha256};
 
 fn is_identity_linear(transform: &[f64; 6]) -> bool {
@@ -25,6 +30,11 @@ fn is_identity_linear(transform: &[f64; 6]) -> bool {
 fn is_uniform_integer_scale(transform: &[f64; 6]) -> bool {
     let [a, b, c, d, ..] = *transform;
     b == 0.0 && c == 0.0 && d == a && (2.0..=16.0).contains(&a) && a.fract() == 0.0
+}
+
+fn is_uniform_integer_scale_at_least_four(transform: &[f64; 6]) -> bool {
+    let [a, ..] = *transform;
+    is_uniform_integer_scale(transform) && a >= 4.0
 }
 
 fn is_quarter_turn(transform: &[f64; 6]) -> bool {
@@ -39,6 +49,20 @@ fn is_half_turn(transform: &[f64; 6]) -> bool {
 
 fn is_scale_or_rotation(transform: &[f64; 6]) -> bool {
     is_uniform_integer_scale(transform) || is_quarter_turn(transform) || is_half_turn(transform)
+}
+
+// turbo-dom#672 partial no-repeat follow-up: smoothing + no-repeat is
+// admitted on identity + integer translate, uniform integer scale 4..=16
+// + integer translate, and right-angle rotation + integer translate.
+fn wide_no_repeat(transform: &[f64; 6], shape: &str) -> bool {
+    let integer_translate = transform[4].fract() == 0.0 && transform[5].fract() == 0.0;
+    if !integer_translate {
+        return false;
+    }
+    shape == "normal-integer-translate"
+        || is_uniform_integer_scale_at_least_four(transform)
+        || is_quarter_turn(transform)
+        || is_half_turn(transform)
 }
 
 fn transform_shape(transform: &[f64; 6]) -> &'static str {
@@ -101,9 +125,8 @@ fn smoothing_patterns_match_chrome158() {
                 .unwrap()
         };
         let shape = transform_shape(&transform);
-        let raster_admits = admit_fixture
-            && shape != "unsupported"
-            && (repeats_both || shape == "normal-integer-translate");
+        let raster_admits =
+            admit_fixture && shape != "unsupported" && (repeats_both || wide_no_repeat(&transform, shape));
         if raster_admits {
             admitted_match += 1;
             let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));
@@ -122,13 +145,14 @@ fn smoothing_patterns_match_chrome158() {
             );
         }
     }
-    // Admitted: every integer-translate normal row (both repeat modes, 2),
-    // fractional-translate repeat (1), every repeating scale / rotation row (8),
-    // repeating globalAlpha-0.5 (1), repeating translucent (1) = 12. Rejected:
-    // fractional-translate no-repeat (1), scale / rotation no-repeat (6),
-    // alpha-half no-repeat (1), translucent no-repeat (1), plus the three
-    // transform-unsupported negatives (fractional scale, arbitrary rotation,
-    // skew) = 12.
-    assert_eq!(admitted_match, 12);
-    assert_eq!(rejected, 11);
+    // Admitted (turbo-dom#672 partial no-repeat follow-up): every integer-translate
+    // normal row (both repeat modes, 2), fractional-translate repeat (1), every
+    // repeating scale / rotation row (6), scale-4 / scale-8 no-repeat (2), rotate
+    // 90 / 180 / 270 no-repeat (3), globalAlpha-0.5 (both repeat modes, 2),
+    // translucent repeat (1) = 17. Rejected: scale-2 no-repeat (1),
+    // fractional-translate no-repeat (1), translucent no-repeat scale 2 (1),
+    // plus the three transform-unsupported negatives (fractional scale, arbitrary
+    // rotation, skew) = 6.
+    assert_eq!(admitted_match, 17);
+    assert_eq!(rejected, 6);
 }
