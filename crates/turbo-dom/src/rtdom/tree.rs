@@ -717,6 +717,11 @@ pub struct Tree {
     /// Next `sequence` the popover stack hands out. Strictly monotonic like
     /// [`Self::next_modal_dialog_sequence`].
     next_popover_sequence: u64,
+    /// The host-attested `blob:` URL registry
+    /// (`blob_registry.rs`, miaskiewicz/turbo-dom#673). Empty until the host
+    /// calls [`Self::blob_registry_mut`] — zero overhead for documents that
+    /// never touch a `blob:` URL.
+    blob_registry: super::blob_registry::BlobRegistry,
 }
 
 /// The boolean IDL form-state properties whose selector semantics can diverge from the
@@ -900,7 +905,23 @@ impl Tree {
             next_modal_dialog_sequence: 0,
             popover_stack: Vec::new(),
             next_popover_sequence: 0,
+            blob_registry: super::blob_registry::BlobRegistry::new(),
         }
+    }
+
+    /// Borrow the per-document `blob:` URL registry (read).
+    #[must_use]
+    pub fn blob_registry(&self) -> &super::blob_registry::BlobRegistry {
+        &self.blob_registry
+    }
+
+    /// Borrow the per-document `blob:` URL registry (write): the host calls
+    /// [`BlobRegistry::register`](super::blob_registry::BlobRegistry::register)
+    /// before publishing a `blob:` URL to the page and
+    /// [`revoke`](super::blob_registry::BlobRegistry::revoke) when it drops
+    /// the URL.
+    pub fn blob_registry_mut(&mut self) -> &mut super::blob_registry::BlobRegistry {
+        &mut self.blob_registry
     }
 
     #[inline]
