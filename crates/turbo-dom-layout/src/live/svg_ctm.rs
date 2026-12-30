@@ -482,7 +482,7 @@ fn parse_view_box(raw: Option<&str>) -> Option<(f64, f64, f64, f64)> {
 
 /// `[a, b, c, d, e, f] = left · right` where each matrix is row-major `SVGMatrix`
 /// form (`(x, y) -> (ax+cy+e, bx+dy+f)`).
-fn multiply(left: Matrix, right: Matrix) -> Matrix {
+pub(super) fn multiply(left: Matrix, right: Matrix) -> Matrix {
     [
         left[0] * right[0] + left[2] * right[1],
         left[1] * right[0] + left[3] * right[1],
@@ -496,7 +496,7 @@ fn multiply(left: Matrix, right: Matrix) -> Matrix {
 /// Parse an SVG `transform` attribute list (translate/scale/rotate/skewX/skewY/
 /// matrix) into one composed matrix. Any unrecognized function or malformed
 /// argument list declines (`None`).
-fn parse_svg_transform_list(raw: &str) -> Option<Matrix> {
+pub(super) fn parse_svg_transform_list(raw: &str) -> Option<Matrix> {
     let mut remaining = raw.trim_start();
     let mut result = IDENTITY;
     let mut any = false;

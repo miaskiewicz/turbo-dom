@@ -1,0 +1,344 @@
+{
+  "about": "Chrome 158 `<pattern patternTransform=...>` parity controls for turbo-dom#667. For each case Chrome reports the consolidated patternTransform matrix (its own parse) and the pattern-to-user-space matrix composed per patternUnits.",
+  "browser": "158.0.8127.88",
+  "generatedBy": "scripts/svg-pattern-transform-chrome-control.mjs",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "userSpaceOnUse-identity",
+      "patternTransform": "",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "composed": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "userSpaceOnUse-matrix",
+      "patternTransform": "matrix(1 0 0 1 10 20)",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        1,
+        0,
+        0,
+        1,
+        10,
+        20
+      ],
+      "composed": [
+        1,
+        0,
+        0,
+        1,
+        10,
+        20
+      ]
+    },
+    {
+      "name": "userSpaceOnUse-translate",
+      "patternTransform": "translate(5 7)",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        1,
+        0,
+        0,
+        1,
+        5,
+        7
+      ],
+      "composed": [
+        1,
+        0,
+        0,
+        1,
+        5,
+        7
+      ]
+    },
+    {
+      "name": "userSpaceOnUse-rotate",
+      "patternTransform": "rotate(30)",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.49999999999999994,
+        0.8660254037844387,
+        0,
+        0
+      ],
+      "composed": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.49999999999999994,
+        0.8660254037844387,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "userSpaceOnUse-scale-xy",
+      "patternTransform": "scale(2 3)",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      "composed": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "userSpaceOnUse-composed",
+      "patternTransform": "translate(10 20) rotate(45) scale(2)",
+      "patternUnits": "userSpaceOnUse",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        1.4142135623730951,
+        1.414213562373095,
+        -1.414213562373095,
+        1.4142135623730951,
+        10,
+        20
+      ],
+      "composed": [
+        1.4142135623730951,
+        1.414213562373095,
+        -1.414213562373095,
+        1.4142135623730951,
+        10,
+        20
+      ]
+    },
+    {
+      "name": "objectBoundingBox-identity",
+      "patternTransform": "",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        100,
+        50
+      ],
+      "consolidated": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "composed": [
+        100,
+        0,
+        0,
+        50,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "objectBoundingBox-translate",
+      "patternTransform": "translate(0.5 0.5)",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        10,
+        20,
+        100,
+        50
+      ],
+      "consolidated": [
+        1,
+        0,
+        0,
+        1,
+        0.5,
+        0.5
+      ],
+      "composed": [
+        100,
+        0,
+        0,
+        50,
+        60,
+        45
+      ]
+    },
+    {
+      "name": "objectBoundingBox-rotate",
+      "patternTransform": "rotate(90)",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "objectBoundingBox",
+      "bbox": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "consolidated": [
+        6.123233995736766e-17,
+        1,
+        -1,
+        6.123233995736766e-17,
+        0,
+        0
+      ],
+      "composed": [
+        6.123233995736766e-15,
+        100,
+        -100,
+        6.123233995736766e-15,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "objectBoundingBox-scale",
+      "patternTransform": "scale(0.5)",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "userSpaceOnUse",
+      "bbox": [
+        0,
+        0,
+        200,
+        100
+      ],
+      "consolidated": [
+        0.5,
+        0,
+        0,
+        0.5,
+        0,
+        0
+      ],
+      "composed": [
+        100,
+        0,
+        0,
+        50,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "objectBoundingBox-matrix",
+      "patternTransform": "matrix(2 0 0 2 0.1 0.1)",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "objectBoundingBox",
+      "bbox": [
+        0,
+        0,
+        80,
+        60
+      ],
+      "consolidated": [
+        2,
+        0,
+        0,
+        2,
+        0.10000000149011612,
+        0.10000000149011612
+      ],
+      "composed": [
+        160,
+        0,
+        0,
+        120,
+        8.00000011920929,
+        6.000000089406967
+      ]
+    },
+    {
+      "name": "objectBoundingBox-composed",
+      "patternTransform": "translate(0.25 0.25) rotate(30)",
+      "patternUnits": "objectBoundingBox",
+      "patternContentUnits": "objectBoundingBox",
+      "bbox": [
+        50,
+        50,
+        200,
+        200
+      ],
+      "consolidated": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.49999999999999994,
+        0.8660254037844387,
+        0.25,
+        0.25
+      ],
+      "composed": [
+        173.20508075688775,
+        99.99999999999999,
+        -99.99999999999999,
+        173.20508075688775,
+        100,
+        100
+      ]
+    }
+  ]
+}

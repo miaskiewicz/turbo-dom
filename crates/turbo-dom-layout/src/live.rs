@@ -43,6 +43,7 @@ pub mod svg_animated_length;
 mod svg_cssom;
 mod svg_ctm;
 pub mod svg_path_length;
+pub mod svg_pattern_transform;
 pub mod svg_smil;
 mod svg_text;
 mod svg_textpath;
@@ -671,6 +672,11 @@ fn snapshot_with_optional_layers<T>(
     snapshot.set_svg_ctm(svg_ctm::collect(&style.tree, capture, &styled));
     snapshot.set_svg_animated_lengths(svg_animated_length::collect(style, capture, &styled));
     snapshot.set_svg_path_length(svg_path_length::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_pattern_transform(svg_pattern_transform::collect(
+        &style.tree,
+        capture,
+        &styled,
+    ));
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
     Ok((snapshot, collected))
 }

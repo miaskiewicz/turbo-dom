@@ -330,6 +330,14 @@ pub struct LayoutSnapshot {
     /// whose `d` attribute parsed
     /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_path_length: BTreeMap<SourceId, f64>,
+    /// Chrome 158's parsed `<pattern patternTransform=...>` matrix for every
+    /// live `<pattern>` whose attribute parsed
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// The entry is Chrome's
+    /// `patternTransform.baseVal.consolidate().matrix` — the `patternUnits`
+    /// bbox composition stays at the caller because it depends on the
+    /// referencing element.
+    svg_pattern_transform: BTreeMap<SourceId, [f64; 6]>,
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
@@ -471,6 +479,23 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_path_length(&mut self, values: BTreeMap<SourceId, f64>) {
         self.svg_path_length = values;
+    }
+
+    /// Chrome 158's parsed `<pattern patternTransform=...>` matrix for
+    /// `source`. Returns the row-major 2D affine `[a, b, c, d, e, f]` when the
+    /// element is a live `<pattern>` with a parseable `patternTransform` (or
+    /// an absent / empty attribute, which admits the identity). Callers that
+    /// hold a referencing element's bounding box compose the final
+    /// pattern-to-user-space matrix through
+    /// [`crate::live::svg_pattern_transform::compute_pattern_matrix`]
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_pattern_transform(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_pattern_transform.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_pattern_transform(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
+        self.svg_pattern_transform = values;
     }
 
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
@@ -1574,6 +1599,7 @@ fn capture_styled_with_plan(
         svg_ctm: BTreeMap::new(),
         svg_animated_lengths: BTreeMap::new(),
         svg_path_length: BTreeMap::new(),
+        svg_pattern_transform: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
         unsupported_inline_sources,
         list_markers,
