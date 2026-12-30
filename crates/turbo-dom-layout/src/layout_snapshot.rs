@@ -133,6 +133,11 @@ pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
+pub mod scroll_restriction;
+pub use scroll_restriction::{
+    ContainFlags, OverscrollBehavior, ScrollContainment, ScrollEdges, ScrollSnapType, SnapAxis,
+    SnapStrictness,
+};
 pub(crate) mod sources;
 mod svg_viewports;
 pub(crate) mod text;
@@ -411,6 +416,9 @@ pub struct LayoutSnapshot {
     /// remove descendants from the accessibility tree; it reports the
     /// nearest-ancestor-or-self `aria-disabled` propagation only.
     aria_disabled: BTreeMap<SourceId, AriaDisabled>,
+    /// Pure scroll / overscroll / snap / contain style per identity
+    /// (miaskiewicz/turbo-dom#670).
+    scroll_containment: BTreeMap<SourceId, ScrollContainment>,
 }
 
 impl LayoutSnapshot {
@@ -706,6 +714,15 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_frame_census(&mut self, census: std::sync::Arc<turbo_dom::FrameCensus>) {
         self.frame_census = census;
+    }
+
+    /// The pure scroll-containment style this source authored
+    /// (miaskiewicz/turbo-dom#670): axis-wise overscroll chaining, snap type,
+    /// scroll padding / margin and `contain` axes. Absent when the identity
+    /// walk exceeded its budget.
+    #[must_use]
+    pub fn scroll_containment(&self, source: SourceId) -> Option<&ScrollContainment> {
+        self.scroll_containment.get(&source)
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -1800,6 +1817,7 @@ fn capture_styled_with_plan(
         tab_order: Vec::new(),
         aria_hidden: aria::capture(styled, identities),
         aria_disabled: aria_disabled::capture(styled, identities),
+        scroll_containment: scroll_restriction::collect(styled, identities),
     };
     // tab_order depends on the finalized interactivity map, so it is filled
     // after the snapshot is constructed.

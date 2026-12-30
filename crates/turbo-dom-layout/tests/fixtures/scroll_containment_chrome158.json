@@ -1,0 +1,233 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    400,
+    300
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "5ea2248cfe5d47c0f1802602d51bc4efdd24fe66d12d34c9101cfebb9d9ea45c",
+  "cases": [
+    {
+      "id": "default",
+      "declarations": "",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "overscroll-x-contain",
+      "declarations": "overscroll-behavior-x:contain",
+      "style": {
+        "overscrollBehaviorX": "contain",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "overscroll-y-none",
+      "declarations": "overscroll-behavior-y:none",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "none",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "overscroll-both-axes",
+      "declarations": "overscroll-behavior-x:none;overscroll-behavior-y:contain",
+      "style": {
+        "overscrollBehaviorX": "none",
+        "overscrollBehaviorY": "contain",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "snap-x-mandatory",
+      "declarations": "scroll-snap-type:x mandatory",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "x mandatory",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "snap-both-proximity",
+      "declarations": "scroll-snap-type:both proximity",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "both",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "scroll-padding-edges",
+      "declarations": "scroll-padding-top:10px;scroll-padding-right:20%;scroll-padding-bottom:0;scroll-padding-left:4px",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "10px",
+        "scrollPaddingRight": "20%",
+        "scrollPaddingBottom": "0px",
+        "scrollPaddingLeft": "4px",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "scroll-margin-edges",
+      "declarations": "scroll-margin-top:6px;scroll-margin-right:7px;scroll-margin-bottom:8px;scroll-margin-left:9px",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "6px",
+        "scrollMarginRight": "7px",
+        "scrollMarginBottom": "8px",
+        "scrollMarginLeft": "9px",
+        "contain": "none"
+      }
+    },
+    {
+      "id": "contain-layout-paint",
+      "declarations": "contain:layout paint",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "layout paint"
+      }
+    },
+    {
+      "id": "contain-strict",
+      "declarations": "contain:strict",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "strict"
+      }
+    },
+    {
+      "id": "contain-content",
+      "declarations": "contain:content",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "content"
+      }
+    },
+    {
+      "id": "contain-size-only",
+      "declarations": "contain:size",
+      "style": {
+        "overscrollBehaviorX": "auto",
+        "overscrollBehaviorY": "auto",
+        "scrollSnapType": "none",
+        "scrollPaddingTop": "auto",
+        "scrollPaddingRight": "auto",
+        "scrollPaddingBottom": "auto",
+        "scrollPaddingLeft": "auto",
+        "scrollMarginTop": "0px",
+        "scrollMarginRight": "0px",
+        "scrollMarginBottom": "0px",
+        "scrollMarginLeft": "0px",
+        "contain": "size"
+      }
+    }
+  ]
+}
