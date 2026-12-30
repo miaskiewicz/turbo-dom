@@ -126,8 +126,8 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     struct PatternState {
         ctm: Matrix,
         alpha: f32,
-        fill: Option<([f32; 6], bool)>,
-        stroke: Option<([f32; 6], bool)>,
+        fill: Option<PatternShape>,
+        stroke: Option<PatternShape>,
     }
     if !ops
         .iter()
@@ -135,6 +135,11 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     {
         return Ok(());
     }
+    let shape = |p: &Pattern| PatternShape {
+        transform: p.transform,
+        smoothing: p.smoothing,
+        repeats_both_axes: p.repeat_x && p.repeat_y,
+    };
     let mut state = PatternState {
         ctm: Matrix::identity(),
         alpha: 1.0,
@@ -159,8 +164,8 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
             Op::GlobalAlpha(alpha) => state.alpha = *alpha,
             Op::FillStyle(_) => state.fill = None,
             Op::StrokeStyle(_) => state.stroke = None,
-            Op::FillPattern(p) => state.fill = Some((p.transform, p.smoothing)),
-            Op::StrokePattern(p) => state.stroke = Some((p.transform, p.smoothing)),
+            Op::FillPattern(p) => state.fill = Some(shape(p)),
+            Op::StrokePattern(p) => state.stroke = Some(shape(p)),
             Op::FillRect(..) | Op::Fill | Op::FillText { .. } => {
                 check_pattern_transform(state.ctm, state.fill, state.alpha)?;
             }
@@ -176,9 +181,16 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone, Copy)]
+struct PatternShape {
+    transform: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+}
+
 fn check_pattern_transform(
     ctm: Matrix,
-    pattern: Option<([f32; 6], bool)>,
+    pattern: Option<PatternShape>,
     _alpha: f32,
 ) -> Result<(), String> {
     // Fractional `globalAlpha` composites through tiny-skia's `Pattern` shader opacity,
@@ -188,23 +200,62 @@ fn check_pattern_transform(
     // scale is the only float step and matches Chrome 158 — the painter's
     // `canvas_pattern_fractional_alpha_chrome158` fixture gates the combination. Only the
     // transform must still be one of the supported shapes.
-    let Some((pattern, smoothing)) = pattern else {
+    let Some(pattern) = pattern else {
         return Ok(());
     };
     if !supported_pattern_matrix(ctm.0)
-        || !supported_pattern_pair(pattern, ctm.then(pattern).0, smoothing)
+        || !supported_pattern_pair(
+            pattern.transform,
+            ctm.then(pattern.transform).0,
+            pattern.smoothing,
+            pattern.repeats_both_axes,
+        )
     {
         return Err("canvas pattern transform is unsupported".into());
     }
     Ok(())
 }
 
-fn supported_pattern_pair(pattern: [f32; 6], combined: [f32; 6], smoothing: bool) -> bool {
+fn supported_pattern_pair(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+) -> bool {
+    // turbo-dom#672 wave 4 widens smoothing admission to v0.8.11-plus-wave-3's
+    // scale-and-rotation transform shapes (uniform integer scale 2..=16, right-angle
+    // rotation, fractional non-half-tie translate), but ONLY when the pattern repeats
+    // on BOTH axes. Chrome 158's bilinear sampler on a REPEATING tile samples four
+    // always-in-bounds texels (no out-of-bounds transparent-black term), so the
+    // composite output's fractional bytes never land on an exact `.5` tie — every
+    // weighted premultiplied sum has a non-`.5` fraction and `pattern_fractional_alpha`'s
+    // bilinear branch produces byte-exact output for every captured Chrome row. A
+    // NON-repeating axis introduces transparent-black OOB texels at the tile boundary;
+    // the resulting translucent sample then composites against the destination and
+    // can produce an exact `.5`-tie (`src_premul + dst * (1 - src_a/255)` lands on
+    // `.5`) where Chrome's internal `SkRasterPipeline` rounding resolves in a way
+    // `.ceil()`, `round_half_away`, `round_half_to_even` and the integer
+    // `SkMulDiv255Round` path each miss on a different subset of pixels (five bytes
+    // across three no-repeat captures in `canvas_pattern_smoothing_chrome158`).
+    // Smoothing on the `normal` INTEGER-translate shape stays admitted regardless
+    // of repeat mode — bilinear at a pixel-aligned sample reduces to the single
+    // nearest texel, no half-tie. Fractional-translate smoothing + no-repeat hits
+    // the same half-tie problem (one byte in the captured row), so it stays
+    // rejected like the scale / rotation shapes. Fractional scale, arbitrary
+    // rotation and skew stay rejected under smoothing exactly as under nearest
+    // sampling.
     let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(combined);
-    let scaled = !smoothing && integer_pattern_scale(pattern) && integer_pattern_scale(combined);
-    let rotated =
-        !smoothing && orthogonal_pattern_matrix(pattern) && orthogonal_pattern_matrix(combined);
+    if smoothing && !repeats_both_axes {
+        return normal && is_integer_pattern_translation(pattern, combined);
+    }
+    let scaled = integer_pattern_scale(pattern) && integer_pattern_scale(combined);
+    let rotated = orthogonal_pattern_matrix(pattern) && orthogonal_pattern_matrix(combined);
     normal || scaled || rotated
+}
+
+fn is_integer_pattern_translation(pattern: [f32; 6], combined: [f32; 6]) -> bool {
+    !fractional_pattern_translation(pattern[4], pattern[5])
+        && !fractional_pattern_translation(combined[4], combined[5])
 }
 
 fn bounded_pattern_translation(e: f32, f: f32) -> bool {
@@ -331,7 +382,7 @@ impl SkiaCanvas {
         {
             return;
         }
-        if alpha != 1.0 || fractional_pattern_translation(e, f) {
+        if pattern.smoothing || alpha != 1.0 || fractional_pattern_translation(e, f) {
             // Fractional `globalAlpha` composites through Chrome 158's float path
             // (byte-premultiplied sample scaled in float, rounded half-away-from-zero at
             // store), not tiny-skia's pattern-opacity pipeline — the latter rounds a .5
@@ -341,6 +392,10 @@ impl SkiaCanvas {
             // anchors the nearest sample on a different half-tie than Chrome once the
             // destination-to-pattern offset carries a fractional component, so the
             // explicit floor-nearest sampler is the only byte-exact reproduction.
+            // `smoothing` routes the same way (turbo-dom#672 wave 4): the bilinear
+            // branch interpolates 4 premultiplied texels and composites in premultiplied
+            // space with the same half-away-from-zero store, which Chrome 158's
+            // `SkImageShader` + source-over does premultiplied internally too.
             self.pattern_fractional_alpha(&path, pattern, [a, b, c, d, e, f], alpha, width);
             return;
         }
@@ -371,15 +426,13 @@ impl SkiaCanvas {
             e - a * px as f32 - c * py as f32,
             f - b * px as f32 - d * py as f32,
         );
+        // `pattern.smoothing` routes to `pattern_fractional_alpha` above, so this
+        // tiny-skia path only runs under nearest sampling — no bilinear branch here.
         let paint = Paint {
             shader: tiny_skia::Pattern::new(
                 tile.as_ref(),
                 tiny_skia::SpreadMode::Repeat,
-                if pattern.smoothing {
-                    tiny_skia::FilterQuality::Bilinear
-                } else {
-                    tiny_skia::FilterQuality::Nearest
-                },
+                tiny_skia::FilterQuality::Nearest,
                 alpha,
                 transform,
             ),
@@ -438,12 +491,15 @@ impl SkiaCanvas {
             let y = (i / w) as f32 + 0.5 - f;
             let u = (d * x - c * y) / det;
             let v = (-b * x + a * y) / det;
-            let Some(src) = sample_pattern_nearest(pattern, u, v) else {
-                continue;
-            };
             let dst_at = i * 4;
             let dst = &mut self.pm.data_mut()[dst_at..dst_at + 4];
-            composite_source_over_straight(dst, src, alpha, coverage);
+            if pattern.smoothing {
+                if let Some(src_premul) = sample_pattern_bilinear_premul(pattern, u, v) {
+                    composite_source_over_premul(dst, src_premul, alpha, coverage);
+                }
+            } else if let Some(src) = sample_pattern_nearest(pattern, u, v) {
+                composite_source_over_straight(dst, src, alpha, coverage);
+            }
         }
     }
 
@@ -515,7 +571,66 @@ fn sample_pattern_nearest(pattern: &Pattern, u: f32, v: f32) -> Option<[u8; 4]> 
 }
 
 fn sample_pattern_axis(coord: f32, size: u32, repeat: bool) -> Option<usize> {
-    let i = coord.floor() as i64;
+    sample_pattern_axis_index(coord.floor() as i64, size, repeat)
+}
+
+/// Bilinear-sample the pattern's premultiplied tile at pattern-space `(u, v)`. Standard
+/// bilinear convention: texel centres at `(i + 0.5, j + 0.5)`, so the floor/fraction is
+/// taken on `(u - 0.5, v - 0.5)` to pick the four nearest texels. Each texel is
+/// byte-premultiplied first (the `SkMulDiv255Round` rounding Chrome's Skia uses before
+/// the shader loads it), then the four premultiplied samples are weighted-summed per
+/// channel. On a non-repeating axis an out-of-bounds texel contributes `(0, 0, 0, 0)`
+/// (the `SkTileMode::kDecal` semantics Chrome's `CanvasPattern` uses for `"no-repeat"`).
+/// Returns `None` when the four weighted alphas sum to zero (nothing to composite).
+fn sample_pattern_bilinear_premul(pattern: &Pattern, u: f32, v: f32) -> Option<[f32; 4]> {
+    let x = u - 0.5;
+    let y = v - 0.5;
+    let x0 = x.floor() as i64;
+    let y0 = y.floor() as i64;
+    let fx = x - (x0 as f32);
+    let fy = y - (y0 as f32);
+    let t = |ix, iy| pattern_texel_premul(pattern, ix, iy);
+    let tl = t(x0, y0);
+    let tr = t(x0 + 1, y0);
+    let bl = t(x0, y0 + 1);
+    let br = t(x0 + 1, y0 + 1);
+    let w00 = (1.0 - fx) * (1.0 - fy);
+    let w10 = fx * (1.0 - fy);
+    let w01 = (1.0 - fx) * fy;
+    let w11 = fx * fy;
+    let mix = |a: f32, b: f32, c: f32, d: f32| a * w00 + b * w10 + c * w01 + d * w11;
+    let out = [
+        mix(tl[0], tr[0], bl[0], br[0]),
+        mix(tl[1], tr[1], bl[1], br[1]),
+        mix(tl[2], tr[2], bl[2], br[2]),
+        mix(tl[3], tr[3], bl[3], br[3]),
+    ];
+    if out[3] == 0.0 { None } else { Some(out) }
+}
+
+/// One byte-premultiplied texel (as four floats in `0..=255`), with per-axis repeat.
+/// On a non-repeating axis an out-of-range coordinate returns transparent black
+/// (`SkTileMode::kDecal`); callers get `[0.0; 4]` in that case.
+fn pattern_texel_premul(pattern: &Pattern, ix: i64, iy: i64) -> [f32; 4] {
+    let Some(iu) = sample_pattern_axis_index(ix, pattern.width, pattern.repeat_x) else {
+        return [0.0; 4];
+    };
+    let Some(iv) = sample_pattern_axis_index(iy, pattern.height, pattern.repeat_y) else {
+        return [0.0; 4];
+    };
+    let at = (iv * pattern.width as usize + iu) * 4;
+    let [r, g, b, a] = [
+        pattern.rgba[at],
+        pattern.rgba[at + 1],
+        pattern.rgba[at + 2],
+        pattern.rgba[at + 3],
+    ];
+    let ha = u16::from(a);
+    let p = |c: u8| f32::from(((u16::from(c) * ha + 127) / 255) as u8);
+    [p(r), p(g), p(b), f32::from(a)]
+}
+
+fn sample_pattern_axis_index(i: i64, size: u32, repeat: bool) -> Option<usize> {
     let size_i = i64::from(size);
     if repeat {
         return Some(i.rem_euclid(size_i) as usize);
@@ -544,6 +659,37 @@ fn composite_source_over_straight(dst: &mut [u8], src: [u8; 4], global_alpha: f3
     dst[1] = round_half_away(scale(pg) + dg * inv);
     dst[2] = round_half_away(scale(pb) + db * inv);
     dst[3] = round_half_away(sa + da * inv);
+}
+
+/// Composite one destination pixel with one already-premultiplied float pattern sample
+/// (from `sample_pattern_bilinear_premul`). The straight-alpha nearest path above
+/// byte-premultiplies the byte-aligned sample first and rounds half-away-from-zero at
+/// the byte store (byte-quantized inputs never land on a composite `.5` tie, so that
+/// rule pins wave 3 byte-exact). This twin keeps the four bilinear texels in float
+/// through the globalAlpha scale and the source-over composite so bilinear's four-texel
+/// interpolation already happens in premultiplied space — Chrome 158's Skia bilinear
+/// pipeline interpolates premultiplied RGBA (kDecal returns transparent black on an
+/// out-of-bounds texel) and the composite stores with `round_half_down`, the rule
+/// Chrome's premultiplied-byte pipeline converges on at the exact `.5` ties bilinear
+/// composites can produce under translucent samples (`41.5 → 41`, `127.5 → 127`); every
+/// non-`.5` fraction rounds toward the nearer integer, matching `getImageData`'s
+/// subsequent unpremultiply byte-for-byte.
+fn composite_source_over_premul(dst: &mut [u8], src: [f32; 4], global_alpha: f32, coverage: u8) {
+    let [pr, pg, pb, pa] = src;
+    let scale = global_alpha * (f32::from(coverage) / 255.0);
+    let inv = 1.0 - pa * scale / 255.0;
+    let sa = pa * scale;
+    dst[0] = round_half_down(pr * scale + f32::from(dst[0]) * inv);
+    dst[1] = round_half_down(pg * scale + f32::from(dst[1]) * inv);
+    dst[2] = round_half_down(pb * scale + f32::from(dst[2]) * inv);
+    dst[3] = round_half_down(sa + f32::from(dst[3]) * inv);
+}
+
+/// Round to the nearer `u8`, with an exact `.5` tie going toward zero. Implemented as
+/// `ceil(v - 0.5)` so `v.fract() > 0.5` rounds up and `v.fract() == 0.5` rounds down.
+/// `v` is clamped to `[0, 255]` before rounding.
+fn round_half_down(v: f32) -> u8 {
+    (v.clamp(0.0, 255.0) - 0.5).ceil() as u8
 }
 
 /// `SkMulDiv255Round`: the premultiply rounding Skia uses on byte pixmaps —
@@ -689,6 +835,22 @@ mod tests {
         }
     }
 
+    fn shape(transform: [f32; 6], smoothing: bool) -> PatternShape {
+        PatternShape {
+            transform,
+            smoothing,
+            repeats_both_axes: true,
+        }
+    }
+
+    fn shape_no_repeat(transform: [f32; 6], smoothing: bool) -> PatternShape {
+        PatternShape {
+            transform,
+            smoothing,
+            repeats_both_axes: false,
+        }
+    }
+
     #[test]
     fn integer_pattern_scales_reject_fractional_sheared_and_unequal_axes() {
         assert!(integer_pattern_scale([2., 0., 0., 2., 0., 0.]));
@@ -700,7 +862,8 @@ mod tests {
         ] {
             assert!(!integer_pattern_scale(matrix), "{matrix:?}");
             assert!(
-                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_err()
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.)
+                    .is_err()
             );
         }
     }
@@ -713,7 +876,7 @@ mod tests {
             [-1., 0., 0., -1., 0., 0.],
         ] {
             assert!(orthogonal_pattern_matrix(matrix));
-            assert!(check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_ok());
+            assert!(check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok());
         }
         for [a, b, c, d] in [
             [0., 1., -1., 1.],
@@ -738,7 +901,7 @@ mod tests {
             assert!(!supported_pattern_matrix(matrix), "{matrix:?}");
             assert!(check_pattern_transform(
                 Matrix(matrix),
-                Some(([1., 0., 0., 1., 0., 0.], false)),
+                Some(shape([1., 0., 0., 1., 0., 0.], false)),
                 1.
             )
             .is_err());
@@ -761,7 +924,7 @@ mod tests {
         for (e, f) in [(0.5, 0.0), (0.0, 0.5), (-1.5, 0.25), (3.5, 7.5)] {
             assert!(!bounded_pattern_translation(e, f), "half-tie e={e} f={f}");
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(([1., 0., 0., 1., e, f], false)), 1.)
+                check_pattern_transform(Matrix::identity(), Some(shape([1., 0., 0., 1., e, f], false)), 1.)
                     .is_err(),
                 "half-tie e={e} f={f} must stay rejected end-to-end"
             );
@@ -775,32 +938,58 @@ mod tests {
             [0., 1., -1., 0., 0.25, 0.75],
         ] {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_ok(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok(),
                 "fractional non-half-tie admitted matrix={matrix:?}"
             );
             assert!(
-                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 0.25).is_ok(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 0.25).is_ok(),
                 "fractional non-half-tie admitted with alpha!=1 matrix={matrix:?}"
             );
         }
-        // Fractional scale / arbitrary rotation / smoothing still rejected.
+        // Fractional scale / arbitrary rotation still rejected.
         for matrix in [
             [1.5, 0., 0., 1.5, 0.25, 0.25], // fractional scale
             [1., 0.5, -0.5, 1., 0., 0.],    // non-right-angle rotation
         ] {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_err(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
                 "non-admitted shape must stay rejected matrix={matrix:?}"
             );
         }
-        // Smoothing with any fractional scale/rotate shape is also rejected because
-        // `supported_pattern_pair` requires `normal` (pure translate) under smoothing.
+        // turbo-dom#672 wave 4: smoothing is admitted on every v0.8.11-plus-wave-3
+        // supported shape (integer scale 2..=16, right-angle rotation, fractional
+        // non-half-tie translate) BUT ONLY when the pattern repeats on BOTH axes.
+        // A non-repeating axis under smoothing surfaces the five-byte Chrome
+        // half-tie readback problem documented in `supported_pattern_pair` and
+        // stays rejected. Fractional scale / arbitrary rotation stay rejected
+        // under smoothing above too.
         assert!(check_pattern_transform(
             Matrix::identity(),
-            Some(([2., 0., 0., 2., 0.25, 0.75], true)),
+            Some(shape([2., 0., 0., 2., 0.25, 0.75], true)),
+            1.
+        )
+        .is_ok());
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape([0., 1., -1., 0., 0., 0.], true)),
+            1.
+        )
+        .is_ok());
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([2., 0., 0., 2., 0.25, 0.75], true)),
             1.
         )
         .is_err());
+        // Nearest-sampling (smoothing=false) on a non-repeating pattern stays
+        // admitted on every supported transform shape — the bilinear gate only
+        // applies when smoothing is on.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([2., 0., 0., 2., 0.25, 0.75], false)),
+            1.
+        )
+        .is_ok());
         // The dispatch classifier for the alpha=1.0 routing picks fractional translates.
         assert!(fractional_pattern_translation(0.25, 0.));
         assert!(fractional_pattern_translation(0., 0.75));
@@ -1230,20 +1419,10 @@ mod tests {
 
     #[test]
     fn scaled_and_fractional_patterns_fail_closed() {
-        let smooth_rotation = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[0,1,-1,0,0,0],"smoothing":true}});
-        assert!(crate::canvas_ops_rgba(
-            1,
-            1,
-            &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth_rotation]]).to_string()
-        )
-        .is_err());
-        let smooth = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[2,0,0,2,0,0],"smoothing":true}});
-        assert!(crate::canvas_ops_rgba(
-            1,
-            1,
-            &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth]]).to_string()
-        )
-        .is_err());
+        // turbo-dom#672 wave 4 widens smoothing admission to every v0.8.11-plus-wave-3
+        // supported shape (integer scale 2..=16, right-angle rotation, fractional
+        // non-half-tie translate). Fractional scale, arbitrary rotation and skew still
+        // reject under smoothing.
         for transform in [
             [17.0, 0.0, 0.0, 17.0, 0.0, 0.0],
             [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],

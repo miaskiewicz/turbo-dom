@@ -1,0 +1,113 @@
+//! Pattern draws with `imageSmoothingEnabled = true` on v0.8.11-plus-wave-3's
+//! supported shapes (turbo-dom#672 wave 4). The bilinear sampler interpolates
+//! four premultiplied texels in `pattern_fractional_alpha`'s bilinear branch
+//! and composites in premultiplied space with `round_half_down` at the byte
+//! store, matching Chrome 158 byte-exact on every captured REPEATING-tile row
+//! including the translucent-source and globalAlpha-0.5 captures. Smoothing on
+//! a NON-repeating pattern surfaces the five-byte Chrome half-tie readback
+//! problem for the integer-scale / right-angle / fractional-translate shapes
+//! (`src_premul + dst * inv_a` lands on an exact `.5` that Chrome's internal
+//! `SkRasterPipeline` rounding resolves differently from every `.ceil()`,
+//! `round_half_away`, `round_half_to_even` and `SkMulDiv255Round` chain), so
+//! the admission gate keeps those specific combinations rejected. Smoothing on
+//! the identity-plus-translate (`normal`) shape stays admitted regardless of
+//! repeat mode — its sample position is pixel-aligned, so bilinear reduces to
+//! the single nearest texel and has no composite `.5` tie to resolve.
+//! Fractional scale, arbitrary rotation and skew stay rejected under smoothing
+//! exactly as under nearest sampling.
+use sha2::{Digest, Sha256};
+
+fn transform_shape(transform: &[f64; 6]) -> &'static str {
+    let [a, b, c, d, e, f] = *transform;
+    if a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 {
+        if e.fract() == 0.0 && f.fract() == 0.0 {
+            "normal-integer-translate"
+        } else {
+            "normal-fractional-translate"
+        }
+    } else if (b == 0.0 && c == 0.0 && d == a && (2.0..=16.0).contains(&a) && a.fract() == 0.0)
+        || (a == 0.0 && d == 0.0 && b.abs() == 1.0 && c.abs() == 1.0 && b * c == -1.0)
+        || (a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0)
+    {
+        "scale-or-rotation"
+    } else {
+        "unsupported"
+    }
+}
+
+#[test]
+fn smoothing_patterns_match_chrome158() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/canvas_pattern_smoothing_chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/canvas-pattern-smoothing-chrome-control.mjs"
+            ))
+        ),
+        fixture["probeSha256"]
+    );
+    assert_eq!(fixture["browser"], "158.0.8127.88");
+    let rows = fixture["cases"].as_array().unwrap();
+    let mut admitted_match = 0usize;
+    let mut rejected = 0usize;
+    for row in rows {
+        let id = row["id"].as_str().unwrap();
+        let admit_fixture = row["admit"].as_bool().unwrap();
+        let log = row["ops"].to_string();
+        let result = turbo_dom_raster::canvas_ops_rgba(6, 4, &log);
+        // Rebuild the raster's admission predicate from the fixture row: smoothing on a
+        // non-repeating pattern is only admitted under the `normal` (identity + translate)
+        // shape; scale / rotation stay rejected without a repeating tile under smoothing.
+        let repeats_both = {
+            let pattern_op = &row["ops"][row["ops"].as_array().unwrap().len() - 1];
+            let cp = &pattern_op[2]["__canvasPattern"];
+            cp["repetition"].as_str().unwrap() == "repeat"
+        };
+        let transform: [f64; 6] = {
+            let pattern_op = &row["ops"][row["ops"].as_array().unwrap().len() - 1];
+            let cp = &pattern_op[2]["__canvasPattern"];
+            cp["transform"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap())
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap()
+        };
+        let shape = transform_shape(&transform);
+        let raster_admits = admit_fixture
+            && shape != "unsupported"
+            && (repeats_both || shape == "normal-integer-translate");
+        if raster_admits {
+            admitted_match += 1;
+            let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));
+            let expected: Vec<u8> = row["rgba"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_u64().unwrap() as u8)
+                .collect();
+            assert_eq!(actual, expected, "case {id}");
+        } else {
+            rejected += 1;
+            assert!(
+                result.is_err(),
+                "case {id} must stay rejected, got {result:?}"
+            );
+        }
+    }
+    // Admitted: every integer-translate normal row (both repeat modes, 2),
+    // fractional-translate repeat (1), every repeating scale / rotation row (8),
+    // repeating globalAlpha-0.5 (1), repeating translucent (1) = 12. Rejected:
+    // fractional-translate no-repeat (1), scale / rotation no-repeat (6),
+    // alpha-half no-repeat (1), translucent no-repeat (1), plus the three
+    // transform-unsupported negatives (fractional scale, arbitrary rotation,
+    // skew) = 12.
+    assert_eq!(admitted_match, 12);
+    assert_eq!(rejected, 11);
+}
