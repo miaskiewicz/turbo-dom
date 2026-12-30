@@ -129,28 +129,10 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if frame.width != width || frame.height != height {
         return Err("broken");
     }
-    let mut rgba = if frame.sixteen_bit {
-        let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
-        for sample in frame.samples.chunks_exact(frame.color.channels() * 2) {
-            let alpha = match frame.color {
-                PngColor::GrayAlpha => u16::from_be_bytes([sample[2], sample[3]]),
-                PngColor::Gray => u16::MAX,
-                _ => return Err("unsupported"),
-            };
-            if alpha == 0 {
-                pixels.extend_from_slice(&[0, 0, 0, 0]);
-                continue;
-            }
-            if alpha != u16::MAX {
-                return Err("unsupported");
-            }
-            // Chrome strips the low byte of gray samples.
-            pixels.extend_from_slice(&[sample[0], sample[0], sample[0], 255]);
-        }
-        pixels
-    } else {
-        frame.to_rgba8()
-    };
+    // The shared decoder sets `Transformations::STRIP_16`, so samples are
+    // 8-bit for every admitted colour type. Gray16/grayAlpha16/indexed16 are
+    // rejected at admission and never reach here (#673 wave-3 PNG 16-bit).
+    let mut rgba = frame.to_rgba8();
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {
             px[..3].fill(0);
