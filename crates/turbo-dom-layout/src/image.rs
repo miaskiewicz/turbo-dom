@@ -816,6 +816,133 @@ pub fn decode_png_rgba(bytes: &[u8]) -> Option<Rgba8Image> {
     })
 }
 
+/// Admit a `data:image/svg+xml[;base64],…` URI as a Chrome 158 `CanvasImageSource`
+/// (turbo-dom#673). Returns the decoded SVG bytes when the URI's MIME is
+/// `image/svg+xml` (case-insensitive) and the SVG satisfies the static-SVG
+/// contract the shared rasterizer supports. The caller rasterizes the bytes
+/// through [`crate::svg::rasterize`] at `scale = 1`, `Oversize::Reject` — the
+/// 1x path Chrome draws with — so a `drawImage(img, 0, 0)` on canvas renders
+/// the same pixels as Chrome.
+///
+/// The static-SVG contract (byte-level pre-check): no `<script`, no SMIL
+/// (`<animate`/`<animateTransform`/`<animateMotion`/`<set`), no
+/// `<foreignObject`, no CSS `filter:` / `backdrop-filter:`, and every
+/// `href` / `xlink:href` is either a local fragment (`#name`) or another
+/// `data:` URI. Chrome 158 happily draws SVGs with any of those into
+/// canvas, but the shared rasterizer either ignores them (usvg has no
+/// script/SMIL/foreignObject engine) or diverges at the pixel level
+/// (filters and external references), so rejecting them at admission
+/// keeps the decoded output byte-identical to Chrome instead of silently
+/// painting a different image.
+///
+/// Scope: the admission runs on the URI alone, with no side-effects. A
+/// non-`data:` URL, a non-SVG `data:` URL (`data:image/png;…` etc.), or any
+/// SVG that fails the contract above returns `None`.
+#[must_use]
+pub fn admits_svg_data_uri(uri: &str) -> Option<Vec<u8>> {
+    let DataUrl { mime, bytes } = decode_data_url(uri)?;
+    is_svg_mime(&mime).then_some(())?;
+    svg_contract_admits(&bytes).then_some(bytes)
+}
+
+/// A `data:` MIME is `image/svg+xml`, ignoring parameters (e.g. `;utf8`) and case.
+fn is_svg_mime(mime: &str) -> bool {
+    let head = mime.split(';').next().unwrap_or("");
+    head.trim().eq_ignore_ascii_case("image/svg+xml")
+}
+
+/// The static-SVG contract the shared rasterizer supports (turbo-dom#673):
+/// no `<script`, no SMIL (`<animate` / `<animateTransform` / `<animateMotion` /
+/// `<set`), no `<foreignObject`, no CSS `filter` / `backdrop-filter` property,
+/// and every `href` / `xlink:href` is a local fragment or a `data:` URI. A
+/// byte-level scan over the SVG source so an unparseable SVG is rejected the
+/// same way (the rasterizer falls through to `None` on parse failure).
+#[must_use]
+pub fn svg_contract_admits(bytes: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return false;
+    };
+    !contains_static_violation(text) && hrefs_are_local_or_data(text)
+}
+
+/// Any token that puts the SVG outside the static subset.
+fn contains_static_violation(text: &str) -> bool {
+    const FORBIDDEN_ELEMENTS: &[&str] = &[
+        "<script",
+        "<animate",
+        "<animateTransform",
+        "<animateMotion",
+        "<animateColor",
+        "<set",
+        "<foreignObject",
+    ];
+    const FORBIDDEN_STYLES: &[&str] = &["filter:", "backdrop-filter:"];
+    let lower = text.to_ascii_lowercase();
+    FORBIDDEN_ELEMENTS
+        .iter()
+        .any(|needle| contains_ascii_ci(&lower, needle))
+        || FORBIDDEN_STYLES
+            .iter()
+            .any(|needle| contains_ascii_ci(&lower, needle))
+}
+
+/// Every `href` / `xlink:href` attribute is a local fragment (`#foo`) or a
+/// `data:` URI. `about:blank#…`, `http(s)://…`, `file://…` and unqualified
+/// relative paths are rejected (the rasterizer never fetches them, so the
+/// draw would diverge from Chrome). The scan is byte-based and bounded (one
+/// linear pass); XML entities inside the value are kept verbatim — anything
+/// funny the caller's XML parser rejects after admission.
+fn hrefs_are_local_or_data(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut i = 0;
+    while let Some(off) = lower[i..].find("href") {
+        let attr = i + off;
+        let name_ok = attr == 0 || !bytes[attr - 1].is_ascii_alphanumeric();
+        let prefixed = lower[..attr].ends_with("xlink:");
+        if !(name_ok || prefixed) {
+            i = attr + 1;
+            continue;
+        }
+        let after = attr + "href".len();
+        if !href_target_ok(&text[after..]) {
+            return false;
+        }
+        i = after;
+    }
+    true
+}
+
+/// Whether the `href` attribute starting at `after` has a local-or-`data:`
+/// value. `after` is the source suffix just past the attribute name.
+fn href_target_ok(after: &str) -> bool {
+    let rest = after.trim_start();
+    let Some(rest) = rest.strip_prefix('=') else {
+        return true;
+    };
+    let rest = rest.trim_start();
+    let (open, close) = if let Some(s) = rest.strip_prefix('"') {
+        (s, b'"')
+    } else if let Some(s) = rest.strip_prefix('\'') {
+        (s, b'\'')
+    } else {
+        return false;
+    };
+    let Some(end) = open.bytes().position(|b| b == close) else {
+        return false;
+    };
+    let target = open[..end].trim();
+    target.is_empty()
+        || target.starts_with('#')
+        || target.to_ascii_lowercase().starts_with("data:")
+}
+
+/// Case-insensitive ASCII substring search over an already-lowercased haystack.
+fn contains_ascii_ci(lower_hay: &str, needle: &str) -> bool {
+    let needle_lower = needle.to_ascii_lowercase();
+    lower_hay.contains(needle_lower.as_str())
+}
+
 fn decode_jpeg(bytes: &[u8]) -> Option<RasterImage> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(bytes));
     decoder.read_info().ok()?;
@@ -1174,5 +1301,147 @@ mod format_tests {
                 "{id}: must reject"
             );
         }
+    }
+
+    // ---- Chrome 158 `CanvasImageSource` SVG `data:` URI admission ---------
+
+    const RECT_SVG: &str =
+        "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>\
+         <rect width='4' height='4' fill='%23008000'/></svg>";
+
+    fn plain_uri(svg: &str) -> String {
+        format!("data:image/svg+xml,{}", svg.replace(' ', "%20"))
+    }
+
+    fn base64_uri(svg: &str) -> String {
+        // Minimal standard base64 (no padding trimming, no whitespace).
+        const TABLE: &[u8; 64] =
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::with_capacity(svg.len() * 4 / 3 + 4);
+        let chunks = svg.as_bytes().chunks(3);
+        for c in chunks {
+            let n = c.len();
+            let b = [c.first().copied().unwrap_or(0), c.get(1).copied().unwrap_or(0), c.get(2).copied().unwrap_or(0)];
+            out.push(TABLE[(b[0] >> 2) as usize] as char);
+            out.push(TABLE[(((b[0] & 0b11) << 4) | (b[1] >> 4)) as usize] as char);
+            out.push(if n >= 2 { TABLE[(((b[1] & 0xF) << 2) | (b[2] >> 6)) as usize] as char } else { '=' });
+            out.push(if n >= 3 { TABLE[(b[2] & 0x3F) as usize] as char } else { '=' });
+        }
+        format!("data:image/svg+xml;base64,{out}")
+    }
+
+    #[test]
+    fn admits_svg_data_uri_decodes_both_percent_and_base64() {
+        let decoded_p = admits_svg_data_uri(&plain_uri(RECT_SVG)).expect("percent admits");
+        assert!(std::str::from_utf8(&decoded_p).unwrap().contains("<rect"));
+        let decoded_b = admits_svg_data_uri(&base64_uri(RECT_SVG)).expect("base64 admits");
+        assert_eq!(decoded_b, RECT_SVG.as_bytes());
+    }
+
+    #[test]
+    fn admits_svg_data_uri_is_case_insensitive_on_mime_and_scheme() {
+        let uri = format!(
+            "DATA:Image/SVG+XML;BASE64,{}",
+            base64_uri(RECT_SVG).strip_prefix("data:image/svg+xml;base64,").unwrap()
+        );
+        assert!(admits_svg_data_uri(&uri).is_some());
+    }
+
+    #[test]
+    fn admits_svg_data_uri_rejects_non_data_uris() {
+        assert!(admits_svg_data_uri("http://example.com/x.svg").is_none());
+        assert!(admits_svg_data_uri("about:blank").is_none());
+        assert!(admits_svg_data_uri("").is_none());
+    }
+
+    #[test]
+    fn admits_svg_data_uri_rejects_non_svg_data_uris() {
+        assert!(admits_svg_data_uri("data:image/png;base64,iVBORw0KGgo=").is_none());
+        assert!(admits_svg_data_uri("data:text/plain,hello").is_none());
+        assert!(admits_svg_data_uri("data:,anything").is_none());
+    }
+
+    #[test]
+    fn admits_svg_data_uri_rejects_script_animate_and_foreign_object() {
+        for bad in [
+            "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>",
+            "<svg xmlns='http://www.w3.org/2000/svg'><rect width='4' height='4'>\
+             <animate attributeName='width' to='8'/></rect></svg>",
+            "<svg xmlns='http://www.w3.org/2000/svg'><g>\
+             <animateTransform attributeName='transform' type='rotate' from='0' to='360'/>\
+             </g></svg>",
+            "<svg xmlns='http://www.w3.org/2000/svg'><set attributeName='fill' to='red'/></svg>",
+            "<svg xmlns='http://www.w3.org/2000/svg'><foreignObject width='4' height='4'/></svg>",
+        ] {
+            assert!(
+                admits_svg_data_uri(&plain_uri(bad)).is_none(),
+                "must reject: {bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn admits_svg_data_uri_rejects_filter_and_backdrop_filter_styles() {
+        for bad in [
+            "<svg xmlns='http://www.w3.org/2000/svg'><rect width='4' height='4' \
+             style='filter: blur(2px)' fill='red'/></svg>",
+            "<svg xmlns='http://www.w3.org/2000/svg'><rect width='4' height='4' \
+             style='backdrop-filter: blur(2px)'/></svg>",
+        ] {
+            assert!(
+                admits_svg_data_uri(&plain_uri(bad)).is_none(),
+                "must reject style: {bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn admits_svg_data_uri_rejects_external_href_but_keeps_local_and_data() {
+        let external =
+            "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>\
+             <use xlink:href='http://example.com/icon.svg#x'/></svg>";
+        assert!(admits_svg_data_uri(&plain_uri(external)).is_none());
+        let local = "<svg xmlns='http://www.w3.org/2000/svg'>\
+             <defs><rect id='r' width='4' height='4' fill='red'/></defs>\
+             <use href='#r'/></svg>";
+        assert!(admits_svg_data_uri(&plain_uri(local)).is_some());
+        let embedded = "<svg xmlns='http://www.w3.org/2000/svg'>\
+             <image href='data:image/png;base64,iVBORw0KGgo=' width='4' height='4'/></svg>";
+        assert!(admits_svg_data_uri(&plain_uri(embedded)).is_some());
+    }
+
+    #[test]
+    fn admits_svg_data_uri_accepts_a_minimal_rect() {
+        let bytes = admits_svg_data_uri(&plain_uri(RECT_SVG)).expect("rect admits");
+        // The admitted bytes are the decoded SVG source — the rasterizer parses them
+        // next (gated under `svg-rasterize`, exercised by the raster-crate oracle).
+        assert!(std::str::from_utf8(&bytes).unwrap().contains("<svg"));
+    }
+
+    #[test]
+    fn svg_contract_admits_rejects_invalid_utf8_input() {
+        assert!(!svg_contract_admits(b"\xff\xfe<svg"));
+    }
+
+    #[test]
+    fn svg_contract_admits_rejects_an_unterminated_href_value() {
+        let unterminated = r##"<svg xmlns='http://www.w3.org/2000/svg'><a href="#missing"##;
+        assert!(!svg_contract_admits(unterminated.as_bytes()));
+    }
+
+    #[test]
+    fn svg_contract_admits_ignores_a_substring_hit_inside_an_identifier() {
+        // `shref` is not an `href` attribute — the admitted SVG keeps rendering.
+        let friendly = "<svg xmlns='http://www.w3.org/2000/svg' data-shref='nope'>\
+             <rect width='4' height='4'/></svg>";
+        assert!(svg_contract_admits(friendly.as_bytes()));
+    }
+
+    #[test]
+    fn svg_contract_admits_passes_a_bare_href_attribute() {
+        // A valueless `href` can still appear in a well-formed SVG's `<use>` inside
+        // XML variants; this layer admits it (the XML parser decides later).
+        let bare = "<svg xmlns='http://www.w3.org/2000/svg'><use href /></svg>";
+        assert!(svg_contract_admits(bare.as_bytes()));
     }
 }
