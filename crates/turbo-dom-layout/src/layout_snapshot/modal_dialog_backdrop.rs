@@ -185,29 +185,20 @@ fn pair_collected(
     }
 }
 
-/// Emit each pair's two items in the order they appear in the layer stack: the
-/// lower-index item paints first. Pairs themselves follow boxgen ordinal order.
+/// Emit each pair's two items in Chrome 158's native paint order: the
+/// `::backdrop` paints immediately before its owning dialog
+/// (miaskiewicz/turbo-dom#670, backdrop interleave follow-up). Pairs themselves
+/// follow boxgen ordinal order. Any pair whose `backdrop_item_index` is not
+/// strictly less than its `dialog_item_index` is rejected upstream in
+/// [`PendingPair::into_pair`], so this flattener does not need a fallback.
 fn flatten_paint_order(pairs: &[ModalDialogBackdropPair]) -> (Vec<usize>, Vec<usize>) {
     let mut fragments = Vec::with_capacity(pairs.len() * 2);
     let mut items = Vec::with_capacity(pairs.len() * 2);
     for pair in pairs {
-        let (first, second) = pair_items_in_paint_order(pair);
-        fragments.extend_from_slice(&[first.1, second.1]);
-        items.extend_from_slice(&[first.0, second.0]);
+        fragments.extend_from_slice(&[pair.backdrop_fragment_id, pair.dialog_fragment_id]);
+        items.extend_from_slice(&[pair.backdrop_item_index, pair.dialog_item_index]);
     }
     (fragments, items)
-}
-
-fn pair_items_in_paint_order(
-    pair: &ModalDialogBackdropPair,
-) -> ((usize, usize), (usize, usize)) {
-    let backdrop = (pair.backdrop_item_index, pair.backdrop_fragment_id);
-    let dialog = (pair.dialog_item_index, pair.dialog_fragment_id);
-    if backdrop.0 < dialog.0 {
-        (backdrop, dialog)
-    } else {
-        (dialog, backdrop)
-    }
 }
 
 #[derive(Default)]
@@ -225,6 +216,12 @@ impl PendingPair {
             || backdrop.item.layout_node_id == owner.item.layout_node_id
             || backdrop.item.host_rank != owner.item.host_rank
             || backdrop.item.host_ranks_applied != owner.item.host_ranks_applied
+            // Chrome 158's native paint schedule places each `::backdrop`
+            // strictly before its owning dialog (miaskiewicz/turbo-dom#670,
+            // backdrop interleave follow-up), so a captured pair whose items
+            // violate that order is a torn or fabricated capture and is not a
+            // valid modal-dialog pair.
+            || backdrop.item_index >= owner.item_index
         {
             return None;
         }
@@ -377,12 +374,18 @@ mod tests {
         assert_ne!(pair.dialog_layout_node_id, pair.backdrop_layout_node_id);
         assert_eq!(evidence.paint_order_fragments.len(), 2);
         assert_eq!(evidence.paint_order_item_indices.len(), 2);
-        assert!(evidence
-            .paint_order_fragments
-            .contains(&pair.dialog_fragment_id));
-        assert!(evidence
-            .paint_order_fragments
-            .contains(&pair.backdrop_fragment_id));
+        // Chrome 158 paints each `::backdrop` immediately before its owning
+        // dialog, so the pair appears as `[backdrop, dialog]` in native order
+        // (miaskiewicz/turbo-dom#670, backdrop interleave follow-up).
+        assert!(pair.backdrop_item_index < pair.dialog_item_index);
+        assert_eq!(
+            evidence.paint_order_fragments,
+            vec![pair.backdrop_fragment_id, pair.dialog_fragment_id]
+        );
+        assert_eq!(
+            evidence.paint_order_item_indices,
+            vec![pair.backdrop_item_index, pair.dialog_item_index]
+        );
         #[cfg(feature = "serde")]
         {
             let json = serde_json::to_value(&evidence).unwrap();
@@ -411,14 +414,33 @@ mod tests {
         assert_eq!(second.host_rank, Some(1));
         assert_eq!(evidence.paint_order_fragments.len(), 4);
         assert_eq!(evidence.paint_order_item_indices.len(), 4);
-        for pair in &evidence.pairs {
-            assert!(evidence
-                .paint_order_fragments
-                .contains(&pair.backdrop_fragment_id));
-            assert!(evidence
-                .paint_order_fragments
-                .contains(&pair.dialog_fragment_id));
-        }
+        // Chrome 158's native paint order interleaves each pair's
+        // `::backdrop` immediately before its owning dialog
+        // (miaskiewicz/turbo-dom#670 backdrop interleave follow-up): for stack
+        // `[A, B]` the sequence is `[backdrop_A, A, backdrop_B, B]`, so each
+        // pair reports `backdrop_item_index < dialog_item_index` and the two
+        // pairs do not overlap.
+        assert!(first.backdrop_item_index < first.dialog_item_index);
+        assert!(second.backdrop_item_index < second.dialog_item_index);
+        assert!(first.dialog_item_index < second.backdrop_item_index);
+        assert_eq!(
+            evidence.paint_order_fragments,
+            vec![
+                first.backdrop_fragment_id,
+                first.dialog_fragment_id,
+                second.backdrop_fragment_id,
+                second.dialog_fragment_id,
+            ]
+        );
+        assert_eq!(
+            evidence.paint_order_item_indices,
+            vec![
+                first.backdrop_item_index,
+                first.dialog_item_index,
+                second.backdrop_item_index,
+                second.dialog_item_index,
+            ]
+        );
         // Dialog IDs in the pairs match the ones we marked.
         assert_eq!(first.dialog_source_id, Some(500));
         assert_eq!(second.dialog_source_id, Some(501));
@@ -546,29 +568,12 @@ mod tests {
     }
 
     #[test]
-    fn hand_crafted_paint_order_uses_item_index_order() {
-        // Dialog is at index 0, backdrop at 1 — pair fragments in that order.
-        let o = solo_modal_item(false, 0, 11, 11, Some(777));
-        let b = solo_modal_item(true, 0, 11, 10, None);
-        let stack = LayerStackSnapshot {
-            schema_version: 1,
-            identity: ID,
-            viewport_css_px: [100.0, 100.0],
-            capabilities: test_only_capabilities(),
-            total_items: 2,
-            items_truncated: false,
-            work_budget_exceeded: false,
-            items: vec![o, b],
-        };
-        let evidence = evidence_from(&stack);
-        assert!(evidence.unavailable.is_none(), "{evidence:?}");
-        assert_eq!(evidence.paint_order_item_indices, vec![0, 1]);
-        assert_eq!(evidence.paint_order_fragments, vec![11, 10]);
-    }
-
-    #[test]
-    fn hand_crafted_paint_order_reverses_when_backdrop_paints_first() {
-        // Backdrop is at index 0, dialog at 1 — pair fragments in that order.
+    fn hand_crafted_paint_order_is_backdrop_before_dialog() {
+        // After miaskiewicz/turbo-dom#670's backdrop interleave follow-up, the
+        // native paint schedule always places a modal `::backdrop` immediately
+        // before its owning dialog. The pair accessor therefore accepts the
+        // `(backdrop at index 0, dialog at index 1)` ordering and emits it
+        // verbatim — no `host_ranks_applied` fallback remains.
         let b = solo_modal_item(true, 0, 11, 10, None);
         let o = solo_modal_item(false, 0, 11, 11, Some(777));
         let stack = LayerStackSnapshot {
@@ -585,6 +590,32 @@ mod tests {
         assert!(evidence.unavailable.is_none(), "{evidence:?}");
         assert_eq!(evidence.paint_order_item_indices, vec![0, 1]);
         assert_eq!(evidence.paint_order_fragments, vec![10, 11]);
+    }
+
+    #[test]
+    fn hand_crafted_pair_rejects_dialog_before_backdrop() {
+        // The native paint schedule never emits a dialog before its own
+        // `::backdrop` (miaskiewicz/turbo-dom#670, backdrop interleave
+        // follow-up): a captured `::backdrop` with a higher item index than its
+        // owning dialog is torn or fabricated evidence and must not surface as
+        // a modal-dialog pair.
+        let o = solo_modal_item(false, 0, 11, 11, Some(777));
+        let b = solo_modal_item(true, 0, 11, 10, None);
+        let stack = LayerStackSnapshot {
+            schema_version: 1,
+            identity: ID,
+            viewport_css_px: [100.0, 100.0],
+            capabilities: test_only_capabilities(),
+            total_items: 2,
+            items_truncated: false,
+            work_budget_exceeded: false,
+            items: vec![o, b],
+        };
+        let evidence = evidence_from(&stack);
+        assert_eq!(
+            evidence.unavailable,
+            Some(ModalDialogBackdropUnavailable::PairingAmbiguous)
+        );
     }
 
     #[test]
