@@ -1815,12 +1815,8 @@ fn simple_flex_parent(
 ) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
-    if display == Display::InlineGrid {
-        return no_generated_content && safe_multi_grid_parent(element);
-    }
-    if display == Display::Grid {
-        return no_generated_content
-            && (safe_single_grid_parent(element) || safe_multi_grid_parent(element));
+    if let Some(grid) = simple_flex_grid_parent(element, display, no_generated_content) {
+        return grid;
     }
     if display == Display::InlineFlex {
         return no_generated_content && safe_inline_flex_parent(element);
@@ -1829,6 +1825,28 @@ fn simple_flex_parent(
         return false;
     }
     simple_flex_contents(element, no_generated_content)
+}
+
+fn simple_flex_grid_parent(
+    element: &crate::style::StyledElement,
+    display: Display,
+    no_generated_content: bool,
+) -> Option<bool> {
+    if display == Display::InlineGrid {
+        return Some(
+            no_generated_content
+                && (safe_multi_grid_parent(element) || safe_grid_placement_parent(element)),
+        );
+    }
+    if display == Display::Grid {
+        return Some(
+            no_generated_content
+                && (safe_single_grid_parent(element)
+                    || safe_multi_grid_parent(element)
+                    || safe_grid_placement_parent(element)),
+        );
+    }
+    None
 }
 
 fn simple_flex_contents(element: &crate::style::StyledElement, no_generated_content: bool) -> bool {
@@ -6207,6 +6225,240 @@ fn angle(value: &str) -> bool {
         .is_some_and(number)
 }
 
+// Static grid placement on a fixed-containing owner: admit a `display: grid`
+// container whose explicit `grid-template-columns` and `grid-template-rows`
+// (literal track lists; px and fr tracks) together with each child's integer
+// `grid-column` / `grid-row` lines fully determine every cell rect. Narrow by
+// design: 2..=12 children, fixed `column-gap` / `row-gap`, no auto flow, no
+// auto tracks, no `span`, no named lines, no subgrid. Validated against
+// Chrome 158 by `scripts/grid-placement-chrome-control.mjs`.
+fn grid_placement_cumulative(tracks: &[f32], gap: f32) -> Vec<f32> {
+    let mut acc = Vec::with_capacity(tracks.len() + 1);
+    acc.push(0.0);
+    let mut sum = 0.0_f32;
+    for &track in tracks {
+        sum += track + gap;
+        acc.push(sum);
+    }
+    acc
+}
+
+fn grid_placement_line_index(token: &str, lines: usize) -> Option<usize> {
+    let trimmed = token.trim();
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("auto")
+        || trimmed.starts_with('-')
+        || !trimmed.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let parsed: usize = trimmed.parse().ok()?;
+    (parsed >= 1 && parsed <= lines).then_some(parsed)
+}
+
+fn grid_placement_line_pair(
+    style: &ComputedStyle,
+    name: &str,
+    lines: usize,
+) -> Option<(usize, usize)> {
+    let value = style.get(name)?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let (start, end) = value.split_once('/')?;
+    let start = grid_placement_line_index(start, lines)?;
+    let end = grid_placement_line_index(end, lines)?;
+    (start < end).then_some((start, end))
+}
+
+fn grid_placement_parent_props_rejected(name: &str) -> bool {
+    name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+        || (name.starts_with("grid-")
+            && !matches!(name, "grid-template-columns" | "grid-template-rows"))
+        || matches!(
+            name,
+            "grid"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "aspect-ratio"
+                | "box-sizing"
+                | "transform"
+                | "translate"
+                | "rotate"
+                | "scale"
+                | "zoom"
+                | "clip"
+                | "clip-path"
+                | "filter"
+                | "backdrop-filter"
+                | "perspective"
+                | "contain"
+                | "content-visibility"
+                | "will-change"
+                | "place-items"
+                | "place-content"
+                | "mask"
+                | "overflow"
+                | "overflow-x"
+                | "overflow-y"
+        )
+}
+
+fn grid_placement_parent_props_safe(style: &ComputedStyle) -> bool {
+    !style.iter().any(|(name, _)| {
+        if matches!(
+            name,
+            "align-items" | "justify-items" | "align-content" | "justify-content"
+        ) && initial_or(style, name, &["normal", "stretch"])
+        {
+            return false;
+        }
+        grid_placement_parent_props_rejected(name)
+    })
+}
+
+fn grid_placement_parent_style_safe(style: &ComputedStyle) -> bool {
+    style.has_cascade_provenance()
+        && style.get("-internal-grid-owner-uncertain").is_none()
+        && style.get("display").is_some_and(|v| {
+            css_whitespace_only(v)
+                && ["grid", "inline-grid"]
+                    .iter()
+                    .any(|name| v.trim().eq_ignore_ascii_case(name))
+        })
+        && grid_parent_flow_safe(style)
+        && grid_placement_parent_props_safe(style)
+}
+
+fn grid_placement_child_props_rejected(name: &str) -> bool {
+    name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+        || (name.starts_with("grid-") && !matches!(name, "grid-column" | "grid-row"))
+        || matches!(
+            name,
+            "width"
+                | "height"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "aspect-ratio"
+                | "box-sizing"
+                | "order"
+                | "float"
+                | "position"
+                | "left"
+                | "right"
+                | "top"
+                | "bottom"
+                | "translate"
+                | "rotate"
+                | "scale"
+                | "zoom"
+                | "clip"
+                | "clip-path"
+                | "filter"
+                | "backdrop-filter"
+                | "perspective"
+                | "contain"
+                | "content-visibility"
+                | "will-change"
+                | "writing-mode"
+                | "direction"
+                | "mask"
+        )
+}
+
+fn grid_placement_child_props_safe(style: &ComputedStyle) -> bool {
+    !style.iter().any(|(name, _)| {
+        if matches!(name, "grid-column" | "grid-row" | "transform" | "overflow") {
+            return false;
+        }
+        if name == "display" {
+            return !initial_or(style, "display", &["block"]);
+        }
+        if matches!(name, "align-self" | "justify-self" | "place-self")
+            && initial_or(style, name, &["auto", "normal", "stretch"])
+        {
+            return false;
+        }
+        grid_placement_child_props_rejected(name)
+    })
+}
+
+fn grid_placement_child_style_safe(style: &ComputedStyle) -> bool {
+    style.has_cascade_provenance() && grid_placement_child_props_safe(style)
+}
+
+fn grid_placement_child_rect(
+    child: &crate::style::StyledElement,
+    columns: &[f32],
+    rows: &[f32],
+    col_cum: &[f32],
+    row_cum: &[f32],
+    gaps: (f32, f32),
+) -> Option<[f32; 4]> {
+    if !grid_placement_child_style_safe(&child.style) {
+        return None;
+    }
+    let (cs, ce) = grid_placement_line_pair(&child.style, "grid-column", columns.len() + 1)?;
+    let (rs, re) = grid_placement_line_pair(&child.style, "grid-row", rows.len() + 1)?;
+    let x = col_cum[cs - 1];
+    let y = row_cum[rs - 1];
+    let width = col_cum[ce - 1] - x - gaps.0;
+    let height = row_cum[re - 1] - y - gaps.1;
+    (width > 0.0 && height > 0.0).then_some([x, y, width, height])
+}
+
+fn grid_placement_container_axes(
+    style: &ComputedStyle,
+) -> Option<(Vec<f32>, Vec<f32>, f32, f32)> {
+    let width = style.get("width").and_then(grid_literal_px)?;
+    let height = style.get("height").and_then(grid_literal_px)?;
+    let column_gap = grid_axis_gap(style, "column-gap")?;
+    let row_gap = grid_axis_gap(style, "row-gap")?;
+    let (columns, _) =
+        resolved_grid_tracks(style.get("grid-template-columns")?, Some(width), column_gap)?;
+    let (rows, _) = resolved_grid_tracks(style.get("grid-template-rows")?, Some(height), row_gap)?;
+    Some((columns, rows, column_gap, row_gap))
+}
+
+pub(crate) fn grid_placement_rects(
+    element: &crate::style::StyledElement,
+) -> Option<Vec<[f32; 4]>> {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    if !(2..=12).contains(&element.children.len()) {
+        return None;
+    }
+    if !grid_placement_parent_style_safe(&element.style) {
+        return None;
+    }
+    let (columns, rows, cg, rg) = grid_placement_container_axes(&element.style)?;
+    let col_cum = grid_placement_cumulative(&columns, cg);
+    let row_cum = grid_placement_cumulative(&rows, rg);
+    let mut out = Vec::with_capacity(element.children.len());
+    for node in &element.children {
+        let child = match node {
+            StyledNode::Element(child) => child,
+            StyledNode::Text(_) => return None,
+        };
+        out.push(grid_placement_child_rect(
+            child, &columns, &rows, &col_cum, &row_cum, (cg, rg),
+        )?);
+    }
+    Some(out)
+}
+
+pub(crate) fn safe_grid_placement_parent(element: &crate::style::StyledElement) -> bool {
+    grid_placement_rects(element).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -10495,6 +10747,181 @@ mod tests {
             },
         ] {
             assert!(!is_top_start_corner_outer_scope(scope));
+        }
+    }
+
+    fn grid_placement_container(case: &serde_json::Value) -> crate::style::StyledElement {
+        let cols: Vec<&str> = case["cols"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let rows: Vec<&str> = case["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let owner = case["owner"].as_u64().unwrap() as usize;
+        let items = case["items"].as_array().unwrap();
+        let children: Vec<StyledNode> = items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let p = item.as_array().unwrap();
+                let extra = if i == owner {
+                    ";overflow:hidden;transform:translate(1px,0)"
+                } else {
+                    ""
+                };
+                let css = format!(
+                    "grid-column:{}/{};grid-row:{}/{}{extra}",
+                    p[0].as_u64().unwrap(),
+                    p[1].as_u64().unwrap(),
+                    p[2].as_u64().unwrap(),
+                    p[3].as_u64().unwrap(),
+                );
+                StyledNode::Element(styled_box(&css, vec![]))
+            })
+            .collect();
+        let container_css = format!(
+            "display:grid;width:{}px;height:{}px;grid-template-columns:{};\
+             grid-template-rows:{};column-gap:{}px;row-gap:{}px",
+            case["w"].as_f64().unwrap(),
+            case["h"].as_f64().unwrap(),
+            cols.join(" "),
+            rows.join(" "),
+            case["cg"].as_f64().unwrap(),
+            case["rg"].as_f64().unwrap(),
+        );
+        styled_box(&container_css, children)
+    }
+
+    fn grid_placement_matches_chrome158_case(case: &serde_json::Value) {
+        let container = grid_placement_container(case);
+        let owner = case["owner"].as_u64().unwrap() as usize;
+        assert!(
+            safe_grid_placement_parent(&container),
+            "must admit case: {case}"
+        );
+        let rects = grid_placement_rects(&container).expect("rects");
+        let grid = case["measured"]["g"].as_array().unwrap();
+        let gx = grid[0].as_f64().unwrap();
+        let gy = grid[1].as_f64().unwrap();
+        let measured = case["measured"]["children"].as_array().unwrap();
+        assert_eq!(rects.len(), measured.len());
+        for (i, rect) in rects.iter().enumerate() {
+            let want = measured[i].as_array().unwrap();
+            let dx = if i == owner { 1.0 } else { 0.0 };
+            let got = [
+                f64::from(rect[0]) + gx + dx,
+                f64::from(rect[1]) + gy,
+                f64::from(rect[2]),
+                f64::from(rect[3]),
+            ];
+            for (axis, (a, b)) in got.iter().zip(want.iter()).enumerate() {
+                let b = b.as_f64().unwrap();
+                assert!(
+                    (a - b).abs() <= 1.0 / 64.0 + 1e-9,
+                    "child {i} axis {axis}: got {a} vs Chrome {b} ({case})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn grid_placement_matches_chrome158() {
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/grid-placement-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/grid-placement-chrome-control.mjs"
+                ))
+            )
+        );
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 20);
+        for case in cases {
+            grid_placement_matches_chrome158_case(case);
+        }
+    }
+
+    #[test]
+    fn grid_placement_rejects_auto_flow_and_span_and_name() {
+        // Base admissible shape: 2 items in a 2x1 explicit grid.
+        let admissible = "display:grid;width:100px;height:30px;\
+             grid-template-columns:50px 50px;grid-template-rows:30px;\
+             column-gap:0px;row-gap:0px";
+        let item_a = StyledNode::Element(styled_box("grid-column:1/2;grid-row:1/2", vec![]));
+        let item_b = StyledNode::Element(styled_box("grid-column:2/3;grid-row:1/2", vec![]));
+        let base = styled_box(admissible, vec![item_a.clone(), item_b.clone()]);
+        assert!(safe_grid_placement_parent(&base));
+        // Reject auto-flow.
+        let mut with_flow = base.clone();
+        with_flow.style.set("grid-auto-flow", "column".into());
+        assert!(!safe_grid_placement_parent(&with_flow));
+        // Reject grid-auto-columns and grid-auto-rows.
+        for prop in ["grid-auto-columns", "grid-auto-rows"] {
+            let mut with_auto = base.clone();
+            with_auto.style.set(prop, "20px".into());
+            assert!(!safe_grid_placement_parent(&with_auto), "{prop}");
+        }
+        // Reject named lines (non-digit tokens).
+        for span in ["span 2", "main / end", "col1 / col3"] {
+            let item = StyledNode::Element(styled_box(
+                &format!("grid-column:{span};grid-row:1/2"),
+                vec![],
+            ));
+            let bad = styled_box(admissible, vec![item, item_b.clone()]);
+            assert!(!safe_grid_placement_parent(&bad), "{span}");
+        }
+        // Reject grid-template-areas.
+        let mut with_areas = base.clone();
+        with_areas.style.set("grid-template-areas", "\"a b\"".into());
+        assert!(!safe_grid_placement_parent(&with_areas));
+        // Reject when child count is outside 2..=12.
+        let too_few = styled_box(admissible, vec![item_a.clone()]);
+        assert!(!safe_grid_placement_parent(&too_few));
+        let too_many: Vec<StyledNode> = (0..13)
+            .map(|_| StyledNode::Element(styled_box("grid-column:1/2;grid-row:1/2", vec![])))
+            .collect();
+        let overflow = styled_box(admissible, too_many);
+        assert!(!safe_grid_placement_parent(&overflow));
+    }
+
+    #[test]
+    fn grid_placement_cumulative_builds_line_positions() {
+        assert_eq!(grid_placement_cumulative(&[50.0, 50.0], 0.0), [0.0, 50.0, 100.0]);
+        assert_eq!(
+            grid_placement_cumulative(&[30.0, 40.0, 50.0], 4.0),
+            [0.0, 34.0, 78.0, 132.0]
+        );
+    }
+
+    #[test]
+    fn grid_placement_line_pair_rejects_everything_but_literal_integers() {
+        let style = |value: &str| cascaded(&format!("grid-column:{value}"));
+        assert_eq!(
+            grid_placement_line_pair(&style("1 / 2"), "grid-column", 3),
+            Some((1, 2))
+        );
+        for value in ["span 2", "1", "0 / 2", "1 / 0", "1 / 5", "auto / 2", "-1 / 2"] {
+            assert!(
+                grid_placement_line_pair(&style(value), "grid-column", 3).is_none(),
+                "{value}"
+            );
         }
     }
 }
