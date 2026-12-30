@@ -1,6 +1,8 @@
 //! Typed affine calc arithmetic. Numbers scale lengths; incompatible dimensions
 //! and non-finite results invalidate the entire declaration.
-use super::{length_pct_from_parts, parse_raw, raw_to_px, LengthPct, RawLength};
+use super::{
+    length_pct_from_parts, parse_raw, raw_to_px, strip_ascii_case_suffix, LengthPct, RawLength,
+};
 
 // Chrome's behavior for extreme angles differs from ordinary f64 reduction.
 // Keep unverified magnitudes out of the supported calculated-angle path.
@@ -230,7 +232,7 @@ fn angle_token(token: &str) -> Option<f64> {
         ("turn", 360.0),
         ("rad", 180.0 / std::f64::consts::PI),
     ] {
-        if let Some(number) = token.strip_suffix(unit) {
+        if let Some(number) = strip_ascii_case_suffix(token, unit) {
             return number.parse::<f64>().ok().map(|value| value * factor);
         }
     }

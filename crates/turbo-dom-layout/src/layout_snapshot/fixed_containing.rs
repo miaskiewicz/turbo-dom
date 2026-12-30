@@ -5,9 +5,13 @@ use crate::{ComputedStyle, StyledNode};
 #[path = "fixed_vertical.rs"]
 mod vertical;
 
+#[path = "fixed_flat3d.rs"]
+mod flat3d;
+
 #[derive(Clone, Copy, Default)]
 struct Scope {
     transformed: bool,
+    flat_3d: bool,
     unsupported: bool,
     complex_context: bool,
     preserve_3d: bool,
@@ -23,7 +27,13 @@ struct Scope {
 }
 
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
-type ValidationEvidence = (bool, OwnerCertificates, OwnerCertificates);
+pub(super) struct ValidationEvidence {
+    pub(super) planar_live_enabled: bool,
+    pub(super) will_change_owners: OwnerCertificates,
+    pub(super) grid_owner_evidence: OwnerCertificates,
+    pub(super) flat_3d_projection: bool,
+    pub(super) unavailable_3d_paint: bool,
+}
 
 fn css_whitespace_node(node: &StyledNode) -> bool {
     matches!(node, StyledNode::Text(text) if text.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')))
@@ -104,13 +114,23 @@ pub(super) fn validate(
     let grid_enabled = grid_certificates.is_some();
     let mut safe_descendants = std::collections::HashMap::new();
     let mut visible_nodes = 0;
-    collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
+    let mut has_depth = false;
+    let mut unavailable_3d_paint = false;
+    collect_planar_safety(
+        nodes,
+        &mut safe_descendants,
+        &mut visible_nodes,
+        &mut has_depth,
+        &mut unavailable_3d_paint,
+    );
+    let flat_3d = has_depth && flat3d::enabled(nodes, identities);
     // Temporary relabelled boxes may need recursive fallback checks.
     let planar_too_large = visible_nodes > 256;
     validate_nodes(
         nodes,
         Scope {
             transformed,
+            flat_3d,
             unsupported: transformed,
             complex_context: false,
             preserve_3d: false,
@@ -127,7 +147,13 @@ pub(super) fn validate(
         &safe_descendants,
         planar_too_large,
     )?;
-    Ok((!planar_too_large, certificates, grid_certificates))
+    Ok(ValidationEvidence {
+        planar_live_enabled: !planar_too_large,
+        will_change_owners: certificates,
+        grid_owner_evidence: grid_certificates,
+        flat_3d_projection: flat_3d,
+        unavailable_3d_paint,
+    })
 }
 
 // Bind admitted owners to actual source identities and their complete styled ancestry.
@@ -446,6 +472,27 @@ fn safe_grid_certificate_parent(element: &crate::style::StyledElement, display: 
             .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
 }
 
+fn verify_depth_scope(style: &ComputedStyle, scope: Scope) -> Result<(), SnapshotError> {
+    if !scope.flat_3d
+        && flat3d::uses_depth(style)
+        && (establishes_transform(style) || flat3d::functions(style))
+    {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(())
+}
+
+fn verify_fixed_scope(
+    style: &ComputedStyle,
+    scope: Scope,
+    complex: bool,
+) -> Result<(), SnapshotError> {
+    if is_transformed_fixed(style, scope.transformed) && (scope.unsupported || complex) {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(())
+}
+
 fn validate_element(
     element: &crate::style::StyledElement,
     scope: Scope,
@@ -456,6 +503,7 @@ fn validate_element(
     if display == Display::None {
         return Ok(());
     }
+    verify_depth_scope(&element.style, scope)?;
     let scope = top_layer_scope(element, scope);
     let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
     let relative_grid = scope.parent_grid && safe_inferred_grid_item(element);
@@ -466,14 +514,10 @@ fn validate_element(
         Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
     );
     let complex_context = complex_scope(element, display, scope, flex_here, other_owner, contained);
-    if is_transformed_fixed(&element.style, scope.transformed)
-        && (scope.unsupported || complex_context)
-    {
-        return Err(SnapshotError::UnsupportedFixedContainingBlock);
-    }
+    verify_fixed_scope(&element.style, scope, complex_context)?;
     let unsupported_owner =
         unsupported_scope_owner(element, display, scope, other_owner, contained);
-    let css_transform = establishes_transform(&element.style);
+    let css_transform = establishes_transform_with_flat_evidence(&element.style, scope.flat_3d);
     let transform = scope_establishes_transform(TransformOwnership {
         css: css_transform,
         other: other_owner,
@@ -513,6 +557,7 @@ fn validate_element(
         &element.children,
         Scope {
             transformed: scope.transformed || transform,
+            flat_3d: scope.flat_3d,
             unsupported: unsupported_child_scope(
                 scope,
                 (
@@ -675,6 +720,7 @@ fn supported_scope_transform(
         && (contained || css_transform)
         && (!css_transform
             || supported_containing_block(&element.style)
+            || (scope.flat_3d && flat3d::owner(&element.style))
             || (scope.parent_grid && safe_flex))
 }
 
@@ -911,6 +957,7 @@ fn top_layer_scope(element: &crate::style::StyledElement, scope: Scope) -> Scope
             allow_auto: scope.allow_auto,
             allow_will_change: scope.allow_will_change,
             allow_grid: scope.allow_grid,
+            flat_3d: scope.flat_3d,
             ..Scope::default()
         }
     } else {
@@ -4358,8 +4405,9 @@ fn admitted_transform_function(name: &str, args: &str, allow_planar: bool) -> bo
             | "skewx"
             | "skewy"
             | "matrix"
+            | "matrix3d"
     ) || (!allow_planar
-        && ["translate3d", "scale3d", "rotatez"]
+        && ["translate3d", "scale3d", "rotatez", "matrix3d"]
             .iter()
             .any(|v| name.eq_ignore_ascii_case(v)))
         || !valid_function(name, args)
@@ -4380,7 +4428,7 @@ fn has_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     };
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez"]
+        if ["translate3d", "scale3d", "rotatez", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -4396,6 +4444,8 @@ fn collect_planar_safety(
     nodes: &[StyledNode],
     result: &mut std::collections::HashMap<usize, bool>,
     visible_nodes: &mut usize,
+    has_depth: &mut bool,
+    unavailable_3d_paint: &mut bool,
 ) -> bool {
     let mut all_safe = true;
     for node in nodes {
@@ -4407,7 +4457,15 @@ fn collect_planar_safety(
             continue;
         }
         *visible_nodes += 1;
-        let children_safe = collect_planar_safety(&element.children, result, visible_nodes);
+        *has_depth |= flat3d::uses_depth(&element.style);
+        *unavailable_3d_paint |= has_unavailable_3d_transform_paint(&element.style);
+        let children_safe = collect_planar_safety(
+            &element.children,
+            result,
+            visible_nodes,
+            has_depth,
+            unavailable_3d_paint,
+        );
         result.insert(std::ptr::from_ref(element) as usize, children_safe);
         let perspective = element
             .style
@@ -4417,7 +4475,8 @@ fn collect_planar_safety(
             && !perspective
             && !has_individual_transform(&element.style)
             && (!establishes_transform(&element.style)
-                || exact_functions(&element.style, true).is_some());
+                || exact_functions(&element.style, true).is_some()
+                || flat3d::owner(&element.style));
         all_safe &= children_safe && local_safe;
     }
     all_safe
@@ -4443,6 +4502,10 @@ pub(crate) fn planar_static_style(style: &ComputedStyle) -> bool {
 
 // Only literal zero translation depth and unit depth scale are 2D-equivalent.
 fn planar_depth(name: &str, args: &str) -> bool {
+    if name.eq_ignore_ascii_case("matrix3d") {
+        let values: Vec<_> = args.split(',').map(str::trim).collect();
+        return crate::layout::value::planar_matrix3d(&values).is_some();
+    }
     let third = || args.split(',').nth(2).map(str::trim);
     if name.eq_ignore_ascii_case("translate3d") {
         return third().is_some_and(|value| {
@@ -4479,7 +4542,7 @@ pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     }
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez"]
+        if ["translate3d", "scale3d", "rotatez", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -4488,6 +4551,47 @@ pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
         remaining = tail;
     }
     false
+}
+
+fn unproved_3d_paint_function(name: &str, args: &str) -> bool {
+    if [
+        "matrix3d",
+        "rotatex",
+        "rotatey",
+        "rotate3d",
+        "translatez",
+        "scalez",
+        "perspective",
+    ]
+    .iter()
+    .any(|kind| name.eq_ignore_ascii_case(kind))
+    {
+        return true;
+    }
+    ["translate3d", "scale3d"]
+        .iter()
+        .any(|kind| name.eq_ignore_ascii_case(kind))
+        && (!valid_function(name, args) || !planar_depth(name, args))
+}
+
+pub(crate) fn has_unavailable_3d_transform_paint(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    while let Some((name, args, tail)) = function(remaining.trim()) {
+        if unproved_3d_paint_function(name, args) {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
+}
+
+pub(crate) fn uses_flat_3d_projection(style: &ComputedStyle) -> bool {
+    flat3d::uses_depth(style)
+}
+pub(crate) fn flat_3d_context_style(style: &ComputedStyle) -> bool {
+    flat3d::context_style(style) && (!flat3d::uses_depth(style) || flat3d::owner(style))
 }
 
 pub(crate) fn exact_calculated_2d(style: &ComputedStyle) -> bool {
@@ -4703,6 +4807,13 @@ pub(super) fn auto_refinement_keys(
             auto_refinement_keys(&element.children, out);
         }
     }
+}
+
+pub(crate) fn establishes_transform_with_flat_evidence(
+    style: &ComputedStyle,
+    certified: bool,
+) -> bool {
+    establishes_transform(style) || (certified && flat3d::owner(style))
 }
 
 pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
@@ -5021,29 +5132,73 @@ fn closing_parenthesis(value: &str) -> Option<usize> {
     None
 }
 
-type Argument = fn(&str) -> bool;
+#[derive(Clone, Copy)]
+enum Argument {
+    Number,
+    Other(fn(&str) -> bool),
+}
+
+#[derive(Clone, Copy)]
+enum TransformNumbers {
+    LegacyFiniteF32,
+    CertifiedCssNumber,
+}
+
+impl Argument {
+    fn accepts(self, value: &str, numbers: TransformNumbers) -> bool {
+        match self {
+            Self::Number => match numbers {
+                TransformNumbers::LegacyFiniteF32 => number(value),
+                TransformNumbers::CertifiedCssNumber => {
+                    crate::layout::value::flat_css_number(value).is_some()
+                }
+            },
+            Self::Other(check) => check(value),
+        }
+    }
+}
+
 const FUNCTIONS: &[(&str, usize, usize, &[Argument])] = &[
-    ("translate", 1, 2, &[length]),
-    ("translatex", 1, 1, &[length]),
-    ("translatey", 1, 1, &[length]),
-    ("translatez", 1, 1, &[absolute_length]),
-    ("translate3d", 3, 3, &[length, length, absolute_length]),
-    ("scale", 1, 2, &[number]),
-    ("scalex", 1, 1, &[number]),
-    ("scaley", 1, 1, &[number]),
-    ("scalez", 1, 1, &[number]),
-    ("scale3d", 3, 3, &[number]),
-    ("rotate", 1, 1, &[angle]),
-    ("rotatex", 1, 1, &[angle]),
-    ("rotatey", 1, 1, &[angle]),
-    ("rotatez", 1, 1, &[angle]),
-    ("rotate3d", 4, 4, &[number, number, number, angle]),
-    ("skew", 1, 2, &[angle]),
-    ("skewx", 1, 1, &[angle]),
-    ("skewy", 1, 1, &[angle]),
-    ("perspective", 1, 1, &[perspective]),
-    ("matrix", 6, 6, &[number]),
-    ("matrix3d", 16, 16, &[number]),
+    ("translate", 1, 2, &[Argument::Other(length)]),
+    ("translatex", 1, 1, &[Argument::Other(length)]),
+    ("translatey", 1, 1, &[Argument::Other(length)]),
+    ("translatez", 1, 1, &[Argument::Other(absolute_length)]),
+    (
+        "translate3d",
+        3,
+        3,
+        &[
+            Argument::Other(length),
+            Argument::Other(length),
+            Argument::Other(absolute_length),
+        ],
+    ),
+    ("scale", 1, 2, &[Argument::Number]),
+    ("scalex", 1, 1, &[Argument::Number]),
+    ("scaley", 1, 1, &[Argument::Number]),
+    ("scalez", 1, 1, &[Argument::Number]),
+    ("scale3d", 3, 3, &[Argument::Number]),
+    ("rotate", 1, 1, &[Argument::Other(angle)]),
+    ("rotatex", 1, 1, &[Argument::Other(angle)]),
+    ("rotatey", 1, 1, &[Argument::Other(angle)]),
+    ("rotatez", 1, 1, &[Argument::Other(angle)]),
+    (
+        "rotate3d",
+        4,
+        4,
+        &[
+            Argument::Number,
+            Argument::Number,
+            Argument::Number,
+            Argument::Other(angle),
+        ],
+    ),
+    ("skew", 1, 2, &[Argument::Other(angle)]),
+    ("skewx", 1, 1, &[Argument::Other(angle)]),
+    ("skewy", 1, 1, &[Argument::Other(angle)]),
+    ("perspective", 1, 1, &[Argument::Other(perspective)]),
+    ("matrix", 6, 6, &[Argument::Number]),
+    ("matrix3d", 16, 16, &[Argument::Number]),
 ];
 
 fn css_whitespace_only(value: &str) -> bool {
@@ -5053,6 +5208,14 @@ fn css_whitespace_only(value: &str) -> bool {
 }
 
 fn valid_function(name: &str, arguments: &str) -> bool {
+    valid_function_numbers(name, arguments, TransformNumbers::LegacyFiniteF32)
+}
+
+fn valid_flat_function(name: &str, arguments: &str) -> bool {
+    valid_function_numbers(name, arguments, TransformNumbers::CertifiedCssNumber)
+}
+
+fn valid_function_numbers(name: &str, arguments: &str, numbers: TransformNumbers) -> bool {
     if !css_whitespace_only(arguments) {
         return false;
     }
@@ -5064,9 +5227,9 @@ fn valid_function(name: &str, arguments: &str) -> bool {
     if !(*min..=*max).contains(&args.len()) {
         return false;
     }
-    args.iter()
-        .enumerate()
-        .all(|(index, arg)| kinds[index.min(kinds.len() - 1)](&arg.to_ascii_lowercase()))
+    args.iter().enumerate().all(|(index, arg)| {
+        kinds[index.min(kinds.len() - 1)].accepts(&arg.to_ascii_lowercase(), numbers)
+    })
 }
 
 fn number(value: &str) -> bool {
@@ -5103,7 +5266,7 @@ fn angle(value: &str) -> bool {
     }
     ["deg", "grad", "rad", "turn"]
         .iter()
-        .find_map(|unit| value.strip_suffix(unit))
+        .find_map(|unit| crate::layout::value::strip_ascii_case_suffix(value, unit))
         .is_some_and(number)
 }
 
@@ -7111,5 +7274,75 @@ mod tests {
         ));
         assert_eq!(used, [20.0, 30.0]);
         assert_eq!(frozen, [false, false]);
+    }
+    #[test]
+    fn embedded_matrix3d_admission_keeps_all_depth_and_list_guards() {
+        let identity = "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)";
+        let style = styled(&[("transform", identity)]);
+        assert!(establishes_transform(&style));
+        assert!(has_planar_3d(&style));
+        assert!(exact_planar_3d(&style));
+        assert!(planar_static_style(&style));
+        assert_eq!(exact_functions(&style, true), Some(1));
+        assert_eq!(exact_functions(&style, false), None);
+        assert!(exact_planar_3d(&styled(&[(
+            "transform",
+            &format!("translate(2px,3px) {identity}")
+        )])));
+        assert!(!exact_planar_3d(&styled(&[(
+            "transform",
+            &format!("{identity} perspective(100px)")
+        )])));
+        let values = [
+            "1", "0", "0", "0", "0", "1", "0", "0", "0", "0", "1", "0", "0", "0", "0", "1",
+        ];
+        for index in [2, 3, 6, 7, 8, 9, 10, 11, 14, 15] {
+            let mut bad = values;
+            bad[index] = if index == 10 || index == 15 {
+                ".99999999999"
+            } else {
+                ".00000000001"
+            };
+            let transform = format!("matrix3d({})", bad.join(","));
+            let style = styled(&[("transform", &transform)]);
+            assert!(establishes_transform(&style));
+            assert!(!exact_planar_3d(&style));
+            assert!(!planar_static_style(&style));
+        }
+        assert!(!planar_depth("matrix3d", "1,0"));
+        for (name, value) in [
+            ("perspective", "100px"),
+            ("transform-style", "preserve-3d"),
+            ("rotate", "10deg"),
+        ] {
+            let mut bad = style.clone();
+            bad.set(name, value.into());
+            assert!(!planar_static_style(&bad));
+        }
+    }
+}
+
+#[cfg(test)]
+mod flat_numeric_policy_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar() {
+        for name in ["scale", "scalez", "matrix3d"] {
+            let args = if name == "matrix3d" {
+                "1,0,0,0,0,1,0,0,0,0,1e100,0,0,0,0,1"
+            } else {
+                "1e100"
+            };
+            assert!(!valid_function(name, args), "{name}");
+            assert!(valid_flat_function(name, args), "{name}");
+        }
+        assert!(valid_function("scale", "1.25"));
+        assert!(valid_flat_function("scale", "1.25"));
+        assert!(!valid_flat_function("scale", "not-a-number"));
+        assert!(!valid_flat_function("scale", "1,2,3"));
+        let style = ComputedStyle::from_pairs([("transform", "scaleZ(1e100)")]);
+        assert!(!establishes_transform(&style));
+        assert!(!establishes_transform_with_flat_evidence(&style, false));
     }
 }

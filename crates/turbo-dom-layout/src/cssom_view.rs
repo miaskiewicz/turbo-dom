@@ -38,3 +38,12 @@ mod degenerate_scroll_tests;
 
 #[cfg(test)]
 mod hit_stacking_tests;
+
+#[cfg(test)]
+mod embedded_matrix3d_tests;
+
+#[cfg(test)]
+mod flat3d_tests;
+
+#[cfg(test)]
+mod flat_depth_chrome_tests;

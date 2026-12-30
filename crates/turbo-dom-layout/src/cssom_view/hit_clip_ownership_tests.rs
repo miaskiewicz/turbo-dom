@@ -646,7 +646,8 @@ fn planar_3d_preserve_depth_does_not_guess_hit_order() {
         "<!doctype html><body><div style='width:100px;height:80px;transform:rotateZ(0deg)'><div style='position:fixed;width:20px;height:20px;transform:translateZ(100px)'></div></div></body>",
         "<!doctype html><body><div style='width:100px;height:80px;transform:rotateZ(0deg)'><div style='transform-style:preserve-3d'><div style='position:fixed;width:20px;height:20px'></div></div></div></body>",
     ];
-    for html in cases {
+    let mut outcomes = Vec::new();
+    for (index, html) in cases.into_iter().enumerate() {
         let tree = Tree::parse(html);
         let children = testing::light_children(&tree);
         let capture = testing::capture_light(&tree, &children);
@@ -689,16 +690,56 @@ fn planar_3d_preserve_depth_does_not_guess_hit_order() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        assert!(matches!(
-            result,
-            Err(crate::live::LiveError::Snapshot(
-                crate::layout_snapshot::SvgSnapshotError::Text(
-                    crate::layout_snapshot::TextSnapshotError::Snapshot(
-                        crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+        let actual = match &result {
+            Ok(_) => "Ok(snapshot)".to_owned(),
+            Err(error) => format!("Err({error:?})"),
+        };
+        let expected = if index == 2 {
+            // Flat single-depth case: exact Chrome proof, no preserve-3d group.
+            const RAW: &[u8] =
+                include_bytes!("../../tests/fixtures/flat3d-old-depth-cases-chrome158.json");
+            assert_eq!(
+                format!("{:x}", Sha256::digest(RAW)),
+                "0e97d34444465fafb7b8b36cb4eae0a6f9706164f9041bf4b80b39d653e70854"
+            );
+            let measured: Value = serde_json::from_slice(RAW).unwrap();
+            assert_eq!(measured["cases"][2]["html"], html);
+            let (snapshot, _) = result
+                .as_ref()
+                .expect("proved flat-depth case remains supported");
+            let target = tree.query_selector("body > div > div").unwrap();
+            let rect = metrics::element_geometry(snapshot, source_id(testing::DOCUMENT, target))
+                .unwrap()
+                .bounds;
+            let expected_rect = measured["cases"][2]["fixedChildren"][0]["rect"]
+                .as_array()
+                .unwrap();
+            assert_eq!(expected_rect.len(), 4);
+            assert_eq!(
+                [rect.x, rect.y, rect.width, rect.height].map(f64::from),
+                std::array::from_fn::<_, 4, _>(|i| expected_rect[i].as_f64().unwrap())
+            );
+            true
+        } else {
+            matches!(
+                result,
+                Err(crate::live::LiveError::Snapshot(
+                    crate::layout_snapshot::SvgSnapshotError::Text(
+                        crate::layout_snapshot::TextSnapshotError::Snapshot(
+                            crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+                        )
                     )
-                )
-            ))
-        ));
+                ))
+            )
+        };
+        outcomes.push((index, expected, actual));
+    }
+    println!(
+        "PRESERVE_DEPTH_ROWS={}",
+        serde_json::to_string(&outcomes).unwrap()
+    );
+    for (index, expected, actual) in outcomes {
+        assert!(expected, "case {index}: {actual}");
     }
 }
 

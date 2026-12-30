@@ -3101,6 +3101,7 @@ mod tests {
                     super::super::block::TextLayoutPolicy {
                         auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
+                        flat_3d_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
                         start: Some((100, true, scale)),
@@ -3250,6 +3251,7 @@ mod tests {
                     super::super::block::TextLayoutPolicy {
                         auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
+                        flat_3d_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
                         start: Some((100, true, Some(2.0))),

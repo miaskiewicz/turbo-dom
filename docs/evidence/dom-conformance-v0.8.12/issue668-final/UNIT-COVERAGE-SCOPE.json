@@ -1,0 +1,549 @@
+{
+  "status": "Scope only; fresh combined UNIT objects/profiles required after Parent merge",
+  "prior64NewFunctionAudit": {
+    "base": "508175ae4",
+    "method": "Comment/string-masked new fn names plus brace-balanced body spans; explicit test intervals excluded; full new function bodies unioned with changed production lines",
+    "functions": [
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "transform_policy",
+        "startLine": 3083,
+        "endLine": 3090,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "recorded_transform",
+        "startLine": 4436,
+        "endLine": 4447,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "queue_flat_children",
+        "startLine": 4789,
+        "endLine": 4818,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "inspect_flat_tree",
+        "startLine": 4820,
+        "endLine": 4831,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "flat_3d_tree",
+        "startLine": 4833,
+        "endLine": 4841,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "flat_projection_available",
+        "startLine": 4843,
+        "endLine": 4852,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/block.rs",
+        "function": "flat_projection_policy",
+        "startLine": 4854,
+        "endLine": 4856,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value.rs",
+        "function": "strip_ascii_case_suffix",
+        "startLine": 3451,
+        "endLine": 3457,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+        "function": "matrix_for_list",
+        "startLine": 44,
+        "endLine": 53,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+        "function": "raw_embedded_matrix_list",
+        "startLine": 57,
+        "endLine": 70,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+        "function": "planar_matrix3d",
+        "startLine": 179,
+        "endLine": 204,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "multiply4",
+        "startLine": 15,
+        "endLine": 23,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "embedded",
+        "startLine": 25,
+        "endLine": 28,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "css_number",
+        "startLine": 30,
+        "endLine": 36,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "scale_number",
+        "startLine": 38,
+        "endLine": 40,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "affine_matrix3d",
+        "startLine": 42,
+        "endLine": 54,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "absolute",
+        "startLine": 56,
+        "endLine": 61,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "axis_rotation",
+        "startLine": 63,
+        "endLine": 107,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "flat_angle",
+        "startLine": 109,
+        "endLine": 128,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "depth_translation",
+        "startLine": 130,
+        "endLine": 146,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "depth_scale",
+        "startLine": 148,
+        "endLine": 164,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "function4",
+        "startLine": 166,
+        "endLine": 178,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "used_matrix",
+        "startLine": 180,
+        "endLine": 188,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "used_planar_scale",
+        "startLine": 190,
+        "endLine": 202,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "list4",
+        "startLine": 204,
+        "endLine": 212,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "project_with_origin",
+        "startLine": 215,
+        "endLine": 242,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "full_affine_inverse_available",
+        "startLine": 244,
+        "endLine": 253,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "project",
+        "startLine": 255,
+        "endLine": 279,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "function_supported",
+        "startLine": 283,
+        "endLine": 285,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "origin_supported",
+        "startLine": 287,
+        "endLine": 300,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "position_length",
+        "startLine": 302,
+        "endLine": 306,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+        "function": "origin_xy",
+        "startLine": 308,
+        "endLine": 312,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "has_unavailable_3d_transform_paint",
+        "startLine": 267,
+        "endLine": 269,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "has_unavailable_3d_transform_paint",
+        "startLine": 310,
+        "endLine": 312,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "verify_flat_3d_styles",
+        "startLine": 518,
+        "endLine": 547,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "matches_flat_source",
+        "startLine": 549,
+        "endLine": 560,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "flat_source_parent",
+        "startLine": 562,
+        "endLine": 575,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+        "function": "layout_capture_tree",
+        "startLine": 1130,
+        "endLine": 1163,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "verify_depth_scope",
+        "startLine": 475,
+        "endLine": 483,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "verify_fixed_scope",
+        "startLine": 485,
+        "endLine": 494,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "unproved_3d_paint_function",
+        "startLine": 4556,
+        "endLine": 4575,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "has_unavailable_3d_transform_paint",
+        "startLine": 4577,
+        "endLine": 4588,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "uses_flat_3d_projection",
+        "startLine": 4590,
+        "endLine": 4592,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "flat_3d_context_style",
+        "startLine": 4593,
+        "endLine": 4595,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "establishes_transform_with_flat_evidence",
+        "startLine": 4812,
+        "endLine": 4817,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "accepts",
+        "startLine": 5148,
+        "endLine": 5158,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "valid_flat_function",
+        "startLine": 5214,
+        "endLine": 5216,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+        "function": "valid_function_numbers",
+        "startLine": 5218,
+        "endLine": 5233,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "uses_depth",
+        "startLine": 8,
+        "endLine": 29,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "functions",
+        "startLine": 31,
+        "endLine": 55,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "function_grammar",
+        "startLine": 57,
+        "endLine": 63,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "source_style",
+        "startLine": 65,
+        "endLine": 70,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "flat_effects",
+        "startLine": 72,
+        "endLine": 80,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "physical_context",
+        "startLine": 82,
+        "endLine": 86,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "context_style",
+        "startLine": 88,
+        "endLine": 93,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "owner_box",
+        "startLine": 95,
+        "endLine": 101,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "owner",
+        "startLine": 103,
+        "endLine": 112,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "owner_element",
+        "startLine": 114,
+        "endLine": 117,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "input_sizes",
+        "startLine": 119,
+        "endLine": 121,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "enabled",
+        "startLine": 123,
+        "endLine": 165,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+        "function": "qualified",
+        "startLine": 167,
+        "endLine": 176,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-raster/src/prepared.rs",
+        "function": "ensure_paint_available",
+        "startLine": 314,
+        "endLine": 336,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-raster/src/scene.rs",
+        "function": "validate_scene_images",
+        "startLine": 70,
+        "endLine": 83,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      },
+      {
+        "path": "crates/turbo-dom-raster/src/shadow_layers.rs",
+        "function": "observe_transform_admission",
+        "startLine": 19,
+        "endLine": 30,
+        "wholeNewFunctionInProductionMap": true,
+        "missingSourceLines": []
+      }
+    ]
+  },
+  "newFunctionSupplement": [
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+      "function": "flat_hit_bounds_available",
+      "startLine": 946,
+      "endLine": 973,
+      "fullFunctionRequired": true
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+      "function": "verify_flat_3d_hit_domain",
+      "startLine": 519,
+      "endLine": 525,
+      "fullFunctionRequired": true
+    }
+  ],
+  "finalNewOwnedFunctionCount": 66,
+  "requirements": [
+    "Fullnew/extractedfunctionbodies plus changedlines inoldfunctions",
+    "Regenerate source coordinates/hashes after normalmerge preserves674/peerfields",
+    "Both layout--test andraster--test only; passingprofiles only",
+    "Explicit cfgtestitemranges, rawLLVM22 sourcearm IDs/spans; noIR/MCDC/floor changes"
+  ],
+  "changedExistingFunctions": [
+    "layout::block::expose_positioned_child_block",
+    "layout_snapshot::capture_styled_with_plan",
+    "cssom_view::hit::elements_at_point"
+  ]
+}

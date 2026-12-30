@@ -257,12 +257,27 @@ pub(crate) struct WillChangeCertificate {
     pub(crate) siblings: Vec<(SourceId, SourceId, ComputedStyle)>,
 }
 
+/// Classify newly modeled 3D transform paint forms on one computed style.
+/// Matrix3d, rotateX/Y/3d, translateZ, scaleZ and perspective functions are
+/// unavailable; translate3d/scale3d retain the existing literal planar grammar.
+/// RotateZ and pure 2D functions retain their existing contract. This does not
+/// classify individual transforms, the perspective property, or every legacy
+/// paint limitation. False is not a general CSS or browser-pixel certificate.
+#[must_use]
+pub fn has_unavailable_3d_transform_paint(style: &ComputedStyle) -> bool {
+    fixed_containing::has_unavailable_3d_transform_paint(style)
+}
+
 pub struct LayoutSnapshot {
     will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
     grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
     native_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
+    flat_3d_source_tags: BTreeMap<SourceId, String>,
+    flat_3d_projection: bool,
+    flat_3d_hit_precision_available: bool,
+    unavailable_3d_paint: bool,
     native_context_reasons: BTreeMap<u32, NativeBoxContextInfo>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
@@ -290,6 +305,13 @@ pub struct LayoutSnapshot {
 }
 
 impl LayoutSnapshot {
+    /// Original 3D group paint is unavailable for this immutable capture.
+    /// Geometry remains usable; a paint consumer must reject this capability.
+    #[must_use]
+    pub fn has_unavailable_3d_transform_paint(&self) -> bool {
+        self.unavailable_3d_paint
+    }
+
     pub(crate) fn will_change_owner_certificate(
         &self,
         id: SourceId,
@@ -492,6 +514,73 @@ impl LayoutSnapshot {
         self.native_hit_style_proofs
             .get(&id)
             .is_some_and(|captured| captured.same_storage(style))
+    }
+
+    pub(crate) fn verify_flat_3d_hit_domain(&self) -> Result<(), String> {
+        if self.flat_3d_hit_precision_available {
+            Ok(())
+        } else {
+            Err("flat 3D hit precision unavailable".into())
+        }
+    }
+
+    pub(crate) fn verify_flat_3d_styles(
+        &self,
+        styles: &crate::cssom_view::scroll::SourceStyles,
+    ) -> Result<(), String> {
+        if !self.flat_3d_projection {
+            return Ok(());
+        }
+        if self.native_hit_style_proofs.is_empty()
+            || !self.native_hit_style_proofs.keys().eq(styles.keys())
+        {
+            return Err("flat 3D source evidence missing".into());
+        }
+        // Both maps are built from the same validated SourceIdentity set.
+        let paths: std::collections::BTreeMap<_, _> = self
+            .native_hit_style_proofs
+            .keys()
+            .map(|id| {
+                let source = &self.sources[self.source_index[id]];
+                (source.path.as_slice(), *id)
+            })
+            .collect();
+        for (id, proof) in &self.native_hit_style_proofs {
+            let entry = &styles[id];
+            let parent = self.flat_source_parent(*id, &paths);
+            if !self.matches_flat_source(*id, proof, entry, parent) {
+                return Err("flat 3D source context changed".into());
+            }
+        }
+        Ok(())
+    }
+
+    fn matches_flat_source(
+        &self,
+        id: SourceId,
+        proof: &ComputedStyle,
+        entry: &crate::cssom_view::scroll::SourceStyle,
+        parent: Option<SourceId>,
+    ) -> bool {
+        proof.same_storage(&entry.style)
+            && entry.parent == parent
+            && entry.tag == self.flat_3d_source_tags[&id]
+            && entry.zoom == 1.0
+    }
+
+    fn flat_source_parent(
+        &self,
+        id: SourceId,
+        paths: &BTreeMap<&[usize], SourceId>,
+    ) -> Option<SourceId> {
+        let mut path = self.sources[self.source_index[&id]].path.as_slice();
+        loop {
+            let (_, ancestor) = path.split_last()?;
+            path = ancestor;
+            if let Some(parent) = paths.get(path) {
+                return Some(*parent);
+            }
+        }
     }
 
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
@@ -853,17 +942,55 @@ fn validate_capture_viewport(
     }
 }
 
+// Hit boxes use signed 26.6 offsets, extents and ends. Geometry keeps its range.
+fn flat_hit_bounds_available(fragments: &[SnapshotFragment], transforms: &[[f64; 6]]) -> bool {
+    fragments.iter().all(|fragment| {
+        if fragment.rect.width <= 0.0 || fragment.rect.height <= 0.0 {
+            return true;
+        }
+        // geometry::collect supplies a matching world frame for every fragment.
+        let [a, b, c, d, e, f] = transforms[fragment.index];
+        let quad = geometry::rect_quad(fragment.rect).map(|p| {
+            let (x, y) = (f64::from(p.x), f64::from(p.y));
+            [a * x + c * y + e, b * x + d * y + f]
+        });
+        [0, 1].into_iter().all(|axis| {
+            let units = quad.map(|p| p[axis] * 64.0);
+            let starts = units.map(f64::floor);
+            let ends = units.map(f64::ceil);
+            let signed = f64::from(i32::MIN)..=f64::from(i32::MAX);
+            // Ordered finite bounds reject NaN/Inf; never cast or saturate.
+            if !(starts.iter().all(|n| signed.contains(n))
+                && ends.iter().all(|n| signed.contains(n)))
+            {
+                return false;
+            }
+            let start = starts.into_iter().fold(f64::INFINITY, f64::min);
+            let end = ends.into_iter().fold(f64::NEG_INFINITY, f64::max);
+            (0.0..=f64::from(i32::MAX)).contains(&(end - start))
+        })
+    })
+}
+
 // Bounded identity evidence for the narrow native cubic-hit path.
+#[derive(Default)]
+struct NativeHitProofs {
+    styles: BTreeMap<SourceId, ComputedStyle>,
+    tags: BTreeMap<SourceId, String>,
+}
+
 fn native_hit_style_proofs(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
-) -> BTreeMap<SourceId, crate::ComputedStyle> {
+    capture_tags: bool,
+) -> NativeHitProofs {
     fn walk(
         nodes: &[StyledNode],
         path: &mut Vec<usize>,
         ids: &BTreeMap<&[usize], SourceId>,
-        out: &mut BTreeMap<SourceId, crate::ComputedStyle>,
+        out: &mut NativeHitProofs,
         count: &mut usize,
+        capture_tags: bool,
     ) -> bool {
         if path.len() > 64 {
             // tarpaulin::unreachable: identity paths are capped at 64 before recursion
@@ -879,8 +1006,15 @@ fn native_hit_style_proofs(
                 let Some(&id) = ids.get(path.as_slice()) else {
                     return false;
                 };
-                out.insert(id, element.style.clone());
-                if !walk(&element.children, path, ids, out, count) {
+                out.styles.insert(id, element.style.clone());
+                if capture_tags {
+                    let tag = match &element.tag {
+                        crate::Tag::Html(tag) => tag.clone(),
+                        crate::Tag::Marker(_) => String::new(),
+                    };
+                    out.tags.insert(id, tag);
+                }
+                if !walk(&element.children, path, ids, out, count, capture_tags) {
                     return false;
                 }
             }
@@ -898,15 +1032,23 @@ fn native_hit_style_proofs(
             })
             .is_none_or(|n| n > 65_536)
     {
-        return BTreeMap::new();
+        return NativeHitProofs::default();
     }
     let ids = identities
         .iter()
         .map(|identity| (identity.path.as_slice(), identity.id))
         .collect();
-    let mut out = BTreeMap::new();
-    if !walk(styled, &mut Vec::new(), &ids, &mut out, &mut 0) {
-        out.clear();
+    let mut out = NativeHitProofs::default();
+    if !walk(
+        styled,
+        &mut Vec::new(),
+        &ids,
+        &mut out,
+        &mut 0,
+        capture_tags,
+    ) {
+        out.styles.clear();
+        out.tags.clear();
     }
     out
 }
@@ -1024,6 +1166,41 @@ fn prepare_auto_keys(
     }
 }
 
+fn layout_capture_tree(
+    tree: &crate::layout::boxgen::LayoutBox,
+    inputs: &SnapshotInputs,
+    diags: &mut Diagnostics,
+    policy: block::TextLayoutPolicy,
+    refinements: &std::collections::HashSet<NodeId>,
+) -> Result<block::LiveLayout, SnapshotError> {
+    let flat = policy.flat_3d_enabled;
+    let output = if refinements.is_empty() {
+        block::layout_tree_live(
+            tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+        )
+    } else {
+        block::layout_tree_live_refined(
+            tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+            refinements,
+        )
+        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
+    };
+    if flat && !block::flat_projection_available(tree, &output.3) {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(output)
+}
+
 fn capture_styled_with_plan(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
@@ -1038,14 +1215,19 @@ fn capture_styled_with_plan(
         return Err(SnapshotError::VariableComputation);
     }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    let (planar_live_enabled, will_change_owners, grid_owner_evidence) =
-        fixed_containing::validate(
-            styled,
-            identities,
-            false,
-            no_generated_content,
-            grid_live_evidence,
-        )?;
+    let fixed_containing::ValidationEvidence {
+        planar_live_enabled,
+        will_change_owners,
+        grid_owner_evidence,
+        flat_3d_projection,
+        unavailable_3d_paint,
+    } = fixed_containing::validate(
+        styled,
+        identities,
+        false,
+        no_generated_content,
+        grid_live_evidence,
+    )?;
     let grid_owner_evidence = grid_owner_evidence.unwrap_or_default();
     let will_change_owner_enabled = will_change_owners.is_some();
     let will_change_owners = will_change_owners.unwrap_or_default();
@@ -1076,32 +1258,14 @@ fn capture_styled_with_plan(
     let policy = block::TextLayoutPolicy {
         no_generated_content,
         planar_live_enabled,
+        flat_3d_enabled: flat_3d_projection,
         will_change_owner_enabled,
         auto_min_nodes,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
     };
-    let (galley, metrics, text, transforms, sticky) = if auto_refinement_nodes.is_empty() {
-        block::layout_tree_live(
-            &tree,
-            (inputs.width, inputs.height),
-            inputs.fonts,
-            inputs.images,
-            diags,
-            policy,
-        )
-    } else {
-        block::layout_tree_live_refined(
-            &tree,
-            (inputs.width, inputs.height),
-            inputs.fonts,
-            inputs.images,
-            diags,
-            policy,
-            &auto_refinement_nodes,
-        )
-        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
-    };
+    let (galley, metrics, text, transforms, sticky) =
+        layout_capture_tree(&tree, inputs, diags, policy, &auto_refinement_nodes)?;
     text::alias_sources(text.as_ref(), &mut records);
     let collapsed_text_sources = text
         .as_ref()
@@ -1124,12 +1288,19 @@ fn capture_styled_with_plan(
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
     let has_vector_clip = has_native_vector_clip(styled);
+    let hit_proofs = native_hit_style_proofs(styled, identities, flat_3d_projection);
+    let flat_3d_hit_precision_available =
+        !flat_3d_projection || flat_hit_bounds_available(&fragments, &native_hit_transforms);
     let mut snapshot = LayoutSnapshot {
         will_change_owners,
         grid_owner_evidence,
         paint_metadata: None,
         has_vector_clip,
-        native_hit_style_proofs: native_hit_style_proofs(styled, identities),
+        native_hit_style_proofs: hit_proofs.styles,
+        flat_3d_source_tags: hit_proofs.tags,
+        flat_3d_projection,
+        flat_3d_hit_precision_available,
+        unavailable_3d_paint,
         native_context_reasons,
         galley,
         fragments,

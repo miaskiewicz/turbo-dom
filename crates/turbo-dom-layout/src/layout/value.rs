@@ -10,7 +10,10 @@
 mod affine;
 #[path = "value_calc.rs"]
 mod calc;
-pub(crate) use affine::{native_transform, NativeTransform};
+pub(crate) use affine::{
+    flat_css_number, flat_function_supported, flat_origin_supported, native_flat_transform,
+    native_transform, planar_matrix3d, NativeTransform,
+};
 
 #[path = "value_flow.rs"]
 mod flow;
@@ -3314,6 +3317,13 @@ fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
     if is_none_keyword(&value) {
         return None;
     }
+    if value.contains("matrix3d(") {
+        if let Some(exact) = affine::raw_embedded_matrix_list(&value, fs) {
+            return Some(exact);
+        }
+        // Preserve the older recognized pieces for unsupported static profiles.
+        // Safe planar trees use the size-aware exact native evaluator at paint.
+    }
     let mut acc = TransformAcc {
         linear: [1.0, 0.0, 0.0, 1.0], // identity 2×2 as (a,b,c,d)
         tx: LengthPct::Px(0.0),
@@ -3340,7 +3350,7 @@ struct TransformAcc {
 
 /// Apply one parsed transform function to `acc`, returning whether it was a
 /// recognized function (so the caller knows the list contributed anything).
-/// Unrecognized functions (`translate3d` z, `perspective`, `matrix3d`, …) are
+/// Unrecognized functions (`perspective`, non-planar `matrix3d`, …) are
 /// ignored and return `false`.
 fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32) -> bool {
     let n = |i: usize| {
@@ -3437,6 +3447,15 @@ pub(crate) fn parse_calculated_angle(value: &str) -> Option<f64> {
     calc::angle(value)
 }
 
+/// Strip an ASCII-case-insensitive unit without changing the numeric prefix.
+pub(crate) fn strip_ascii_case_suffix<'a>(value: &'a str, suffix: &str) -> Option<&'a str> {
+    let split = value.len().checked_sub(suffix.len())?;
+    value
+        .get(split..)?
+        .eq_ignore_ascii_case(suffix)
+        .then(|| &value[..split])
+}
+
 /// A CSS `<angle>` → degrees (`deg`/`rad`/`grad`/`turn`, bare number = deg).
 fn parse_angle(tok: Option<&&str>) -> Option<f32> {
     let t = tok?.trim();
@@ -3444,11 +3463,11 @@ fn parse_angle(tok: Option<&&str>) -> Option<f32> {
         return parse_calculated_angle(t).map(|angle| angle.rem_euclid(360.0) as f32);
     }
     for (unit, factor) in [("deg", 1.0), ("grad", 0.9), ("turn", 360.0)] {
-        if let Some(num) = t.strip_suffix(unit) {
+        if let Some(num) = strip_ascii_case_suffix(t, unit) {
             return num.trim().parse::<f32>().ok().map(|v| v * factor);
         }
     }
-    if let Some(num) = t.strip_suffix("rad") {
+    if let Some(num) = strip_ascii_case_suffix(t, "rad") {
         return num.trim().parse::<f32>().ok().map(f32::to_degrees);
     }
     t.parse::<f32>().ok() // bare number = degrees

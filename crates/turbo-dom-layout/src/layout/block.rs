@@ -40,6 +40,7 @@ pub(crate) struct TextLayoutPolicy {
     pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     pub(crate) no_generated_content: bool,
     pub(crate) planar_live_enabled: bool,
+    pub(crate) flat_3d_enabled: bool,
     pub(crate) will_change_owner_enabled: bool,
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
@@ -97,6 +98,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) live_geometry: bool,
     pub(crate) planar_static_safe: bool,
     pub(crate) planar_live_enabled: bool,
+    pub(crate) flat_3d_enabled: bool,
     pub(crate) will_change_owner_enabled: bool,
     pub(crate) no_generated_content: bool,
     pub(crate) fixed_descendants: HashMap<usize, bool>,
@@ -1886,9 +1888,7 @@ fn build_inline_pieces(
                         &resolve(b, cw, bs.font_size),
                         0.0,
                         0.0,
-                        live_fixed_owner(b, ctx),
-                        ctx.planar_static_safe,
-                        ctx.live_geometry && ctx.will_change_owner_enabled,
+                        transform_policy(b, ctx),
                     ),
                 ));
             }
@@ -3072,14 +3072,29 @@ fn break_meta_of(bs: &BoxStyle) -> BreakMeta {
     }
 }
 
+#[derive(Clone, Copy, Default)]
+struct TransformPolicy {
+    live: bool,
+    planar_static_safe: bool,
+    individual_live: bool,
+    flat_3d: bool,
+}
+
+fn transform_policy(lb: &LayoutBox, ctx: &Ctx) -> TransformPolicy {
+    TransformPolicy {
+        live: live_fixed_owner(lb, ctx),
+        planar_static_safe: ctx.planar_static_safe,
+        individual_live: ctx.live_geometry && ctx.will_change_owner_enabled,
+        flat_3d: ctx.flat_3d_enabled,
+    }
+}
+
 fn content_kind(
     lb: &LayoutBox,
     bs: &BoxStyle,
     bbw: f32,
     bbh: f32,
-    live_fixed_owner: bool,
-    planar_static_safe: bool,
-    individual_live: bool,
+    policy: TransformPolicy,
 ) -> FragmentContent {
     match &lb.kind {
         BoxKind::Marker(k) => FragmentContent::Marker(*k),
@@ -3100,15 +3115,7 @@ fn content_kind(
             // Resolve a `%` translate against the box size and the `transform-origin`
             // (its `%`/keyword parts) against the box's own width/height. The raster
             // composes this about the box's absolute position.
-            transform: used_transform(
-                &lb.style,
-                bs,
-                bbw,
-                bbh,
-                live_fixed_owner,
-                planar_static_safe,
-                individual_live,
-            ),
+            transform: used_transform(&lb.style, bs, bbw, bbh, policy),
         },
     }
 }
@@ -3230,11 +3237,13 @@ fn used_transform(
     bs: &BoxStyle,
     w: f32,
     h: f32,
-    live: bool,
-    planar_static_safe: bool,
-    individual_live: bool,
+    policy: TransformPolicy,
 ) -> Option<Transform2D> {
-    if individual_live
+    if policy.flat_3d && crate::layout_snapshot::fixed_containing::uses_flat_3d_projection(style) {
+        return super::value::native_flat_transform(style, bs, w, h)
+            .and_then(native_used_transform);
+    }
+    if policy.individual_live
         && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
             style,
             super::value::display_of(style),
@@ -3245,7 +3254,7 @@ fn used_transform(
             return Some(transform);
         }
     }
-    if exact_used_transform(style, live, planar_static_safe) {
+    if exact_used_transform(style, policy.live, policy.planar_static_safe) {
         let t = super::value::native_transform(style, bs, w, h)?;
         if let Some(transform) = native_used_transform(t) {
             return Some(transform);
@@ -3270,18 +3279,9 @@ fn transformed_image(
     image: Fragment,
     style: &crate::ComputedStyle,
     bs: &BoxStyle,
-    live: bool,
-    planar_static_safe: bool,
+    policy: TransformPolicy,
 ) -> Fragment {
-    let Some(transform) = used_transform(
-        style,
-        bs,
-        image.width,
-        image.height,
-        live,
-        planar_static_safe,
-        false,
-    ) else {
+    let Some(transform) = used_transform(style, bs, image.width, image.height, policy) else {
         return image;
     };
     let mut outer = Fragment {
@@ -3571,8 +3571,13 @@ fn own_fixed_child_block(
     containment_owner: bool,
     ctx: &Ctx,
 ) -> Option<(f32, f32, f32, f32)> {
-    ((bs.transform.is_some()
-        && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+    (((bs.transform.is_some()
+        || (ctx.flat_3d_enabled
+            && crate::layout_snapshot::fixed_containing::uses_flat_3d_projection(&lb.style)))
+        && crate::layout_snapshot::fixed_containing::establishes_transform_with_flat_evidence(
+            &lb.style,
+            ctx.flat_3d_enabled,
+        ))
         || containment_owner)
         .then(|| {
             let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
@@ -3599,7 +3604,8 @@ fn expose_positioned_child_block(
     own_fixed_cb: Option<(f32, f32, f32, f32)>,
     ctx: &mut Ctx,
 ) {
-    if contains_positioned(bs) || containment_owner {
+    // Certified flat-3D owners may have no legacy BoxStyle transform.
+    if contains_positioned(bs) || own_fixed_cb.is_some() {
         (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) = if containment_owner {
             own_fixed_cb.expect("a supported containment owner has a fixed frame")
         } else {
@@ -3780,15 +3786,7 @@ fn layout_box_sized_impl(
         &*ctx,
         &mut children,
     );
-    let mut content = content_kind(
-        lb,
-        bs,
-        bbw,
-        bbh,
-        live_fixed_owner(lb, ctx),
-        ctx.planar_static_safe,
-        ctx.live_geometry && ctx.will_change_owner_enabled,
-    );
+    let mut content = content_kind(lb, bs, bbw, bbh, transform_policy(lb, ctx));
     prepend_background_layers(
         lb,
         bs,
@@ -4249,9 +4247,7 @@ fn replaced_image_box(
             bs,
             fragment.width,
             fragment.height,
-            live_fixed_owner(lb, ctx),
-            ctx.planar_static_safe,
-            ctx.live_geometry && ctx.will_change_owner_enabled,
+            transform_policy(lb, ctx),
         );
         return Some(fragment);
     }
@@ -4259,8 +4255,12 @@ fn replaced_image_box(
         fragment,
         &lb.style,
         bs,
-        ctx.live_geometry,
-        ctx.planar_static_safe,
+        TransformPolicy {
+            live: ctx.live_geometry,
+            planar_static_safe: ctx.planar_static_safe,
+            individual_live: false,
+            flat_3d: ctx.flat_3d_enabled,
+        },
     ))
 }
 
@@ -4360,15 +4360,7 @@ fn viewport_fragment(
         y,
         width,
         height,
-        content_kind(
-            lb,
-            style,
-            width,
-            height,
-            live_fixed_owner(lb, ctx),
-            ctx.planar_static_safe,
-            ctx.live_geometry && ctx.will_change_owner_enabled,
-        ),
+        content_kind(lb, style, width, height, transform_policy(lb, ctx)),
     );
     fragment.break_meta = break_meta_of(style);
     fragment.z_index = (style.position != Position::Static)
@@ -4442,6 +4434,19 @@ fn image_fragment(lb: &LayoutBox, bx: f32, by: f32, sized: &SizedImage, bs: &Box
     }
 }
 
+fn recorded_transform(
+    style: &crate::ComputedStyle,
+    bs: &BoxStyle,
+    width: f32,
+    height: f32,
+    flat: bool,
+) -> Option<super::value::NativeTransform> {
+    if flat && crate::layout_snapshot::fixed_containing::uses_flat_3d_projection(style) {
+        return super::value::native_flat_transform(style, bs, width, height);
+    }
+    super::value::native_transform(style, bs, width, height)
+}
+
 fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &mut Ctx) {
     if let Some(transforms) = &mut ctx.native_transforms {
         let border = bs.border.widths();
@@ -4483,11 +4488,12 @@ fn record_metrics(lb: &LayoutBox, bs: &BoxStyle, width: f32, height: f32, ctx: &
             })
             .flatten();
         if let Some(transform) = individual.or_else(|| {
-            super::value::native_transform(
+            recorded_transform(
                 &lb.style,
                 bs,
                 width + bs.padding.horizontal() + border.horizontal(),
                 height + bs.padding.vertical() + border.vertical(),
+                ctx.flat_3d_enabled,
             )
         }) {
             transforms.insert(lb.node_id, transform);
@@ -4529,10 +4535,11 @@ fn live_image_fragment(
         bs,
         width,
         height,
-        crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
-            && has_fixed_descendant(lb),
-        false,
-        false,
+        TransformPolicy {
+            live: crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+                && has_fixed_descendant(lb),
+            ..TransformPolicy::default()
+        },
     );
     let image = image_fragment(
         lb,
@@ -4780,6 +4787,75 @@ fn planar_static_tree(root: &LayoutBox) -> bool {
     }
 }
 
+fn queue_flat_children<'a>(
+    box_: &'a LayoutBox,
+    pending: &mut Vec<&'a LayoutBox>,
+    remaining: usize,
+) -> bool {
+    match &box_.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => {
+            if children.len() > remaining.saturating_sub(pending.len()) {
+                return false;
+            }
+            pending.extend(children);
+            true
+        }
+        BoxKind::Lines(items) => {
+            for item in items {
+                if let InlineItem::Atomic(child) = item {
+                    if pending.len() >= remaining {
+                        return false;
+                    }
+                    pending.push(child);
+                }
+            }
+            true
+        }
+        BoxKind::Marker(_) => true,
+    }
+}
+
+fn inspect_flat_tree(root: &LayoutBox, mut visit: impl FnMut(&LayoutBox) -> bool) -> bool {
+    let mut pending = vec![root];
+    let mut budget = 256usize;
+    while let Some(box_) = pending.pop() {
+        // Queue admission preserves pending.len() <= budget before each pop.
+        budget -= 1;
+        if !visit(box_) || !queue_flat_children(box_, &mut pending, budget) {
+            return false;
+        }
+    }
+    true
+}
+
+fn flat_3d_tree(root: &LayoutBox) -> bool {
+    let mut any = false;
+    let valid = inspect_flat_tree(root, |box_| {
+        any |= crate::layout_snapshot::fixed_containing::uses_flat_3d_projection(&box_.style);
+        let anonymous = box_.node_id == NodeId(0) && box_.style.iter().next().is_none();
+        anonymous || crate::layout_snapshot::fixed_containing::flat_3d_context_style(&box_.style)
+    });
+    valid && any
+}
+
+pub(crate) fn flat_projection_available(
+    root: &LayoutBox,
+    transforms: &HashMap<NodeId, super::value::NativeTransform>,
+) -> bool {
+    flat_3d_tree(root)
+        && inspect_flat_tree(root, |box_| {
+            !crate::layout_snapshot::fixed_containing::uses_flat_3d_projection(&box_.style)
+                || transforms.contains_key(&box_.node_id)
+        })
+}
+
+fn flat_projection_policy(root: &LayoutBox, live: bool, certified: bool) -> bool {
+    live && certified && flat_3d_tree(root)
+}
+
 fn layout_tree_policy(
     root: &LayoutBox,
     cb_width: f32,
@@ -4794,6 +4870,7 @@ fn layout_tree_policy(
         TextLayoutPolicy {
             no_generated_content,
             planar_live_enabled,
+            flat_3d_enabled,
             will_change_owner_enabled,
             auto_min_nodes,
             start: text_start,
@@ -4802,6 +4879,8 @@ fn layout_tree_policy(
         record_rows,
         viewport_flow,
     ) = policy;
+    let planar_static_safe = !live_geometry && planar_static_tree(root);
+    let flat_3d_enabled = flat_projection_policy(root, live_geometry, flat_3d_enabled);
     let mut ctx = Ctx {
         auto_min_nodes,
         fonts,
@@ -4831,8 +4910,9 @@ fn layout_tree_policy(
         fixed_cb: None,
         fixed_heights,
         live_geometry,
-        planar_static_safe: !live_geometry && planar_static_tree(root),
+        planar_static_safe,
         planar_live_enabled,
+        flat_3d_enabled,
         will_change_owner_enabled,
         no_generated_content,
         fixed_descendants: {
@@ -5312,3 +5392,7 @@ mod fixed_descendant_coverage_tests {
 #[cfg(test)]
 #[path = "block_gap_tests.rs"]
 mod gap_tests;
+
+#[cfg(test)]
+#[path = "block_flat3d_tests.rs"]
+mod flat3d_gap_tests;

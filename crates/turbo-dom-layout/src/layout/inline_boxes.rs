@@ -1084,6 +1084,7 @@ mod defensive_contract_tests {
             live_geometry: true,
             planar_static_safe: false,
             planar_live_enabled: false,
+            flat_3d_enabled: false,
             will_change_owner_enabled: false,
             no_generated_content: false,
             fixed_descendants: std::collections::HashMap::new(),

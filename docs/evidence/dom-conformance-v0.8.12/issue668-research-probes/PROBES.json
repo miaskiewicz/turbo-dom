@@ -1,0 +1,51 @@
+{
+  "adoptedPassCredit": 0,
+  "baselineScreenshotBytesPreserved": "bda689a7a52252542dc1cba5597b548d85d0c334f2343ed5adedd28a5943287d",
+  "scope": "Only new unadopted research defaults relocated. Original files archived verbatim, original WPT resource bytes/harness unchanged. No preexisting baseline test removed. No default ignored test. CLI report now strictly requires every relation/pixel result instead of unvalidated historical supported001/depth-XFAIL assumption. Render/asset/harness errors remain nonzero, never XFAIL.",
+  "records": [
+    {
+      "originalPath": "crates/turbo-dom-raster/tests/screenshot.rs",
+      "originalSha256": "b05fc490b6b72563c96c39dec6516f93fe9fcbe85e5c48530519ba8c996682f5",
+      "preservedBytesPath": "docs/evidence/dom-conformance-v0.8.12/issue668-research-probes/screenshot.rs.original.txt",
+      "preservedSha256": "b05fc490b6b72563c96c39dec6516f93fe9fcbe85e5c48530519ba8c996682f5",
+      "diagnosticPath": "crates/turbo-dom-raster/examples/flat3d_paint_strict.rs",
+      "diagnosticSha256": "4885fcb9335326fe84b9b034ee0277e0f97f44ce12682742f36104481d66c408"
+    },
+    {
+      "originalPath": "crates/turbo-dom-raster/tests/flat3d_stock_replay.rs",
+      "originalSha256": "516e6e614564d8dc95a60e7086d0c49fb27568b4a2be1dd396e1e1aa55fa2e84",
+      "preservedBytesPath": "docs/evidence/dom-conformance-v0.8.12/issue668-research-probes/flat3d_stock_replay.rs.original.txt",
+      "preservedSha256": "516e6e614564d8dc95a60e7086d0c49fb27568b4a2be1dd396e1e1aa55fa2e84",
+      "diagnosticPath": "crates/turbo-dom-raster/examples/flat3d_stock_replay_strict.rs",
+      "diagnosticSha256": "54dbae605fa638d72b4efa8c46ac0abc04075189acfe19a55a0a0e31db27f73c"
+    },
+    {
+      "originalPath": "crates/turbo-dom-raster/src/matrix3d_wpt_tests.rs",
+      "originalSha256": "6fd91bafa91020e5fa18a1774d53a93d2208c9ddff898b7e51b4f8d78b4f5b07",
+      "preservedBytesPath": "docs/evidence/dom-conformance-v0.8.12/issue668-research-probes/matrix3d_wpt_tests.rs.original.txt",
+      "preservedSha256": "6fd91bafa91020e5fa18a1774d53a93d2208c9ddff898b7e51b4f8d78b4f5b07",
+      "diagnosticPath": "crates/turbo-dom-raster/examples/matrix3d_wpt_strict.rs",
+      "diagnosticSha256": "b29f0c3dddb11cf73245f37bf3cf7d5cbc8ce475adbe834d0aa1081f8acf20e2"
+    },
+    {
+      "originalPath": "harness/dom-wpt/matrix3d-run.mjs",
+      "originalSha256": "34082e0a8682297ba2a220761ec7614759a0b2f8af8c779663bb14b02b1f4cb6",
+      "preservedBytesPath": "docs/evidence/dom-conformance-v0.8.12/issue668-research-probes/matrix3d-run.mjs.original.txt",
+      "preservedSha256": "34082e0a8682297ba2a220761ec7614759a0b2f8af8c779663bb14b02b1f4cb6",
+      "diagnosticPath": "harness/dom-wpt/matrix3d-run.mjs",
+      "change": "Explicit SHA-guarded example npm CLI replaces removed ignored libtest; raw nonzero/error results retained, no assumed pass/xfail counts.",
+      "diagnosticSha256": "aab54713884a1bfbc89115944537c9302f20d683641aa6d6228e09485038b442"
+    }
+  ],
+  "commands": [
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example flat3d_paint_strict -- embedded",
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example flat3d_paint_strict -- original3d",
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example flat3d_paint_strict -- serialized2d",
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example flat3d_stock_replay_strict",
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example matrix3d_wpt_strict -- spec",
+    "cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example matrix3d_wpt_strict -- chrome",
+    "TURBO_DOM_MATRIX3D_WPT_SNAPSHOTS=<genuine20-mode-snapshot-dir> cargo +1.98.0 run --offline --locked -j2 -p turbo-dom-raster --example matrix3d_wpt_strict -- npm",
+    "node harness/dom-wpt/matrix3d-run.mjs --raster-example <exact-example-binary> --raster-sha256 <actual-SHA256> --out <fresh-output>"
+  ],
+  "noDefaultResearchTestAttributes": true
+}
