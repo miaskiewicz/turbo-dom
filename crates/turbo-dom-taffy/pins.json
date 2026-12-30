@@ -1,0 +1,97 @@
+{
+  "package": "turbo-dom-taffy",
+  "version": "0.8.3",
+  "library": "taffy",
+  "repository": "https://github.com/miaskiewicz/turbo-dom",
+  "description": "turbo-dom derivative of Taffy 0.8.3 with optional bounded CSS-unit flex allocation",
+  "upstream": {
+    "package": "taffy",
+    "version": "0.8.3",
+    "repository": "https://github.com/DioxusLabs/taffy",
+    "license": "MIT",
+    "vcs_sha": "a31a40b47e6b0856fe49f59de9110bc7f7102b03"
+  },
+  "input": {
+    "archive": "taffy-0.8.3.crate",
+    "url": "https://static.crates.io/crates/taffy/taffy-0.8.3.crate",
+    "archive_sha256": "7aaef0ac998e6527d6d0d5582f7e43953bb17221ac75bb8eb2fcc2db3396db1c"
+  },
+  "review": {
+    "status": "source-generation-approved",
+    "patches": [
+      {
+        "file": "css-unit-flex.patch",
+        "sha256": "a1901a29c1c3a999959a15d3140df109f98c91ada006805b5eecf3ef539b824a"
+      },
+      {
+        "file": "public-unit-pipeline.patch",
+        "sha256": "dffe7abbe9715785079ab66ae5c68bbe00ac704092ae72edee5ecfb5fcc034bb"
+      }
+    ],
+    "files": [
+      {
+        "path": "Cargo.toml",
+        "baseSha256": "d2a36845293848faec6bf06788b4b7f612d34ae53a9cface9fda730d8bb91538",
+        "proposedSha256": "b554943a4b719b3a8a33cb348e7442d650fd53cdfa233e658fd8415161bae1c6"
+      },
+      {
+        "path": "src/compute/flexbox.rs",
+        "baseSha256": "8227916bbcfd2fdb7d0c55cd2675c8f41539588aaad413cf1c8a122352fb7b95",
+        "proposedSha256": "73e3aeba2e262682157ea2f3ad188dea932379892eeca74f4f332aea163cceb9"
+      },
+      {
+        "path": "src/compute/flexbox/css_units.rs",
+        "baseSha256": null,
+        "proposedSha256": "eba6dfb5ca1d1217d95bfad784a019d509da6af03f993b642c408955029e7c48"
+      },
+      {
+        "path": "src/tree/traits.rs",
+        "baseSha256": "0b82a5d862e9ede638342fd13af2bc82915fe311bd6f9632bd5c0c0ae92565e2",
+        "proposedSha256": "a4245f481a24e00e0fd0f3b3e39702f0d5033a1a511508d6509bfa8fcb37b8e3"
+      },
+      {
+        "path": "src/style/flex.rs",
+        "baseSha256": "0fc025368c005836559afdaaffa48788191b4c818cbd02c67f62d9b06a507820",
+        "proposedSha256": "dd13391bfb0d4f35308e60bb94be0a1bc1a0d5920080fdf5432dd81b89f8422d"
+      },
+      {
+        "path": "src/style/mod.rs",
+        "baseSha256": "be30a7ec1eddc9b87b740ff71ac1a122f55a0732553056e8197c743acce5366f",
+        "proposedSha256": "39fa365f7eb3f8234d9162c62fa2746365a69b1668bc22d00725bda778c48587"
+      },
+      {
+        "path": "LICENSE.md",
+        "baseSha256": null,
+        "proposedSha256": "a7083ef3dd41a65eeb2162c2c091b0082e2724fb4c6ed029b363c7840d244ecd"
+      },
+      {
+        "path": "LICENSE-CHROMIUM",
+        "baseSha256": null,
+        "proposedSha256": "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b"
+      },
+      {
+        "path": "NOTICE",
+        "baseSha256": null,
+        "proposedSha256": "0893b53fc01540116aeaa28d117557e8644641c04772f3cd1951118b858ff03f"
+      },
+      {
+        "path": "FLEX-CSS64-PROVENANCE.json",
+        "baseSha256": null,
+        "proposedSha256": "5e6ef69f8d96ee5c3fed56eb2f16136cd38517d91a4b52101085cf8c7f5976b5"
+      },
+      {
+        "path": "src/lib.rs",
+        "baseSha256": "c2445d7d26213d02b09febf91bc05c8620ecfa00ef2de0bd5dd26c94fbbe3fd9",
+        "proposedSha256": "80e625bfd716809be61a387e7c0823312a4876e67da18ad9eb2e4f5712499826"
+      },
+      {
+        "path": "src/css_unit_pipeline_tests.rs",
+        "baseSha256": null,
+        "proposedSha256": "1a317e17ce1d7caf6b822713c40bce772e53a4d5683f8286333f1118a436bc66"
+      }
+    ]
+  },
+  "generated": {
+    "tree_sha256": "7c630794577147a35170f9e52096f2dc9c839d4f57750ec1204ae14290b2fbda"
+  }
+}

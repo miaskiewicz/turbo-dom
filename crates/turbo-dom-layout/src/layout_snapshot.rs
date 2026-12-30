@@ -711,7 +711,7 @@ pub fn snapshot_html_styled_tree_with_svg_viewports(
         diags,
         Some(true),
         Some(plan),
-        (&[], false, false),
+        (&[], false, false, None),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -725,7 +725,12 @@ pub fn snapshot_html_styled_tree_with_native_text(
     diags: &mut Diagnostics,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     snapshot_html_styled_tree_with_native_text_evidence(
-        styled, identities, options, inputs, diags, false, false,
+        styled,
+        identities,
+        options,
+        inputs,
+        diags,
+        (false, false, None),
     )
 }
 
@@ -735,8 +740,11 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
     options: &NativeTextOptions<'_>,
     inputs: &SnapshotInputs,
     diags: &mut Diagnostics,
-    no_generated_content: bool,
-    grid_live_evidence: bool,
+    (no_generated_content, grid_live_evidence, flex_allocation_witness): (
+        bool,
+        bool,
+        Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
+    ),
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     validate_native_viewport(inputs)?;
     text::validate_source_budget(styled)?;
@@ -757,6 +765,7 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
             options.original_text,
             no_generated_content,
             grid_live_evidence,
+            flex_allocation_witness,
         ),
     )?;
     checked_svg_capture(snapshot, exceeded)
@@ -820,7 +829,7 @@ fn capture_styled(
         diags,
         html_text_metrics,
         None,
-        (&[], false, false),
+        (&[], false, false, None),
     )
 }
 
@@ -1031,7 +1040,12 @@ fn capture_styled_with_plan(
     diags: &mut Diagnostics,
     html_text_metrics: Option<bool>,
     plan: Option<svg_viewports::Plan>,
-    (original_text, no_generated_content, grid_live_evidence): (&[SourceTextUnits<'_>], bool, bool),
+    (original_text, no_generated_content, grid_live_evidence, flex_allocation_witness): (
+        &[SourceTextUnits<'_>],
+        bool,
+        bool,
+        Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
+    ),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
     if crate::style::has_variable_failure(styled) {
@@ -1074,6 +1088,7 @@ fn capture_styled_with_plan(
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
     let policy = block::TextLayoutPolicy {
+        flex_allocation_witness,
         no_generated_content,
         planar_live_enabled,
         will_change_owner_enabled,

@@ -1,0 +1,19 @@
+{
+  "command": [
+    "cargo",
+    "+1.98.0",
+    "clippy",
+    "--offline",
+    "--locked",
+    "-p",
+    "turbo-dom-layout",
+    "-p",
+    "turbo-dom-raster",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exit": 0,
+  "elapsedSeconds": 8.18732591700973
+}

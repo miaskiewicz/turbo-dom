@@ -3,6 +3,9 @@
 #[path = "flex_column_intrinsic.rs"]
 mod column_intrinsic;
 use std::cell::{Cell, RefCell};
+
+#[path = "flex_allocation.rs"]
+mod allocation;
 #[path = "flex_column_padding.rs"]
 mod column_padding;
 use taffy::prelude::{TaffyMaxContent, TaffyMinContent};
@@ -96,6 +99,8 @@ pub(super) struct Tree<C> {
     nodes: Vec<Node<C>>,
     rounding: bool,
     dirty: bool,
+
+    allocation: Option<allocation::State>,
 }
 impl<C> Tree<C> {
     pub fn new() -> Self {
@@ -103,9 +108,12 @@ impl<C> Tree<C> {
             nodes: Vec::new(),
             rounding: true,
             dirty: false,
+
+            allocation: None,
         }
     }
     fn add(&mut self, style: Style, context: Option<C>, children: Vec<NodeId>) -> NodeId {
+        self.invalidate_allocation();
         let id = NodeId::from(self.nodes.len());
         self.nodes.push(Node {
             style,
@@ -129,6 +137,7 @@ impl<C> Tree<C> {
         self.nodes.get(usize::from(id)).map(|node| &node.style)
     }
     pub fn set_style(&mut self, id: NodeId, style: Style) -> Option<()> {
+        self.invalidate_allocation();
         self.nodes.get_mut(usize::from(id))?.style = style;
         self.dirty = true;
         Some(())
@@ -140,6 +149,7 @@ impl<C> Tree<C> {
         &self.nodes[usize::from(id)].details
     }
     pub fn resolve_indefinite_column_percentages(&mut self, root: NodeId) {
+        self.invalidate_allocation();
         for child in self.nodes[usize::from(root)].children.clone() {
             let node = &mut self.nodes[usize::from(child)];
             if node.style.position != taffy::Position::Absolute {
@@ -147,6 +157,41 @@ impl<C> Tree<C> {
             }
         }
         self.dirty = true;
+    }
+
+    pub fn enable_native_css_units(
+        &mut self,
+        root: NodeId,
+        owner: &super::LayoutBox,
+        items: &[super::LayoutBox],
+        ctx: &super::Ctx<'_>,
+    ) {
+        // Native admission comes first: static/PDF returns before a cache walk.
+        let Some(source) = allocation::Source::from_native(
+            owner,
+            items,
+            &self.nodes[usize::from(root)].children,
+            ctx,
+        ) else {
+            return;
+        };
+        #[cfg(test)]
+        allocation::tests::warm_before_enable(self, root, owner, items, ctx);
+        // Must run before the first solve. Root/source policy is then immutable.
+        if self.nodes.iter().any(|node| !node.cache.is_empty()) {
+            return;
+        }
+        self.allocation = Some(allocation::State::new(root, source));
+    }
+
+    fn invalidate_allocation(&mut self) {
+        if let Some(state) = self.allocation.as_mut() {
+            state.invalidate();
+            // A prior CSS64 result must never survive into Floating fallback.
+            for node in &mut self.nodes {
+                node.cache.clear();
+            }
+        }
     }
 
     pub fn disable_rounding(&mut self) {
@@ -178,10 +223,16 @@ impl<C> Tree<C> {
         // A batch of changed leaf styles invalidates the arena once, avoiding
         // a full cache walk for every item in grid's intrinsic/final phases.
         if self.dirty {
+            self.invalidate_allocation();
             for node in &mut self.nodes {
                 node.cache.clear();
             }
             self.dirty = false;
+        }
+
+        if let Some(state) = self.allocation.as_mut() {
+            state.begin_root(root);
+            self.nodes[usize::from(state.root)].cache.clear();
         }
         let mut view = View {
             tree: self,
@@ -191,6 +242,16 @@ impl<C> Tree<C> {
         if view.tree.rounding {
             taffy::round_layout(&mut view, root);
         }
+
+        if let Some(state) = view.tree.allocation.as_mut() {
+            state.finish_root(view.tree.nodes[usize::from(root)].layout);
+            #[cfg(test)]
+            if let Some(receipt) = state.receipt() {
+                super::observe_native_allocation(receipt.record());
+            }
+        }
+        #[cfg(test)]
+        allocation::tests::after_tree(view.tree, root);
     }
 }
 
@@ -245,9 +306,36 @@ impl<C> LayoutPartialTree for View<'_, C> {
         if inputs.run_mode == RunMode::PerformHiddenLayout {
             return taffy::compute_hidden_layout(self, id);
         }
-        taffy::compute_cached_layout(self, id, inputs, |view, id, inputs| {
+
+        let tracked = self
+            .tree
+            .allocation
+            .as_ref()
+            .is_some_and(|state| state.enabled_for(id));
+
+        if tracked {
+            let clear = self.tree.allocation.as_mut().unwrap().begin_request(inputs);
+            if clear {
+                self.tree.nodes[usize::from(id)].cache.clear();
+            }
+        }
+        let output = taffy::compute_cached_layout(self, id, inputs, |view, id, inputs| {
             view.compute(id, inputs)
-        })
+        });
+
+        if tracked {
+            let used = self.tree.nodes[usize::from(id)]
+                .children
+                .iter()
+                .map(|child| (*child, self.tree.nodes[usize::from(*child)].layout))
+                .collect();
+            self.tree
+                .allocation
+                .as_mut()
+                .unwrap()
+                .end_request(output, used);
+        }
+        output
     }
 }
 impl<C> View<'_, C> {
@@ -341,6 +429,7 @@ impl<C> CacheTree for View<'_, C> {
             .store(known, avail, mode, output);
     }
     fn cache_clear(&mut self, id: NodeId) {
+        self.tree.invalidate_allocation();
         self.tree.nodes[usize::from(id)].cache.clear();
     }
 }
@@ -366,6 +455,35 @@ impl<C> LayoutFlexboxContainer for View<'_, C> {
     }
     fn get_flexbox_child_style(&self, id: NodeId) -> &Style {
         &self.tree.nodes[usize::from(id)].style
+    }
+
+    fn flex_allocation_policy(&self, id: NodeId) -> taffy::FlexAllocationPolicy {
+        if self
+            .tree
+            .allocation
+            .as_ref()
+            .is_some_and(|state| state.enabled_for(id))
+        {
+            taffy::FlexAllocationPolicy::CssPixels64NoWrap
+        } else {
+            taffy::FlexAllocationPolicy::Floating
+        }
+    }
+
+    fn record_flex_allocation_outcome(
+        &mut self,
+        id: NodeId,
+        derived: LayoutInput,
+        outcome: taffy::FlexAllocationOutcome,
+    ) {
+        if let Some(state) = self
+            .tree
+            .allocation
+            .as_mut()
+            .filter(|state| state.enabled_for(id))
+        {
+            state.record(derived, outcome);
+        }
     }
 }
 impl<C> LayoutGridContainer for View<'_, C> {

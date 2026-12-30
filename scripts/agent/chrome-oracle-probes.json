@@ -172,6 +172,12 @@
   "scripts/xml-doctype-0812-chrome-control.mjs": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b",
   "scripts/scripting-options-wpt-chrome-control.mjs": "deb68e0871efd879c150139a823c6b3c540b4f5b9da749bd39cdf753da94e506",
   "scripts/htmlcollection-own-keys-0812-chrome-control.mjs": "16a7ad66b4f0dde1a8d840462b8788be9ce0acf5ab2028ef58fd780508cfccd9",
+  "scripts/fixed-flex-percent-basis-chrome-control.mjs": "66734cb9eeafaedee757f7cde54ea0a43667c5a04ee9ce968b6d3ca3a165d418",
+  "scripts/flex-basis-reftest-chrome-control.mjs": "93f144f578578e6a42776b53df51c6d8b7db76615e3a2c26f2b3fb0c5c1fb807",
+  "scripts/flex-intrinsic-wpt-chrome-control.mjs": "c36c2210e9dbd4354f992fbb3ec64547161c33510724fb6958b7738911f1273a",
+  "scripts/flex-674-adversarial-chrome-control.mjs": "3ecaf6781a62bbfe73681a2a2efbe375cff4671717becdd9a3822de15251936b",
+  "scripts/flex-674-allocation-chrome-control.mjs": "3a58cd035e1228644b03870722b5b2d694fa755b02016c5ee9c16c979eaa23af",
+  "scripts/flex-674-forced-min-chrome-control.mjs": "ef60e5da45aa2c461640cff3f2d8bc67dff7e01c4b6bd1c3b2426baa8028cd17",
   "scripts/static-kerned-fit-chrome-control.mjs": "7b678ee24ae3b7b525fc4a003918793b875e65383e3ad2d64a7c5a6d7d73924a",
   "scripts/hit-target-query-chrome-control.mjs": "273bd8e003599db4e7f4f4c5cdceffe6e7866e9ca745d5fed9d94b30249b46ce",
   "scripts/hit-target-query-extended-chrome-control.mjs": "9ec26b62d418df8936324930e5db95c0787a16c703499473aa856e5f24b2860e"

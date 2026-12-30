@@ -35,6 +35,9 @@
 //! [`resolve_matched_style`]: crate::style::resolve_matched_style
 
 mod capture;
+
+#[path = "live/flex_witness.rs"]
+pub(crate) mod flex_witness;
 mod style;
 mod svg_cssom;
 mod svg_text;
@@ -478,6 +481,14 @@ fn enqueue_grid_children<'a>(
 // Only the authoritative pre-hook live tree may authorize the grid path.
 // A bounded exact witness rejects changed paths, styles, attributes and source IDs.
 fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<Vec<StyledNode>> {
+    layout_capture_witness(styled, capture, grid_witness_element)
+}
+
+fn layout_capture_witness(
+    styled: &[StyledNode],
+    capture: &LiveCapture,
+    admits: impl Fn(&crate::StyledElement) -> bool,
+) -> Option<Vec<StyledNode>> {
     if capture.identities.len() > GRID_WITNESS_MAX_NODES || styled.len() > GRID_WITNESS_MAX_NODES {
         return None;
     }
@@ -496,7 +507,7 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
             return None;
         }
         if let StyledNode::Element(element) = node {
-            has_grid |= grid_witness_element(element);
+            has_grid |= admits(element);
             enqueue_grid_children(element, &path, &mut pending, seen, &mut path_units)?;
         }
     }
@@ -563,11 +574,35 @@ fn snapshot_with_optional_layers<T>(
         stamp_source_order(before, capture.document);
         stamp_source_order(&mut styled, capture.document);
     }
+
+    let mut flex_witness = (no_generated_content && grid_witness.is_none())
+        .then(|| layout_capture_witness(&styled, capture, flex_witness::has_flex))
+        .flatten();
+    // Keep the caller's collected styles and the eventual snapshot on the same
+    // private source token. The exact pre/post comparison still gates authority.
+    if let Some(before) = flex_witness.as_mut() {
+        stamp_source_order(before, capture.document);
+        stamp_source_order(&mut styled, capture.document);
+    }
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
     let grid_live_evidence = grid_witness
         .as_ref()
         .is_some_and(|before| *before == styled);
+
+    let flex_verified = flex_witness::unchanged(
+        grid_witness
+            .as_ref()
+            .or(flex_witness.as_ref())
+            .map(Vec::as_slice),
+        &styled,
+    );
+
     mark_contexts(&mut styled, capture.document, &contexts);
+
+    let flex_allocation_witness = flex_verified
+        .then(|| flex_witness::Witness::from_verified(&styled))
+        .flatten()
+        .map(std::sync::Arc::new);
     let original: Vec<_> = capture
         .original_text
         .iter()
@@ -584,8 +619,11 @@ fn snapshot_with_optional_layers<T>(
         &options,
         inputs,
         diagnostics,
-        no_generated_content,
-        grid_live_evidence,
+        (
+            no_generated_content,
+            grid_live_evidence,
+            flex_allocation_witness,
+        ),
     )?;
     if capture_paint {
         snapshot.capture_paint_metadata(&styled, &capture.identities, inputs.width);
@@ -658,6 +696,15 @@ fn mark_contexts(
 
 #[cfg(test)]
 mod chrome_tests;
+#[cfg(test)]
+mod flex_allocation_probe_tests;
+#[cfg(test)]
+#[path = "live/flex_css64_native_tests.rs"]
+pub(crate) mod flex_css64_native_tests;
+#[cfg(test)]
+mod flex_forced_minimum_probe_tests;
+#[cfg(test)]
+mod flex_intrinsic_wpt_tests;
 #[cfg(test)]
 mod list_marker_chrome_tests;
 #[cfg(test)]
