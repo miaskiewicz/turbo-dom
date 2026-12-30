@@ -41,6 +41,7 @@ pub(crate) mod flex_witness;
 mod style;
 mod svg_cssom;
 mod svg_text;
+mod svg_textpath;
 
 use std::collections::HashMap;
 
