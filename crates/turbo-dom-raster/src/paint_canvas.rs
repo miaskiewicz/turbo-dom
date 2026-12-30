@@ -266,7 +266,62 @@ fn supported_pattern_pair(
     if smoothing && !repeats_both_axes {
         return smoothing_no_repeat_admits(pattern, combined, normal, rotated);
     }
-    normal || scaled || rotated || arb_rotation_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+    normal
+        || scaled
+        || rotated
+        || wider_repeating_shape_admits(pattern, combined, smoothing, repeats_both_axes)
+}
+
+fn wider_repeating_shape_admits(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+) -> bool {
+    // The nearest-sampling + both-axes-repeating shapes the pre-wave3 supported
+    // set does not already cover. Kept together so `supported_pattern_pair`
+    // stays under the cc=9 complexity gate as new repeating-only shapes land
+    // (arbitrary rotation, non-uniform integer scale, future increments).
+    arb_rotation_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+        || nonuniform_scale_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+}
+
+fn nonuniform_scale_repeating_admits(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+) -> bool {
+    // turbo-dom#672 non-uniform-scale increment: nearest sampling + REPEATING on
+    // both axes admits a diagonal non-uniform integer scale `[sx, 0, 0, sy, e, f]`
+    // with `sx != sy`, both axes integer in 2..=16, matching the admitted-scales
+    // envelope the uniform-scale branch uses. A diagonal scale back-maps every
+    // pixel-centre to `(u, v) = ((x + 0.5 - e)/sx, (y + 0.5 - f)/sy)`, a stable
+    // fractional pattern coord whose `floor` is byte-exact with Chrome 158's
+    // Skia pipeline (no ULP cancellation, the two axes decouple). A repeating
+    // tile wraps every destination pixel into the tile so no OOB texel can enter.
+    // Smoothing stays rejected (smoothing + scale 2 still surfaces the four-texel
+    // half-tie the uniform-scale smoothing branch rejects on scale 2); rotation
+    // / skew combined with non-uniform scale is not a diagonal shape and the
+    // predicate rejects it; non-repeating stays rejected because the OOB
+    // transparent-black term re-introduces the composite half-tie.
+    !smoothing
+        && repeats_both_axes
+        && non_uniform_integer_scale_pattern_matrix(pattern)
+        && non_uniform_integer_scale_pattern_matrix(combined)
+}
+
+fn non_uniform_integer_scale_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    b == 0.0
+        && c == 0.0
+        && is_integer_scale_axis(a)
+        && is_integer_scale_axis(d)
+        && a != d
+        && bounded_pattern_translation(e, f)
+}
+
+fn is_integer_scale_axis(v: f32) -> bool {
+    (2.0..=16.0).contains(&v) && v.fract() == 0.0
 }
 
 fn arb_rotation_repeating_admits(
@@ -1000,12 +1055,20 @@ mod tests {
 
     #[test]
     fn integer_pattern_scales_reject_fractional_sheared_and_unequal_axes() {
+        // `integer_pattern_scale` itself still rejects every non-uniform axis
+        // shape — the uniform-scale admission branch stays strictly a == d.
         assert!(integer_pattern_scale([2., 0., 0., 2., 0., 0.]));
+        assert!(!integer_pattern_scale([2., 0., 0., 3., 0., 0.]));
+        // End-to-end `check_pattern_transform` rejects fractional axes and
+        // non-diagonal (sheared) shapes outright; a non-uniform INTEGER scale
+        // is admitted through the dedicated repeating branch
+        // (`nonuniform_scale_repeating_admits`) covered by
+        // `nonuniform_integer_scale_admits_distinct_axes_on_repeating_patterns`
+        // and is deliberately not in this list.
         for matrix in [
             [2.5, 0., 0., 2.5, 0., 0.],
             [2., 1., 0., 2., 0., 0.],
             [2., 0., 1., 2., 0., 0.],
-            [2., 0., 0., 3., 0., 0.],
         ] {
             assert!(!integer_pattern_scale(matrix), "{matrix:?}");
             assert!(
@@ -1311,6 +1374,76 @@ mod tests {
         assert!(diagonal_rotation_cancellation_hazard(cos45, sin45, 0., 3.));
         assert!(!diagonal_rotation_cancellation_hazard(cos45, sin45, 0., 0.));
         assert!(!diagonal_rotation_cancellation_hazard(cos30, sin30, 2., 3.));
+    }
+
+    #[test]
+    fn nonuniform_integer_scale_admits_distinct_axes_on_repeating_patterns() {
+        // turbo-dom#672 non-uniform-scale increment: nearest sampling + REPEATING
+        // on both axes admits a diagonal non-uniform integer scale
+        // `[sx, 0, 0, sy, e, f]`, `sx != sy`, both axes integer in 2..=16.
+        for matrix in nonuniform_scale_admitted_matrices() {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok(),
+                "non-uniform integer scale repeating must admit {matrix:?}"
+            );
+        }
+        for matrix in nonuniform_scale_rejected_matrices() {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                "non-uniform integer scale repeating must reject {matrix:?}"
+            );
+        }
+        // Repeats-both-axes gate: single-axis repeat under non-uniform integer
+        // scale stays rejected (the OOB half-tie path still surfaces it).
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([2., 0., 0., 3., 0., 0.], false)),
+            1.
+        )
+        .is_err());
+        // Smoothing + non-uniform integer scale stays rejected even on a
+        // repeating tile.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape([2., 0., 0., 3., 0., 0.], true)),
+            1.
+        )
+        .is_err());
+        // Direct predicate checks.
+        assert!(non_uniform_integer_scale_pattern_matrix([2., 0., 0., 3., 0., 0.]));
+        assert!(non_uniform_integer_scale_pattern_matrix([16., 0., 0., 2., 5., -7.]));
+        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 2., 0., 0.])); // uniform
+        assert!(!non_uniform_integer_scale_pattern_matrix([1., 0., 0., 2., 0., 0.])); // axis = 1
+        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 17., 0., 0.])); // > 16
+        assert!(!non_uniform_integer_scale_pattern_matrix([2.5, 0., 0., 3., 0., 0.])); // fractional
+        assert!(!non_uniform_integer_scale_pattern_matrix([2., 1., 0., 3., 0., 0.])); // skew
+        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 3., 0.5, 0.])); // half-tie
+        assert!(is_integer_scale_axis(2.));
+        assert!(is_integer_scale_axis(16.));
+        assert!(!is_integer_scale_axis(1.));
+        assert!(!is_integer_scale_axis(17.));
+        assert!(!is_integer_scale_axis(2.5));
+    }
+
+    fn nonuniform_scale_admitted_matrices() -> [[f32; 6]; 5] {
+        [
+            [2., 0., 0., 3., 0., 0.],
+            [3., 0., 0., 2., 1., -1.],
+            [4., 0., 0., 8., 0., 0.],
+            [16., 0., 0., 2., 0., 0.],
+            [5., 0., 0., 7., 2., 0.],
+        ]
+    }
+
+    fn nonuniform_scale_rejected_matrices() -> [[f32; 6]; 6] {
+        [
+            [2.5, 0., 0., 3., 0., 0.],  // fractional axis
+            [2., 0., 0., 17., 0., 0.],  // axis out of range
+            [1., 0., 0., 3., 0., 0.],   // axis = 1 (identity axis, not scale)
+            [2., 0., 0., 3., 0.5, 0.],  // half-tie translate
+            [2., 1., 0., 3., 0., 0.],   // non-diagonal (skew)
+            [2., 0., 0.5, 3., 0., 0.],  // non-diagonal (skew other axis)
+        ]
     }
 
     #[test]

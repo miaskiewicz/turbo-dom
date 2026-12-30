@@ -4,6 +4,7 @@
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
   "scripts/canvas-pattern-arb-rotation-chrome-control.mjs": "e1996f1abd05e2b7ac800ea185294cf30d1d9a3263af962c90cddbef9edef38a",
+  "scripts/canvas-pattern-nonuniform-scale-chrome-control.mjs": "eeff63871ecf406829a5c74e831e719a3f81e5c4f744563713958f18e7ad5872",
   "scripts/dialog-backdrop-paint-order-chrome-control.mjs": "c9048770758da0b653d9a0c1e083f4c0661c77e690e10e97c7d88e798f3a3fe8",
   "scripts/canvas-pattern-smooth-partial-no-repeat-chrome-control.mjs": "b51aa771ce7346d34804ccd83ef6a11d6e711722d7debb432c22fa9387862a3f",
   "scripts/canvas-pattern-smoothing-chrome-control.mjs": "13e15021fc612ff6b0fa3085da0ecc22369241c6caa6eab746afa667a813ea23",
