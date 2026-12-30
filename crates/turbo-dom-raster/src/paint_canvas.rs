@@ -284,6 +284,52 @@ fn wider_repeating_shape_admits(
     // (arbitrary rotation, non-uniform integer scale, future increments).
     arb_rotation_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
         || nonuniform_scale_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+        || axis_reflection_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+}
+
+fn axis_reflection_repeating_admits(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+) -> bool {
+    // turbo-dom#672 axis-reflection increment: nearest sampling + REPEATING on
+    // both axes admits a diagonal matrix `[sx, 0, 0, sy, e, f]` where `|sx|`
+    // and `|sy|` are integer in 1..=16 and AT LEAST ONE is negative (so this
+    // branch is the SIGNED counterpart to `nonuniform_scale_repeating_admits`
+    // and `integer_pattern_scale`, neither of which accepts a negative axis;
+    // `half_turn_pattern_axes` already covers `[-1, 0, 0, -1]` through the
+    // right-angle branch and this predicate is a strict superset of it). A
+    // negative axis is a REFLECTION along that axis: the back-map coefficient
+    // flips sign, so `(u, v) = ((px + 0.5 - e) / sx, (py + 0.5 - f) / sy)`
+    // negates on the reflected axis before the `.floor()` + `rem_euclid(size)`
+    // tile wrap — Chrome 158's Skia pipeline negates the texel index with
+    // the axis before the same wrap, so the two match byte-for-byte. The
+    // f32 inverse coefficients `d / det`, `a / det` are exact for integer
+    // `a`, `d` because `det = a * d` is a small integer that f32 represents
+    // without loss. Smoothing stays rejected (the four-texel bilinear path
+    // still surfaces a half-tie at the mirrored seam); rotation / skew
+    // combined with a reflect would not be diagonal and the matrix predicate
+    // rejects it; non-repeating stays rejected because the OOB transparent-
+    // black term re-enters at the mirrored tile seam.
+    !smoothing
+        && repeats_both_axes
+        && axis_reflection_pattern_matrix(pattern)
+        && axis_reflection_pattern_matrix(combined)
+}
+
+fn axis_reflection_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    b == 0.0
+        && c == 0.0
+        && is_signed_integer_scale_axis(a)
+        && is_signed_integer_scale_axis(d)
+        && (a < 0.0 || d < 0.0)
+        && bounded_pattern_translation(e, f)
+}
+
+fn is_signed_integer_scale_axis(v: f32) -> bool {
+    let abs = v.abs();
+    (1.0..=16.0).contains(&abs) && abs.fract() == 0.0
 }
 
 fn nonuniform_scale_repeating_admits(
@@ -482,13 +528,16 @@ fn pattern_needs_explicit_sampler(pattern: &Pattern, alpha: f32, [a, b, c, d, e,
 fn linear_needs_explicit_sampler(a: f32, b: f32, c: f32, d: f32) -> bool {
     // True iff the linear [a,b,c,d] is admitted only via the arbitrary-rotation
     // branch of `supported_pattern_pair` — the tiny-skia `Pattern` shader's
-    // nearest sampler is byte-exact with Chrome 158 on identity, uniform integer
-    // scale and right-angle rotation (the paths already routed through it) but
-    // drifts on the fractional back-mapped positions an arbitrary rotation
-    // produces. The three cheap shapes short-circuit to `false`; everything else
-    // takes the explicit floor-nearest `pattern_fractional_alpha` sampler.
+    // nearest sampler is byte-exact with Chrome 158 on identity, POSITIVE
+    // uniform integer scale and right-angle rotation (the paths already routed
+    // through it) but drifts on the fractional back-mapped positions an
+    // arbitrary rotation produces. A reflection (negative integer scale) takes
+    // the explicit floor-nearest sampler too so a `[-s, 0, 0, -s]` mirrored
+    // uniform-scale lands on the same mirrored tile texel Chrome 158 picks.
+    // The three cheap shapes short-circuit to `false`; everything else takes
+    // the explicit floor-nearest `pattern_fractional_alpha` sampler.
     let identity = a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0;
-    let uniform_scale = b == 0.0 && c == 0.0 && a == d;
+    let uniform_scale = b == 0.0 && c == 0.0 && a == d && (2.0..=16.0).contains(&a);
     let right_angle = right_angle_pattern_axes(a, b, c, d);
     !(identity || uniform_scale || right_angle)
 }
@@ -1447,6 +1496,109 @@ mod tests {
     }
 
     #[test]
+    fn axis_reflection_admits_signed_diagonal_on_repeating_patterns() {
+        // turbo-dom#672 axis-reflection increment: nearest + REPEATING on both
+        // axes admits a diagonal `[sx, 0, 0, sy, e, f]` where `|sx|` and `|sy|`
+        // are integer in 1..=16 AND at least one is negative.
+        for matrix in axis_reflection_admitted_matrices() {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok(),
+                "axis reflection must admit {matrix:?}"
+            );
+        }
+        for matrix in axis_reflection_rejected_matrices() {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                "axis reflection must reject {matrix:?}"
+            );
+        }
+        // Repeats-both-axes gate: a single-axis repeat under reflection stays
+        // rejected (the OOB transparent-black term re-enters at the mirror seam).
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([-1., 0., 0., 1., 0., 0.], false)),
+            1.
+        )
+        .is_err());
+        // Smoothing + reflection stays rejected even on a repeating tile.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape([-1., 0., 0., 1., 0., 0.], true)),
+            1.
+        )
+        .is_err());
+        // Direct predicate checks: the signed-axis flavour and its helper.
+        assert!(axis_reflection_pattern_matrix([-1., 0., 0., 1., 0., 0.]));
+        assert!(axis_reflection_pattern_matrix([1., 0., 0., -1., 0., 0.]));
+        assert!(axis_reflection_pattern_matrix([-1., 0., 0., -1., 5., -7.]));
+        assert!(axis_reflection_pattern_matrix([-2., 0., 0., 3., 0., 0.]));
+        assert!(axis_reflection_pattern_matrix([4., 0., 0., -8., 1., 2.]));
+        assert!(axis_reflection_pattern_matrix([-16., 0., 0., -16., 0., 0.]));
+        // All-positive diagonals are the uniform / non-uniform branch's
+        // business, NOT this one.
+        assert!(!axis_reflection_pattern_matrix([1., 0., 0., 1., 0., 0.]));
+        assert!(!axis_reflection_pattern_matrix([2., 0., 0., 3., 0., 0.]));
+        // Out-of-range magnitude.
+        assert!(!axis_reflection_pattern_matrix([-17., 0., 0., 1., 0., 0.]));
+        assert!(!axis_reflection_pattern_matrix([1., 0., 0., -17., 0., 0.]));
+        // Fractional axis magnitude.
+        assert!(!axis_reflection_pattern_matrix([-2.5, 0., 0., 3., 0., 0.]));
+        assert!(!axis_reflection_pattern_matrix([-1.5, 0., 0., -1., 0., 0.]));
+        // Skew / non-diagonal.
+        assert!(!axis_reflection_pattern_matrix([-2., 1., 0., 3., 0., 0.]));
+        assert!(!axis_reflection_pattern_matrix([-1., 0., 0.5, 1., 0., 0.]));
+        // Half-tie translate stays rejected.
+        assert!(!axis_reflection_pattern_matrix([-1., 0., 0., 1., 0.5, 0.]));
+        assert!(!axis_reflection_pattern_matrix([-2., 0., 0., 3., 0., 0.5]));
+        // Helper: 1..=16 abs integer.
+        assert!(is_signed_integer_scale_axis(1.));
+        assert!(is_signed_integer_scale_axis(-1.));
+        assert!(is_signed_integer_scale_axis(16.));
+        assert!(is_signed_integer_scale_axis(-16.));
+        assert!(!is_signed_integer_scale_axis(0.));
+        assert!(!is_signed_integer_scale_axis(17.));
+        assert!(!is_signed_integer_scale_axis(-17.));
+        assert!(!is_signed_integer_scale_axis(1.5));
+        assert!(!is_signed_integer_scale_axis(-1.5));
+        // Linear router: a reflected uniform scale takes the explicit sampler
+        // (NOT tiny-skia's Pattern shader), so the floor-nearest path picks the
+        // mirrored tile texel byte-exact.
+        assert!(linear_needs_explicit_sampler(-2., 0., 0., -2.));
+        assert!(linear_needs_explicit_sampler(-1., 0., 0., 1.));
+        assert!(linear_needs_explicit_sampler(-3., 0., 0., 5.));
+        // Positive uniform scale 2..=16 keeps the short-circuit (byte-exact
+        // with tiny-skia today).
+        assert!(!linear_needs_explicit_sampler(2., 0., 0., 2.));
+        assert!(!linear_needs_explicit_sampler(16., 0., 0., 16.));
+        // half_turn is a right_angle — the router short-circuits on that.
+        assert!(!linear_needs_explicit_sampler(-1., 0., 0., -1.));
+    }
+
+    fn axis_reflection_admitted_matrices() -> [[f32; 6]; 8] {
+        [
+            [-1., 0., 0., 1., 0., 0.],     // pure x-reflect
+            [1., 0., 0., -1., 0., 0.],     // pure y-reflect
+            [-1., 0., 0., -1., 0., 0.],    // both-axis reflect (half-turn)
+            [-2., 0., 0., 3., 0., 0.],     // x-reflect + non-uniform scale
+            [4., 0., 0., -2., 1., -1.],    // y-reflect + non-uniform scale + translate
+            [-16., 0., 0., -2., 0., 0.],   // both-axis reflect + non-uniform scale
+            [-3., 0., 0., 1., 2., 0.],     // x-reflect + translate + unit y
+            [-1., 0., 0., 1., -10., 3.25], // pure x-reflect + fractional translate
+        ]
+    }
+
+    fn axis_reflection_rejected_matrices() -> [[f32; 6]; 6] {
+        [
+            [-2.5, 0., 0., 3., 0., 0.],   // fractional axis magnitude
+            [-17., 0., 0., 2., 0., 0.],   // out of range
+            [-1., 1., 0., 1., 0., 0.],    // non-diagonal (skew)
+            [-1., 0., 0.5, 1., 0., 0.],   // non-diagonal (skew other axis)
+            [-1., 0., 0., 1., 0.5, 0.],   // half-tie translate
+            [0., 0., 0., -1., 0., 0.],    // zero axis (not integer in 1..=16)
+        ]
+    }
+
+    #[test]
     fn pattern_readback_distinguishes_transparent_power_two_and_half_tie_alpha() {
         assert!(!pattern_readback_half_tie([0, 0, 0, 0]));
         assert!(!pattern_readback_half_tie([64, 32, 16, 128]));
@@ -1865,11 +2017,12 @@ mod tests {
         // turbo-dom#672 wave 4 widens smoothing admission to every v0.8.11-plus-wave-3
         // supported shape (integer scale 2..=16, right-angle rotation, fractional
         // non-half-tie translate). Fractional scale, arbitrary rotation and skew still
-        // reject under smoothing.
+        // reject under smoothing. Axis reflection (negative integer scale) is admitted
+        // at smoothing=false through `axis_reflection_repeating_admits` and is covered
+        // by `axis_reflection_admits_signed_diagonal_on_repeating_patterns`; it still
+        // rejects under smoothing, which is captured in its own test.
         for transform in [
             [17.0, 0.0, 0.0, 17.0, 0.0, 0.0],
-            [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
             [0.0, 1.0, -0.5, 0.0, 0.0, 0.0],
             [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
             [1.0, 0.0, 0.0, 1.0, 16_777_217.0, 0.0],
@@ -1880,6 +2033,16 @@ mod tests {
                 assert!(crate::canvas_ops_rgba(2, 2, &log).is_err());
                 assert!(crate::canvas_ops_png(2, 2, &log).is_err());
             }
+        }
+        // Axis reflection with smoothing=true stays rejected.
+        for transform in [
+            [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        ] {
+            let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":transform,"smoothing":true}});
+            let log = serde_json::json!([["fillRect", [0, 0, 1, 1], pattern]]).to_string();
+            assert!(crate::canvas_ops_rgba(2, 2, &log).is_err());
+            assert!(crate::canvas_ops_png(2, 2, &log).is_err());
         }
     }
 
