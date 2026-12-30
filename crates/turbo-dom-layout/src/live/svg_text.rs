@@ -522,9 +522,21 @@ fn simple_run(
     if !supported_run_style(text_style) {
         return None;
     }
-    let (x, y, transform) = run_coordinates(element)?;
     let size = run_font_size(text_style)?;
     let face = certified_run_face(text_style, fonts)?;
+    if let Some(textpath) = super::svg_textpath::text_has_only_textpath_child(element, style.tree.tree)
+    {
+        return super::svg_textpath::textpath_run(
+            style.tree.tree,
+            element,
+            textpath,
+            face,
+            size,
+            capture.document,
+            &capture.original_text,
+        );
+    }
+    let (x, y, transform) = run_coordinates(element)?;
     let pieces = run_pieces(style, element, face, size, capture, fonts)?;
     build_pieced_geometry(face, size, x, y, transform, &pieces)
 }
@@ -1722,5 +1734,214 @@ mod tests {
         assert!(parse_text_transform("matrix(1 0 1 1 0 0)").is_none());
         assert!(parse_text_transform("matrix(1 0 0 1 inf 0)").is_none());
         assert!(parse_text_transform("rotate(90, 50)").is_none());
+    }
+
+    /// Chrome 158 `<text><textPath href="#p">AB</textPath></text>` admission
+    /// cases (turbo-dom#667 batch 6, see `svg_textpath_chrome158.json`).
+    const TEXTPATH_FIXTURE: &str =
+        include_str!("../../tests/fixtures/svg_textpath_chrome158.json");
+
+    fn textpath_case(name: &str) -> serde_json::Value {
+        case_from(TEXTPATH_FIXTURE, name)
+    }
+
+    /// Apply a 2x2+translation affine to a local point, matching the
+    /// `[a b c d e f]` convention used by [`SvgTextSimpleGeometry::transform`].
+    fn apply_transform(m: [f64; 6], x: f64, y: f64) -> (f64, f64) {
+        (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
+    }
+
+    /// Verify that an admitted straight-line textPath run matches Chrome's
+    /// `getStartPositionOfChar` / `getEndPositionOfChar` for the named
+    /// fixture case. Chrome reports per-character positions as unrounded
+    /// cumulative advances along the path (the "hit end" the simple source
+    /// map also exposes), so we feed those through the geometry's transform
+    /// to reach the fixture's SVG-space positions.
+    fn assert_matches_textpath(markup: &str, case_name: &str) {
+        let case = textpath_case(case_name);
+        let (tree, runs) = captured(markup);
+        let text = tree.get_element_by_id("t").unwrap();
+        let (geometry, hit_ends) = runs.get(&source_id(DOCUMENT, text)).expect("admitted run");
+        let ctm = geometry.transform.expect("admitted textPath transform");
+        let fixture_chars = case["chars"].as_array().unwrap();
+        assert_eq!(
+            geometry.characters.len(),
+            fixture_chars.len(),
+            "{case_name} char count",
+        );
+        assert_eq!(hit_ends.len(), fixture_chars.len());
+        // Chrome's per-character textPath positions are the cumulative sum
+        // of each glyph's advance ceil-quantized to the 1/64 px grid, not
+        // the ceil of the unrounded cumulative cursor the stored
+        // `end_x`/`start_x` fields carry. Reconstruct the chain from the
+        // unrounded hit ends so the comparison matches `getStartPositionOfChar`.
+        let mut chain = Vec::with_capacity(hit_ends.len() + 1);
+        chain.push(0.0_f64);
+        let mut cumulative = 0.0_f64;
+        let mut previous = 0.0_f64;
+        for end in hit_ends {
+            let advance = end - previous;
+            let advance_quantized = (advance * 64.0).ceil() / 64.0;
+            cumulative += advance_quantized;
+            chain.push(cumulative);
+            previous = *end;
+        }
+        for (i, expected) in fixture_chars.iter().enumerate() {
+            let start_cursor = chain[i];
+            let end_cursor = chain[i + 1];
+            let (start_x, start_y) = apply_transform(ctm, start_cursor, 0.0);
+            let (end_x, end_y) = apply_transform(ctm, end_cursor, 0.0);
+            let fixture_start_x = expected["startX"].as_f64().unwrap();
+            let fixture_start_y = expected["startY"].as_f64().unwrap();
+            let fixture_end_x = expected["endX"].as_f64().unwrap();
+            let fixture_end_y = expected["endY"].as_f64().unwrap();
+            assert!(
+                (start_x - fixture_start_x).abs() < 1e-3,
+                "{case_name} char {i} startX = {start_x}, want {fixture_start_x}",
+            );
+            assert!(
+                (start_y - fixture_start_y).abs() < 1e-3,
+                "{case_name} char {i} startY = {start_y}, want {fixture_start_y}",
+            );
+            assert!(
+                (end_x - fixture_end_x).abs() < 1e-3,
+                "{case_name} char {i} endX = {end_x}, want {fixture_end_x}",
+            );
+            assert!(
+                (end_y - fixture_end_y).abs() < 1e-3,
+                "{case_name} char {i} endY = {end_y}, want {fixture_end_y}",
+            );
+        }
+    }
+
+    #[test]
+    fn admits_straight_horizontal_textpath_run() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p'>ABC</textPath></text></svg>",
+            "straight-horizontal",
+        );
+    }
+
+    #[test]
+    fn admits_straight_angled_textpath_run() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 100 L 310 40'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p'>ABC</textPath></text></svg>",
+            "straight-angled",
+        );
+    }
+
+    #[test]
+    fn admits_straight_vertical_textpath_run() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 100 10 L 100 300'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p'>ABC</textPath></text></svg>",
+            "straight-vertical-down",
+        );
+    }
+
+    #[test]
+    fn admits_textpath_with_numeric_start_offset() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p' startOffset='30'>ABC</textPath></text></svg>",
+            "straight-with-start-offset-number",
+        );
+    }
+
+    #[test]
+    fn admits_textpath_with_percent_start_offset() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 410 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p' startOffset='25%'>ABC</textPath></text></svg>",
+            "straight-with-start-offset-percent",
+        );
+    }
+
+    #[test]
+    fn admits_textpath_with_z_close() {
+        assert_matches_textpath(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50 Z'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p'>ABC</textPath></text></svg>",
+            "straight-with-z-close",
+        );
+    }
+
+    #[test]
+    fn rejects_textpath_with_method_stretch() {
+        let (tree, runs) = captured(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p' method='stretch'>ABC</textPath></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_textpath_with_broken_href() {
+        let (tree, runs) = captured(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#missing'>ABC</textPath></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_textpath_with_nested_tspan_child() {
+        let (tree, runs) = captured(
+            "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+             <text id=t style='font-family:Probe;font-size:20px'>\
+             <textPath href='#p'>A<tspan>B</tspan>C</textPath></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_textpath_whose_path_is_cubic_or_arc() {
+        for d in [
+            "M 10 50 C 100 10 300 10 400 50",
+            "M 10 100 A 100 100 0 0 1 210 100",
+            "M 10 50 L 100 50 M 200 100 L 400 100",
+        ] {
+            let markup = format!(
+                "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='{d}'/></defs>\
+                 <text id=t style='font-family:Probe;font-size:20px'>\
+                 <textPath href='#p'>ABC</textPath></text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "d={d} must be rejected",
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_textpath_with_text_length_or_length_adjust() {
+        for attrs in ["textLength='100'", "lengthAdjust='spacing'"] {
+            let markup = format!(
+                "<svg xmlns='http://www.w3.org/2000/svg'><defs><path id=p d='M 10 50 L 400 50'/></defs>\
+                 <text id=t style='font-family:Probe;font-size:20px'>\
+                 <textPath href='#p' {attrs}>ABC</textPath></text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "{attrs} must be rejected",
+            );
+        }
     }
 }
