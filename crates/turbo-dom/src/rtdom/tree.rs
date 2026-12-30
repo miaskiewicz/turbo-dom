@@ -605,8 +605,8 @@ mod popover_state;
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
 pub use frame_census::{
-    FrameCensus, FrameCensusEntry, FrameClip, FrameEpoch, FrameId, FrameRegistrationError,
-    FrameStatus, FrameUpdate, Origin,
+    FrameCensus, FrameCensusEntry, FrameClip, FrameEmbeddingBorder, FrameEpoch, FrameId,
+    FrameRegistrationError, FrameStatus, FrameUpdate, Origin,
 };
 pub use frame_census_stub_host::{FrameCensusStubHost, FrameEvent, FrameEventOutcome};
 pub use popover_state::PopoverKind;

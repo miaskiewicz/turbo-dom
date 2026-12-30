@@ -33,7 +33,8 @@ pub mod rtdom;
 
 pub use rtdom::node_ref::{DocumentExt, NodeRef};
 pub use rtdom::{
-    Dom, Event, FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEpoch,
+    Dom, Event, FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip,
+    FrameEmbeddingBorder, FrameEpoch,
     FrameEvent, FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate,
     Handle, Origin, ParseOptions, PopoverKind, Tree,
 };

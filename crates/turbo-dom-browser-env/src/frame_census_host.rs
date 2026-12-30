@@ -15,8 +15,9 @@
 //! `turbo_dom_parser::rtdom::*` directly.
 
 pub use turbo_dom_parser::{
-    FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEpoch, FrameEvent,
-    FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate, Origin,
+    FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEmbeddingBorder,
+    FrameEpoch, FrameEvent, FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus,
+    FrameUpdate, Origin,
 };
 
 /// The host API entry points available to a real browser-env embedder.

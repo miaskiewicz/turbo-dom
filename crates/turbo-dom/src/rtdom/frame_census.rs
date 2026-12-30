@@ -165,6 +165,32 @@ pub struct FrameClip {
     /// before use; when `false`, the clip is static (CSS `clip-path` or an
     /// `overflow: hidden` on a non-scrollable).
     pub from_scroll: bool,
+    /// Per-corner elliptical radii `[top_left, top_right, bottom_right,
+    /// bottom_left]` as `[rx, ry]` pairs in CSS pixels. All-zero means a
+    /// sharp rectangular clip; a non-zero corner clips to the
+    /// corresponding rounded rectangle (Chrome applies the iframe's own
+    /// `border-radius` + any ancestor `clip-path: inset(... round ...)`
+    /// where simple, miaskiewicz/turbo-dom#670).
+    pub radii: [[f64; 2]; 4],
+}
+
+/// An iframe's used border geometry in CSS pixels: physical widths plus
+/// per-corner radii. Chrome applies these as the clip edge at the
+/// `<iframe>` boundary — a rounded iframe clips its content rectangle at
+/// the border-radius corners, not at the padding box. A host that cannot
+/// decompose the radii (unsupported shape — `clip-path: polygon(…)`,
+/// `path()`) reports `radii: [[0.0, 0.0]; 4]` and the derivation falls
+/// back to a sharp rectangular clip (miaskiewicz/turbo-dom#670).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct FrameEmbeddingBorder {
+    /// Border widths `[top, right, bottom, left]` in CSS pixels. `0.0`
+    /// for a borderless iframe. Used to derive the content-box offset
+    /// inside the iframe's border box.
+    pub widths: [f64; 4],
+    /// Corner radii `[top_left, top_right, bottom_right, bottom_left]`;
+    /// each is an elliptical `[rx, ry]` pair in CSS pixels. All-zero
+    /// means a sharp rectangular border and no rounded content clip.
+    pub radii: [[f64; 2]; 4],
 }
 
 /// One frame's census record. See [`FrameCensus`] for the collection.
@@ -197,6 +223,32 @@ pub struct FrameCensusEntry {
     /// The frame's ancestor clip chain in root-frame coordinates, outermost
     /// first. Empty for the root frame; empty for a non-accessible frame.
     pub clip_chain: Vec<FrameClip>,
+    /// The iframe's border-box rectangle in the PARENT frame's content
+    /// coordinates, pre-transform and pre-scroll:
+    /// `[x, y, width, height]`. `None` for the root and for frames the
+    /// host has not yet observed. Set by the host to drive the derived
+    /// [`transform_from_root`] / [`clip_chain`] / [`root_viewport_coord`]
+    /// / [`scroll_mapping`] composition in [`Tree::derive_frame_geometry`].
+    pub local_embedding_rect: Option<[f64; 4]>,
+    /// The iframe element's own CSS `transform` matrix `[a, b, c, d, e, f]`
+    /// applied around the iframe's top-left after the embedding translation.
+    /// `None` = identity. Composes with every ancestor's transform in
+    /// [`Tree::derive_frame_geometry`].
+    pub local_transform: Option<[f64; 6]>,
+    /// The iframe's used border geometry (widths + corner radii). Drives
+    /// the content-box offset inside the border box and the local rounded
+    /// clip in the derived chain.
+    pub embedding_border: Option<FrameEmbeddingBorder>,
+    /// The frame's content-origin `(0, 0)` mapped to root-viewport
+    /// coordinates. `None` when no derivation has run OR the frame is
+    /// not accessible. Derived from [`transform_from_root`] by
+    /// [`Tree::derive_frame_geometry`].
+    pub root_viewport_coord: Option<[f64; 2]>,
+    /// The affine `[a, b, c, d, e, f]` that maps a point in this frame's
+    /// scrolled content coordinates to root-viewport coordinates. Equals
+    /// [`transform_from_root`] composed with the frame's `-scroll_offset`
+    /// translation. `None` when no derivation has run.
+    pub scroll_mapping: Option<[f64; 6]>,
 }
 
 impl FrameCensusEntry {
@@ -211,6 +263,11 @@ impl FrameCensusEntry {
             scroll_offset: Some([0.0, 0.0]),
             content_viewport_size: None,
             clip_chain: Vec::new(),
+            local_embedding_rect: None,
+            local_transform: None,
+            embedding_border: None,
+            root_viewport_coord: Some([0.0, 0.0]),
+            scroll_mapping: Some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
         }
     }
 
@@ -219,6 +276,8 @@ impl FrameCensusEntry {
         self.scroll_offset = None;
         self.content_viewport_size = None;
         self.clip_chain.clear();
+        self.root_viewport_coord = None;
+        self.scroll_mapping = None;
     }
 }
 
@@ -234,6 +293,14 @@ pub struct FrameUpdate {
     pub scroll_offset: Option<Option<[f64; 2]>>,
     pub content_viewport_size: Option<Option<[f64; 2]>>,
     pub clip_chain: Option<Vec<FrameClip>>,
+    /// The iframe's border-box rect in the parent frame's content
+    /// coordinates (`[x, y, width, height]`). Drives derivation in
+    /// [`Tree::derive_frame_geometry`].
+    pub local_embedding_rect: Option<Option<[f64; 4]>>,
+    /// The iframe's own CSS `transform` matrix (identity when `None`).
+    pub local_transform: Option<Option<[f64; 6]>>,
+    /// The iframe's border widths + corner radii.
+    pub embedding_border: Option<Option<FrameEmbeddingBorder>>,
 }
 
 /// The whole document's frame census at one point in time.
@@ -368,6 +435,11 @@ impl Tree {
             scroll_offset: None,
             content_viewport_size: None,
             clip_chain: Vec::new(),
+            local_embedding_rect: None,
+            local_transform: None,
+            embedding_border: None,
+            root_viewport_coord: None,
+            scroll_mapping: None,
         });
         self.frame_owners.insert(owner, id);
         self.bump();
@@ -417,6 +489,7 @@ impl Tree {
                 scroll_offset: Some(None),
                 content_viewport_size: Some(None),
                 clip_chain: Some(Vec::new()),
+                ..FrameUpdate::default()
             },
         )
     }
@@ -442,6 +515,7 @@ impl Tree {
                 scroll_offset: Some(None),
                 content_viewport_size: Some(None),
                 clip_chain: Some(Vec::new()),
+                ..FrameUpdate::default()
             },
         )
     }
@@ -460,35 +534,342 @@ impl Tree {
             .find_map(|(&h, &v)| (v == id).then_some(h))
     }
 
+    /// Derive each accessible frame's [`transform_from_root`], [`clip_chain`],
+    /// [`root_viewport_coord`] and [`scroll_mapping`] from the ancestor
+    /// chain of host-reported [`local_embedding_rect`] / [`local_transform`]
+    /// / [`embedding_border`] / [`scroll_offset`] inputs.
+    ///
+    /// The derivation is a bounded recompute: for every non-root entry
+    /// that has `local_embedding_rect` set (and whose parent has a
+    /// derived transform), it composes
+    ///
+    /// ```text
+    /// F.transform_from_root = P.transform_from_root
+    ///     * translate(-P.scroll)
+    ///     * translate(F.local_embedding_rect.xy)
+    ///     * F.local_transform
+    ///     * translate(F.embedding_border.left, F.embedding_border.top)
+    /// ```
+    ///
+    /// then sets `F.root_viewport_coord = (m.e, m.f)` and
+    /// `F.scroll_mapping = F.transform_from_root * translate(-F.scroll)`.
+    /// The clip chain is extended by one axial bounding-box clip around
+    /// the iframe's content box (border radii carried for a rounded
+    /// consumer); cross-origin frames still contribute a clip but do not
+    /// introduce descent inside the frame. Entries whose
+    /// `local_embedding_rect` is `None` are left untouched (the host-set
+    /// values stand), matching the pre-derivation contract.
+    ///
+    /// Returns whether anything changed. A change bumps the tree version
+    /// (so cached queries / cascades / layer stacks see the new values)
+    /// and advances the document epoch.
+    pub fn derive_frame_geometry(&mut self) -> bool {
+        derive_frame_geometry_impl(self)
+    }
+
     fn advance_frame_epoch(&mut self) -> FrameEpoch {
         self.next_frame_epoch = self.next_frame_epoch.saturating_add(1);
         FrameEpoch(self.next_frame_epoch)
     }
 }
 
+fn identity_matrix() -> [f64; 6] {
+    [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+}
+
+fn translate_matrix(tx: f64, ty: f64) -> [f64; 6] {
+    [1.0, 0.0, 0.0, 1.0, tx, ty]
+}
+
+fn mat_mul(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {
+    // 2D affine composed as a * b:
+    //   | a0 a2 a4 |   | b0 b2 b4 |
+    //   | a1 a3 a5 | * | b1 b3 b5 |
+    //   | 0  0  1  |   | 0  0  1  |
+    [
+        a[0] * b[0] + a[2] * b[1],
+        a[1] * b[0] + a[3] * b[1],
+        a[0] * b[2] + a[2] * b[3],
+        a[1] * b[2] + a[3] * b[3],
+        a[0] * b[4] + a[2] * b[5] + a[4],
+        a[1] * b[4] + a[3] * b[5] + a[5],
+    ]
+}
+
+fn apply_matrix(m: [f64; 6], p: [f64; 2]) -> [f64; 2] {
+    [
+        m[0] * p[0] + m[2] * p[1] + m[4],
+        m[1] * p[0] + m[3] * p[1] + m[5],
+    ]
+}
+
+// Snapshot of one entry's per-frame inputs; see `derive_frame_geometry_impl`.
+struct DeriveRow {
+    parent: Option<FrameId>,
+    status: FrameStatus,
+    scroll: Option<[f64; 2]>,
+    local_rect: Option<[f64; 4]>,
+    local_tx: Option<[f64; 6]>,
+    border: Option<FrameEmbeddingBorder>,
+}
+
+// One frame's derived outputs; see `derive_frame_geometry_impl`.
+#[derive(Clone)]
+struct DeriveOut {
+    transform: [f64; 6],
+    clip_chain: Vec<FrameClip>,
+    root_viewport_coord: [f64; 2],
+    scroll_mapping: Option<[f64; 6]>,
+}
+
+fn derive_frame_geometry_impl(tree: &mut Tree) -> bool {
+    use rustc_hash::{FxBuildHasher, FxHashMap};
+
+    let n = tree.frame_census.entries.len();
+    if n == 0 {
+        return false;
+    }
+    let mut id_to_idx: FxHashMap<FrameId, usize> =
+        FxHashMap::with_capacity_and_hasher(n, FxBuildHasher);
+    for (i, e) in tree.frame_census.entries.iter().enumerate() {
+        id_to_idx.insert(e.frame_id, i);
+    }
+
+    // Snapshot per-entry local inputs so the derivation does not aliased
+    // borrow the entries we are about to mutate.
+    let rows: Vec<DeriveRow> = tree
+        .frame_census
+        .entries
+        .iter()
+        .map(|e| DeriveRow {
+            parent: e.parent,
+            status: e.status,
+            scroll: e.scroll_offset,
+            local_rect: e.local_embedding_rect,
+            local_tx: e.local_transform,
+            border: e.embedding_border,
+        })
+        .collect();
+
+    let mut derived: Vec<Option<DeriveOut>> = vec![None; n];
+    for i in 0..n {
+        derived[i] = derive_one_row(&rows, &derived, &id_to_idx, i);
+    }
+
+    let census = Arc::make_mut(&mut tree.frame_census);
+    let mut changed = false;
+    for (i, slot) in derived.into_iter().enumerate() {
+        let Some(out) = slot else {
+            continue;
+        };
+        if commit_derived(&mut census.entries[i], out) {
+            changed = true;
+        }
+    }
+    if changed {
+        let new_epoch = FrameEpoch(tree.next_frame_epoch.saturating_add(1));
+        tree.next_frame_epoch = new_epoch.0;
+        let census = Arc::make_mut(&mut tree.frame_census);
+        census.document_epoch = new_epoch;
+        for entry in &mut census.entries {
+            entry.epoch = new_epoch;
+        }
+        tree.bump();
+    }
+    changed
+}
+
+fn derive_one_row(
+    rows: &[DeriveRow],
+    derived: &[Option<DeriveOut>],
+    id_to_idx: &rustc_hash::FxHashMap<FrameId, usize>,
+    i: usize,
+) -> Option<DeriveOut> {
+    let row = &rows[i];
+    if row.parent.is_none() {
+        let scroll = row.scroll.unwrap_or([0.0, 0.0]);
+        return Some(DeriveOut {
+            transform: identity_matrix(),
+            clip_chain: Vec::new(),
+            root_viewport_coord: [0.0, 0.0],
+            scroll_mapping: Some(translate_matrix(-scroll[0], -scroll[1])),
+        });
+    }
+    let parent_idx = row.parent.and_then(|p| id_to_idx.get(&p).copied())?;
+    let parent_out = derived[parent_idx].clone()?;
+    let rect = row.local_rect?;
+    let parent_scroll = rows[parent_idx].scroll.unwrap_or([0.0, 0.0]);
+    let local_tx = row.local_tx.unwrap_or_else(identity_matrix);
+    let border = row.border.unwrap_or_default();
+    let m = compose_frame_matrix(parent_out.transform, parent_scroll, rect, local_tx, border);
+    let local_clip = build_local_clip(m, rect, border);
+    let mut chain = parent_out.clip_chain.clone();
+    chain.push(local_clip);
+    let self_scroll = row.scroll.unwrap_or([0.0, 0.0]);
+    let scroll_mapping = if row.status.is_accessible() {
+        Some(mat_mul(m, translate_matrix(-self_scroll[0], -self_scroll[1])))
+    } else {
+        None
+    };
+    Some(DeriveOut {
+        transform: m,
+        clip_chain: chain,
+        root_viewport_coord: [m[4], m[5]],
+        scroll_mapping,
+    })
+}
+
+fn compose_frame_matrix(
+    parent_tx: [f64; 6],
+    parent_scroll: [f64; 2],
+    rect: [f64; 4],
+    local_tx: [f64; 6],
+    border: FrameEmbeddingBorder,
+) -> [f64; 6] {
+    let mut m = parent_tx;
+    m = mat_mul(m, translate_matrix(-parent_scroll[0], -parent_scroll[1]));
+    m = mat_mul(m, translate_matrix(rect[0], rect[1]));
+    m = mat_mul(m, local_tx);
+    mat_mul(m, translate_matrix(border.widths[3], border.widths[0]))
+}
+
+fn build_local_clip(m: [f64; 6], rect: [f64; 4], border: FrameEmbeddingBorder) -> FrameClip {
+    let content_w = (rect[2] - border.widths[1] - border.widths[3]).max(0.0);
+    let content_h = (rect[3] - border.widths[0] - border.widths[2]).max(0.0);
+    let corners = [
+        apply_matrix(m, [0.0, 0.0]),
+        apply_matrix(m, [content_w, 0.0]),
+        apply_matrix(m, [content_w, content_h]),
+        apply_matrix(m, [0.0, content_h]),
+    ];
+    let (min_x, max_x, min_y, max_y) = bbox(&corners);
+    FrameClip {
+        rect: [min_x, min_y, max_x - min_x, max_y - min_y],
+        from_scroll: false,
+        radii: border.radii,
+    }
+}
+
+fn commit_derived(entry: &mut FrameCensusEntry, out: DeriveOut) -> bool {
+    let mut changed = false;
+    if entry.transform_from_root != Some(out.transform) {
+        entry.transform_from_root = Some(out.transform);
+        changed = true;
+    }
+    if entry.clip_chain != out.clip_chain {
+        entry.clip_chain = out.clip_chain;
+        changed = true;
+    }
+    if entry.root_viewport_coord != Some(out.root_viewport_coord) {
+        entry.root_viewport_coord = Some(out.root_viewport_coord);
+        changed = true;
+    }
+    if entry.scroll_mapping != out.scroll_mapping {
+        entry.scroll_mapping = out.scroll_mapping;
+        changed = true;
+    }
+    changed
+}
+
+fn bbox(pts: &[[f64; 2]; 4]) -> (f64, f64, f64, f64) {
+    let (mut min_x, mut max_x) = (pts[0][0], pts[0][0]);
+    let (mut min_y, mut max_y) = (pts[0][1], pts[0][1]);
+    for p in pts.iter().skip(1) {
+        if p[0] < min_x {
+            min_x = p[0];
+        }
+        if p[0] > max_x {
+            max_x = p[0];
+        }
+        if p[1] < min_y {
+            min_y = p[1];
+        }
+        if p[1] > max_y {
+            max_y = p[1];
+        }
+    }
+    (min_x, max_x, min_y, max_y)
+}
+
 fn apply_patch(entry: &mut FrameCensusEntry, patch: FrameUpdate, epoch: FrameEpoch) {
     entry.epoch = epoch;
     let any_content = any_content_in_patch(&patch);
-    if let Some(origin) = patch.origin {
+    let FrameUpdate {
+        origin,
+        status,
+        transform_from_root,
+        scroll_offset,
+        content_viewport_size,
+        clip_chain,
+        local_embedding_rect,
+        local_transform,
+        embedding_border,
+    } = patch;
+    apply_identity_patch(entry, origin, status, any_content);
+    apply_derived_patch(
+        entry,
+        transform_from_root,
+        scroll_offset,
+        content_viewport_size,
+        clip_chain,
+    );
+    apply_local_patch(entry, local_embedding_rect, local_transform, embedding_border);
+}
+
+fn apply_identity_patch(
+    entry: &mut FrameCensusEntry,
+    origin: Option<Origin>,
+    status: Option<FrameStatus>,
+    any_content: bool,
+) {
+    if let Some(origin) = origin {
         entry.origin = origin;
     }
-    if let Some(status) = patch.status {
+    if let Some(status) = status {
         entry.status = status;
         if !status.is_accessible() && !any_content {
             entry.clear_content();
         }
     }
-    if let Some(tx) = patch.transform_from_root {
+}
+
+#[allow(clippy::option_option)]
+fn apply_derived_patch(
+    entry: &mut FrameCensusEntry,
+    transform_from_root: Option<Option<[f64; 6]>>,
+    scroll_offset: Option<Option<[f64; 2]>>,
+    content_viewport_size: Option<Option<[f64; 2]>>,
+    clip_chain: Option<Vec<FrameClip>>,
+) {
+    if let Some(tx) = transform_from_root {
         entry.transform_from_root = tx;
     }
-    if let Some(off) = patch.scroll_offset {
+    if let Some(off) = scroll_offset {
         entry.scroll_offset = off;
     }
-    if let Some(vp) = patch.content_viewport_size {
+    if let Some(vp) = content_viewport_size {
         entry.content_viewport_size = vp;
     }
-    if let Some(cc) = patch.clip_chain {
+    if let Some(cc) = clip_chain {
         entry.clip_chain = cc;
+    }
+}
+
+#[allow(clippy::option_option)]
+fn apply_local_patch(
+    entry: &mut FrameCensusEntry,
+    local_embedding_rect: Option<Option<[f64; 4]>>,
+    local_transform: Option<Option<[f64; 6]>>,
+    embedding_border: Option<Option<FrameEmbeddingBorder>>,
+) {
+    if let Some(rect) = local_embedding_rect {
+        entry.local_embedding_rect = rect;
+    }
+    if let Some(lt) = local_transform {
+        entry.local_transform = lt;
+    }
+    if let Some(bd) = embedding_border {
+        entry.embedding_border = bd;
     }
 }
 
@@ -599,6 +980,7 @@ mod tests {
             clip_chain: Some(vec![FrameClip {
                 rect: [0.0, 0.0, 400.0, 300.0],
                 from_scroll: false,
+                radii: [[0.0, 0.0]; 4],
             }]),
             ..FrameUpdate::default()
         };
@@ -626,6 +1008,7 @@ mod tests {
                 clip_chain: Some(vec![FrameClip {
                     rect: [0.0, 0.0, 200.0, 100.0],
                     from_scroll: false,
+                    radii: [[0.0, 0.0]; 4],
                 }]),
                 ..FrameUpdate::default()
             },
@@ -780,5 +1163,229 @@ mod tests {
         assert_eq!(e.status, FrameStatus::Detached);
         assert!(e.scroll_offset.is_none());
         assert!(e.clip_chain.is_empty());
+    }
+
+    fn accessible_commit(
+        tree: &mut Tree,
+        id: FrameId,
+        rect: [f64; 4],
+        local_tx: Option<[f64; 6]>,
+        border: Option<FrameEmbeddingBorder>,
+    ) {
+        tree.update_frame(
+            id,
+            FrameUpdate {
+                status: Some(FrameStatus::Accessible),
+                scroll_offset: Some(Some([0.0, 0.0])),
+                content_viewport_size: Some(Some([rect[2], rect[3]])),
+                local_embedding_rect: Some(Some(rect)),
+                local_transform: Some(local_tx),
+                embedding_border: Some(border),
+                ..FrameUpdate::default()
+            },
+        );
+    }
+
+    fn mat_close(a: [f64; 6], b: [f64; 6]) -> bool {
+        a.iter().zip(b.iter()).all(|(x, y)| (x - y).abs() < 1e-9)
+    }
+
+    #[test]
+    fn derive_plain_translate_composes_from_parent_scroll() {
+        // One iframe at (10, 20) inside the root. No parent scroll, no local
+        // transform, no border. transform_from_root = translate(10, 20).
+        let (mut tree, a, _b) = fixture();
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        accessible_commit(&mut tree, id, [10.0, 20.0, 400.0, 300.0], None, None);
+        assert!(tree.derive_frame_geometry());
+        let entry = tree.frame_census().entry(id).unwrap().clone();
+        assert!(mat_close(
+            entry.transform_from_root.unwrap(),
+            [1.0, 0.0, 0.0, 1.0, 10.0, 20.0],
+        ));
+        assert_eq!(entry.root_viewport_coord, Some([10.0, 20.0]));
+        assert!(mat_close(
+            entry.scroll_mapping.unwrap(),
+            [1.0, 0.0, 0.0, 1.0, 10.0, 20.0],
+        ));
+        assert_eq!(entry.clip_chain.len(), 1);
+        assert_eq!(entry.clip_chain[0].rect, [10.0, 20.0, 400.0, 300.0]);
+        assert!(!entry.clip_chain[0].from_scroll);
+    }
+
+    #[test]
+    fn derive_nested_rotated_composes_transforms() {
+        // Outer iframe rotated 90 degrees CW at (0, 0), inner iframe at
+        // (10, 20) inside the outer. Final transform: rotate(90) *
+        // translate(10, 20) = (-20, 10) in root coords.
+        let (mut tree, a, b) = fixture();
+        let outer = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        let inner = tree.register_frame(outer, b, Origin::Opaque).unwrap();
+        // rotate(90deg CW) matrix = [cos, sin, -sin, cos, 0, 0] = [0, 1, -1, 0, 0, 0]
+        accessible_commit(
+            &mut tree,
+            outer,
+            [0.0, 0.0, 400.0, 300.0],
+            Some([0.0, 1.0, -1.0, 0.0, 0.0, 0.0]),
+            None,
+        );
+        accessible_commit(&mut tree, inner, [10.0, 20.0, 100.0, 50.0], None, None);
+        tree.derive_frame_geometry();
+        let inner_e = tree.frame_census().entry(inner).unwrap().clone();
+        let m = inner_e.transform_from_root.unwrap();
+        // Content origin of the inner frame in root coords:
+        // rotate(90) applied to (10, 20) = (-20, 10).
+        assert!((m[4] - -20.0).abs() < 1e-9, "e = {}", m[4]);
+        assert!((m[5] - 10.0).abs() < 1e-9, "f = {}", m[5]);
+        assert_eq!(inner_e.root_viewport_coord, Some([m[4], m[5]]));
+        // The clip chain now has two entries: the outer and the inner.
+        assert_eq!(inner_e.clip_chain.len(), 2);
+    }
+
+    #[test]
+    fn derive_accounts_for_parent_scroll() {
+        let (mut tree, a, _b) = fixture();
+        // Set the root's scroll_offset first; then iframe at (0, 0).
+        tree.update_frame(
+            FrameId::root(),
+            FrameUpdate {
+                scroll_offset: Some(Some([50.0, 80.0])),
+                ..FrameUpdate::default()
+            },
+        );
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        accessible_commit(&mut tree, id, [0.0, 0.0, 200.0, 100.0], None, None);
+        tree.derive_frame_geometry();
+        let m = tree
+            .frame_census()
+            .entry(id)
+            .unwrap()
+            .transform_from_root
+            .unwrap();
+        // Child content origin in root viewport = (0 - 50, 0 - 80).
+        assert!((m[4] - -50.0).abs() < 1e-9);
+        assert!((m[5] - -80.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn derive_applies_embedding_border_to_content_box() {
+        let (mut tree, a, _b) = fixture();
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        // 10px uniform border, 20px radius top-left only.
+        let border = FrameEmbeddingBorder {
+            widths: [10.0, 10.0, 10.0, 10.0],
+            radii: [[20.0, 20.0], [0.0; 2], [0.0; 2], [0.0; 2]],
+        };
+        accessible_commit(
+            &mut tree,
+            id,
+            [0.0, 0.0, 400.0, 300.0],
+            None,
+            Some(border),
+        );
+        tree.derive_frame_geometry();
+        let entry = tree.frame_census().entry(id).unwrap().clone();
+        // Content origin = border-box origin + (border.left, border.top).
+        assert_eq!(entry.root_viewport_coord, Some([10.0, 10.0]));
+        // Clip rect: content box 380 x 280 at (10, 10).
+        assert_eq!(entry.clip_chain[0].rect, [10.0, 10.0, 380.0, 280.0]);
+        // Rounded corners carried through.
+        assert_eq!(entry.clip_chain[0].radii[0], [20.0, 20.0]);
+    }
+
+    #[test]
+    fn derive_cross_origin_keeps_mapping_but_no_scroll_mapping() {
+        let (mut tree, a, _b) = fixture();
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        tree.update_frame(
+            id,
+            FrameUpdate {
+                status: Some(FrameStatus::CrossOrigin),
+                local_embedding_rect: Some(Some([5.0, 5.0, 100.0, 100.0])),
+                ..FrameUpdate::default()
+            },
+        );
+        tree.derive_frame_geometry();
+        let entry = tree.frame_census().entry(id).unwrap().clone();
+        // Even though cross-origin, the transform is derived from the
+        // observable iframe box in the parent.
+        assert!(entry.transform_from_root.is_some());
+        assert_eq!(entry.root_viewport_coord, Some([5.0, 5.0]));
+        // scroll_mapping is None (we can't see inside a cross-origin frame).
+        assert!(entry.scroll_mapping.is_none());
+        // Clip chain still has the local iframe box so a hit-test outside
+        // the cross-origin frame doesn't escape.
+        assert_eq!(entry.clip_chain.len(), 1);
+    }
+
+    #[test]
+    fn derive_no_local_leaves_host_set_fields_alone() {
+        // A host that sets transform_from_root directly without providing
+        // local_embedding_rect keeps its value (backward compat path).
+        let (mut tree, a, _b) = fixture();
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        tree.update_frame(
+            id,
+            FrameUpdate {
+                status: Some(FrameStatus::Accessible),
+                transform_from_root: Some(Some([1.0, 0.0, 0.0, 1.0, 7.0, 7.0])),
+                scroll_offset: Some(Some([0.0, 0.0])),
+                content_viewport_size: Some(Some([100.0, 100.0])),
+                clip_chain: Some(vec![FrameClip {
+                    rect: [0.0, 0.0, 100.0, 100.0],
+                    from_scroll: false,
+                    radii: [[0.0, 0.0]; 4],
+                }]),
+                ..FrameUpdate::default()
+            },
+        );
+        assert!(!tree.derive_frame_geometry());
+        let entry = tree.frame_census().entry(id).unwrap().clone();
+        assert_eq!(
+            entry.transform_from_root,
+            Some([1.0, 0.0, 0.0, 1.0, 7.0, 7.0]),
+        );
+        assert_eq!(entry.clip_chain.len(), 1);
+    }
+
+    #[test]
+    fn derive_root_only_is_idempotent() {
+        // A root-only census derives to the same identity values; a
+        // second call reports no change.
+        let tree_arc = Tree::parse("<p>x</p>");
+        let mut tree = tree_arc;
+        assert!(!tree.derive_frame_geometry());
+        let root = tree.frame_census().root_entry().clone();
+        assert_eq!(root.root_viewport_coord, Some([0.0, 0.0]));
+        assert_eq!(
+            root.scroll_mapping,
+            Some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+        );
+    }
+
+    #[test]
+    fn derive_bumps_tree_version_and_epoch_on_change() {
+        let (mut tree, a, _b) = fixture();
+        let id = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        accessible_commit(&mut tree, id, [10.0, 10.0, 100.0, 100.0], None, None);
+        let v0 = tree.version;
+        let e0 = tree.frame_epoch();
+        assert!(tree.derive_frame_geometry());
+        assert!(tree.version > v0);
+        assert!(tree.frame_epoch().0 > e0.0);
     }
 }
