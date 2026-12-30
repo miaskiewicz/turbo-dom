@@ -1,0 +1,325 @@
+{
+  "about": "Chrome 158 parity cases for `LayoutSnapshot::svg_matrix_inverse` and `svg_matrix_decompose` (turbo-dom#667). Each case names a 2D affine `[a, b, c, d, e, f]`; `expected_inverse` is Chrome's `DOMMatrix.inverse()` (null when |det| < 1e-12, matching the task's singular rejection threshold), and `expected_decompose` applies the CSS Transforms 1 §B.2 2D unmatrix algorithm as implemented in Blink's `TransformationMatrix::Decompose2D`.",
+  "browser": "158.0.8127.88",
+  "generatedBy": "scripts/svg-matrix-ops-chrome-control.mjs",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "identity",
+      "input": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "pure_translate",
+      "input": [
+        1,
+        0,
+        0,
+        1,
+        50,
+        100
+      ],
+      "expected_inverse": [
+        1,
+        0,
+        0,
+        1,
+        -50,
+        -100
+      ],
+      "expected_decompose": {
+        "tx": 50,
+        "ty": 100,
+        "rotate_deg": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "pure_rotate_30",
+      "input": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.49999999999999994,
+        0.8660254037844387,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        0.8660254037844387,
+        -0.49999999999999994,
+        0.49999999999999994,
+        0.8660254037844387,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 29.999999999999996,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "pure_rotate_90",
+      "input": [
+        0,
+        1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        0,
+        -1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 90,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "pure_scale_nonuniform",
+      "input": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        0.5,
+        0,
+        0,
+        0.3333333333333333,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": 2,
+        "scale_y": 3,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "pure_scale_uniform",
+      "input": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        0.5,
+        0,
+        0,
+        0.5,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": 2,
+        "scale_y": 2,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "reflect_x",
+      "input": [
+        -1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        -1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": -1,
+        "scale_y": 1,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "skew_x_30",
+      "input": [
+        1,
+        0,
+        0.5773502691896257,
+        1,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        1,
+        0,
+        -0.5773502691896257,
+        1,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 29.999999999999996
+      }
+    },
+    {
+      "name": "translate_rotate_scale",
+      "input": [
+        1.4142135623730951,
+        1.414213562373095,
+        -2.1213203435596424,
+        2.121320343559643,
+        10,
+        20
+      ],
+      "expected_inverse": [
+        0.3535533905932738,
+        -0.2357022603955158,
+        0.35355339059327373,
+        0.23570226039551584,
+        -10.606601717798211,
+        -2.3570226039551585
+      ],
+      "expected_decompose": {
+        "tx": 10,
+        "ty": 20,
+        "rotate_deg": 45,
+        "scale_x": 2,
+        "scale_y": 3,
+        "skew_x_deg": 0
+      }
+    },
+    {
+      "name": "rotate30_skewx20",
+      "input": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.1847925309040953,
+        1.0480105209175399,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        1.0480105209175399,
+        -0.49999999999999994,
+        0.1847925309040953,
+        0.8660254037844387,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 29.999999999999996,
+        "scale_x": 1,
+        "scale_y": 1,
+        "skew_x_deg": 20
+      }
+    },
+    {
+      "name": "singular_zero_det",
+      "input": [
+        1,
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "expected_inverse": null,
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 45,
+        "scale_x": 1.4142135623730951,
+        "scale_y": 3.1401849173675503e-16,
+        "skew_x_deg": 89.99999999999999
+      }
+    },
+    {
+      "name": "near_singular",
+      "input": [
+        1,
+        0,
+        0,
+        1e-10,
+        0,
+        0
+      ],
+      "expected_inverse": [
+        1,
+        0,
+        0,
+        10000000000,
+        0,
+        0
+      ],
+      "expected_decompose": {
+        "tx": 0,
+        "ty": 0,
+        "rotate_deg": 0,
+        "scale_x": 1,
+        "scale_y": 1e-10,
+        "skew_x_deg": 0
+      }
+    }
+  ]
+}
