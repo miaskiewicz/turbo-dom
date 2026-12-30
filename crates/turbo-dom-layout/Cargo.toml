@@ -78,6 +78,10 @@ unicode-linebreak = "0.1.5"
 unicode-bidi = "0.3.18"
 taffy = { package = "turbo-dom-taffy", path = "../turbo-dom-taffy/crate", version = "=0.8.3", features = ["detailed_layout_info", "css-unit-flex"] }
 png = "0.18.1"
+# Recomputing the `PLTE` chunk CRC32 after we pad short palettes to Chrome 158's
+# clamped-last-entry semantics (turbo-dom#673). Already in the graph transitively
+# through `png`/`flate2`; the direct pin keeps the padder honest.
+crc32fast = "1"
 jpeg-decoder = { version = "0.3.2", default-features = false }
 encoding_rs = "0.8"
 # `svg-rasterize` feature only. `default-features = false` drops `system-fonts` (the only

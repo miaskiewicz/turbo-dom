@@ -2823,6 +2823,7 @@ version = "0.8.11"
 dependencies = [
  "core-foundation",
  "core-text",
+ "crc32fast",
  "cssparser",
  "encoding_rs",
  "hyphenation",
