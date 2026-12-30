@@ -661,6 +661,16 @@ fn admits_sixteen_bit(scan: &PngScan) -> bool {
     match (scan.bit_depth, scan.color_type) {
         (Some(16), Some(2)) => !scan.trns_seen,
         (Some(16), Some(4 | 6)) => true,
+/// 16-bit admission (turbo-dom#673 batch 2 widened in wave 4): Gray16 opaque
+/// (`color type 0` without `tRNS`), RGB16 without `tRNS` (`color type 2`) and
+/// RGBA16 (`color type 6`) admit. Gray16 with a `tRNS` key, grey-alpha 16,
+/// indexed16 (not spec-valid but handled defensively) and RGB16 with a
+/// `tRNS` key stay rejected before the png crate sees them. 8-bit (and
+/// lower) inputs are always admitted at this gate.
+fn admits_sixteen_bit(scan: &PngScan) -> bool {
+    match (scan.bit_depth, scan.color_type) {
+        (Some(16), Some(0 | 2)) => !scan.trns_seen,
+        (Some(16), Some(6)) => true,
         (Some(16), _) => false,
         _ => true,
     }
@@ -803,6 +813,10 @@ impl PngFrame {
 /// the luma replicated into R, G and B; no alpha is opaque. Gray16 stays
 /// rejected by [`admits_sixteen_bit`], and GA16 is reduced to GA8 by
 /// `STRIP_16` before this runs, so the input is always 8-bit here.
+/// the luma replicated into R, G and B; no alpha is opaque. Gray16 opaque is
+/// admitted by [`admits_sixteen_bit`] and reaches this cast with its high byte
+/// already stripped by `STRIP_16`, byte-identical to Chrome 158's Blink
+/// pipeline (ISO 15948 \u{a7}12.5).
 fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
     [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
@@ -1632,7 +1646,18 @@ mod format_tests {
             };
             assert!(admits_sixteen_bit(&scan), "bd={bd} ct={ct}");
         }
-        // 16-bit admission: only RGB16 without tRNS, and RGBA16.
+        // 16-bit admission: Gray16 opaque, RGB16 without tRNS, and RGBA16.
+        let gray = PngScan {
+            bit_depth: Some(16),
+            color_type: Some(0),
+            ..PngScan::default()
+        };
+        assert!(admits_sixteen_bit(&gray));
+        let gray_trns = PngScan {
+            trns_seen: true,
+            ..gray
+        };
+        assert!(!admits_sixteen_bit(&gray_trns));
         let rgb = PngScan {
             bit_depth: Some(16),
             color_type: Some(2),
@@ -1650,10 +1675,10 @@ mod format_tests {
             ..PngScan::default()
         };
         assert!(admits_sixteen_bit(&rgb_alpha));
-        // Gray16 (color type 0), grey-alpha 16 (4) and indexed16 (3, not
-        // spec-valid) are all rejected. An IHDR-less scan admits by default
-        // so the rest of the decode pipeline can refuse it on its own terms.
-        for ct in [0u8, 3, 4] {
+        // Grey-alpha 16 (4) and indexed16 (3, not spec-valid) stay rejected.
+        // An IHDR-less scan admits by default so the rest of the decode
+        // pipeline can refuse it on its own terms.
+        for ct in [3u8, 4] {
             let scan = PngScan {
                 bit_depth: Some(16),
                 color_type: Some(ct),
@@ -1687,18 +1712,30 @@ mod format_tests {
     }
 
     #[test]
-    fn png_frame_decode_rejects_gray16_grayalpha16_and_rgb16_with_trns() {
-        for id in ["gray16_small", "rgb16_trns_small"] {
-            let path = format!(
-                "{}/tests/fixtures/images/png_16bit/{id}.png",
-                env!("CARGO_MANIFEST_DIR")
-            );
-            let bytes = std::fs::read(&path).expect("fixture");
-            assert!(
-                PngFrame::decode(&bytes, PngBudget::ImageCrate).is_none(),
-                "{id}: must reject"
-            );
-        }
+    fn png_frame_decode_admits_gray16_opaque_and_rejects_rgb16_with_trns() {
+        // Gray16 opaque: the `STRIP_16` output is 8-bit luma per pixel; Chrome
+        // 158's CanvasImageSource matches the high-byte strip (turbo-dom#673
+        // wave 4 widening).
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/images/png_16bit/gray16_small.png"
+        ))
+        .expect("fixture");
+        let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("gray16 admits");
+        assert_eq!((frame.width, frame.height), (2, 2));
+        assert_eq!(frame.color, PngColor::Gray);
+        // GRAY16 fixture carries high bytes 0x12, 0x56, 0x9A, 0xFE.
+        assert_eq!(frame.samples, vec![0x12, 0x56, 0x9A, 0xFE]);
+        // RGB16 carrying a `tRNS` key stays rejected.
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/images/png_16bit/rgb16_trns_small.png"
+        ))
+        .expect("fixture");
+        assert!(
+            PngFrame::decode(&bytes, PngBudget::ImageCrate).is_none(),
+            "rgb16_trns_small: must reject"
+        );
     }
 
     // ---- Chrome 158 `CanvasImageSource` SVG `data:` URI admission ---------
