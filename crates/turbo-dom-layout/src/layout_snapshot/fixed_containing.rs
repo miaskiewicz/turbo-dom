@@ -10138,7 +10138,9 @@ mod tests {
     // array: `(container-width, container-height, per-item (basis, grow))`.
     // Every item carries `width:40px;height:40px` plus the literal flex
     // longhands below. Owner is the probe's `owner` index.
-    fn wrap_reverse_scenarios() -> Vec<(f32, f32, Vec<(f32, u32)>)> {
+    type WrapReverseScenario = (f32, f32, Vec<(f32, u32)>);
+
+    fn wrap_reverse_scenarios() -> Vec<WrapReverseScenario> {
         fn uniform(count: usize, basis: f32, grow: u32) -> Vec<(f32, u32)> {
             (0..count).map(|_| (basis, grow)).collect()
         }
@@ -10165,7 +10167,7 @@ mod tests {
     }
 
     fn wrap_reverse_row(
-        scenario: &(f32, f32, Vec<(f32, u32)>),
+        scenario: &WrapReverseScenario,
         direction: &str,
         owner: usize,
     ) -> crate::style::StyledElement {
@@ -10181,9 +10183,9 @@ mod tests {
                  flex-basis:{basis}px;flex-grow:{grow}"
             );
             if i == owner {
-                let owned = format!("{base};transform:translate(1px,2px)");
+                let owner_css = format!("{base};transform:translate(1px,2px)");
                 children.push(StyledNode::Element(styled_box(
-                    &owned,
+                    &owner_css,
                     vec![fixed_leaf.clone()],
                 )));
             } else {

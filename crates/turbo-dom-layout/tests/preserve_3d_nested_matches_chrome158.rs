@@ -152,38 +152,54 @@ fn build_function(name: &str, args: &[&str]) -> Option<Preserve3dMat4x4> {
         .or_else(|| build_perspective(name, args))
 }
 
+fn build_translate_2d(args: &[&str]) -> Option<Preserve3dMat4x4> {
+    let x = parse_px(args.first()?)?;
+    let y = parse_px(args.get(1).copied().unwrap_or("0"))?;
+    Some(translate3d(x, y, 0.0))
+}
+
+fn build_translate_3d(args: &[&str]) -> Option<Preserve3dMat4x4> {
+    let x = parse_px(args.first()?)?;
+    let y = parse_px(args.get(1)?)?;
+    let z = parse_px(args.get(2)?)?;
+    Some(translate3d(x, y, z))
+}
+
 fn build_translate(name: &str, args: &[&str]) -> Option<Preserve3dMat4x4> {
     match name {
-        "translate" => {
-            let x = parse_px(args.first()?)?;
-            let y = parse_px(args.get(1).copied().unwrap_or("0"))?;
-            Some(translate3d(x, y, 0.0))
-        }
-        "translate3d" => {
-            let x = parse_px(args.first()?)?;
-            let y = parse_px(args.get(1)?)?;
-            let z = parse_px(args.get(2)?)?;
-            Some(translate3d(x, y, z))
-        }
+        "translate" => build_translate_2d(args),
+        "translate3d" => build_translate_3d(args),
         _ => None,
     }
 }
 
+fn build_scale_2d(args: &[&str]) -> Option<Preserve3dMat4x4> {
+    let x = parse_num(args.first()?)?;
+    let y = args.get(1).copied().map_or(Some(x), parse_num)?;
+    Some(scale3d(x, y, 1.0))
+}
+
+fn build_scale_3d(args: &[&str]) -> Option<Preserve3dMat4x4> {
+    let x = parse_num(args.first()?)?;
+    let y = parse_num(args.get(1)?)?;
+    let z = parse_num(args.get(2)?)?;
+    Some(scale3d(x, y, z))
+}
+
 fn build_scale(name: &str, args: &[&str]) -> Option<Preserve3dMat4x4> {
     match name {
-        "scale" => {
-            let x = parse_num(args.first()?)?;
-            let y = args.get(1).copied().map_or(Some(x), parse_num)?;
-            Some(scale3d(x, y, 1.0))
-        }
-        "scale3d" => {
-            let x = parse_num(args.first()?)?;
-            let y = parse_num(args.get(1)?)?;
-            let z = parse_num(args.get(2)?)?;
-            Some(scale3d(x, y, z))
-        }
+        "scale" => build_scale_2d(args),
+        "scale3d" => build_scale_3d(args),
         _ => None,
     }
+}
+
+fn build_rotate_3d(args: &[&str]) -> Option<Preserve3dMat4x4> {
+    let x = parse_num(args.first()?)?;
+    let y = parse_num(args.get(1)?)?;
+    let z = parse_num(args.get(2)?)?;
+    let angle = parse_angle(args.get(3)?)?;
+    Some(rotate_axis(x, y, z, angle))
 }
 
 fn build_rotate(name: &str, args: &[&str]) -> Option<Preserve3dMat4x4> {
@@ -191,13 +207,7 @@ fn build_rotate(name: &str, args: &[&str]) -> Option<Preserve3dMat4x4> {
         "rotate" => Some(rotate_z(parse_angle(args.first()?)?)),
         "rotatex" => Some(rotate_x(parse_angle(args.first()?)?)),
         "rotatey" => Some(rotate_y(parse_angle(args.first()?)?)),
-        "rotate3d" => {
-            let x = parse_num(args.first()?)?;
-            let y = parse_num(args.get(1)?)?;
-            let z = parse_num(args.get(2)?)?;
-            let angle = parse_angle(args.get(3)?)?;
-            Some(rotate_axis(x, y, z, angle))
-        }
+        "rotate3d" => build_rotate_3d(args),
         _ => None,
     }
 }
