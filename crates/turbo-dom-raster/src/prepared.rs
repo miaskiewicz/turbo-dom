@@ -940,3 +940,7 @@ mod retained_arc_boundary_units {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "prepared_public_clip_gap_tests.rs"]
+mod prepared_public_clip_gap_tests;

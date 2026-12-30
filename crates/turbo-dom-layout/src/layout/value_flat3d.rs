@@ -499,7 +499,7 @@ mod used_inverse_tests {
     fn affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision() {
         assert_eq!(css_number("1e100"), Some(f64::from(f32::MAX)));
         assert_eq!(css_number("-1e100"), Some(-f64::from(f32::MAX)));
-        assert_eq!(css_number("1.0000000001"), Some(1.0000000001));
+        assert_eq!(css_number("1.0000000001"), Some(1.000_000_000_1));
         assert_eq!(css_number("calc(2 + 3)"), Some(5.));
         assert_eq!(css_number("calc(1e100 / 1e99)"), None);
         assert_eq!(css_number("not-a-number"), None);
@@ -514,7 +514,7 @@ mod used_inverse_tests {
         assert_eq!(explicit[10], 1e-20);
         assert_ne!(primitive[10], explicit[10]);
         let matrix = list4("matrix(1.0000000001,0,0,1,0,0)", 16., [100., 80.]).unwrap();
-        assert_eq!(matrix[0], 1.0000000001);
+        assert_eq!(matrix[0], 1.000_000_000_1);
         assert_eq!(
             list4("scale(1.0000000001)", 16., [100., 80.]).unwrap()[0],
             1.

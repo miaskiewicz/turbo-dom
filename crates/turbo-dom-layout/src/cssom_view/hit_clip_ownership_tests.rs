@@ -704,7 +704,7 @@ fn planar_3d_preserve_depth_does_not_guess_hit_order() {
             );
             let measured: Value = serde_json::from_slice(RAW).unwrap();
             assert_eq!(measured["cases"][2]["html"], html);
-            let (snapshot, _) = result
+            let (snapshot, ()) = result
                 .as_ref()
                 .expect("proved flat-depth case remains supported");
             let target = tree.query_selector("body > div > div").unwrap();

@@ -90,3 +90,75 @@ fn affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit() {
         });
     }
 }
+
+fn count_images(fragment: &Fragment) -> usize {
+    usize::from(matches!(fragment.content, FragmentContent::Image(_)))
+        + fragment.children.iter().map(count_images).sum::<usize>()
+}
+
+#[test]
+fn affine_flat_3d_real_marker_and_static_image_paths_keep_finite_layout() {
+    struct Pixel;
+    impl crate::ImageResolver for Pixel {
+        fn resolve(&self, name: &str) -> Option<&[u8]> {
+            (name == "pixel")
+                .then_some(include_bytes!("../../tests/fixtures/svg-raster/pixel.png").as_slice())
+        }
+    }
+    let tree = turbo_dom::Tree::parse("<body><t-marker style='display:block'></t-marker><img src=pixel style='display:block;width:12px;height:8px'><img src=pixel style='display:block;width:12px;height:8px;transform:translate(2px,3px)'><img src=missing style='display:block;width:9px;height:6px;transform:translate(2px,3px)'></body>");
+    let classify = |name: &str| {
+        (name == "t-marker").then_some(crate::MarkerKind {
+            id: 8,
+            inline: false,
+        })
+    };
+    let input = crate::style::StyleInput {
+        view: crate::style::TreeView::new(&tree).markers(&classify),
+        roots: crate::style::Roots::Document,
+    };
+    let cascade = crate::build_cascade(
+        "",
+        "html,body{display:block;margin:0}head{display:none}",
+        crate::style::TokenSet::default(),
+    );
+    let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+    let root = super::super::boxgen::build_box_tree(&styled);
+    let mut markers = 0;
+    assert!(inspect_flat_tree(&root, |box_| {
+        if matches!(box_.kind, BoxKind::Marker(_)) {
+            markers += 1;
+            assert!(queue_flat_children(box_, &mut Vec::new(), 0));
+        }
+        true
+    }));
+    assert_eq!(markers, 1);
+    let fonts = crate::test_support::fixture_fonts();
+    let images = crate::ImageCtx {
+        resolver: &Pixel,
+        body_height: None,
+    };
+    let galley =
+        crate::layout_with_images(&styled, 320., &fonts, &images, &mut Diagnostics::default());
+    assert!(galley.width.is_finite() && galley.height.is_finite());
+    assert_eq!(count_images(&galley), 2);
+}
+
+#[test]
+fn affine_flat_3d_orthogonal_extent_uses_real_vertical_box_tree() {
+    inspect_document(
+        "<div style='display:block;writing-mode:vertical-rl;height:30px'>X</div>",
+        |root| {
+            let fonts = crate::test_support::fixture_fonts();
+            let mut measured = 0;
+            assert!(inspect_flat_tree(root, |box_| {
+                if box_.style.get("writing-mode") == Some("vertical-rl") {
+                    let extent = super::super::writing::orthogonal_extent(box_, &fonts);
+                    assert!(extent.is_finite() && extent > 0.);
+                    measured += 1;
+                }
+                true
+            }));
+            assert!(measured > 0);
+        },
+    );
+}

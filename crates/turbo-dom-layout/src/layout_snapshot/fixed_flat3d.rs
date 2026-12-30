@@ -103,7 +103,7 @@ fn owner_box(style: &ComputedStyle) -> bool {
 pub(super) fn owner(style: &ComputedStyle) -> bool {
     context_style(style)
         && uses_depth(style)
-        && functions(style)
+        // Non-initial depth already requires functions in context_style.
         && owner_box(style)
         && style
             .get("transform-origin")
@@ -221,5 +221,81 @@ mod used_number_policy_tests {
         assert!(functions(&depth));
         assert!(functions(&clamped));
         assert!(!context_style(&clamped));
+    }
+}
+
+#[cfg(test)]
+mod final_flat_3d_budget_gap_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_enabled_rejects_actual_257_root_forest_before_source_walk() {
+        let tree = turbo_dom::Tree::parse(&format!("<body>{}</body>", "<div></div>".repeat(257)));
+        let roots = tree.get_elements_by_tag_name("div");
+        assert_eq!(roots.len(), 257);
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree),
+            roots: crate::style::Roots::Detached(&roots),
+        };
+        let cascade = crate::build_cascade(
+            "",
+            "div{display:block;width:8px;height:6px;transform:rotateX(0deg)}",
+            crate::style::TokenSet::default(),
+        );
+        let nodes = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let identities: Vec<_> = roots
+            .iter()
+            .enumerate()
+            .map(|(index, source)| SourceIdentity {
+                id: SourceId(u64::from(source.raw())),
+                path: vec![index],
+            })
+            .collect();
+        assert_eq!(nodes.len(), 257);
+        assert!(!enabled(&nodes, &identities));
+    }
+}
+
+#[cfg(test)]
+mod final_flat_3d_source_gap_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_clip_context_cannot_bless_uncascaded_style() {
+        let tree = turbo_dom::Tree::parse("<div></div>");
+        let roots = tree.get_elements_by_tag_name("div");
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree),
+            roots: crate::style::Roots::Detached(&roots),
+        };
+        let cascade = crate::build_cascade(
+            "",
+            "div{display:block;width:8px;height:6px;transform:rotateX(0deg)}",
+            crate::style::TokenSet::default(),
+        );
+        let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let StyledNode::Element(element) = &styled[0] else {
+            panic!("real div")
+        };
+        assert!(context_style(&element.style));
+        let borrowed = ComputedStyle::from_pairs([("transform", "rotateX(0deg)")])
+            .with_native_clip_context_from(&element.style, 1.);
+        assert!(borrowed.has_html_clip_reference());
+        assert!(!borrowed.has_cascade_provenance());
+        assert!(!context_style(&borrowed));
+        let css = format!(
+            "div{{--chunk:'{}';{}}}",
+            "a".repeat(8190),
+            "content:var(--chunk);".repeat(513)
+        );
+        let cascade = crate::build_cascade("", &css, crate::style::TokenSet::default());
+        let failed = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let StyledNode::Element(element) = &failed[0] else {
+            panic!("real div")
+        };
+        assert!(element.style.has_html_clip_reference());
+        assert!(element.style.has_cascade_provenance());
+        assert!(element.style.has_variable_error());
+        assert!(!context_style(&element.style));
     }
 }

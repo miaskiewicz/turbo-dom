@@ -66,7 +66,7 @@ fn verify_controls(data: &Value, probe: &[u8]) {
         let hits = case["targetHits"].as_array().unwrap();
         assert_eq!(points.len(), 192);
         assert_eq!(hits.len(), 192);
-        assert!(hits.iter().all(|hit| hit.is_boolean()));
+        assert!(hits.iter().all(serde_json::Value::is_boolean));
         positives += hits.iter().filter(|hit| *hit == true).count();
         negatives += hits.iter().filter(|hit| *hit == false).count();
         let rects = case["rects"].as_object().unwrap();

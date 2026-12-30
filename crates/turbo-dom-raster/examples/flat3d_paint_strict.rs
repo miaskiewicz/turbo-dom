@@ -194,7 +194,7 @@ fn main() {
         Some("embedded") => embedded_matrix3d_static_paint_matches_all_chrome_pixels(),
         Some("original3d") => affine_flat_3d_static_paint_compares_complete_chrome_frames(),
         Some("serialized2d") => {
-            affine_flat_3d_serialized_2d_replay_compares_complete_chrome_frames()
+            affine_flat_3d_serialized_2d_replay_compares_complete_chrome_frames();
         }
         _ => panic!("choose embedded, original3d or serialized2d; known failures stay nonzero"),
     }

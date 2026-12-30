@@ -260,7 +260,7 @@ pub(crate) struct WillChangeCertificate {
 /// Classify newly modeled 3D transform paint forms on one computed style.
 /// Matrix3d, rotateX/Y/3d, translateZ, scaleZ and perspective functions are
 /// unavailable; translate3d/scale3d retain the existing literal planar grammar.
-/// RotateZ and pure 2D functions retain their existing contract. This does not
+/// `RotateZ` and pure 2D functions retain their existing contract. This does not
 /// classify individual transforms, the perspective property, or every legacy
 /// paint limitation. False is not a general CSS or browser-pixel certificate.
 #[must_use]
@@ -1447,5 +1447,126 @@ mod focused_context_budget_tests {
                 assert_eq!(context.len(), 10_000);
             }
         }
+    }
+}
+
+#[cfg(test)]
+#[path = "native_hit_public_input_gap_tests.rs"]
+mod native_hit_public_input_gap_tests;
+
+#[cfg(test)]
+mod final_flat_3d_real_source_gap_tests {
+    use super::*;
+
+    fn identities(nodes: &[StyledNode], path: &mut Vec<usize>, out: &mut Vec<SourceIdentity>) {
+        for (index, node) in nodes.iter().enumerate() {
+            path.push(index);
+            let source = match node {
+                StyledNode::Element(element) => element.source,
+                StyledNode::Text(text) => text.source,
+            };
+            if let Some(source) = source {
+                out.push(SourceIdentity {
+                    id: SourceId(u64::from(source.raw())),
+                    path: path.clone(),
+                });
+            }
+            if let StyledNode::Element(element) = node {
+                identities(&element.children, path, out);
+            }
+            path.pop();
+        }
+    }
+
+    #[test]
+    fn affine_flat_3d_optional_hidden_identity_retains_explicit_missing_proof_error() {
+        let tree = turbo_dom::Tree::parse("<body><div id=owner></div><div id=hidden></div></body>");
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree),
+            roots: crate::style::Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "html,body{display:block;margin:0}head{display:none}#owner{display:block;width:20px;height:12px;transform:rotateX(0deg)}#hidden{display:none}", crate::style::TokenSet::default());
+        let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let mut ids = Vec::new();
+        identities(&styled, &mut Vec::new(), &mut ids);
+        let hidden = tree.get_element_by_id("hidden").unwrap();
+        ids.retain(|entry| entry.id != SourceId(u64::from(hidden.raw())));
+        let fonts = crate::test_support::fixture_fonts();
+        let images = crate::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 320.,
+            height: 240.,
+            fonts: &fonts,
+            images: &images,
+        };
+        let snapshot = snapshot_html_styled_tree_with_native_text(
+            &styled,
+            &ids,
+            &NativeTextOptions {
+                original_text: &[],
+                svg_viewports: &[],
+                layout_scale: 1.,
+            },
+            &inputs,
+            &mut crate::Diagnostics::default(),
+        )
+        .unwrap();
+        assert!(snapshot.has_unavailable_3d_transform_paint());
+        assert_eq!(
+            snapshot.verify_flat_3d_styles(&std::collections::BTreeMap::new()),
+            Err("flat 3D source evidence missing".into())
+        );
+    }
+
+    #[test]
+    fn affine_flat_3d_real_marker_tags_are_captured_without_forging_proofs() {
+        let tree = turbo_dom::Tree::parse(
+            "<body><div id=owner></div><t-marker style='display:block'></t-marker></body>",
+        );
+        let classify = |name: &str| {
+            (name == "t-marker").then_some(crate::MarkerKind {
+                id: 7,
+                inline: false,
+            })
+        };
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree).markers(&classify),
+            roots: crate::style::Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "html,body{display:block;margin:0}head{display:none}#owner{display:block;width:20px;height:12px;transform:rotateX(0deg)}", crate::style::TokenSet::default());
+        let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let mut ids = Vec::new();
+        identities(&styled, &mut Vec::new(), &mut ids);
+        let fonts = crate::test_support::fixture_fonts();
+        let images = crate::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 320.,
+            height: 240.,
+            fonts: &fonts,
+            images: &images,
+        };
+        let snapshot = snapshot_html_styled_tree_with_native_text(
+            &styled,
+            &ids,
+            &NativeTextOptions {
+                original_text: &[],
+                svg_viewports: &[],
+                layout_scale: 1.,
+            },
+            &inputs,
+            &mut crate::Diagnostics::default(),
+        )
+        .unwrap();
+        assert!(snapshot.has_unavailable_3d_transform_paint());
+        assert!(snapshot
+            .fragments()
+            .iter()
+            .any(|fragment| fragment.kind == GeometryKind::Marker));
     }
 }

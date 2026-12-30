@@ -7346,3 +7346,20 @@ mod flat_numeric_policy_tests {
         assert!(!establishes_transform_with_flat_evidence(&style, false));
     }
 }
+
+#[cfg(test)]
+mod final_flat_3d_grammar_gap_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_function_grammar_rejects_non_css_whitespace_and_unknown_names() {
+        for numbers in [
+            TransformNumbers::LegacyFiniteF32,
+            TransformNumbers::CertifiedCssNumber,
+        ] {
+            assert!(!valid_function_numbers("scale", "1\u{000b}", numbers));
+            assert!(!valid_function_numbers("not-a-transform", "1", numbers));
+            assert!(valid_function_numbers("ScAlE", "1\t", numbers));
+        }
+    }
+}
