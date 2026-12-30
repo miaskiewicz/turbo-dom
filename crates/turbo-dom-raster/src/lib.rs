@@ -43,6 +43,17 @@ pub use retained::{
 mod jxl;
 mod masks;
 mod paint_canvas;
+mod skia_lowp;
+
+/// A test-and-diagnostic-only re-export of the Skia `lowp` port so the
+/// `skia_lowp_diffs` integration test (`tests/skia_lowp_diffs.rs`) can
+/// probe the byte-level residual without widening the crate's public
+/// API. Nothing in production uses this; `paint_canvas.rs` still goes
+/// through wave-4's pure-`f32` path.
+#[doc(hidden)]
+pub mod skia_lowp_for_internal_probes {
+    pub use crate::skia_lowp::*;
+}
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 mod paint_canvas_coretext;
 #[cfg(feature = "gpu-metal")]
