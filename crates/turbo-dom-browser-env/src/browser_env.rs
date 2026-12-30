@@ -269,7 +269,7 @@ mod html_popover;
 #[path = "hyperlink_activation.rs"]
 pub(super) mod hyperlink_activation;
 #[path = "image_png.rs"]
-mod image_png;
+pub(crate) mod image_png;
 #[path = "mutation_result.rs"]
 pub(super) mod mutation_result;
 use mutation_result::NamedMutationResult;

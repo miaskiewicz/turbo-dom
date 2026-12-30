@@ -2,7 +2,7 @@
 use super::*;
 use turbo_dom_layout::image::{decode_data_url, PngBudget, PngColor, PngFrame};
 
-fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
+pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if url.len() > 8 * 1024 * 1024 {
         return Err("unsupported");
     }
@@ -74,7 +74,14 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 dimensions = Some((w, h));
                 color = Some(chunk[17]);
             }
-            b"PLTE" if color == Some(3) && !saw_data && !palette && length == 3usize << depth => {
+            b"PLTE"
+                if color == Some(3)
+                    && !saw_data
+                    && !palette
+                    && length > 0
+                    && length % 3 == 0
+                    && length / 3 <= 1usize << depth =>
+            {
                 palette = true;
             }
             b"IDAT" if dimensions.is_some() && (color != Some(3) || palette) => {
@@ -130,8 +137,9 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
         return Err("broken");
     }
     // The shared decoder sets `Transformations::STRIP_16`, so samples are
-    // 8-bit for every admitted colour type. Gray16/grayAlpha16/indexed16 are
-    // rejected at admission and never reach here (#673 wave-3 PNG 16-bit).
+    // 8-bit for every admitted colour type. Gray16 opaque admits with its
+    // high byte replicated into R/G/B at alpha 255 (#673 wave 4); grey-alpha
+    // 16 and indexed16 stay rejected at admission and never reach here.
     let mut rgba = frame.to_rgba8();
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {

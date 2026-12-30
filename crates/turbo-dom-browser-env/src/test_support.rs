@@ -15,6 +15,14 @@
 //! interceptor's should-throw mode, for embedders' accessor-vs-frame-read
 //! agreement tests.
 
+/// Decode a bounded `data:image/png,...` URL the way the binding's inline
+/// PNG source does, for Chrome-parity byte-level tests (turbo-dom#673).
+/// Returns `(width, height, rgba)` on admit, or the binding's static
+/// rejection code (`"broken"` / `"unsupported"`).
+pub fn decode_png_data_url(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
+    crate::browser_env::image_png::decode(url)
+}
+
 /// The interceptor's should-throw mode read from the V8 frame (the
 /// `native-sdk-frame-read` source). Only valid inside a setter, definer or
 /// deleter interceptor callback.
