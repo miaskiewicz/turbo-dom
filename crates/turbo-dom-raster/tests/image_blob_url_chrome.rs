@@ -21,14 +21,17 @@
 //!    MIME, SVG with `<script>`) the admission chain returns `None` and
 //!    nothing is painted.
 //!
-//! The Chrome 158 fixture `image_blob_url_chrome158.json` is reserved for a
-//! future offline capture with the pinned Chrome 158 binary (see
-//! `scripts/image-blob-url-chrome-control.mjs`). Until it lands, byte-exact
-//! Chrome parity holds transitively through the wave-1 / wave-2 / wave-4
-//! PNG and SVG oracles the admission routes bytes through here.
+//! The Chrome 158 fixture
+//! `crates/turbo-dom-raster/tests/fixtures/image_blob_url_chrome158.json`
+//! (captured by `scripts/image-blob-url-chrome-control.mjs` against the
+//! pinned 158.0.8127.88 binary) drives
+//! [`every_fixture_case_matches_chrome_158`] in this file: each admitted
+//! case's pixels compare byte-for-byte against Chrome's `drawImage` +
+//! `getImageData`, each rejected case's admission chain returns `None`.
 
 use std::sync::Arc;
 
+use serde_json::Value;
 use turbo_dom_layout::image::{
     admits_blob_mime_bytes, decode_png_rgba, AdmittedBlobImage, PngBudget, PngFrame,
 };
@@ -161,6 +164,133 @@ fn svg_with_script_is_rejected_at_the_contract_gate() {
     reg.register("u", "https://example.test", "image/svg+xml", arc(svg))
         .expect("register");
     assert!(resolve(&reg, "blob:https://example.test/u").is_none());
+}
+
+// ---- Chrome 158 fixture-driven parity check ----------------------------
+
+/// Standard-base64 decode (RFC 4648), no whitespace tolerance.
+fn b64_decode(s: &str) -> Vec<u8> {
+    const TABLE: &[i8; 256] = &{
+        let mut t = [-1i8; 256];
+        let abc = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut i = 0;
+        while i < abc.len() {
+            t[abc[i] as usize] = i as i8;
+            i += 1;
+        }
+        t
+    };
+    let bytes: Vec<u8> = s.bytes().filter(|&b| b != b'=').collect();
+    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    for chunk in bytes.chunks(4) {
+        let mut buf = [0u32; 4];
+        for (i, b) in chunk.iter().enumerate() {
+            let v = TABLE[*b as usize];
+            assert!(v >= 0, "bad base64 byte");
+            buf[i] = v as u32;
+        }
+        out.push(((buf[0] << 2) | (buf[1] >> 4)) as u8);
+        if chunk.len() >= 3 {
+            out.push((((buf[1] & 0xF) << 4) | (buf[2] >> 2)) as u8);
+        }
+        if chunk.len() >= 4 {
+            out.push((((buf[2] & 0x3) << 6) | buf[3]) as u8);
+        }
+    }
+    out
+}
+
+fn fixture() -> Value {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/image_blob_url_chrome158.json"
+    );
+    serde_json::from_str(&std::fs::read_to_string(path).expect("fixture json"))
+        .expect("parse fixture")
+}
+
+fn rgba_array(value: &Value) -> Vec<u8> {
+    value
+        .as_array()
+        .expect("rgba array")
+        .iter()
+        .map(|v| v.as_u64().expect("u8") as u8)
+        .collect()
+}
+
+#[test]
+fn every_fixture_case_matches_chrome_158() {
+    let json = fixture();
+    // Validate Chrome pin + probe pin: the fixture must be the one the
+    // committed probe produced against the pinned 158.0.8127.88 binary.
+    assert_eq!(json["browser"].as_str().unwrap(), "Chrome/158.0.8127.88");
+    assert_eq!(
+        json["executableSha256"].as_str().unwrap(),
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let cases = json["cases"].as_array().expect("cases");
+    assert!(cases.len() >= 5, "a handful of positive + negative cases");
+    let origin = "https://example.test";
+    let (mut admitted_n, mut rejected_n) = (0, 0);
+    for case in cases {
+        let id = case["id"].as_str().expect("id");
+        let want_admitted = case["admitted"].as_bool().expect("admitted");
+        let revoke = case["revoke"].as_bool().unwrap_or(false);
+        let mut reg = BlobRegistry::new();
+        let url;
+        if let (Some(mime), Some(bytes64)) =
+            (case["mime"].as_str(), case["bytesBase64"].as_str())
+        {
+            let bytes = b64_decode(bytes64);
+            let uuid = id;
+            reg.register(uuid, origin, mime, arc(&bytes)).expect("register");
+            if revoke {
+                reg.revoke(uuid);
+            }
+            url = format!("blob:{origin}/{uuid}");
+        } else {
+            // Unregistered-UUID case: the probe never attested, so the
+            // engine lookup must also miss.
+            url = format!("blob:{origin}/missing-{id}");
+        }
+        let admitted = resolve(&reg, &url);
+        assert_eq!(
+            admitted.is_some(),
+            want_admitted,
+            "{id}: admission must match the fixture label"
+        );
+        if !want_admitted {
+            rejected_n += 1;
+            continue;
+        }
+        let want_rgba = rgba_array(&case["rgba"]);
+        let (want_w, want_h) = (
+            case["width"].as_u64().expect("w") as u32,
+            case["height"].as_u64().expect("h") as u32,
+        );
+        match admitted.unwrap() {
+            AdmittedBlobImage::Png(bytes) => {
+                let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate)
+                    .unwrap_or_else(|| panic!("{id}: PNG decode"));
+                assert_eq!(
+                    (frame.width, frame.height),
+                    (want_w, want_h),
+                    "{id}: w/h"
+                );
+                let rgba = decode_png_rgba(&bytes).expect("rgba");
+                assert_eq!(rgba.rgba, want_rgba, "{id}: rgba");
+            }
+            AdmittedBlobImage::Svg(bytes) => {
+                let image = rasterize(&bytes, 1.0, Oversize::Reject)
+                    .unwrap_or_else(|| panic!("{id}: SVG rasterize"));
+                assert_eq!((image.width, image.height), (want_w, want_h), "{id}: w/h");
+                assert_eq!(image.rgba, want_rgba, "{id}: rgba");
+            }
+        }
+        admitted_n += 1;
+    }
+    assert!(admitted_n >= 2, "at least one PNG + one SVG admit");
+    assert!(rejected_n >= 3, "cross-origin / revoked / etc. rejects");
 }
 
 #[test]
