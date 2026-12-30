@@ -96,10 +96,18 @@ fn svg_scope(is_svg: bool, local: &str, nested: bool) -> bool {
 }
 
 fn supported_attributes(element: &StyledElement, is_svg: bool, local: &str) -> bool {
-    !element
-        .attrs
-        .iter()
-        .any(|a| a.name == "transform" || (is_svg && local == "svg" && a.name == "viewBox"))
+    // `transform` on the root `<text>` is admitted when it parses to a 2D
+    // affine whose 2x2 part is a pure rotation (turbo-dom#667 batch 5): Chrome
+    // keeps `getStartPositionOfChar` / `getBBox` / `getComputedTextLength` in
+    // local, pre-transform coordinates there, so the shaped geometry stays
+    // byte-identical to the untransformed baseline. `scale(…)` and non-rotation
+    // `matrix(…)` re-shape at Blink's effective device-zoom size and are
+    // deferred. On every other element (including `<tspan>` and `<svg>`), any
+    // `transform` attribute still rejects the run.
+    !element.attrs.iter().any(|a| {
+        (a.name == "transform" && !(is_svg && local == "text" && parse_text_transform(&a.value).is_some()))
+            || (is_svg && local == "svg" && a.name == "viewBox")
+    })
 }
 fn supported_container(is_svg: bool, local: &str, nested: bool) -> bool {
     !(is_svg && local == "foreignObject" || is_svg && local == "svg" && nested)
@@ -249,12 +257,101 @@ fn permitted_structural_attr(name: &str) -> bool {
     matches!(name, "id" | "class" | "style" | "fill" | "stroke")
 }
 
-fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
-    if element
-        .attrs
-        .iter()
-        .any(|a| !permitted_structural_attr(&a.name) && a.name != "x" && a.name != "y")
-    {
+/// Parse a `transform` attribute on the root `<text>` into a 2D affine
+/// `[a b c d e f]` matrix (turbo-dom#667 batch 5). Returns `Some` only for a
+/// single `translate(…)`, `rotate(…)` or `matrix(…)` function whose 2x2 part
+/// is a pure rotation (orthonormal with determinant 1). Deferred:
+/// `scale(…)` with any factor and `matrix(…)` with a non-rotation 2x2 both
+/// re-shape at Blink's effective device-zoom size; `skewX` / `skewY` /
+/// `translate3d` / multiple composed functions are not SVG 1.1 2D transform
+/// shapes this slice admits. On any parse failure the admission falls back
+/// to rejecting the whole run.
+fn parse_text_transform(raw: &str) -> Option<[f64; 6]> {
+    let (name, args) = parse_transform_shape(raw)?;
+    match name {
+        "translate" => parse_translate(&args),
+        "scale" => parse_scale(&args),
+        "rotate" => parse_rotate(&args),
+        "matrix" => parse_rigid_matrix(&args),
+        _ => None,
+    }
+}
+
+fn parse_transform_shape(raw: &str) -> Option<(&str, Vec<f64>)> {
+    let trimmed = raw.trim();
+    let open = trimmed.find('(')?;
+    let close = trimmed.rfind(')')?;
+    if close != trimmed.len() - 1 {
+        return None;
+    }
+    let args: Vec<f64> = trimmed[open + 1..close]
+        .split(|c: char| c.is_ascii_whitespace() || c == ',')
+        .filter(|part| !part.is_empty())
+        .map(str::parse::<f64>)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    if args.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    Some((trimmed[..open].trim(), args))
+}
+
+fn parse_translate(args: &[f64]) -> Option<[f64; 6]> {
+    match args {
+        [tx] => Some([1.0, 0.0, 0.0, 1.0, *tx, 0.0]),
+        [tx, ty] => Some([1.0, 0.0, 0.0, 1.0, *tx, *ty]),
+        _ => None,
+    }
+}
+
+fn parse_scale(args: &[f64]) -> Option<[f64; 6]> {
+    let (sx, sy) = match args {
+        [s] => (*s, *s),
+        [sx, sy] => (*sx, *sy),
+        _ => return None,
+    };
+    (sx == 1.0 && sy == 1.0).then_some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+}
+
+fn parse_rotate(args: &[f64]) -> Option<[f64; 6]> {
+    let (angle, cx, cy) = match args {
+        [angle] => (*angle, 0.0, 0.0),
+        [angle, cx, cy] => (*angle, *cx, *cy),
+        _ => return None,
+    };
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let e = cx - cos * cx + sin * cy;
+    let f = cy - sin * cx - cos * cy;
+    Some([cos, sin, -sin, cos, e, f])
+}
+
+fn parse_rigid_matrix(args: &[f64]) -> Option<[f64; 6]> {
+    let [a, b, c, d, e, f] = <[f64; 6]>::try_from(args).ok()?;
+    is_rotation_matrix(a, b, c, d).then_some([a, b, c, d, e, f])
+}
+
+fn is_rotation_matrix(a: f64, b: f64, c: f64, d: f64) -> bool {
+    const EPS: f64 = 1e-6;
+    let det = a * d - b * c;
+    let col1 = a * a + b * b;
+    let col2 = c * c + d * d;
+    let orth = a * c + b * d;
+    (det - 1.0).abs() < EPS
+        && (col1 - 1.0).abs() < EPS
+        && (col2 - 1.0).abs() < EPS
+        && orth.abs() < EPS
+}
+
+fn run_coordinates(element: &StyledElement) -> Option<(f32, f32, Option<[f64; 6]>)> {
+    let mut transform: Option<[f64; 6]> = None;
+    for attr in &element.attrs {
+        if permitted_structural_attr(&attr.name) || attr.name == "x" || attr.name == "y" {
+            continue;
+        }
+        if attr.name == "transform" {
+            transform = Some(parse_text_transform(&attr.value)?);
+            continue;
+        }
         return None;
     }
     let coordinate = |name| -> Option<f32> {
@@ -266,7 +363,7 @@ fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
     };
     let x = coordinate("x")?;
     let y = coordinate("y")?;
-    Some((x, y))
+    Some((x, y, transform))
 }
 
 /// A certified `<tspan>` inherits the parent text's font / size / style in full
@@ -425,11 +522,11 @@ fn simple_run(
     if !supported_run_style(text_style) {
         return None;
     }
-    let (x, y) = run_coordinates(element)?;
+    let (x, y, transform) = run_coordinates(element)?;
     let size = run_font_size(text_style)?;
     let face = certified_run_face(text_style, fonts)?;
     let pieces = run_pieces(style, element, face, size, capture, fonts)?;
-    build_pieced_geometry(face, size, x, y, &pieces)
+    build_pieced_geometry(face, size, x, y, transform, &pieces)
 }
 
 /// Running state for one admitted `<tspan>` as the geometry builder walks the
@@ -521,6 +618,7 @@ fn build_pieced_geometry(
     size: f32,
     x: f32,
     y: f32,
+    transform: Option<[f64; 6]>,
     pieces: &[Piece<'_>],
 ) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
     let mut acc = GeometryAcc {
@@ -550,6 +648,7 @@ fn build_pieced_geometry(
             bbox,
             characters: acc.characters,
             tspans,
+            transform,
         },
         acc.hit_ends,
     ))
@@ -1345,5 +1444,283 @@ mod tests {
                 "nested tspan with `{attr}` must be rejected",
             );
         }
+    }
+
+    /// Chrome 158 `<text transform=…>AB<tspan>CD</tspan></text>` admission
+    /// cases (turbo-dom#667 batch 5, see `svg_text_transform_chrome158.json`).
+    const TRANSFORM_FIXTURE: &str =
+        include_str!("../../tests/fixtures/svg_text_transform_chrome158.json");
+
+    fn transform_case(name: &str) -> serde_json::Value {
+        case_from(TRANSFORM_FIXTURE, name)
+    }
+
+    /// Admitted transforms whose 2x2 part is a pure rotation keep Chrome's
+    /// pre-transform local geometry; the parsed matrix rides along.
+    fn assert_matches_transform(
+        markup: &str,
+        case_name: &str,
+        tspan_ids: &[&str],
+        expected_ctm: [f64; 6],
+    ) {
+        let case = transform_case(case_name);
+        let (tree, geometry) = admit_markup(markup);
+        let chars = case["chars"].as_array().unwrap();
+        assert_eq!(geometry.characters.len(), chars.len(), "{case_name} count");
+        for (i, (actual, expected)) in geometry.characters.iter().zip(chars).enumerate() {
+            assert_eq!(
+                actual.start_x,
+                expected["startX"].as_f64().unwrap(),
+                "{case_name} char {i} startX"
+            );
+            assert_eq!(
+                actual.end_x,
+                expected["endX"].as_f64().unwrap(),
+                "{case_name} char {i} endX"
+            );
+            assert_eq!(
+                actual.baseline_y,
+                expected["startY"].as_f64().unwrap(),
+                "{case_name} char {i} baselineY"
+            );
+        }
+        assert_eq!(
+            geometry.length,
+            case["computedTextLength"].as_f64().unwrap(),
+            "{case_name} computedTextLength",
+        );
+        let expected_bbox = case["bbox"].as_array().unwrap();
+        for (axis, (actual, expected)) in
+            geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
+        {
+            assert_eq!(
+                *actual,
+                expected.as_f64().unwrap(),
+                "{case_name} bbox[{axis}]"
+            );
+        }
+        let fixture_tspans = case["tspans"].as_array().unwrap();
+        assert_eq!(
+            geometry.tspans.len(),
+            fixture_tspans.len(),
+            "{case_name} tspan count"
+        );
+        for ((expected, actual), id) in
+            fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids)
+        {
+            let handle = tree.get_element_by_id(id).unwrap();
+            assert_eq!(
+                actual.source,
+                source_id(DOCUMENT, handle),
+                "{case_name} tspan {id} source"
+            );
+            let expected_bbox = expected["bbox"].as_array().unwrap();
+            for (axis, (got, want)) in
+                actual.bbox.iter().zip(expected_bbox.iter()).enumerate()
+            {
+                assert_eq!(
+                    *got,
+                    want.as_f64().unwrap(),
+                    "{case_name} tspan {id} bbox[{axis}]"
+                );
+            }
+        }
+        let got_ctm = geometry.transform.expect("admitted transform");
+        for (axis, (got, want)) in got_ctm.iter().zip(expected_ctm.iter()).enumerate() {
+            assert!(
+                (got - want).abs() < 1e-12,
+                "{case_name} ctm[{axis}] = {got}, want {want}"
+            );
+        }
+    }
+
+    #[test]
+    fn admits_translate_x_only_transform_on_text() {
+        assert_matches_transform(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='translate(7)'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "translate-x-only",
+            &["s1"],
+            [1.0, 0.0, 0.0, 1.0, 7.0, 0.0],
+        );
+    }
+
+    #[test]
+    fn admits_translate_x_y_transform_on_text() {
+        assert_matches_transform(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='translate(7, 5)'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "translate-x-y",
+            &["s1"],
+            [1.0, 0.0, 0.0, 1.0, 7.0, 5.0],
+        );
+    }
+
+    #[test]
+    fn admits_matrix_identity_translate_on_text() {
+        assert_matches_transform(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='matrix(1 0 0 1 10 20)'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "matrix-identity-translate",
+            &["s1"],
+            [1.0, 0.0, 0.0, 1.0, 10.0, 20.0],
+        );
+    }
+
+    #[test]
+    fn admits_scale_identity_transform_on_text() {
+        assert_matches_transform(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='scale(1)'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "scale-identity",
+            &["s1"],
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+        );
+    }
+
+    #[test]
+    fn admits_rotate_90_transform_on_text() {
+        // Chrome 158 getCTM: [0, 1, -1, 0, 0, 0] with cos(90°) == 0.
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='rotate(90)'>AB<tspan id=s1>CD</tspan></text></svg>",
+        );
+        let ctm = geometry.transform.expect("rotate(90) admitted");
+        // Expected CTM components.
+        let expected = [0.0, 1.0, -1.0, 0.0, 0.0, 0.0];
+        for (axis, (got, want)) in ctm.iter().zip(expected.iter()).enumerate() {
+            assert!((got - want).abs() < 1e-12, "rotate-90 ctm[{axis}]");
+        }
+        assert_eq!(geometry.length, 55.59375);
+    }
+
+    #[test]
+    fn admits_rotate_45_transform_on_text() {
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='rotate(45)'>AB<tspan id=s1>CD</tspan></text></svg>",
+        );
+        let ctm = geometry.transform.expect("rotate(45) admitted");
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let expected = [s, s, -s, s, 0.0, 0.0];
+        for (axis, (got, want)) in ctm.iter().zip(expected.iter()).enumerate() {
+            assert!((got - want).abs() < 1e-12, "rotate-45 ctm[{axis}]");
+        }
+        // Local pre-transform positions match the untransformed baseline.
+        assert_eq!(geometry.length, 55.59375);
+    }
+
+    #[test]
+    fn admits_rotate_around_origin_transform_on_text() {
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='rotate(45 50 50)'>AB<tspan id=s1>CD</tspan></text></svg>",
+        );
+        let ctm = geometry.transform.expect("rotate around origin admitted");
+        assert!((ctm[0] - std::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12);
+        assert!((ctm[4] - 50.0).abs() < 1e-12);
+        assert!((ctm[5] - (-20.710_678_118_654_755)).abs() < 1e-9);
+        assert_eq!(geometry.length, 55.59375);
+    }
+
+    #[test]
+    fn admits_matrix_pure_rotation_transform_on_text() {
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='matrix(0 1 -1 0 25 40)'>AB<tspan id=s1>CD</tspan></text></svg>",
+        );
+        let ctm = geometry.transform.expect("pure-rotation matrix admitted");
+        let expected = [0.0, 1.0, -1.0, 0.0, 25.0, 40.0];
+        for (axis, (got, want)) in ctm.iter().zip(expected.iter()).enumerate() {
+            assert!((got - want).abs() < 1e-12, "matrix-pure-rotation ctm[{axis}]");
+        }
+        assert_eq!(geometry.length, 55.59375);
+    }
+
+    #[test]
+    fn admits_plain_text_transform_without_tspan() {
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='translate(12 3)'>ABCD</text></svg>",
+        );
+        let ctm = geometry.transform.expect("translate admitted");
+        assert_eq!(ctm, [1.0, 0.0, 0.0, 1.0, 12.0, 3.0]);
+        assert!(geometry.tspans.is_empty());
+    }
+
+    #[test]
+    fn admits_text_without_transform_leaves_matrix_empty() {
+        let (_, geometry) = admit_markup(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABCD</text></svg>",
+        );
+        assert!(geometry.transform.is_none());
+    }
+
+    #[test]
+    fn rejects_non_identity_scale_on_text() {
+        for value in ["scale(2)", "scale(2 3)", "scale(0.5)", "scale(1 2)"] {
+            let markup = format!(
+                "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='{value}'>ABCD</text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "non-identity {value} must be rejected",
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_skew_and_translate3d_transforms_on_text() {
+        for value in [
+            "skewX(30)",
+            "skewY(15)",
+            "translate3d(5, 6, 0)",
+            "translate(5) scale(2)",
+            "translate(5px)",
+            "translate(bogus)",
+            "matrix(2 0 0 2 3 4)",
+            "matrix(1 0 1 1 0 0)",
+        ] {
+            let markup = format!(
+                "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px' transform='{value}'>ABCD</text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "{value} must be rejected",
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_tspan_level_transform_attribute() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1 transform='translate(5)'>B</tspan></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn parse_text_transform_recognizes_rigid_shapes() {
+        assert_eq!(
+            parse_text_transform("translate(5)"),
+            Some([1.0, 0.0, 0.0, 1.0, 5.0, 0.0])
+        );
+        assert_eq!(
+            parse_text_transform("translate(5, 6)"),
+            Some([1.0, 0.0, 0.0, 1.0, 5.0, 6.0])
+        );
+        assert_eq!(
+            parse_text_transform("scale(1)"),
+            Some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+        );
+        assert_eq!(
+            parse_text_transform("matrix(1 0 0 1 2 3)"),
+            Some([1.0, 0.0, 0.0, 1.0, 2.0, 3.0])
+        );
+        assert!(parse_text_transform("scale(2)").is_none());
+        assert!(parse_text_transform("skewX(30)").is_none());
+        assert!(parse_text_transform("translate3d(1, 2, 3)").is_none());
+        assert!(parse_text_transform("rotate").is_none());
+        assert!(parse_text_transform("rotate(90").is_none());
+        assert!(parse_text_transform("rotate(90)!").is_none());
+        assert!(parse_text_transform("matrix(1 0 1 1 0 0)").is_none());
+        assert!(parse_text_transform("matrix(1 0 0 1 inf 0)").is_none());
+        assert!(parse_text_transform("rotate(90, 50)").is_none());
     }
 }

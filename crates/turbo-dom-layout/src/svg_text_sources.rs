@@ -70,6 +70,14 @@ pub struct SvgTextSimpleGeometry {
     /// Admitted `<tspan>` children of the certified `<text>` (turbo-dom#667).
     /// Plain-text `<text>` runs leave this empty.
     pub tspans: Vec<SvgTextSimpleTspan>,
+    /// The `transform` attribute of the certified `<text>`, as a 2D affine
+    /// `[a b c d e f]` matrix — `None` when no `transform` attribute is set
+    /// (turbo-dom#667 batch 5). Chrome 158 returns the untransformed local
+    /// `getBBox` / `getStartPositionOfChar` / `getComputedTextLength`, so
+    /// `length`, `bbox`, `characters` and `tspans` stay in the pre-transform
+    /// local coordinate system; consumers that want screen coordinates
+    /// (`getBoundingClientRect`, `getCTM`) apply this matrix.
+    pub transform: Option<[f64; 6]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -222,6 +230,7 @@ impl SvgTextSourceMap {
                 bbox,
                 characters,
                 tspans: Vec::new(),
+                transform: None,
             },
             hit_ends,
         )))
