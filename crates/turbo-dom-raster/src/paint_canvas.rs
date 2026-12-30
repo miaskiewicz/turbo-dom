@@ -250,13 +250,81 @@ fn supported_pattern_pair(
     // fractional-translate half-tie shape stays rejected under scale / rotation
     // too. Fractional scale, arbitrary rotation and skew stay rejected under
     // smoothing exactly as under nearest sampling.
+    //
+    // turbo-dom#672 arbitrary-rotation increment: nearest sampling + REPEATING on both
+    // axes admits ANY rotation shape (a uniform-scaled rotation `[s*cos, s*sin,
+    // -s*sin, s*cos]` with integer translate, `s` in `{1} ∪ 2..=16`). The sampler
+    // wraps into the tile at every destination pixel so no texel is OOB — the
+    // half-tie readback that rejects no-repeat + fractional-translate / scale 2 can
+    // never surface. Smoothing stays rejected on arbitrary rotation (the bilinear
+    // four-texel sum still surfaces the half-tie Chrome's `SkRasterPipeline` resolves
+    // in a way no single Rust rule covers), as do non-repeating + arbitrary rotation
+    // and skew.
     let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(combined);
     let scaled = integer_pattern_scale(pattern) && integer_pattern_scale(combined);
     let rotated = orthogonal_pattern_matrix(pattern) && orthogonal_pattern_matrix(combined);
     if smoothing && !repeats_both_axes {
         return smoothing_no_repeat_admits(pattern, combined, normal, rotated);
     }
-    normal || scaled || rotated
+    normal || scaled || rotated || arb_rotation_repeating_admits(pattern, combined, smoothing, repeats_both_axes)
+}
+
+fn arb_rotation_repeating_admits(
+    pattern: [f32; 6],
+    combined: [f32; 6],
+    smoothing: bool,
+    repeats_both_axes: bool,
+) -> bool {
+    !smoothing
+        && repeats_both_axes
+        && arbitrary_rotation_pattern_matrix(pattern)
+        && arbitrary_rotation_pattern_matrix(combined)
+}
+
+fn arbitrary_rotation_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    // A uniform-scaled rotation `[s*cos, s*sin, -s*sin, s*cos]` with bounded
+    // integer translate. `s` is `{1}` or `2..=16`, matching the scales
+    // `integer_pattern_scale` admits so a scale-plus-rotation combined shape is
+    // covered too. The shape itself is checked by `is_uniform_scaled_rotation`;
+    // translation stays integer so no half-tie can enter through `(e, f)`.
+    //
+    // A diagonal rotation (`|cos|` == `|sin|`, i.e. the ±45°-class angles) with a
+    // nonzero integer translate stays rejected: the back-map coefficients cancel
+    // to exactly integer pattern coordinates on several destination pixels in f32
+    // ULP arithmetic where Chrome 158's Skia inverse-matrix pipeline settles on
+    // the other side of the integer (the texel index floor differs by one). Zero
+    // translate at the same angles has no cancellation boundary and stays
+    // admitted. Non-diagonal rotations have no such hazard regardless of translate.
+    !fractional_pattern_translation(e, f)
+        && bounded_pattern_translation(e, f)
+        && is_uniform_scaled_rotation(a, b, c, d)
+        && !diagonal_rotation_cancellation_hazard(a, b, e, f)
+}
+
+fn diagonal_rotation_cancellation_hazard(a: f32, b: f32, e: f32, f: f32) -> bool {
+    (e != 0.0 || f != 0.0) && a.abs() == b.abs()
+}
+
+fn is_uniform_scaled_rotation(a: f32, b: f32, c: f32, d: f32) -> bool {
+    // Finite linear [a, b, c, d] with `a == d`, `c == -b`, and the axis magnitude
+    // `sqrt(a² + b²)` an integer in `{1} ∪ 2..=16`. The float comparison on `a == d`
+    // and `c == -b` is exact here because the probe rounds every matrix entry
+    // through `Math.fround` so Chrome and the raster see the same f32 bit pattern.
+    // The scale check is a sum-of-squares integer test (no `sqrt` precision loss)
+    // against the admitted scales.
+    if ![a, b, c, d].iter().all(|v: &f32| v.is_finite()) {
+        return false;
+    }
+    if a != d || c != -b {
+        return false;
+    }
+    let scale_sq = a * a + b * b;
+    if !scale_sq.is_finite() || scale_sq <= 0.0 {
+        return false;
+    }
+    [1.0f32, 4.0, 9.0, 16.0, 25.0, 36.0, 49.0, 64.0, 81.0, 100.0, 121.0, 144.0, 169.0, 196.0, 225.0, 256.0]
+        .iter()
+        .any(|target| (scale_sq - target).abs() <= f32::EPSILON * target * 8.0)
 }
 
 fn smoothing_no_repeat_admits(
@@ -349,6 +417,27 @@ fn supported_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
     a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 && bounded_pattern_translation(e, f)
 }
 
+fn pattern_needs_explicit_sampler(pattern: &Pattern, alpha: f32, [a, b, c, d, e, f]: [f32; 6]) -> bool {
+    pattern.smoothing
+        || alpha != 1.0
+        || fractional_pattern_translation(e, f)
+        || linear_needs_explicit_sampler(a, b, c, d)
+}
+
+fn linear_needs_explicit_sampler(a: f32, b: f32, c: f32, d: f32) -> bool {
+    // True iff the linear [a,b,c,d] is admitted only via the arbitrary-rotation
+    // branch of `supported_pattern_pair` — the tiny-skia `Pattern` shader's
+    // nearest sampler is byte-exact with Chrome 158 on identity, uniform integer
+    // scale and right-angle rotation (the paths already routed through it) but
+    // drifts on the fractional back-mapped positions an arbitrary rotation
+    // produces. The three cheap shapes short-circuit to `false`; everything else
+    // takes the explicit floor-nearest `pattern_fractional_alpha` sampler.
+    let identity = a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0;
+    let uniform_scale = b == 0.0 && c == 0.0 && a == d;
+    let right_angle = right_angle_pattern_axes(a, b, c, d);
+    !(identity || uniform_scale || right_angle)
+}
+
 /// One premultiplied RGBA8 pixel as straight alpha, the way Chrome's `getImageData` (Skia's
 /// raster pipeline) computes it: in single precision, each channel scaled to 0..1, divided
 /// by the alpha (multiplied by its reciprocal) and rounded to the nearest byte, ties to even.
@@ -414,7 +503,7 @@ impl SkiaCanvas {
         {
             return;
         }
-        if pattern.smoothing || alpha != 1.0 || fractional_pattern_translation(e, f) {
+        if pattern_needs_explicit_sampler(pattern, alpha, [a, b, c, d, e, f]) {
             // Fractional `globalAlpha` composites through Chrome 158's float path
             // (byte-premultiplied sample scaled in float, rounded half-away-from-zero at
             // store), not tiny-skia's pattern-opacity pipeline — the latter rounds a .5
@@ -428,6 +517,14 @@ impl SkiaCanvas {
             // branch interpolates 4 premultiplied texels and composites in premultiplied
             // space with the same half-away-from-zero store, which Chrome 158's
             // `SkImageShader` + source-over does premultiplied internally too.
+            // turbo-dom#672 arbitrary-rotation increment: any rotation that is neither
+            // identity nor a right-angle nor a uniform integer scale maps every pixel to
+            // a fractional pattern-space coordinate — the tiny-skia `Pattern` shader
+            // settles texel index on a different ULP than Chrome 158 at some pixels
+            // under those shapes, so the explicit floor-nearest sampler is the only
+            // byte-exact reproduction. Repeating + nearest covers the whole admitted
+            // set here; non-repeating / smoothing / skew / fractional scale stayed
+            // rejected by `supported_pattern_pair`.
             self.pattern_fractional_alpha(&path, pattern, [a, b, c, d, e, f], alpha, width);
             return;
         }
@@ -513,16 +610,34 @@ impl SkiaCanvas {
         let Some(cover) = self.coverage_mask(path, width) else {
             return;
         };
+        // Pre-invert the combined transform in the SAME form Chrome 158's Skia takes
+        // (`SkMatrix::preInverse`): a 3x3 inverse whose coefficients are built from
+        // the matrix cofactors over `det`. Applied to the pixel-centre (`px`, `py`)
+        // this gives pattern coord `(u, v)`. For every linear whose inverse coefficients
+        // are rationals with the same f32 bits as the subtraction-first form — identity,
+        // uniform integer scale, right-angle rotation — this computes the same `(u, v)`
+        // bits as the subtraction-first `(d*(px-e) - c*(py-f))/det` path. The two
+        // only diverge on arbitrary rotation where the Skia form carries the small
+        // precomputed-inverse ULP error that Chrome's sampler sees at an exact-integer
+        // back-mapped position (e.g. the pixel-4 translate-rotate-45 case where the
+        // subtraction form cancels to exactly `u = 0` while Chrome's inverse yields
+        // `u = -1.9e-7` and samples column 1).
+        let inv_a = d / det;
+        let inv_b = -b / det;
+        let inv_c = -c / det;
+        let inv_d = a / det;
+        let inv_e = (c * f - d * e) / det;
+        let inv_f = (b * e - a * f) / det;
         let w = self.pm.width() as usize;
         for (i, cover_pixel) in cover.data().as_chunks::<4>().0.iter().enumerate() {
             let coverage = cover_pixel[3];
             if coverage == 0 {
                 continue;
             }
-            let x = (i % w) as f32 + 0.5 - e;
-            let y = (i / w) as f32 + 0.5 - f;
-            let u = (d * x - c * y) / det;
-            let v = (-b * x + a * y) / det;
+            let px = (i % w) as f32 + 0.5;
+            let py = (i / w) as f32 + 0.5;
+            let u = inv_a * px + inv_c * py + inv_e;
+            let v = inv_b * px + inv_d * py + inv_f;
             let dst_at = i * 4;
             let dst = &mut self.pm.data_mut()[dst_at..dst_at + 4];
             if pattern.smoothing {
@@ -1116,6 +1231,86 @@ mod tests {
         assert!(!integer_pattern_scale_at_least_four([4., 0., 0., 8., 0., 0.]));
         assert!(!integer_pattern_scale_at_least_four([4., 1., 0., 4., 0., 0.]));
         assert!(!integer_pattern_scale_at_least_four([17., 0., 0., 17., 0., 0.]));
+    }
+
+    #[test]
+    fn arbitrary_rotation_admits_non_diagonal_rotations_on_repeating_patterns() {
+        // turbo-dom#672 arb-rotation increment: a pure rotation with bounded
+        // integer translate is admitted under NEAREST sampling when the pattern
+        // repeats on BOTH axes. A diagonal (±45°-class) rotation with a nonzero
+        // translate stays rejected (f32 ULP cancellation at integer back-mapped
+        // pattern coordinates where Chrome's inverse-matrix pipeline settles on
+        // the other side of the integer — `canvas_pattern_arb_rotation_chrome158`
+        // `arb-rotate45-translate-repeat`). Diagonal rotations with zero translate
+        // stay admitted (no cancellation boundary to cross).
+        let cos30: f32 = 0.866_025_45;
+        let sin30: f32 = 0.5;
+        let cos45: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        let sin45: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        let admitted: [[f32; 6]; 5] = [
+            [cos30, sin30, -sin30, cos30, 0., 0.],
+            [cos30, sin30, -sin30, cos30, 3., -5.],
+            [2. * cos30, 2. * sin30, -2. * sin30, 2. * cos30, 0., 0.], // scale-2 + rotate30
+            [cos45, sin45, -sin45, cos45, 0., 0.],                    // 45° + zero translate OK
+            [-cos30, sin30, -sin30, -cos30, 7., 2.],                   // 150°
+        ];
+        for matrix in admitted {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok(),
+                "arb rotation repeating must admit {matrix:?}"
+            );
+        }
+        let rejected: [[f32; 6]; 5] = [
+            // 45° + nonzero translate — diagonal cancellation hazard.
+            [cos45, sin45, -sin45, cos45, 2., 3.],
+            // 135° + nonzero translate — same diagonal class (|a| == |b|).
+            [-cos45, sin45, -sin45, -cos45, 1., 1.],
+            // Non-uniform rotation (scale x != scale y).
+            [cos30, sin30, -sin30 * 2., cos30 * 2., 0., 0.],
+            // Skew (c != -b).
+            [1., 0., 0.5, 1., 0., 0.],
+            // Arbitrary scale (not an admitted integer scale, not a rotation).
+            [1.5, 0., 0., 1.5, 0., 0.],
+        ];
+        for matrix in rejected {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                "arb rotation repeating must reject {matrix:?}"
+            );
+        }
+        // Repeats-both-axes gate: single-axis repeat under arbitrary rotation
+        // stays rejected (the OOB half-tie path still surfaces it).
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape_no_repeat([cos30, sin30, -sin30, cos30, 0., 0.], false)),
+            1.
+        )
+        .is_err());
+        // Smoothing + arbitrary rotation stays rejected even on a repeating tile.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(shape([cos30, sin30, -sin30, cos30, 0., 0.], true)),
+            1.
+        )
+        .is_err());
+        // Direct predicate checks.
+        assert!(is_uniform_scaled_rotation(cos30, sin30, -sin30, cos30));
+        assert!(is_uniform_scaled_rotation(1., 0., 0., 1.)); // identity is scale-1 rotation
+        assert!(is_uniform_scaled_rotation(-1., 0., 0., -1.)); // 180°
+        assert!(!is_uniform_scaled_rotation(cos30, sin30, -sin30, cos30 * 1.1)); // a != d
+        assert!(!is_uniform_scaled_rotation(cos30, sin30, sin30, cos30)); // c != -b
+        assert!(!is_uniform_scaled_rotation(f32::NAN, 0., 0., 1.));
+        // The dispatch classifier flags any non-trivial non-right-angle linear.
+        assert!(linear_needs_explicit_sampler(cos30, sin30, -sin30, cos30));
+        assert!(!linear_needs_explicit_sampler(1., 0., 0., 1.));
+        assert!(!linear_needs_explicit_sampler(2., 0., 0., 2.));
+        assert!(!linear_needs_explicit_sampler(0., 1., -1., 0.));
+        assert!(!linear_needs_explicit_sampler(-1., 0., 0., -1.));
+        // Diagonal hazard predicate.
+        assert!(diagonal_rotation_cancellation_hazard(cos45, sin45, 2., 0.));
+        assert!(diagonal_rotation_cancellation_hazard(cos45, sin45, 0., 3.));
+        assert!(!diagonal_rotation_cancellation_hazard(cos45, sin45, 0., 0.));
+        assert!(!diagonal_rotation_cancellation_hazard(cos30, sin30, 2., 3.));
     }
 
     #[test]
