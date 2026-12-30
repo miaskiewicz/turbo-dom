@@ -14,7 +14,13 @@ use turbo_dom_layout::image::{
 
 /// The pre-S5 PDF PNG decode (turbo-html2pdf-core 0.3.9 `image::decode_png`),
 /// verbatim: `normalize_to_color8` (EXPAND | `STRIP_16`), then split off alpha.
+/// Since turbo-dom#673 batch 2 the shared layer rejects 16-bit grayscale,
+/// grey-alpha, indexed and RGB16 with a `tRNS` chromakey; this oracle refuses
+/// the same inputs so the gate keeps pinning parity.
 fn old_decode_png(bytes: &[u8]) -> Option<RasterImage> {
+    if !admits_sixteen_bit(bytes) {
+        return None;
+    }
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().ok()?;
@@ -46,6 +52,50 @@ fn old_decode_png(bytes: &[u8]) -> Option<RasterImage> {
         },
         alpha,
     })
+}
+
+/// Admission oracle mirror: 8-bit (and lower) admits; 16-bit only admits for
+/// RGB16 (no `tRNS`) and RGBA16. See [`turbo_dom_layout::image::PngFrame`].
+fn admits_sixteen_bit(bytes: &[u8]) -> bool {
+    const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
+    if bytes.len() < SIG.len() + 25 || &bytes[..SIG.len()] != SIG {
+        return true;
+    }
+    let bit_depth = bytes[SIG.len() + 8 + 8];
+    let color_type = bytes[SIG.len() + 8 + 9];
+    match (bit_depth, color_type) {
+        (16, 2) => !png_has_trns(bytes),
+        (16, 6) => true,
+        (16, _) => false,
+        _ => true,
+    }
+}
+
+/// Whether a scanned PNG carries a `tRNS` chunk. Walks chunks after IHDR until
+/// an `IEND` or an out-of-range length.
+fn png_has_trns(bytes: &[u8]) -> bool {
+    const SIG_IHDR: usize = 8 + 8 + 13 + 4;
+    let mut cursor = SIG_IHDR;
+    while cursor + 8 <= bytes.len() {
+        let len = u32::from_be_bytes([
+            bytes[cursor],
+            bytes[cursor + 1],
+            bytes[cursor + 2],
+            bytes[cursor + 3],
+        ]) as usize;
+        let tag = &bytes[cursor + 4..cursor + 8];
+        if tag == b"tRNS" {
+            return true;
+        }
+        let Some(next) = cursor.checked_add(12).and_then(|c| c.checked_add(len)) else {
+            return false;
+        };
+        if next > bytes.len() || tag == b"IEND" {
+            return false;
+        }
+        cursor = next;
+    }
+    false
 }
 
 /// Encode a test PNG with the png crate.
@@ -219,13 +269,18 @@ fn shared_png_decode_matches_the_old_pdf_decode() {
         assert_eq!(decode(bytes), old, "{label}");
         decoded += usize::from(old.is_some());
     }
-    // 17 generated + the 6 matrix PNGs; the truncated extra PNG decodes to None.
+    // 13 generated admit (gray16, grayalpha16, gray16-trns and rgb16-trns are
+    // rejected since turbo-dom#673 batch 2) + the 6 matrix PNGs; the truncated
+    // extra PNG decodes to None.
     let has_matrix = cases.len() > 17;
-    assert_eq!(decoded, if has_matrix { 23 } else { 17 });
+    assert_eq!(decoded, if has_matrix { 19 } else { 13 });
 }
 
 #[test]
-fn png_frame_keeps_16_bit_samples_and_gray() {
+fn png_frame_rejects_gray16_and_decodes_rgb16_as_high_byte() {
+    // Turbo-dom#673 batch 2: Gray16 (color type 0) is kept rejected at the
+    // shared decoder; RGB16 (color type 2) is admitted and each sample
+    // truncated to its high byte (`STRIP_16`), matching Chrome 158.
     let gray16 = encode(
         (2, 1),
         png::ColorType::Grayscale,
@@ -233,27 +288,33 @@ fn png_frame_keeps_16_bit_samples_and_gray() {
         &|_| {},
         &[0x12, 0x34, 0xff, 0x00],
     );
-    let frame = PngFrame::decode(&gray16, PngBudget::PngDefault).expect("gray16");
-    assert_eq!((frame.color, frame.sixteen_bit), (PngColor::Gray, true));
-    assert_eq!(frame.samples, vec![0x12, 0x34, 0xff, 0x00]);
-    // PDF: gray stays gray, the high byte is kept.
+    assert!(PngFrame::decode(&gray16, PngBudget::PngDefault).is_none());
+    assert!(decode_png_rgba(&gray16).is_none());
+    // RGB16 still decodes (admitted); samples are already the high bytes.
+    let rgb16 = encode(
+        (2, 1),
+        png::ColorType::Rgb,
+        png::BitDepth::Sixteen,
+        &|_| {},
+        &[0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xff, 0xfe, 0xfd, 0xfc, 0xfb, 0xfa],
+    );
+    let frame = PngFrame::decode(&rgb16, PngBudget::PngDefault).expect("rgb16");
+    assert_eq!(frame.color, PngColor::Rgb);
+    assert_eq!(frame.samples, vec![0x12, 0x56, 0x9a, 0xff, 0xfd, 0xfb]);
     let pdf = frame.to_raster_image();
     assert_eq!(
         pdf.payload,
         Payload::Raw {
-            samples: vec![0x12, 0xff],
-            color: ColorSpace::Gray
+            samples: vec![0x12, 0x56, 0x9a, 0xff, 0xfd, 0xfb],
+            color: ColorSpace::Rgb
         }
     );
     assert_eq!(pdf.alpha, None);
-    // RGBA: gray replicated, rounded (not truncated), opaque.
     assert_eq!(
         frame.to_rgba8(),
-        vec![0x12, 0x12, 0x12, 255, 0xfe, 0xfe, 0xfe, 255]
+        vec![0x12, 0x56, 0x9a, 255, 0xff, 0xfd, 0xfb, 255]
     );
     assert_eq!(PngColor::GrayAlpha.channels(), 2);
-    let rgba = decode_png_rgba(&gray16).expect("rgba");
-    assert_eq!((rgba.width, rgba.height, rgba.rgba.len()), (2, 1, 8));
 }
 
 #[test]
@@ -405,9 +466,12 @@ mod svg_oracle {
 #[test]
 fn png_frame_to_rgba8_casts_every_color_type_like_the_image_crate() {
     use png::{BitDepth::Eight, BitDepth::Sixteen, ColorType::*};
-    // image 0.25's `to_rgba8` contract: RGB(A) channels cast numerically (8-bit as is,
-    // 16-bit `(c + 128) / 257`, a missing alpha opaque); gray(+alpha) through f32
-    // (`round(c / MAX * 255)`), the luma replicated.
+    // RGB(A) 8-bit channels cast numerically; a missing alpha is opaque.
+    // RGB16 / RGBA16 truncate each sample to its high byte at decode time
+    // (`STRIP_16`, turbo-dom#673 batch 2), matching Chrome 158's
+    // `CanvasImageSource`. Gray(+alpha) 8-bit go through image 0.25's f32
+    // path (`round(c / MAX * 255)`), the luma replicated; Gray16 and
+    // grey-alpha 16 are rejected.
     let rgba = |color, depth, data: &[u8]| {
         PngFrame::decode(
             &encode((1, 1), color, depth, &|_| {}, data),
@@ -418,24 +482,36 @@ fn png_frame_to_rgba8_casts_every_color_type_like_the_image_crate() {
     };
     assert_eq!(rgba(Rgb, Eight, &[10, 20, 30]), [10, 20, 30, 255]);
     assert_eq!(rgba(Rgba, Eight, &[200, 100, 0, 7]), [200, 100, 0, 7]);
+    // STRIP_16: each 16-bit sample becomes its high byte.
     assert_eq!(
         rgba(Rgb, Sixteen, &[0xff, 0xff, 0x00, 0x00, 0x01, 0x01]),
         [255, 0, 1, 255]
     );
-    // (128 + 128) / 257 = 0, (129 + 128) / 257 = 1, (32640 + 128) / 257 = 127.
     assert_eq!(
         rgba(
             Rgba,
             Sixteen,
             &[0x00, 0x80, 0x00, 0x81, 0x7f, 0x80, 0xff, 0xff]
         ),
-        [0, 1, 127, 255]
+        [0, 0, 127, 255]
     );
     assert_eq!(rgba(Grayscale, Eight, &[77]), [77, 77, 77, 255]);
     assert_eq!(rgba(GrayscaleAlpha, Eight, &[77, 128]), [77, 77, 77, 128]);
-    // 32768 / 65535 * 255 = 127.502 -> 128; 16384 / 65535 * 255 = 63.751 -> 64.
-    assert_eq!(
-        rgba(GrayscaleAlpha, Sixteen, &[0x80, 0x00, 0x40, 0x00]),
-        [128, 128, 128, 64]
-    );
+    // Gray16 / grey-alpha 16 are rejected (not spec-admitted here).
+    assert!(PngFrame::decode(
+        &encode((1, 1), Grayscale, Sixteen, &|_| {}, &[0x80, 0x00]),
+        PngBudget::PngDefault
+    )
+    .is_none());
+    assert!(PngFrame::decode(
+        &encode(
+            (1, 1),
+            GrayscaleAlpha,
+            Sixteen,
+            &|_| {},
+            &[0x80, 0x00, 0x40, 0x00]
+        ),
+        PngBudget::PngDefault
+    )
+    .is_none());
 }
