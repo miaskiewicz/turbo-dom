@@ -3164,6 +3164,8 @@ mod tests {
                         planar_live_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
+
+                        flex_allocation_witness: None,
                         start: Some((100, true, scale)),
                         original_units: None,
                     },
@@ -3313,6 +3315,8 @@ mod tests {
                         planar_live_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
+
+                        flex_allocation_witness: None,
                         start: Some((100, true, Some(2.0))),
                         original_units: map,
                     },

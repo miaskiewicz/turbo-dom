@@ -1,0 +1,90 @@
+{
+  "actualUNITPass": 118,
+  "ignored": 0,
+  "filtered": 0,
+  "actualSourceScope": {
+    "mappedLines": 356,
+    "coveredLines": 354,
+    "mappedArms": 136,
+    "coveredArms": 131
+  },
+  "rawScopePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-parallel-668-target-query/.evidence/issue674-owned-taffy-package/kernel-pipeline-candidate-r5-final/SCOPE-GAPS.json",
+  "rawScopeSha256": "fde158862857d8a025e40fd6b1c74c828ddbe61fe53efaf5777c0a0f7522d73e",
+  "remaining": {
+    "src/compute/flexbox/css_units.rs": {
+      "zeroMappedLines": [
+        446,
+        451
+      ],
+      "sourceBranches": [
+        {
+          "location": [
+            317,
+            30,
+            317,
+            52,
+            0,
+            0,
+            4
+          ],
+          "true": 0,
+          "false": 135
+        },
+        {
+          "location": [
+            187,
+            6,
+            187,
+            21,
+            0,
+            0,
+            4
+          ],
+          "true": 35,
+          "false": 0
+        },
+        {
+          "location": [
+            445,
+            12,
+            445,
+            48,
+            0,
+            0,
+            4
+          ],
+          "true": 0,
+          "false": 4
+        },
+        {
+          "location": [
+            81,
+            44,
+            81,
+            81,
+            0,
+            0,
+            4
+          ],
+          "true": 0,
+          "false": 19
+        },
+        {
+          "location": [
+            178,
+            12,
+            178,
+            32,
+            0,
+            0,
+            4
+          ],
+          "true": 37,
+          "false": 0
+        }
+      ]
+    }
+  },
+  "aggregateOutputBudgetSumException": false,
+  "remainingCommentsDoNotClaim100Percent": true
+}

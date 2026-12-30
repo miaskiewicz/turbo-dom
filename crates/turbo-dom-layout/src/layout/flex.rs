@@ -1330,6 +1330,8 @@ fn measure_item(
                 planar_live_enabled: false,
                 will_change_owner_enabled: false,
                 no_generated_content: false,
+
+                flex_allocation_witness: None,
                 fixed_descendants: std::collections::HashMap::new(),
                 used_metrics: None,
                 text_capture: None,
@@ -2503,6 +2505,8 @@ pub(crate) fn layout_flex(
         }
     }
     let root = tree.new_with_children(root_style, &leaves);
+
+    tree.enable_native_css_units(root, container, items, ctx);
     if column && !ctx.cb_h_known {
         tree.resolve_indefinite_column_percentages(root);
     }
@@ -4031,4 +4035,59 @@ mod coverage_tests {
         }));
         assert!(!is_empty_flow_content(&image));
     }
+}
+
+// A test-only observer. It cannot change admission, source proof or geometry.
+#[cfg(test)]
+#[derive(Clone, Debug)]
+pub(crate) struct NativeAllocationRecord {
+    pub(crate) source: u64,
+    pub(crate) path: Vec<usize>,
+    pub(crate) style: ComputedStyle,
+    pub(crate) epoch: u64,
+    pub(crate) original: taffy::LayoutInput,
+    pub(crate) derived: taffy::LayoutInput,
+    pub(crate) output: taffy::LayoutOutput,
+    pub(crate) root: taffy::Layout,
+    pub(crate) children: Vec<(u64, Vec<usize>, taffy::Layout)>,
+}
+
+#[cfg(test)]
+thread_local! {
+    static NATIVE_ALLOCATION_RECORDS: std::cell::RefCell<Option<Vec<NativeAllocationRecord>>>
+        = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) struct NativeAllocationRecording;
+
+#[cfg(test)]
+impl Drop for NativeAllocationRecording {
+    fn drop(&mut self) {
+        NATIVE_ALLOCATION_RECORDS.with(|records| drop(records.borrow_mut().take()));
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn record_native_allocations() -> NativeAllocationRecording {
+    NATIVE_ALLOCATION_RECORDS.with(|records| {
+        let old = records.borrow_mut().replace(Vec::new());
+        assert!(old.is_none(), "native allocation observer already active");
+    });
+    NativeAllocationRecording
+}
+
+#[cfg(test)]
+pub(crate) fn take_native_allocations() -> Vec<NativeAllocationRecord> {
+    NATIVE_ALLOCATION_RECORDS
+        .with(|records| std::mem::take(records.borrow_mut().as_mut().expect("observer is active")))
+}
+
+#[cfg(test)]
+fn observe_native_allocation(record: NativeAllocationRecord) {
+    NATIVE_ALLOCATION_RECORDS.with(|records| {
+        if let Some(records) = records.borrow_mut().as_mut() {
+            records.push(record);
+        }
+    });
 }

@@ -1,0 +1,296 @@
+{
+  "issue": 674,
+  "wholeIssueClosed": false,
+  "base": "58e2d96a3c13721fb63890fe87bed42be108848a",
+  "scope": "Bounded native horizontal CSS-pixel no-wrap flex allocation. General grid/intrinsic/wrap/order/font/resource profiles remain open.",
+  "unit": {
+    "selectedTests": 53,
+    "filters": 33,
+    "binarySha256": "7d5651c3c4eb55aa0ee897ba44ffa23e0a3dbee61c4bdc832c90236c79e36cd6",
+    "rawLines": [
+      853,
+      854
+    ],
+    "rawSourceArms": [
+      305,
+      318
+    ],
+    "rawLineGaps": [
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "lines": [
+          77
+        ]
+      }
+    ],
+    "defensiveOutcomes": [
+      {
+        "source": "crates/turbo-dom-layout/src/live/flex_witness.rs",
+        "sourceRegion": [
+          32,
+          20,
+          32,
+          59,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          43,
+          9,
+          43,
+          54,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          368,
+          16,
+          368,
+          35,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          370,
+          16,
+          370,
+          58,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          410,
+          16,
+          410,
+          55,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          411,
+          16,
+          411,
+          48,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          412,
+          16,
+          412,
+          47,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          221,
+          12,
+          221,
+          41,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          222,
+          12,
+          222,
+          30,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          76,
+          12,
+          76,
+          65,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          50,
+          40,
+          50,
+          61,
+          4
+        ],
+        "missingOutcomes": [
+          "false"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          358,
+          17,
+          358,
+          44,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      },
+      {
+        "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+        "sourceRegion": [
+          359,
+          24,
+          359,
+          60,
+          4
+        ],
+        "missingOutcomes": [
+          "true"
+        ]
+      }
+    ],
+    "unprovedGaps": 0,
+    "raw100PercentClaim": false,
+    "profileScope": "Passing UNIT only; no screenshot/browser-env/npm integration profiles",
+    "testOnlyLintJoin": "FINAL-PRODUCTION-BYTE-JOIN.json"
+  },
+  "native": {
+    "redGeometry": 0,
+    "redCompletedReceipts": 0,
+    "greenGeometry": 22,
+    "greenCompletedReceipts": 22,
+    "source": "11 unchanged independent Chrome158 cases, DPR1/2 observations; nativeScale1 for both",
+    "finalSameSourceGeometryAndStyleTokens": 22,
+    "finalUnprovedSourceAndContextNegatives": 7,
+    "foreignCaptureConstructorNegatives": 2,
+    "foreignCaptureScope": "Argument refusal only; no claim that a public pipeline may mix captures or accept incoherent inputs"
+  },
+  "package": {
+    "name": "turbo-dom-taffy",
+    "version": "0.8.3",
+    "lib": "taffy",
+    "generatedTreeSha256": "7c630794577147a35170f9e52096f2dc9c839d4f57750ec1204ae14290b2fbda",
+    "archiveSha256": "3794240e54a7d1a71b98d4ef61e868344a6439b42070c2df24772c6f65803a6e",
+    "normalPackageVerified": true,
+    "actualExtractedUnitCount": 118,
+    "defaultConsumerTests": 1,
+    "enabledFloatingConsumerTests": 2,
+    "noDefaultCheck": true,
+    "rawLines": [
+      354,
+      356
+    ],
+    "rawSourceArms": [
+      131,
+      136
+    ],
+    "published": false,
+    "sourceProof": "KERNEL-INVARIANTS.md",
+    "exactRemainder": "KERNEL-COVERAGE-REMAINDER.json"
+  },
+  "historicalR19Wpt": {
+    "originalNativeRelationsPassed": 16,
+    "genuineNpmSnapshots": 128,
+    "npmRelationsPassed": 64,
+    "sameR19OriginalSerializedFidelity": 64,
+    "strongChromeNativePass": 0,
+    "strongChromeNativeCompared": 16,
+    "strongChromeNpmPass": 0,
+    "strongChromeNpmCompared": 64,
+    "scope": "Historical exact R19 renderer/source; not a current full-frame pass or reused fidelity shortcut. All mismatches retained. CSS WPT adds no new DOM credit."
+  },
+  "persistentEvidence": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/shared-674-unit-r10",
+  "sourceManifestSha256": "bcecd5a8ddb2a786d72e7200f5952c49c1f5ced1a9c69a70e83016cd6cea2e60",
+  "checkedFiles": {
+    "BUILD.json.gz": "639f7c72a6668d83c32e9cb45b912a96db94979aa8eccfe9ec065fc57519f65f",
+    "FILTERS.json.gz": "acc75be8286876864d9e9dead05b7370307168090c7796fa20e43c7e83c9071b",
+    "unit.json.gz": "5de287d1b9b62922c0fd05135184c70b3eadb48a080627df417afc9e3d8c7d7d",
+    "KERNEL-INVARIANTS.md": "8868ebb3758b622e64d4c484f1cd7b6b2649b6d1620266127e03ee22893e3f86",
+    "KERNEL-COVERAGE-REMAINDER.json": "8e308d79b7f3b70cfba3f6935140e7b0eda573af7693c227a556a410efcf6e22",
+    "README.md": "704f3d7ed9d474c225264e78bf92c95869b0decfbeb8e98631d8d9d880ddb838",
+    "clippy-final.json": "203cb82b2c3f73d7659503b602b4ca487d7f63d5331de65741c4d59fd704f742",
+    "RECEIPT-INVARIANTS.md": "011f8c49f6797549d8f99f64371975b852b97cd3d077ccf0eeb3767da66ff283",
+    "UNIT-RUNS.json.gz": "c0db74c6003a162de1a27562a83233e1478d4f21cff8f6e63e03773e9cd07f08",
+    "unit.lcov.gz": "c2102674b05d8bfa750264e3dfe3b16dae00d3cc48c0fb834c5d3ca9ceb92b74",
+    "SOURCE-INVARIANTS.md": "51ef75617b59aaa7c0fb425d9a65ac70f627b53c28f8d66ed8dac381376c9a3d",
+    "package-python-final.log": "dd69609b78588b098275f71e10b6b7b574ed87c164e171127b28c8c29ca2a351",
+    "changed.json.gz": "5f125a394c0c8c44603702cc507ec1acbe0677e5b71e3fe3c9ac0ad7b3ab66d1",
+    "UNIT-BINARY.json.gz": "b9ee9a710c7b8a9e972d5e3f7f1045fe429d9370b7981b6652b0080d127b1b51",
+    "python.log": "f98ab5ec5c5ac9eaa6eec90bbb18935dc751310f3ebea69a142d4efe39b97d71",
+    "OLD225-BYTE-JOIN.json": "97b4568fe72463e50f8ed0d56f41cecc1c2640744e9a896332ad7c70839ed6a4",
+    "FINAL-PRODUCTION-BYTE-JOIN.json": "af0259f9c350bce08b65aae146a3525258036c5716f238d992f571296a9b8e29"
+  },
+  "checks": {
+    "strictClippy": {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "clippy",
+        "--offline",
+        "--locked",
+        "-p",
+        "turbo-dom-layout",
+        "-p",
+        "turbo-dom-raster",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "elapsedSeconds": 8.18732591700973
+    },
+    "rootPythonTests": 204,
+    "packagePythonTests": 21,
+    "rustfmt": true,
+    "complexityMaximum": 9,
+    "versions": true,
+    "whitespace": true,
+    "normalCommitHook": "pending"
+  }
+}

@@ -2596,18 +2596,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "taffy"
-version = "0.8.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7aaef0ac998e6527d6d0d5582f7e43953bb17221ac75bb8eb2fcc2db3396db1c"
-dependencies = [
- "arrayvec",
- "grid",
- "serde",
- "slotmap",
-]
-
-[[package]]
 name = "temporal_capi"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2848,10 +2836,10 @@ dependencies = [
  "serde_json",
  "sha2",
  "svgtypes",
- "taffy",
  "thiserror 2.0.18",
  "turbo-dom",
  "turbo-dom-layout",
+ "turbo-dom-taffy",
  "unicode-bidi",
  "unicode-linebreak",
 ]
@@ -2918,6 +2906,16 @@ dependencies = [
  "strum",
  "to_method",
  "zerocopy 0.7.35",
+]
+
+[[package]]
+name = "turbo-dom-taffy"
+version = "0.8.3"
+dependencies = [
+ "arrayvec",
+ "grid",
+ "serde",
+ "slotmap",
 ]
 
 [[package]]
