@@ -14,7 +14,10 @@
 //! the test tells it is "the latest observation" and forwards that to the
 //! [`Tree`]. The target [`Tree`] is unaware of it; two stubs cannot
 //! contradict each other because the Tree is the single source of truth.
-use super::{FrameClip, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate, Handle};
+use super::{
+    FrameClip, FrameEmbeddingBorder, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate,
+    Handle,
+};
 use super::{Origin, Tree};
 
 /// A scripted host observation.
@@ -48,6 +51,19 @@ pub enum FrameEvent {
     Detach { id: FrameId },
     /// The frame was fully torn down.
     Remove { id: FrameId },
+    /// The host reported the iframe's local embedding in the parent frame:
+    /// its border-box rect (`[x, y, width, height]` in parent content
+    /// coords), its own CSS transform (identity if `None`) and its border
+    /// (widths + corner radii). These feed [`Tree::derive_frame_geometry`]
+    /// to compose the cross-frame transform / clip chain.
+    LocalEmbedding {
+        id: FrameId,
+        rect: [f64; 4],
+        transform: Option<[f64; 6]>,
+        border: Option<FrameEmbeddingBorder>,
+    },
+    /// The host requested a derivation pass over the whole frame tree.
+    Derive,
 }
 
 /// The outcome of a scripted host event. Every variant carries enough
@@ -139,6 +155,28 @@ impl FrameCensusStubHost {
                     FrameEventOutcome::Ignored
                 }
             }
+            FrameEvent::LocalEmbedding {
+                id,
+                rect,
+                transform,
+                border,
+            } => apply_update(
+                tree,
+                id,
+                FrameUpdate {
+                    local_embedding_rect: Some(Some(rect)),
+                    local_transform: Some(transform),
+                    embedding_border: Some(border),
+                    ..FrameUpdate::default()
+                },
+            ),
+            FrameEvent::Derive => {
+                if tree.derive_frame_geometry() {
+                    FrameEventOutcome::Applied
+                } else {
+                    FrameEventOutcome::Ignored
+                }
+            }
         }
     }
 
@@ -187,6 +225,7 @@ mod tests {
                     clip_chain: vec![FrameClip {
                         rect: [0.0, 0.0, 300.0, 200.0],
                         from_scroll: false,
+                        radii: [[0.0, 0.0]; 4],
                     }],
                 },
                 FrameEvent::Scroll {
@@ -280,6 +319,57 @@ mod tests {
         );
         assert_eq!(
             host.apply(&mut tree, FrameEvent::Remove { id: FrameId(42) }),
+            FrameEventOutcome::Ignored
+        );
+    }
+
+    #[test]
+    fn scripted_local_embedding_and_derive_compose_transform() {
+        let (mut tree, a, b) = sample_tree();
+        let mut host = FrameCensusStubHost::new();
+        let outcomes = host.run(
+            &mut tree,
+            vec![
+                FrameEvent::Register {
+                    parent: FrameId::root(),
+                    owner: a,
+                    origin: Origin::Opaque,
+                },
+                FrameEvent::LocalEmbedding {
+                    id: FrameId(1),
+                    rect: [10.0, 20.0, 400.0, 300.0],
+                    transform: None,
+                    border: Some(FrameEmbeddingBorder {
+                        widths: [4.0, 4.0, 4.0, 4.0],
+                        radii: [[0.0, 0.0]; 4],
+                    }),
+                },
+                FrameEvent::Register {
+                    parent: FrameId(1),
+                    owner: b,
+                    origin: Origin::Opaque,
+                },
+                FrameEvent::LocalEmbedding {
+                    id: FrameId(2),
+                    rect: [8.0, 12.0, 100.0, 50.0],
+                    transform: None,
+                    border: None,
+                },
+                FrameEvent::Derive,
+            ],
+        );
+        assert_eq!(outcomes[0], FrameEventOutcome::Registered(FrameId(1)));
+        assert_eq!(outcomes[1], FrameEventOutcome::Applied);
+        assert_eq!(outcomes[2], FrameEventOutcome::Registered(FrameId(2)));
+        assert_eq!(outcomes[3], FrameEventOutcome::Applied);
+        assert_eq!(outcomes[4], FrameEventOutcome::Applied);
+        let inner = tree.frame_census().entry(FrameId(2)).unwrap().clone();
+        // Content origin: outer at (10, 20) + border (4, 4) = (14, 24), plus
+        // inner at (8, 12) = (22, 36).
+        assert_eq!(inner.root_viewport_coord, Some([22.0, 36.0]));
+        // Second Derive without any state change is Ignored.
+        assert_eq!(
+            host.apply(&mut tree, FrameEvent::Derive),
             FrameEventOutcome::Ignored
         );
     }

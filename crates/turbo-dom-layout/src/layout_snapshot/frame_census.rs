@@ -73,6 +73,46 @@ impl LayoutSnapshot {
             .map(|e| e.frame_id)
             .collect()
     }
+
+    /// The captured frame's content-origin mapped to root-viewport
+    /// coordinates (the top-left of its content box in the root frame's
+    /// coordinate space). `None` when the frame is not accessible or
+    /// derivation has not populated its geometry.
+    #[must_use]
+    pub fn frame_root_viewport_coord(&self, id: FrameId) -> Option<[f64; 2]> {
+        self.frame_census().entry(id)?.root_viewport_coord
+    }
+
+    /// The affine that maps a point in the given frame's scrolled content
+    /// coordinates to root-viewport coordinates. `None` when the frame is
+    /// not accessible or derivation has not run yet.
+    #[must_use]
+    pub fn frame_scroll_mapping(&self, id: FrameId) -> Option<[f64; 6]> {
+        self.frame_census().entry(id)?.scroll_mapping
+    }
+
+    /// The iframe's embedding border geometry (widths + corner radii) as
+    /// reported by the host. `None` for the root and for frames whose
+    /// host has not reported a border.
+    #[must_use]
+    pub fn frame_embedding_border(
+        &self,
+        id: FrameId,
+    ) -> Option<turbo_dom::FrameEmbeddingBorder> {
+        self.frame_census().entry(id)?.embedding_border
+    }
+
+    /// The composed ancestor clip chain for the given frame in
+    /// root-viewport coordinates, outermost first. Returns an empty slice
+    /// for the root, a frame the host has not described, or an unknown
+    /// id.
+    #[must_use]
+    pub fn frame_clip_chain(&self, id: FrameId) -> &[turbo_dom::FrameClip] {
+        match self.frame_census().entry(id) {
+            Some(e) => &e.clip_chain,
+            None => &[],
+        }
+    }
 }
 
 fn placeholder_for(entry: &FrameCensusEntry) -> Option<FramePlaceholder<'_>> {
@@ -168,6 +208,7 @@ mod tests {
                 clip_chain: Some(vec![FrameClip {
                     rect: [0.0, 0.0, 300.0, 200.0],
                     from_scroll: false,
+                    radii: [[0.0, 0.0]; 4],
                 }]),
                 ..turbo_dom::FrameUpdate::default()
             },
@@ -194,6 +235,53 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_exposes_derived_cross_frame_geometry() {
+        // Nested two-level frame tree: outer at (40, 60) + translate(20, 10)
+        // in root, inner at (5, 5) inside outer. Derivation composes.
+        let mut tree = Tree::parse("<iframe id=a></iframe><iframe id=b></iframe>");
+        let a = tree.get_element_by_id("a").unwrap();
+        let b = tree.get_element_by_id("b").unwrap();
+        let outer = tree
+            .register_frame(FrameId::root(), a, Origin::Opaque)
+            .unwrap();
+        let inner = tree.register_frame(outer, b, Origin::Opaque).unwrap();
+        tree.update_frame(
+            outer,
+            turbo_dom::FrameUpdate {
+                status: Some(FrameStatus::Accessible),
+                scroll_offset: Some(Some([0.0, 0.0])),
+                content_viewport_size: Some(Some([400.0, 300.0])),
+                local_embedding_rect: Some(Some([40.0, 60.0, 400.0, 300.0])),
+                local_transform: Some(Some([1.0, 0.0, 0.0, 1.0, 20.0, 10.0])),
+                ..turbo_dom::FrameUpdate::default()
+            },
+        );
+        tree.update_frame(
+            inner,
+            turbo_dom::FrameUpdate {
+                status: Some(FrameStatus::Accessible),
+                scroll_offset: Some(Some([0.0, 0.0])),
+                content_viewport_size: Some(Some([100.0, 100.0])),
+                local_embedding_rect: Some(Some([5.0, 5.0, 100.0, 100.0])),
+                ..turbo_dom::FrameUpdate::default()
+            },
+        );
+        tree.derive_frame_geometry();
+        let mut snap = blank_snapshot();
+        snap.set_frame_census(tree.frame_census());
+        // Outer content origin in root viewport = (40 + 20, 60 + 10) = (60, 70).
+        assert_eq!(snap.frame_root_viewport_coord(outer), Some([60.0, 70.0]));
+        // Inner content origin = outer + (5, 5) = (65, 75).
+        assert_eq!(snap.frame_root_viewport_coord(inner), Some([65.0, 75.0]));
+        // Inner clip chain: outer's clip + inner's clip.
+        assert_eq!(snap.frame_clip_chain(inner).len(), 2);
+        // Scroll mapping: same as transform_from_root when scroll is zero.
+        let sm = snap.frame_scroll_mapping(inner).unwrap();
+        assert!((sm[4] - 65.0).abs() < 1e-9);
+        assert!((sm[5] - 75.0).abs() < 1e-9);
+    }
+
+    #[test]
     fn placeholder_covers_every_non_accessible_status() {
         let mut census = FrameCensus::new();
         for (id, status) in [
@@ -212,6 +300,11 @@ mod tests {
                 scroll_offset: None,
                 content_viewport_size: None,
                 clip_chain: Vec::new(),
+                local_embedding_rect: None,
+                local_transform: None,
+                embedding_border: None,
+                root_viewport_coord: None,
+                scroll_mapping: None,
             });
         }
         let mut snap = blank_snapshot();
