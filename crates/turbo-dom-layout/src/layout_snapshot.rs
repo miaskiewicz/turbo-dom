@@ -22,6 +22,7 @@ pub use transform_origin::{
     Mat3x3 as TransformMat3x3, IDENTITY as TRANSFORM_IDENTITY,
 };
 pub mod individual_transforms;
+pub mod will_change_promotion;
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
