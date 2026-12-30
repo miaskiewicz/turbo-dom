@@ -28,6 +28,9 @@ mod hit_clip_ownership_tests;
 mod hit_query_area_tests;
 
 #[cfg(test)]
+mod hit_target_query_tests;
+
+#[cfg(test)]
 mod svg_metrics_tests;
 
 #[cfg(test)]

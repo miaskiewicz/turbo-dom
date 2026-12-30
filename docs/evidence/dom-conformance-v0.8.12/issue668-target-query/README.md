@@ -1,0 +1,15 @@
+# Bounded Chrome target-query hit admission
+
+The producer now uses Chrome158's quantized point-query area for the border-box target step, instead of treating target admission as strict center-point containment. Public `contains()` is byte-unchanged. Ancestor clip intersections, viewport handling, snapshot freshness and query budgets stay unchanged. Fixed-size arrays keep the new helper allocation-free; no latency claim is made.
+
+The source contract was checked against official Chromium158.0.8127.88 PaintLayer/transform-state/HitTestLocation/PhysicalRect/LayoutUnit/Matrix44/AxisTransform2d/FloatPoint sources. URL/SHA records and original license headers were retained by the source review. No upstream implementation text was copied wholesale into the helper.
+
+Actual scoped UNIT run:123/123PASS,0ignored. The old50,000-node and nested-work budget regression is included. Full helper, complete parent `process_border_box_hit`, its added module declaration and complete `square` helper are measured:85/85mappedlines and20/20source branch arms. Only actual successful UNIT profiles are merged; inventory profiles stay separate. Raw complete three-file LLVM line/branch maps, source spans/IDs, binary/SDK/wrapper/profile hashes and all unmapped lines are preserved. No exclusions, floor changes or IR/MC/DC proxy. Strict Layout all-target Clippy and Rust/JS complexity limit9 pass.
+
+All11,684actual baseline/candidate rows were joined against unchanged pinnedChrome158 controls. All5,692target rows now match;1,304target observations and114clip observations improve, with0newfalsepositives. Ten old clip falsepositives remain; viewport44matches/16false-negatives/16falsepositives remain unchanged. These diagnostic limits do not establish whole-browser or whole-#668 conformance. Whole#668 stays open.
+
+The original R4 inventory guard stopped before runtime because44expectedlabels used `hit::tests` instead of actual `hit::clip_tests`. All123tests existed. R5 fixes only that factual namespace inventory and reuses the exact instrumented binary after full source/SDK/wrapper/build proof checks. It reruns all123actual units with fresh profiles. The original guard failure is retained, no case is dropped or renamed.
+
+The extended collector's complexity-only refactor was freshly recaptured. All90case/9,108point values match the original exactly except the source probe hash. Original control history and the semantic join remain explicit. Collectors/control fixtures shipped with the source retain their reviewed hashes. This is a bounded target-query repair; general3D paint, source invalidation beyond the tested guards, rounded/nonconvex clips, viewport policy and host integration are not claimed complete.
+
+`exact-proof.tar.gz` contains source copies, matched raw observations, full UNIT exports/profiles, strict lint, source contracts and independent acceptance. Large immutable binaries remain persistent under `.evidence/release-0.8.12/issue668-target-query-r5-final-unit/` with their hashes in the packet.

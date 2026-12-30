@@ -6,6 +6,7 @@ use super::scroll::{scroll_translation_verified as scroll_translation, SourceSty
 use crate::layout_snapshot::{GeometryKind, LayoutSnapshot, Rect, SourceId};
 use std::collections::{BTreeMap, BTreeSet};
 mod query_area;
+mod target_query;
 #[must_use]
 pub fn contains(rect: Rect, matrix: [f64; 6], translation: [f32; 2], point: [f64; 2]) -> bool {
     let [a, b, c, d, e, f] = matrix;
@@ -214,7 +215,7 @@ fn process_border_box_hit(
         return Ok(());
     };
     let translation = scroll_translation(snapshot, styles, id, offsets)?;
-    if !contains(
+    if !target_query::intersects(
         fragment.rect,
         snapshot
             .native_hit_transform(fragment.index)

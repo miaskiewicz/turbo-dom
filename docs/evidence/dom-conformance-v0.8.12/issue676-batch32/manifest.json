@@ -1,0 +1,38 @@
+{
+  "sourceCommit": "c192981e17521080c640be0bbcf866cd90dcab31",
+  "packetSha256": "ee722879402d3d0a8fddbc7b0c6bdd20e72c68f5abc18d8942bba99b6989e044",
+  "defaultReports": 60,
+  "variants": 12,
+  "historicalAndCurrentChromeIds": 120,
+  "rawCounts": {
+    "chrome158": {
+      "PASS": 119,
+      "FAIL": 1
+    },
+    "native/chrome-158": {
+      "PASS": 119,
+      "FAIL": 1
+    },
+    "native/spec": {
+      "PASS": 120,
+      "FAIL": 0
+    },
+    "wasm/chrome-158": {
+      "PASS": 119,
+      "FAIL": 1
+    },
+    "wasm/spec": {
+      "PASS": 120,
+      "FAIL": 0
+    }
+  },
+  "registeredStrictProfileDecision": "foreign-attribute-selector-case",
+  "saxesPostParseVariants": 1,
+  "productXmlParserCreditForSaxesHost": 0,
+  "productionChanged": false,
+  "nativeBuild": false,
+  "cumulativeFrozen401VariantsRechecked": 376,
+  "remainingFrozen401Variants": 25,
+  "issueComplete": false,
+  "newDomExpansionCredit": 0
+}

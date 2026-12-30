@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "b4c996fb01570c0df8394fac5baac5158f50f3e7",
+  "packetSha256": "955fd56c102195c20235d50773bbdec8dc6e1c9e8e83d9fe48bc083a3a387ae9",
+  "defaultReports": 60,
+  "variants": 12,
+  "historicalAndCurrentChromeIds": 99,
+  "chromeRawPass": 99,
+  "nativeRawPassPerProfile": 99,
+  "wasmSpecRawPass": 99,
+  "wasmChromeRawPass": 97,
+  "wasmChromeRawFail": 2,
+  "productionChangedDuringCapture": false,
+  "nativeBuild": false,
+  "cumulativeFrozen401VariantsRechecked": 160,
+  "remainingFrozen401Variants": 241,
+  "issueComplete": false,
+  "newDomExpansionCredit": 0
+}

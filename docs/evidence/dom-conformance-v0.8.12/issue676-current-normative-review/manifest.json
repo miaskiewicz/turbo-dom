@@ -1,0 +1,40 @@
+{
+  "kind": "READ_ONLY_NORMATIVE_REVIEW_NO_RUNTIME_FIX",
+  "ownHead": "1bb39f5406a8aa19fd0ac7ee94ab608c0e7992c6",
+  "rootHeadReadOnly": "de9e7830641a2faf7f1dce65193ca7c9a47b927a",
+  "sourceBlocks": {
+    "pi": {
+      "ownSha256": "5bddf7695af989fd0129d2edf8209303d11ca07caed196d3d7a23e384aac9c84",
+      "rootSha256": "5bddf7695af989fd0129d2edf8209303d11ca07caed196d3d7a23e384aac9c84",
+      "equal": true
+    },
+    "clickActivation": {
+      "ownSha256": "3071890cffe181402592ab65ca10610be87e334196bd2f7183e8ec871445f1aa",
+      "rootSha256": "3071890cffe181402592ab65ca10610be87e334196bd2f7183e8ec871445f1aa",
+      "equal": true
+    }
+  },
+  "primaryPR1524State": {
+    "url": "https://github.com/whatwg/dom/pull/1524",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "head": "9779dcffe8d64243729bba9e7d7486c3716c7990",
+    "updated_at": "2026-11-16T21:55:34Z"
+  },
+  "noNewRuntimeExecution": true,
+  "productionChanged": false,
+  "originalRawRowsChanged": false,
+  "noDraftRulesImposed": true,
+  "newDomExpansionCredit": 0,
+  "nativeBuild": false,
+  "issueClosed": false,
+  "recommendation": "Keep existing current-standard setter behavior; retain all frozen raw failures as proposal/IDL/tokenizer/cancellation-contract differences. Do not treat 188 as current normative bugs or implement draft1524 without explicit scope change.",
+  "packetSha256": "eafc9d11183479861eb12aed221096829c9c2551778147617557adc901fc61a7",
+  "piValidationFamilies": {
+    "value": 56,
+    "name": 132,
+    "other": 1
+  },
+  "otherStrictResidualRows": 3
+}
