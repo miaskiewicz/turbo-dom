@@ -3,6 +3,7 @@
   "scripts/fixed-planar-3d-chrome-control.mjs": "d52838f5ae18d9749a94e1a578476738edcd1f3bc783c8dfccf7c5298e968459",
   "scripts/generated-fragment-origin-chrome-control.mjs": "3a6e3d57c14adb076c3ba99e9ff834f85466e1ea1a80784f5e829baaa50ed098",
   "scripts/svg-textpath-curves-chrome-control.mjs": "4ea7f2b2213b5664d49d5aa8ec86ed8887795d881ea340dad7bba7a5aa426278",
+  "scripts/svg-path-length-chrome-control.mjs": "b276a50ad3ec4a9a93f21d9b2a90b93d710907944233e831c767c31912029d81",
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
   "scripts/canvas-pattern-arb-rotation-chrome-control.mjs": "e1996f1abd05e2b7ac800ea185294cf30d1d9a3263af962c90cddbef9edef38a",

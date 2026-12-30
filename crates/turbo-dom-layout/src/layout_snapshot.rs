@@ -326,6 +326,10 @@ pub struct LayoutSnapshot {
     /// (turbo-dom#667 bounded slice). Keyed by `(source, static attr name)`.
     svg_animated_lengths:
         BTreeMap<(SourceId, &'static str), crate::live::svg_animated_length::SvgAnimatedLength>,
+    /// Chrome 158's `SVGPathElement.getTotalLength()` for every live `<path>`
+    /// whose `d` attribute parsed
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_path_length: BTreeMap<SourceId, f64>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -451,6 +455,17 @@ impl LayoutSnapshot {
         >,
     ) {
         self.svg_animated_lengths = values;
+    /// Chrome 158's `SVGPathElement.getTotalLength()` for `source`. Returns the
+    /// total arc length in user units when the element is a live `<path>` with
+    /// a parseable `d` attribute, `None` otherwise
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_path_length(&self, source: SourceId) -> Option<f64> {
+        self.svg_path_length.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_path_length(&mut self, values: BTreeMap<SourceId, f64>) {
+        self.svg_path_length = values;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1535,6 +1550,7 @@ fn capture_styled_with_plan(
         svg_text_simple: BTreeMap::new(),
         svg_ctm: BTreeMap::new(),
         svg_animated_lengths: BTreeMap::new(),
+        svg_path_length: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         generated_origin,
