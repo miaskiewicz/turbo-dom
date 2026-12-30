@@ -93,6 +93,10 @@ mod modal_dialog_backdrop;
 pub use modal_dialog_backdrop::{
     ModalDialogBackdropEvidence, ModalDialogBackdropPair, ModalDialogBackdropUnavailable,
 };
+mod fullscreen_backdrop;
+pub use fullscreen_backdrop::{
+    FullscreenBackdropEvidence, FullscreenBackdropPair, FullscreenBackdropUnavailable,
+};
 mod frame_census;
 pub use frame_census::FramePlaceholder;
 mod metrics;

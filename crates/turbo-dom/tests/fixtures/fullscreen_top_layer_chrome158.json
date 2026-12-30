@@ -1,0 +1,248 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "a4eb9fc9d307e529a355342e7c18ded90d4c59c27b9f8f30ba9b234279dc6e38",
+  "cases": [
+    {
+      "name": "single-request-fullscreen",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "request-fullscreen-on-second-replaces-first",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "b",
+          "modalStack": [
+            "b"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "exit-fullscreen-clears-entry",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "exitFullscreen",
+          "error": null,
+          "fullscreenElementId": null,
+          "modalStack": [],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "exit-fullscreen-without-entry",
+      "steps": [
+        {
+          "id": "a",
+          "op": "exitFullscreen",
+          "error": "TypeError",
+          "fullscreenElementId": null,
+          "modalStack": [],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "remove-element-clears-entry",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "remove",
+          "error": null,
+          "fullscreenElementId": null,
+          "modalStack": [],
+          "popoverStack": [],
+          "targetIsConnected": null
+        }
+      ]
+    },
+    {
+      "name": "request-same-element-is-no-op",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "reopen-after-exit-gets-higher-sequence",
+      "steps": [
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "exitFullscreen",
+          "error": null,
+          "fullscreenElementId": null,
+          "modalStack": [],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "b",
+          "modalStack": [
+            "b"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "exitFullscreen",
+          "error": null,
+          "fullscreenElementId": null,
+          "modalStack": [],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "a",
+          "modalStack": [
+            "a"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "fullscreen-coexists-with-modal-dialog-and-popover",
+      "steps": [
+        {
+          "id": "f",
+          "op": "requestFullscreen",
+          "error": null,
+          "fullscreenElementId": "f",
+          "modalStack": [
+            "f"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "p",
+          "op": "showPopover",
+          "error": null,
+          "fullscreenElementId": "f",
+          "modalStack": [
+            "f"
+          ],
+          "popoverStack": [
+            "p"
+          ],
+          "targetIsConnected": true
+        },
+        {
+          "id": "d",
+          "op": "showModal",
+          "error": null,
+          "fullscreenElementId": "f",
+          "modalStack": [
+            "f",
+            "d"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        },
+        {
+          "id": "f",
+          "op": "exitFullscreen",
+          "error": null,
+          "fullscreenElementId": null,
+          "modalStack": [
+            "d"
+          ],
+          "popoverStack": [],
+          "targetIsConnected": true
+        }
+      ]
+    }
+  ]
+}

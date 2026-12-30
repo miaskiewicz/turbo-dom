@@ -594,6 +594,8 @@ mod frame_census;
 pub mod frame_census_stub_host;
 #[path = "fullscreen_state.rs"]
 mod fullscreen_state;
+#[path = "fullscreen_top_layer.rs"]
+mod fullscreen_top_layer;
 #[path = "hover_state.rs"]
 mod hover_state;
 #[path = "modal_dialog_state.rs"]
@@ -726,6 +728,17 @@ pub struct Tree {
     /// Next `sequence` the popover stack hands out. Strictly monotonic like
     /// [`Self::next_modal_dialog_sequence`].
     next_popover_sequence: u64,
+    /// The host-attested fullscreen top-layer entry with chronology
+    /// (`fullscreen_top_layer.rs`, miaskiewicz/turbo-dom#670). Strictly zero or
+    /// one entry; a nested `requestFullscreen()` on a different element REPLACES
+    /// the previous entry. Orthogonal to [`Self::fullscreen_stack`], which
+    /// serves the `:fullscreen` selector.
+    fullscreen_top_layer: Option<(Handle, u64)>,
+    /// Next `sequence` the fullscreen top-layer entry hands out. Strictly
+    /// monotonic over the lifetime of the document, never reset by a replacement
+    /// or exit, so a later entry stays provably above every earlier one — even
+    /// though only one entry is retained at any given moment.
+    next_fullscreen_top_layer_sequence: u64,
     /// The host-attested `blob:` URL registry
     /// (`blob_registry.rs`, miaskiewicz/turbo-dom#673). Empty until the host
     /// calls [`Self::blob_registry_mut`] — zero overhead for documents that
@@ -931,6 +944,8 @@ impl Tree {
             next_modal_dialog_sequence: 0,
             popover_stack: Vec::new(),
             next_popover_sequence: 0,
+            fullscreen_top_layer: None,
+            next_fullscreen_top_layer_sequence: 0,
             blob_registry: super::blob_registry::BlobRegistry::new(),
             frame_census: std::sync::Arc::new(frame_census::FrameCensus::new()),
             next_frame_id: 1,
