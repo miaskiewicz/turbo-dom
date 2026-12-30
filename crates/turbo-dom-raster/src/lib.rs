@@ -43,6 +43,13 @@ pub use retained::{
 mod jxl;
 mod masks;
 mod paint_canvas;
+/// Pure `composite(src, dst, op)` admitting the 26 canvas-spec values of
+/// `ctx.globalCompositeOperation` (plus the CSS-only `plus-lighter`)
+/// byte-exact with Chrome 158's Skia composite path (turbo-dom#672).
+/// Operates only on straight-alpha [`Rgba8`](skia_lowp::Rgba8) values —
+/// no integration into the canvas op-log replay yet; `paint_canvas.rs`
+/// still has concurrent #672 edits.
+pub mod paint_canvas_composite;
 mod skia_lowp;
 
 /// A test-and-diagnostic-only re-export of the Skia `lowp` port so the
