@@ -219,5 +219,6 @@
   "scripts/popover-top-layer-chrome-control.mjs": "fa431ce4db9ea849cb75cb2a58b9d4baa11f67d641236e94d056ee29a8c48bfd",
   "scripts/svg-textpath-chrome-control.mjs": "2f24b62f1e03c384af8568510f556dba41dd1adb381d1847ee956764017b4c74",
   "scripts/fullscreen-top-layer-chrome-control.mjs": "f6db007adc2acb96b3c645cfcc9f35d638f66864b47bc734f7167f6efeae0ac2",
-  "scripts/offscreen-canvas-readback-chrome-control.mjs": "2dc12f94dbb81fb675c1a8af38744a0a8051f3753c735231fcd676e4439965a8"
+  "scripts/offscreen-canvas-readback-chrome-control.mjs": "2dc12f94dbb81fb675c1a8af38744a0a8051f3753c735231fcd676e4439965a8",
+  "scripts/png-apng-chrome-control.mjs": "2f6c7b88442929ab1764a0ee285dc61a9b77a1c60613a8e2e2417dea73147ddc"
 }
