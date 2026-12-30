@@ -233,5 +233,6 @@
   "scripts/flex-row-cap32-chrome-control.mjs": "e13e46a351dcd1982887af460ff1cbad391ef26b859c1712ccd9dc38d941fcf2",
   "scripts/svg-ctm-layout-chrome-control.mjs": "68f65405c6af10ca294a871f03c0b26a0d72c7e1fcba0fa9320df7468475db40",
   "scripts/canvas-pattern-reflection-chrome-control.mjs": "cd98a0cec0292a3226a8772d3da8e1963ec00b9dffcfa18a83926f444e369059",
-  "scripts/flex-percentage-basis-chrome-control.mjs": "e11b4d4808fb4db5e497d2ab594f0c4bfa592f6a1d810e2550f3e6bad20e35bd"
+  "scripts/flex-percentage-basis-chrome-control.mjs": "e11b4d4808fb4db5e497d2ab594f0c4bfa592f6a1d810e2550f3e6bad20e35bd",
+  "scripts/paint-order-occlusion-chrome-control.mjs": "c6e2669b0c67f9528d89c68088e74a040be445770e2b4a392b82fa90c48fd39b"
 }
