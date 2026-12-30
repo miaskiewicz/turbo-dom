@@ -7573,7 +7573,7 @@ mod tests {
         // on the 1/64 px grid, so choose a uniform shrink and aligned target.
         let mut row = many_item_row(13, 20.0);
         row.style.set("width", "208px".into()); // 208 < 13*20 so shrinking.
-        for child in row.children.iter_mut() {
+        for child in &mut row.children {
             let StyledNode::Element(child) = child else {
                 unreachable!()
             };
