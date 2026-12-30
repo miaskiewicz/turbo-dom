@@ -2795,8 +2795,10 @@ dependencies = [
 name = "turbo-dom-browser-env"
 version = "0.8.11"
 dependencies = [
+ "base64",
  "cssparser",
  "encoding_rs",
+ "gif 0.14.2",
  "kurbo",
  "lightningcss",
  "proc-macro2",
