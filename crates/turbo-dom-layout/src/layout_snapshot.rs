@@ -354,6 +354,10 @@ pub struct LayoutSnapshot {
     /// bbox composition stays at the caller because it depends on the
     /// referencing element.
     svg_pattern_transform: BTreeMap<SourceId, [f64; 6]>,
+    /// Chrome 158's chain-resolved `baseline-shift` / `dominant-baseline`
+    /// per live `<tspan>` source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_baseline_shift: BTreeMap<SourceId, crate::live::svg_baseline::SvgBaselineShift>,
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
@@ -550,6 +554,29 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_pattern_transform(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
         self.svg_pattern_transform = values;
+    }
+
+    /// Chrome 158's chain-resolved `baseline-shift` / `dominant-baseline` for
+    /// a live `<tspan>` source. Returns [`None`] for an element that is not a
+    /// live `<tspan>` (the `<text>` root is not emitted today — a caller that
+    /// needs its baseline table looks the value up on the first descendant
+    /// tspan). The chain sums every ancestor tspan's resolved px shift and
+    /// walks the same ancestors for `dominant-baseline`, defaulting to
+    /// `Alphabetic` at the text root
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_baseline_shift(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_baseline::SvgBaselineShift> {
+        self.svg_baseline_shift.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_baseline_shift(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_baseline::SvgBaselineShift>,
+    ) {
+        self.svg_baseline_shift = values;
     }
 
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
@@ -1759,6 +1786,7 @@ fn capture_styled_with_plan(
         svg_animated_lengths: BTreeMap::new(),
         svg_path_length: BTreeMap::new(),
         svg_pattern_transform: BTreeMap::new(),
+        svg_baseline_shift: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
         svg_gradients: BTreeMap::new(),
         unsupported_inline_sources,
