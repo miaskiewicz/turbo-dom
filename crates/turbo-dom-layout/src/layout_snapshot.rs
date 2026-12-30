@@ -316,6 +316,15 @@ pub struct LayoutSnapshot {
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
+    /// Every generated-content fragment the layout pass produced (`::before`,
+    /// `::after`, `::marker`) keyed by its [`SnapshotFragment::index`], mapped
+    /// to the source element it was generated for (miaskiewicz/turbo-dom#670).
+    /// `::marker` entries mirror [`LayoutSnapshot::list_marker_owner`]; the
+    /// engine does not yet emit `::before`/`::after` fragments, so for those
+    /// pseudos this map contains no entries today. A hit-test that lands on a
+    /// generated fragment can still blame its owner source from here without
+    /// having to special-case the marker kind.
+    generated_origin: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
     /// The host-attested modal-dialog top layer with chronology at capture time,
@@ -416,6 +425,19 @@ impl LayoutSnapshot {
     #[must_use]
     pub fn list_marker_owner(&self, fragment_index: usize) -> Option<SourceId> {
         self.list_markers.get(&fragment_index).copied()
+    }
+
+    /// The source element a generated-content fragment belongs to, or `None`
+    /// when `fragment_index` is not a generated fragment (miaskiewicz/turbo-dom#670).
+    ///
+    /// The engine today emits only `::marker` fragments in this family, so an
+    /// entry matches [`LayoutSnapshot::list_marker_owner`]. As `::before` and
+    /// `::after` fragments join the galley they land in the same map, which
+    /// lets an embedder's hit test attribute them back to the owner element
+    /// without having to special-case the pseudo kind.
+    #[must_use]
+    pub fn generated_fragment_origin(&self, fragment_index: usize) -> Option<SourceId> {
+        self.generated_origin.get(&fragment_index).copied()
     }
 
     /// A `position: sticky` source's layout node and the constraints layout resolved
@@ -1426,6 +1448,10 @@ fn capture_styled_with_plan(
         range_projection::collect(&fragments, &transforms, font_layout_scale.is_some());
     let source_index = sources.iter().enumerate().map(|(i, s)| (s.id, i)).collect();
     let list_markers = sources::list_markers(&fragments, &records);
+    // Today only `::marker` fragments are emitted, so the generated-content
+    // origin map is a superset-safe copy of the marker owners (miaskiewicz/
+    // turbo-dom#670). `::before` and `::after` will insert here when they land.
+    let generated_origin: BTreeMap<usize, SourceId> = list_markers.clone();
     let sticky = sticky
         .into_iter()
         .filter_map(|(node, constraint)| Some((records.get(&node)?.id?, (node, constraint))))
@@ -1470,6 +1496,7 @@ fn capture_styled_with_plan(
         svg_ctm: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
+        generated_origin,
         sticky,
         modal_dialog_stack: Vec::new(),
         popover_stack: Vec::new(),
@@ -1720,5 +1747,129 @@ mod final_flat_3d_real_source_gap_tests {
             .fragments()
             .iter()
             .any(|fragment| fragment.kind == GeometryKind::Marker));
+    }
+}
+
+#[cfg(test)]
+mod generated_origin_tests {
+    use super::*;
+
+    use crate::{build_cascade, parse_html_tree, Diagnostics, ImageCtx, NoImages, Roots, TreeView};
+
+    fn snapshot_with(html: &str, identities: &[SourceIdentity]) -> LayoutSnapshot {
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let tree = parse_html_tree(html);
+        snapshot_live_tree(
+            &StyleInput {
+                view: TreeView::new(&tree).markers(&|_: &str| None),
+                roots: Roots::Document,
+            },
+            identities,
+            &build_cascade("", "", crate::style::TokenSet::default()),
+            &SnapshotInputs {
+                width: 800.0,
+                height: 600.0,
+                fonts: &fonts,
+                images: &images,
+            },
+            &mut Diagnostics::default(),
+        )
+        .expect("snapshot_live_tree")
+    }
+
+    #[test]
+    fn generated_origin_empty_without_any_generated_fragment() {
+        // A plain paragraph produces no `::before`/`::after`/`::marker` fragments.
+        let snapshot = snapshot_with(
+            "<!doctype html><html><body><p>plain</p></body></html>",
+            &[],
+        );
+        for fragment in snapshot.fragments() {
+            assert!(
+                snapshot.generated_fragment_origin(fragment.index).is_none(),
+                "fragment {} should have no generated origin",
+                fragment.index
+            );
+        }
+    }
+
+    #[test]
+    fn generated_origin_matches_list_marker_owner_on_marker_fragments() {
+        // Two `<li>` siblings, each with a `data-sid` -> `SourceId`. The engine
+        // emits one `::marker` text run per item. Both maps must agree.
+        let html = "<!doctype html><html><body>\
+            <ol data-sid=\"1\">\
+                <li data-sid=\"2\">a</li>\
+                <li data-sid=\"3\">b</li>\
+            </ol>\
+        </body></html>";
+        // The styled body sits at [0, 1, 0] (html/body/ol); items are children 0, 1.
+        let identities = vec![
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 1, 0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(3),
+                path: vec![0, 1, 0, 1],
+            },
+        ];
+        let snapshot = snapshot_with(html, &identities);
+        let mut marker_fragments = 0;
+        for fragment in snapshot.fragments() {
+            let generated = snapshot.generated_fragment_origin(fragment.index);
+            let marker = snapshot.list_marker_owner(fragment.index);
+            assert_eq!(
+                generated, marker,
+                "fragment {} generated_origin disagrees with list_marker_owner",
+                fragment.index
+            );
+            if generated.is_some() {
+                marker_fragments += 1;
+            }
+        }
+        assert!(
+            marker_fragments >= 2,
+            "expected at least one marker fragment per item, got {marker_fragments}",
+        );
+    }
+
+    #[test]
+    fn generated_origin_unknown_fragment_index_returns_none() {
+        let snapshot = snapshot_with(
+            "<!doctype html><html><body><p>plain</p></body></html>",
+            &[],
+        );
+        assert!(snapshot.generated_fragment_origin(usize::MAX).is_none());
+    }
+
+    #[test]
+    fn generated_origin_empty_for_unimplemented_before_after_pseudos() {
+        // `::before`/`::after` are not yet emitted by the engine. A document
+        // declaring `content` on these pseudos must therefore have an empty
+        // generated-origin map: the accessor refuses to invent origins we did
+        // not actually lay out, so an embedder cannot be misled.
+        let html = "<!doctype html><html><head>\
+            <style>\
+                p[data-sid=\"1\"]::before { content: 'B '; }\
+                p[data-sid=\"1\"]::after  { content: ' A'; }\
+            </style></head><body>\
+                <p data-sid=\"1\">text</p>\
+            </body></html>";
+        let identities = vec![SourceIdentity {
+            id: SourceId(1),
+            path: vec![0, 1, 0],
+        }];
+        let snapshot = snapshot_with(html, &identities);
+        for fragment in snapshot.fragments() {
+            assert!(
+                snapshot.generated_fragment_origin(fragment.index).is_none(),
+                "no generated origin expected while ::before/::after are unimplemented",
+            );
+        }
     }
 }
