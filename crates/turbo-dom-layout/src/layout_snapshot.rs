@@ -120,6 +120,7 @@ mod frame_census;
 pub use frame_census::FramePlaceholder;
 mod metrics;
 mod paint_metadata;
+mod occludes;
 mod paint_order;
 mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
