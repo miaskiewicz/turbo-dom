@@ -209,6 +209,7 @@
   "scripts/svg-nested-tspan-source-mapping-chrome-control.mjs": "39c070d28dcd4d9e7b1ac2bdf7ad7b66faad4938cdd48ff99854ce5213053deb",
   "scripts/image-svg-data-uri-chrome-control.mjs": "509e210472ae57336b14700dba2c6656c681f8c398d9abfc062ea952ded333a7",
   "scripts/image-blob-url-chrome-control.mjs": "a94005cb5d33a1616bb567fe7191f0b94ca88c43519485e79f2af335a99e998d",
+  "scripts/image-network-chrome-control.mjs": "6e140cd1dae0bc02a2bc9dd2829c9f3abb37558416113ac4f9aa60ad18194084",
   "scripts/flex-wrap-literal-factors-chrome-control.mjs": "2d713a707f988470e3abe85a27e6463d5c2dc8b9cfd11ee6f1d1753441941f8e",
   "scripts/popover-top-layer-chrome-control.mjs": "fa431ce4db9ea849cb75cb2a58b9d4baa11f67d641236e94d056ee29a8c48bfd"
 }
