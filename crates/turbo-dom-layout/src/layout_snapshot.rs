@@ -349,6 +349,13 @@ pub struct LayoutSnapshot {
     /// bbox composition stays at the caller because it depends on the
     /// referencing element.
     svg_pattern_transform: BTreeMap<SourceId, [f64; 6]>,
+    /// Chrome 158's `<foreignObject>` content box geometry per live source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// Each entry carries the element's `x` / `y` / `width` / `height` attribute
+    /// values (user units) plus the parent-to-nearest-viewport CTM; an embedder
+    /// multiplies the rect through the CTM to get the content box in viewport
+    /// space. HTML inside lays out at the local SVG scale.
+    svg_foreign_object: BTreeMap<SourceId, crate::live::svg_foreignobject::SvgForeignObjectLayout>,
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
@@ -539,6 +546,32 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_pattern_transform(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
         self.svg_pattern_transform = values;
+    }
+
+    /// The Chrome 158 geometry of a live `<foreignObject>` source: its
+    /// `x` / `y` / `width` / `height` attribute values (SVG user units) plus the
+    /// parent-to-nearest-viewport CTM (Chrome's
+    /// `foreignObject.parentNode.getCTM()`). An embedder multiplies
+    /// `(x, y, width, height)` through the CTM to get the content box in
+    /// viewport user units; HTML inside the foreignObject lays out with CSS
+    /// pixels at the local SVG scale the CTM encodes
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// `None` means the source is not a live `<foreignObject>` or its ancestor
+    /// chain declined under
+    /// [`crate::live::svg_foreignobject::collect`]'s admission rules.
+    #[must_use]
+    pub fn svg_foreign_object(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_foreignobject::SvgForeignObjectLayout> {
+        self.svg_foreign_object.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_foreign_object(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_foreignobject::SvgForeignObjectLayout>,
+    ) {
+        self.svg_foreign_object = values;
     }
 
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
@@ -1703,6 +1736,7 @@ fn capture_styled_with_plan(
         svg_animated_lengths: BTreeMap::new(),
         svg_path_length: BTreeMap::new(),
         svg_pattern_transform: BTreeMap::new(),
+        svg_foreign_object: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
         unsupported_inline_sources,
         list_markers,
