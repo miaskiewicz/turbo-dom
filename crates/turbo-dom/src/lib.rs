@@ -32,7 +32,11 @@ pub mod core;
 pub mod rtdom;
 
 pub use rtdom::node_ref::{DocumentExt, NodeRef};
-pub use rtdom::{Dom, Event, Handle, ParseOptions, PopoverKind, Tree};
+pub use rtdom::{
+    Dom, Event, FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEpoch,
+    FrameEvent, FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate,
+    Handle, Origin, ParseOptions, PopoverKind, Tree,
+};
 
 /// Shared streaming decoder state for browser bindings.
 #[doc(hidden)]

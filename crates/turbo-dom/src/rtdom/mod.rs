@@ -47,7 +47,9 @@ mod gauntlet;
 pub use events::{Dom, Event};
 pub use node_ref::{DocumentExt, NodeRef};
 pub use tree::{
-    DomConformance, Handle, LocalAttributes, ParseOptions, PopoverKind, Siblings, SourcePosition,
+    DomConformance, FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEpoch,
+    FrameEvent, FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate,
+    Handle, LocalAttributes, Origin, ParseOptions, PopoverKind, Siblings, SourcePosition,
     StyleFilter, StyleScope, Tree,
 };
 
