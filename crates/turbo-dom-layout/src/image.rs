@@ -795,6 +795,323 @@ fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
     [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
 
+/// The APNG frame-area disposal of a `fcTL` chunk (ISO 15948:2024 §12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PngDisposeOp {
+    /// Leave the output buffer unchanged after this frame.
+    None,
+    /// Clear the frame's rectangle to fully-transparent black.
+    Background,
+    /// Revert the frame's rectangle to the state before this frame.
+    Previous,
+}
+
+impl PngDisposeOp {
+    fn of(op: png::DisposeOp) -> PngDisposeOp {
+        match op {
+            png::DisposeOp::None => PngDisposeOp::None,
+            png::DisposeOp::Background => PngDisposeOp::Background,
+            png::DisposeOp::Previous => PngDisposeOp::Previous,
+        }
+    }
+}
+
+/// The APNG compositing operation of a `fcTL` chunk (ISO 15948:2024 §12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PngBlendOp {
+    /// Pixels overwrite the buffer, alpha included.
+    Source,
+    /// Source-over compositing, straight-alpha (APNG §12.4).
+    Over,
+}
+
+impl PngBlendOp {
+    fn of(op: png::BlendOp) -> PngBlendOp {
+        match op {
+            png::BlendOp::Source => PngBlendOp::Source,
+            png::BlendOp::Over => PngBlendOp::Over,
+        }
+    }
+}
+
+/// Per-frame APNG metadata from one `fcTL` chunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PngFrameMeta {
+    pub width: u32,
+    pub height: u32,
+    pub x_offset: u32,
+    pub y_offset: u32,
+    pub delay_num: u16,
+    pub delay_den: u16,
+    pub dispose_op: PngDisposeOp,
+    pub blend_op: PngBlendOp,
+}
+
+impl PngFrameMeta {
+    /// Frame delay in milliseconds. APNG §12.2.6: a `delay_den` of 0 is
+    /// treated as 100 (hundredths of a second, so `delay_num` is already
+    /// in 1/100 s). The division rounds to nearest.
+    #[must_use]
+    pub fn delay_ms(self) -> u32 {
+        let den = if self.delay_den == 0 {
+            100
+        } else {
+            u32::from(self.delay_den)
+        };
+        (u32::from(self.delay_num) * 1000 + den / 2) / den
+    }
+}
+
+/// An animated PNG (APNG), decoded as a sequence of raw subframes with their
+/// per-frame `fcTL` metadata (turbo-dom#673). The first fcTL may precede
+/// IDAT, in which case the IDAT bytes are frame 0 (the convention these
+/// fixtures and Chrome 158's `CanvasImageSource` use).
+///
+/// `width` / `height` are the full canvas (IHDR) dimensions; each
+/// `frames[i]` holds the raw subframe pixels sized `metadata[i].width *
+/// metadata[i].height` (not the canvas). Call [`composite_to_rgba`] to
+/// render the canvas at a given frame index with every preceding frame's
+/// dispose / blend op applied.
+///
+/// A non-APNG single-frame PNG (no `acTL`) decodes to `None` here — use
+/// [`PngFrame::decode`] for the first-frame-only path those PNGs take
+/// everywhere else.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PngAnimation {
+    pub width: u32,
+    pub height: u32,
+    /// `num_plays == 0` loops forever; otherwise stops on the last frame
+    /// after `num_plays` plays. See [`frame_index_at`].
+    pub num_plays: u32,
+    pub frames: Vec<PngFrame>,
+    pub metadata: Vec<PngFrameMeta>,
+}
+
+impl PngAnimation {
+    /// Decode an APNG. Returns `None` if the input is not an APNG (no
+    /// `acTL`), is rejected by the 16-bit admission gate, or any frame
+    /// decodes malformed. Non-APNG PNGs keep working through
+    /// [`PngFrame::decode`].
+    #[must_use]
+    pub fn decode(bytes: &[u8], budget: PngBudget) -> Option<PngAnimation> {
+        if !admits_sixteen_bit(&scan_png_chunks(bytes)) {
+            return None;
+        }
+        let normalized = normalize_png_input(bytes);
+        let mut decoder =
+            png::Decoder::new_with_limits(Cursor::new(normalized.as_ref()), budget.limits());
+        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+        let mut reader = decoder.read_info().ok()?;
+        let anim = reader.info().animation_control?;
+        let canvas = (reader.info().width, reader.info().height);
+        let num_frames = anim.num_frames as usize;
+        let mut frames = Vec::with_capacity(num_frames);
+        let mut metadata = Vec::with_capacity(num_frames);
+        for _ in 0..num_frames {
+            let (frame, meta) = decode_apng_frame(&mut reader, budget)?;
+            frames.push(frame);
+            metadata.push(meta);
+        }
+        Some(PngAnimation {
+            width: canvas.0,
+            height: canvas.1,
+            num_plays: anim.num_plays,
+            frames,
+            metadata,
+        })
+    }
+
+    /// The frame index visible at `elapsed_ms` since playback started.
+    /// `num_plays == 0` loops forever; otherwise once `num_plays * cycle`
+    /// ms have elapsed the animation stops on the last frame (APNG §13).
+    /// A frame-list with zero total delay stays on frame 0.
+    #[must_use]
+    pub fn frame_index_at(&self, elapsed_ms: u64) -> usize {
+        let cycle: u64 = self
+            .metadata
+            .iter()
+            .map(|m| u64::from(m.delay_ms()))
+            .sum();
+        if cycle == 0 || self.frames.is_empty() {
+            return 0;
+        }
+        let last = self.frames.len() - 1;
+        let within = if self.num_plays == 0 {
+            elapsed_ms % cycle
+        } else {
+            let plays_total = cycle * u64::from(self.num_plays);
+            if elapsed_ms >= plays_total {
+                return last;
+            }
+            elapsed_ms % cycle
+        };
+        let mut acc = 0u64;
+        for (i, meta) in self.metadata.iter().enumerate() {
+            acc += u64::from(meta.delay_ms());
+            if within < acc {
+                return i;
+            }
+        }
+        last
+    }
+
+    /// Render the full canvas as straight RGBA8 at frame `index`, applying
+    /// every preceding frame's `dispose_op` / `blend_op` under the APNG
+    /// §12.4 compositing rules. Returns `None` if `index` is out of range.
+    #[must_use]
+    pub fn composite_to_rgba(&self, index: usize) -> Option<Rgba8Image> {
+        if index >= self.frames.len() {
+            return None;
+        }
+        let w = self.width;
+        let h = self.height;
+        let mut canvas = vec![0u8; (w as usize) * (h as usize) * 4];
+        let mut saved: Option<Vec<u8>> = None;
+        for i in 0..=index {
+            let meta = self.metadata[i];
+            // "Previous" needs the output snapshot BEFORE this frame draws.
+            if matches!(meta.dispose_op, PngDisposeOp::Previous) {
+                saved = Some(canvas.clone());
+            }
+            let src = self.frames[i].to_rgba8();
+            blit_subframe(&mut canvas, w, h, &src, meta);
+            if i < index {
+                apply_dispose(&mut canvas, w, h, meta, saved.as_deref());
+            }
+        }
+        Some(Rgba8Image {
+            width: w,
+            height: h,
+            rgba: canvas,
+        })
+    }
+}
+
+/// Decode the next APNG subframe from `reader` under `budget`, returning its
+/// pixels and `fcTL` metadata, or `None` if the frame is malformed / over
+/// budget. The reader's internal cursor advances to the next fcTL.
+fn decode_apng_frame(
+    reader: &mut png::Reader<Cursor<&[u8]>>,
+    budget: PngBudget,
+) -> Option<(PngFrame, PngFrameMeta)> {
+    let size = reader.output_buffer_size()?;
+    if !budget.admits_frame(size) {
+        return None;
+    }
+    let mut samples = vec![0u8; size];
+    let out = reader.next_frame(&mut samples).ok()?;
+    samples.truncate(out.buffer_size());
+    let fctl = reader.info().frame_control?;
+    let frame = PngFrame {
+        width: out.width,
+        height: out.height,
+        color: PngColor::of(out.color_type),
+        samples,
+    };
+    let meta = PngFrameMeta {
+        width: fctl.width,
+        height: fctl.height,
+        x_offset: fctl.x_offset,
+        y_offset: fctl.y_offset,
+        delay_num: fctl.delay_num,
+        delay_den: fctl.delay_den,
+        dispose_op: PngDisposeOp::of(fctl.dispose_op),
+        blend_op: PngBlendOp::of(fctl.blend_op),
+    };
+    Some((frame, meta))
+}
+
+/// Draw `src` (row-major RGBA8 of size `meta.width * meta.height`) into the
+/// `canvas` rect at `(meta.x_offset, meta.y_offset)` under `meta.blend_op`.
+/// Pixels landing outside the canvas are clipped (APNG renderers must honor
+/// the IHDR bounds).
+fn blit_subframe(canvas: &mut [u8], cw: u32, ch: u32, src: &[u8], meta: PngFrameMeta) {
+    for y in 0..meta.height {
+        for x in 0..meta.width {
+            let cx = meta.x_offset + x;
+            let cy = meta.y_offset + y;
+            if cx >= cw || cy >= ch {
+                continue;
+            }
+            let si = ((y * meta.width + x) * 4) as usize;
+            let di = ((cy * cw + cx) * 4) as usize;
+            let pix = [src[si], src[si + 1], src[si + 2], src[si + 3]];
+            let dst = [canvas[di], canvas[di + 1], canvas[di + 2], canvas[di + 3]];
+            let out = blend_pixel(pix, dst, meta.blend_op);
+            canvas[di] = out[0];
+            canvas[di + 1] = out[1];
+            canvas[di + 2] = out[2];
+            canvas[di + 3] = out[3];
+        }
+    }
+}
+
+/// APNG §12.4: source blends over destination with straight alpha. `Source`
+/// overwrites, `Over` is the Porter-Duff source-over on straight-alpha.
+fn blend_pixel(s: [u8; 4], d: [u8; 4], blend: PngBlendOp) -> [u8; 4] {
+    if matches!(blend, PngBlendOp::Source) || s[3] == u8::MAX || d[3] == 0 {
+        return s;
+    }
+    if s[3] == 0 {
+        return d;
+    }
+    // Straight-alpha source-over: out = s*Sa + d*Da*(1 - Sa), out_a = Sa + Da*(1 - Sa)
+    // Compute in a scale of 255*255 to keep integer math; round to nearest u8.
+    let sa = u32::from(s[3]);
+    let da = u32::from(d[3]);
+    let inv_sa = 255 - sa;
+    let oa = sa + (da * inv_sa + 127) / 255;
+    let channel = |si: u8, di: u8| -> u8 {
+        let num = u32::from(si) * sa + u32::from(di) * da * inv_sa / 255;
+        ((num + oa / 2) / oa.max(1)) as u8
+    };
+    [
+        channel(s[0], d[0]),
+        channel(s[1], d[1]),
+        channel(s[2], d[2]),
+        oa as u8,
+    ]
+}
+
+/// Apply this frame's `dispose_op` to the canvas rect after it was drawn, in
+/// preparation for the next frame. `saved` holds the pre-frame snapshot that
+/// `Previous` reverts to (its first-frame fall-through to `Background` per
+/// the APNG spec is handled by passing `None`).
+fn apply_dispose(
+    canvas: &mut [u8],
+    cw: u32,
+    ch: u32,
+    meta: PngFrameMeta,
+    saved: Option<&[u8]>,
+) {
+    match meta.dispose_op {
+        PngDisposeOp::None => {}
+        PngDisposeOp::Background => clear_rect(canvas, cw, ch, meta),
+        PngDisposeOp::Previous => match saved {
+            Some(prev) => canvas.copy_from_slice(prev),
+            None => clear_rect(canvas, cw, ch, meta),
+        },
+    }
+}
+
+/// Clear the frame rect to fully-transparent black (APNG §12 dispose BACKGROUND).
+fn clear_rect(canvas: &mut [u8], cw: u32, ch: u32, meta: PngFrameMeta) {
+    for y in 0..meta.height {
+        for x in 0..meta.width {
+            let cx = meta.x_offset + x;
+            let cy = meta.y_offset + y;
+            if cx >= cw || cy >= ch {
+                continue;
+            }
+            let di = ((cy * cw + cx) * 4) as usize;
+            canvas[di] = 0;
+            canvas[di + 1] = 0;
+            canvas[di + 2] = 0;
+            canvas[di + 3] = 0;
+        }
+    }
+}
+
 /// A straight-alpha RGBA8 image (row-major, 4 bytes per pixel) — the form
 /// turbo-dom-raster paints and the shared SVG rasterizer produces.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1041,6 +1358,7 @@ fn jpeg_color(format: jpeg_decoder::PixelFormat) -> Option<ColorSpace> {
 #[cfg(test)]
 mod format_tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn a_natural_ratio_turns_with_the_displayed_image() {
@@ -1627,5 +1945,232 @@ mod format_tests {
         assert_eq!((frame.width, frame.height), (1, 1));
         assert_eq!(frame.color, PngColor::Rgb);
         assert_eq!(frame.samples, vec![0x00, 0x80, 0x00]);
+    }
+
+    // ------------------------------------------------------------------
+    // APNG admission (turbo-dom#673 — APNG slice).
+    // ------------------------------------------------------------------
+
+    fn apng_bytes(name: &str) -> Vec<u8> {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/images/png_apng")
+            .join(name);
+        std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    }
+
+    #[test]
+    fn apng_two_frame_simple_decodes_both_subframes_and_metadata() {
+        let bytes = apng_bytes("apng_2frame_simple.png");
+        let anim =
+            PngAnimation::decode(&bytes, PngBudget::ImageCrate).expect("admits a 2-frame APNG");
+        assert_eq!((anim.width, anim.height), (2, 2));
+        assert_eq!(anim.frames.len(), 2);
+        assert_eq!(anim.metadata.len(), 2);
+        assert_eq!(anim.num_plays, 1);
+        // Both frames are full-canvas, 1 s delay, DisposeNone + BlendSource.
+        for meta in &anim.metadata {
+            assert_eq!((meta.width, meta.height), (2, 2));
+            assert_eq!((meta.x_offset, meta.y_offset), (0, 0));
+            assert_eq!((meta.delay_num, meta.delay_den), (1, 1));
+            assert_eq!(meta.delay_ms(), 1000);
+            assert_eq!(meta.dispose_op, PngDisposeOp::None);
+            assert_eq!(meta.blend_op, PngBlendOp::Source);
+        }
+        // Composite frame 0 = solid red; composite frame 1 = solid blue.
+        let f0 = anim.composite_to_rgba(0).expect("frame 0");
+        assert_eq!(f0.rgba, [255, 0, 0, 255].repeat(4));
+        let f1 = anim.composite_to_rgba(1).expect("frame 1");
+        assert_eq!(f1.rgba, [0, 0, 255, 255].repeat(4));
+    }
+
+    #[test]
+    fn apng_two_frame_composite_frame0_matches_the_chrome_default_frame() {
+        // Chrome 158's drawImage(HTMLImageElement, …) samples the image's
+        // DEFAULT frame for animated PNGs, so the oracle's `frame0` is the
+        // composite-at-index-0 output here.
+        let bytes = apng_bytes("apng_2frame_simple.png");
+        let anim = PngAnimation::decode(&bytes, PngBudget::ImageCrate).unwrap();
+        let f0 = anim.composite_to_rgba(0).unwrap();
+        // Chrome 158 fixture asserts frame0 = [255, 0, 0, 255] * 4.
+        assert_eq!(f0.rgba.len(), 16);
+        let (chunks, rest) = f0.rgba.as_chunks::<4>();
+        assert!(rest.is_empty());
+        for px in chunks {
+            assert_eq!(px, &[255, 0, 0, 255]);
+        }
+    }
+
+    #[test]
+    fn apng_three_frame_varied_delays_map_each_delay_to_milliseconds() {
+        let bytes = apng_bytes("apng_3frame_varied.png");
+        let anim = PngAnimation::decode(&bytes, PngBudget::ImageCrate).unwrap();
+        assert_eq!(anim.frames.len(), 3);
+        assert_eq!(anim.metadata[0].delay_ms(), 1000);
+        assert_eq!(anim.metadata[1].delay_ms(), 2000);
+        assert_eq!(anim.metadata[2].delay_ms(), 5000);
+        // Cumulative delays: 1000 / 3000 / 8000.
+        assert_eq!(anim.frame_index_at(0), 0);
+        assert_eq!(anim.frame_index_at(500), 0);
+        assert_eq!(anim.frame_index_at(999), 0);
+        assert_eq!(anim.frame_index_at(1000), 1);
+        assert_eq!(anim.frame_index_at(1500), 1);
+        assert_eq!(anim.frame_index_at(2999), 1);
+        assert_eq!(anim.frame_index_at(3000), 2);
+        assert_eq!(anim.frame_index_at(5000), 2);
+        // num_plays=1 => stays on the last frame past one cycle.
+        assert_eq!(anim.frame_index_at(100_000), 2);
+    }
+
+    #[test]
+    fn apng_offset_background_composites_then_clears_the_subframe_rect() {
+        let bytes = apng_bytes("apng_offset_background.png");
+        let anim = PngAnimation::decode(&bytes, PngBudget::ImageCrate).unwrap();
+        assert_eq!((anim.width, anim.height), (3, 3));
+        assert_eq!(anim.metadata[0].dispose_op, PngDisposeOp::None);
+        assert_eq!(anim.metadata[1].dispose_op, PngDisposeOp::Background);
+        assert_eq!(anim.metadata[1].width, 1);
+        assert_eq!(anim.metadata[1].height, 1);
+        assert_eq!((anim.metadata[1].x_offset, anim.metadata[1].y_offset), (1, 1));
+        // Frame 0: full red 3x3.
+        let f0 = anim.composite_to_rgba(0).unwrap();
+        assert_eq!(f0.rgba, [255, 0, 0, 255].repeat(9));
+        // Frame 1: red everywhere except (1,1) which is green (subframe).
+        let f1 = anim.composite_to_rgba(1).unwrap();
+        let mut want = Vec::with_capacity(9 * 4);
+        for y in 0..3 {
+            for x in 0..3 {
+                if y == 1 && x == 1 {
+                    want.extend_from_slice(&[0, 255, 0, 255]);
+                } else {
+                    want.extend_from_slice(&[255, 0, 0, 255]);
+                }
+            }
+        }
+        assert_eq!(f1.rgba, want);
+    }
+
+    #[test]
+    fn apng_blend_over_composites_a_half_transparent_frame_over_an_opaque_one() {
+        let bytes = apng_bytes("apng_blend_over.png");
+        let anim = PngAnimation::decode(&bytes, PngBudget::ImageCrate).unwrap();
+        assert_eq!(anim.frames.len(), 2);
+        assert_eq!(anim.metadata[0].blend_op, PngBlendOp::Source);
+        assert_eq!(anim.metadata[1].blend_op, PngBlendOp::Over);
+        // Frame 0: opaque red (255, 0, 0, 255) 2x2.
+        let f0 = anim.composite_to_rgba(0).unwrap();
+        assert_eq!(f0.rgba, [255, 0, 0, 255].repeat(4));
+        // Frame 1: source (0, 0, 0, 128) OVER destination (255, 0, 0, 255).
+        //   Sa = 128/255, Da = 1, inv = 127/255
+        //   out_a = 128/255 + 1 * 127/255 = 1 -> 255
+        //   out_r = (0 * 128/255 + 255 * 127/255 * 1) / 1 = 127
+        //   out_g = out_b = 0
+        let f1 = anim.composite_to_rgba(1).unwrap();
+        let (chunks, _) = f1.rgba.as_chunks::<4>();
+        for px in chunks {
+            assert_eq!(px, &[127, 0, 0, 255]);
+        }
+    }
+
+    #[test]
+    fn apng_single_non_animated_png_is_not_an_apng() {
+        let bytes = apng_bytes("apng_single_non_animated.png");
+        // Not an APNG: PngAnimation::decode returns None.
+        assert!(PngAnimation::decode(&bytes, PngBudget::ImageCrate).is_none());
+        // PngFrame::decode still works (it's just a single-frame PNG).
+        let f = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("single frame");
+        assert_eq!((f.width, f.height), (2, 2));
+        let rgba = f.to_rgba8();
+        let (chunks, _) = rgba.as_chunks::<4>();
+        for px in chunks {
+            assert_eq!(px, &[64, 128, 192, 255]);
+        }
+    }
+
+    #[test]
+    fn apng_malformed_fctl_is_refused_but_png_frame_still_decodes_the_first_frame() {
+        // acTL declares 2 frames but the stream has only one fcTL + IDAT.
+        // PngAnimation::decode must bail on the second next_frame call.
+        let bytes = apng_bytes("apng_malformed_fctl.png");
+        assert!(
+            PngAnimation::decode(&bytes, PngBudget::ImageCrate).is_none(),
+            "malformed APNG must be refused"
+        );
+        // The IDAT alone is still a valid single-frame image, so PngFrame
+        // can read it (matching Chrome, which paints frame 0 of the
+        // truncated stream — captured in png_apng_chrome158.json).
+        let f = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("first frame");
+        assert_eq!((f.width, f.height), (2, 2));
+    }
+
+    #[test]
+    fn apng_frame_index_at_loops_forever_when_num_plays_is_zero() {
+        // Fabricate a synthetic 2-frame animation with num_plays=0 to test
+        // the infinite-loop branch — the shipped fixtures use num_plays=1
+        // so Chrome can be stopped at the last frame.
+        let frame = PngFrame {
+            width: 1,
+            height: 1,
+            color: PngColor::Rgba,
+            samples: vec![0, 0, 0, 0],
+        };
+        let anim = PngAnimation {
+            width: 1,
+            height: 1,
+            num_plays: 0,
+            frames: vec![frame.clone(), frame],
+            metadata: vec![
+                PngFrameMeta {
+                    width: 1,
+                    height: 1,
+                    x_offset: 0,
+                    y_offset: 0,
+                    delay_num: 1,
+                    delay_den: 1,
+                    dispose_op: PngDisposeOp::None,
+                    blend_op: PngBlendOp::Source,
+                },
+                PngFrameMeta {
+                    width: 1,
+                    height: 1,
+                    x_offset: 0,
+                    y_offset: 0,
+                    delay_num: 1,
+                    delay_den: 1,
+                    dispose_op: PngDisposeOp::None,
+                    blend_op: PngBlendOp::Source,
+                },
+            ],
+        };
+        // 1000 ms per frame, 2000 ms cycle. Loops: at 5000 ms -> 1000 ms
+        // into the third play's cycle -> frame 1.
+        assert_eq!(anim.frame_index_at(0), 0);
+        assert_eq!(anim.frame_index_at(1500), 1);
+        assert_eq!(anim.frame_index_at(2500), 0);
+        assert_eq!(anim.frame_index_at(5000), 1);
+    }
+
+    #[test]
+    fn apng_frame_delay_den_zero_is_treated_as_one_hundred() {
+        let meta = PngFrameMeta {
+            width: 1,
+            height: 1,
+            x_offset: 0,
+            y_offset: 0,
+            delay_num: 5,
+            delay_den: 0,
+            dispose_op: PngDisposeOp::None,
+            blend_op: PngBlendOp::Source,
+        };
+        // APNG §12.2.6: delay_den == 0 -> 100 (hundredths of a second).
+        // 5/100 s = 50 ms.
+        assert_eq!(meta.delay_ms(), 50);
+    }
+
+    #[test]
+    fn apng_composite_rejects_an_out_of_range_index() {
+        let bytes = apng_bytes("apng_2frame_simple.png");
+        let anim = PngAnimation::decode(&bytes, PngBudget::ImageCrate).unwrap();
+        assert!(anim.composite_to_rgba(2).is_none());
+        assert!(anim.composite_to_rgba(usize::MAX).is_none());
     }
 }
