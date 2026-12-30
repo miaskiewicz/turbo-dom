@@ -560,7 +560,8 @@ mod parser_units;
 #[path = "pi_pseudoattrs.rs"]
 mod pi_pseudoattrs;
 pub use document_stream::{
-    DocumentStream, FragmentAction, FragmentFilter, FragmentMutation, StreamShadowRoot,
+    DocumentStream, DocumentWriteError, FragmentAction, FragmentFilter, FragmentMutation,
+    StreamShadowRoot,
 };
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
