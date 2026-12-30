@@ -17,6 +17,7 @@
 mod caret_inline_provenance_tests;
 pub mod container_queries;
 pub(crate) mod fixed_containing;
+pub mod grid_auto_repeat;
 pub mod transform_origin;
 pub use transform_origin::{
     parse_transform_origin, transform_with_origin, Length as TransformOriginLength,
