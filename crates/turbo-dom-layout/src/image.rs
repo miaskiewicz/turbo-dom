@@ -528,12 +528,16 @@ impl PngBudget {
 /// truncated mid-IDAT, or malformed in any other way, still decodes to
 /// `None`.
 ///
-/// 16-bit admission is scoped: only `color type 2` (RGB16) and `color type 6`
-/// (RGBA16) without `tRNS` are admitted. Gray16, grey-alpha 16, indexed16 and
-/// `tRNS` on an RGB16 image stay rejected (Chrome 158 decodes them with
-/// per-pixel key compares that this layer does not model yet). The oracle
-/// lives at `crates/turbo-dom-raster/tests/fixtures/png_16bit_chrome158.json`
-/// (captured by `scripts/png-16bit-chrome-control.mjs`).
+/// 16-bit admission is scoped: `color type 2` (RGB16) without `tRNS`,
+/// `color type 4` (grey-alpha 16) and `color type 6` (RGBA16) are admitted.
+/// Gray16, indexed16 and `tRNS` on an RGB16 image stay rejected (Chrome 158
+/// decodes them with per-pixel key compares that this layer does not model
+/// yet). The RGB16 / RGBA16 oracle lives at
+/// `crates/turbo-dom-raster/tests/fixtures/png_16bit_chrome158.json`
+/// (captured by `scripts/png-16bit-chrome-control.mjs`); the partial-alpha
+/// RGBA16 / GA16 oracle lives at
+/// `crates/turbo-dom-browser-env/tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
+/// (captured by `scripts/png-rgba16-partial-alpha-chrome-control.mjs`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PngFrame {
     pub width: u32,
@@ -641,15 +645,22 @@ fn read_png_chunk(tag: &[u8], len: usize, range: PngChunkRange, bytes: &[u8], sc
     }
 }
 
-/// 16-bit admission (turbo-dom#673 batch 2): only `color type 2` (RGB16) and
-/// `color type 6` (RGBA16) without `tRNS` are admitted. Every other 16-bit
-/// shape — Gray16, grey-alpha 16, indexed16 (not spec-valid but handled
-/// defensively), RGB16 with a `tRNS` key — is rejected before the png crate
-/// sees it. 8-bit (and lower) inputs are always admitted at this gate.
+/// 16-bit admission: `color type 2` (RGB16) without `tRNS`, `color type 4`
+/// (grey-alpha 16) and `color type 6` (RGBA16) are admitted. Every other
+/// 16-bit shape — Gray16, indexed16 (not spec-valid but handled defensively),
+/// RGB16 with a `tRNS` key — is rejected before the png crate sees it. 8-bit
+/// (and lower) inputs are always admitted at this gate.
+///
+/// RGB16 / RGBA16 landed in turbo-dom#673 batch 2 (opaque-focused, though
+/// the `STRIP_16` high-byte path produces the right partial-alpha samples
+/// too). GA16 followed in the partial-alpha slice: after `STRIP_16` the
+/// input is grey-alpha 8, which [`PngFrame::to_rgba8`] already replicates
+/// into straight-alpha RGBA via [`gray_rgba`], byte-identical with Chrome
+/// 158's PNG decoder output.
 fn admits_sixteen_bit(scan: &PngScan) -> bool {
     match (scan.bit_depth, scan.color_type) {
         (Some(16), Some(2)) => !scan.trns_seen,
-        (Some(16), Some(6)) => true,
+        (Some(16), Some(4 | 6)) => true,
         (Some(16), _) => false,
         _ => true,
     }
@@ -789,8 +800,9 @@ impl PngFrame {
 }
 
 /// image's gray -> RGBA cast (through f32: `c * (1 / MAX)`, then `round(v * 255)`),
-/// the luma replicated into R, G and B; no alpha is opaque. Gray16 is rejected
-/// by [`admits_sixteen_bit`], so the input is always 8-bit here.
+/// the luma replicated into R, G and B; no alpha is opaque. Gray16 stays
+/// rejected by [`admits_sixteen_bit`], and GA16 is reduced to GA8 by
+/// `STRIP_16` before this runs, so the input is always 8-bit here.
 fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
     [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
