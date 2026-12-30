@@ -1,0 +1,468 @@
+{
+  "browser": "158.0.8127.88",
+  "offline": true,
+  "casesSha256": "32829841dc430823dacbe13101d4e2d18127ab56fa1d567db1337afc3e84eea3",
+  "collectorSha256": "24dc8d4d5270c91f5b66b1daaa87e69b4dc7aa596d8121374683cfe7be867d10",
+  "rows": [
+    {
+      "id": "plain-no-aria",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": false,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": false,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "self-aria-hidden-true",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "self-aria-hidden-false",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "selfAriaHidden": "false",
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": false,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "parent-aria-hidden-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenSubtree"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two-level-ancestor-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "div",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 3,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenSubtree"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "three-level-deep-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "main",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "section",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        },
+        {
+          "sid": 3,
+          "tag": "div",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        },
+        {
+          "sid": 4,
+          "tag": "span",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 3,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 4,
+          "ignored": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-false-does-not-reset-middle",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "div",
+          "selfAriaHidden": "false",
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 3,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenSubtree"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-false-on-leaf-does-not-reset",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": "false",
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenSubtree"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-true-on-leaf-only",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 2,
+          "propagated": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": false,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenElement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-with-display-none",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-with-inert",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 1,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": true,
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "id": "aria-hidden-on-sibling-only",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "header",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        },
+        {
+          "sid": 2,
+          "tag": "div",
+          "selfAriaHidden": null,
+          "hiddenByAria": false,
+          "hiddenOwnerSid": null,
+          "propagated": false
+        },
+        {
+          "sid": 3,
+          "tag": "aside",
+          "selfAriaHidden": "true",
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 3,
+          "propagated": false
+        },
+        {
+          "sid": 4,
+          "tag": "button",
+          "selfAriaHidden": null,
+          "hiddenByAria": true,
+          "hiddenOwnerSid": 3,
+          "propagated": true
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "ignored": false,
+          "reasons": []
+        },
+        {
+          "sid": 2,
+          "ignored": false,
+          "reasons": []
+        },
+        {
+          "sid": 3,
+          "ignored": true,
+          "reasons": []
+        },
+        {
+          "sid": 4,
+          "ignored": true,
+          "reasons": [
+            "ariaHiddenSubtree"
+          ]
+        }
+      ]
+    }
+  ]
+}
