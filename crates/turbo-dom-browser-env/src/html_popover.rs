@@ -319,6 +319,12 @@ fn hide_from<'s>(
         let mut dom = dom.borrow_mut();
         let dom = dom.as_mut().unwrap();
         dom.popover.open.retain(|entry| entry.node != node);
+        // Mirror the hide popover algorithm into rtdom's popover chronology
+        // (miaskiewicz/turbo-dom#670 wave 4). Removing from the private top
+        // layer and from the rtdom stack stays per-step consistent so
+        // observers (selectors, `LayoutSnapshot::popover_stack`) see the same
+        // state.
+        dom.tree.pop_popover(node);
         dom.reconcile_top_layer();
     });
     bump_style_state();
@@ -408,6 +414,25 @@ fn show_steps<'s>(
             node,
             mode: mode.clone(),
         });
+        // Mirror the show popover algorithm into rtdom's popover chronology
+        // (miaskiewicz/turbo-dom#670 wave 4). The binding owns the light-
+        // dismiss walk above (over the flat / invoker tree with queued
+        // beforetoggle events); by the time `push_popover` runs here, every
+        // popover that the binding dismissed has already been popped out of
+        // the rtdom stack through `hide` → `hide_from` → `pop_popover`. So
+        // `push_popover` sees no stale entries to light-dismiss again; any
+        // DOM-ancestor light-dismiss it would compute over the current stack
+        // is a no-op (the entries are gone). `push_popover` returns None if
+        // the node is already tracked — the binding's own busy/opened checks
+        // guard against that, so this stays an idempotent mirror.
+        dom.tree.push_popover(
+            node,
+            match mode.as_str() {
+                "auto" => turbo_dom_parser::rtdom::tree::PopoverKind::Auto,
+                "hint" => turbo_dom_parser::rtdom::tree::PopoverKind::Hint,
+                _ => turbo_dom_parser::rtdom::tree::PopoverKind::Manual,
+            },
+        );
         dom.reconcile_top_layer();
     });
     bump_style_state();

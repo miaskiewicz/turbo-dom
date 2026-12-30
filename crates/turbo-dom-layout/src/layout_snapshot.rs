@@ -312,6 +312,13 @@ pub struct LayoutSnapshot {
     /// across later tree mutations. Empty unless the capture path plumbs it from
     /// the live `Tree`.
     modal_dialog_stack: Vec<(SourceId, u64)>,
+    /// The host-attested popover top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670 wave 4). Each entry pairs a
+    /// popover element's `SourceId` with the monotonic sequence it got on
+    /// `showPopover`, and the `PopoverKind` it was opened as (0 auto, 1 manual,
+    /// 2 hint, mirroring [`turbo_dom::PopoverKind`] as `u8`). Preserved across
+    /// later tree mutations.
+    popover_stack: Vec<(SourceId, u64, u8)>,
 }
 
 impl LayoutSnapshot {
@@ -407,6 +414,28 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_modal_dialog_stack(&mut self, stack: Vec<(SourceId, u64)>) {
         self.modal_dialog_stack = stack;
+    }
+
+    /// The host-attested popover top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670 wave 4). Later entries sit above
+    /// earlier ones; a `hidePopover()` of an earlier entry does not renumber
+    /// the later ones, so "popover B is in front of popover A" is provable from
+    /// this stack alone. Each entry carries its popover kind as a `u8` (0 auto,
+    /// 1 manual, 2 hint). Captured only on live-tree paths that plumb it from
+    /// the native `Tree`; static/styled-tree snapshots see an empty stack.
+    #[must_use]
+    pub fn popover_stack(&self) -> &[(SourceId, u64, u8)] {
+        &self.popover_stack
+    }
+
+    /// The topmost popover in the capture, if any.
+    #[must_use]
+    pub fn top_popover(&self) -> Option<SourceId> {
+        self.popover_stack.last().map(|&(id, _, _)| id)
+    }
+
+    pub(crate) fn set_popover_stack(&mut self, stack: Vec<(SourceId, u64, u8)>) {
+        self.popover_stack = stack;
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -1370,6 +1399,7 @@ fn capture_styled_with_plan(
         list_markers,
         sticky,
         modal_dialog_stack: Vec::new(),
+        popover_stack: Vec::new(),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;

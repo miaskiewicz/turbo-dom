@@ -46,8 +46,8 @@ mod gauntlet;
 pub use events::{Dom, Event};
 pub use node_ref::{DocumentExt, NodeRef};
 pub use tree::{
-    DomConformance, Handle, LocalAttributes, ParseOptions, Siblings, SourcePosition, StyleFilter,
-    StyleScope, Tree,
+    DomConformance, Handle, LocalAttributes, ParseOptions, PopoverKind, Siblings, SourcePosition,
+    StyleFilter, StyleScope, Tree,
 };
 
 #[cfg(test)]
