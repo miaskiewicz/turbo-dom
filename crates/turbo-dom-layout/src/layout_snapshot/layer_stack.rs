@@ -47,6 +47,16 @@ pub struct LayerCapabilities {
     pub clip_geometry: LayerUnavailable,
 }
 
+/// Host-certified backdrop kind on a native top-layer pair.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum LayerBackdropKind {
+    ModalDialog,
+    Popover,
+    Fullscreen,
+}
+
 /// Native boxgen top-layer pair. This is not browser membership or paint proof.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -59,6 +69,8 @@ pub struct LayerNativeTopLayerBox {
     pub host_rank: Option<usize>,
     /// Whether all emitted ranks were present and unique and used for sorting.
     pub host_ranks_applied: bool,
+    /// Host-certified backdrop kind: `None` when the host supplied only a rank.
+    pub backdrop_kind: Option<LayerBackdropKind>,
 }
 
 /// Native fragment role, which is not necessarily a DOM element.
@@ -247,6 +259,11 @@ fn within_work_budget(count: usize, parents: impl Iterator<Item = Option<usize>>
     depths.len() == count
 }
 
+#[cfg(test)]
+pub(super) fn test_only_capabilities() -> LayerCapabilities {
+    capabilities()
+}
+
 fn capabilities() -> LayerCapabilities {
     LayerCapabilities {
         frame_tree: LayerUnavailable::HostFrameTreeRequired,
@@ -431,6 +448,17 @@ impl LayoutSnapshot {
                                 is_backdrop: top.backdrop,
                                 host_rank: top.host_rank,
                                 host_ranks_applied: top.ranks_applied,
+                                backdrop_kind: top.backdrop_kind.map(|kind| match kind {
+                                    crate::NativeTopLayerBackdrop::ModalDialog => {
+                                        LayerBackdropKind::ModalDialog
+                                    }
+                                    crate::NativeTopLayerBackdrop::Transparent => {
+                                        LayerBackdropKind::Popover
+                                    }
+                                    crate::NativeTopLayerBackdrop::Fullscreen => {
+                                        LayerBackdropKind::Fullscreen
+                                    }
+                                }),
                             })
                     } else {
                         None

@@ -85,9 +85,13 @@ pub use structural::{
 };
 mod layer_stack;
 pub use layer_stack::{
-    LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
-    LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility, LayerNativeZIndexApplicability,
-    LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
+    LayerBackdropKind, LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason,
+    LayerFragmentKind, LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility,
+    LayerNativeZIndexApplicability, LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
+};
+mod modal_dialog_backdrop;
+pub use modal_dialog_backdrop::{
+    ModalDialogBackdropEvidence, ModalDialogBackdropPair, ModalDialogBackdropUnavailable,
 };
 mod metrics;
 mod paint_metadata;

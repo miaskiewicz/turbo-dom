@@ -2052,6 +2052,7 @@ mod tests {
             is_backdrop: false,
             host_rank: Some(3),
             host_ranks_applied: true,
+            backdrop_kind: None,
         };
         root.native_top_layer = Some(top);
         assert!(coordinate_frame_layers(
@@ -3430,6 +3431,7 @@ mod tests {
             is_backdrop: false,
             host_rank: None,
             host_ranks_applied: false,
+            backdrop_kind: None,
         };
         item.native_top_layer = Some(top);
         assert_eq!(
