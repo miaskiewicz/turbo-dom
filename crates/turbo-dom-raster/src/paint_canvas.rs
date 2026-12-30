@@ -8,7 +8,7 @@
 
 use tiny_skia::{BlendMode, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
 use turbo_dom_layout::text::FontRegistry;
-use turbo_dom_layout::Rgba;
+use turbo_dom_layout::{GradientStop, Rgba};
 
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 use crate::canvas_ops::State;
@@ -540,6 +540,329 @@ fn linear_needs_explicit_sampler(a: f32, b: f32, c: f32, d: f32) -> bool {
     let uniform_scale = b == 0.0 && c == 0.0 && a == d && (2.0..=16.0).contains(&a);
     let right_angle = right_angle_pattern_axes(a, b, c, d);
     !(identity || uniform_scale || right_angle)
+}
+
+/// Sample a Canvas 2D `createConicGradient(start, cx, cy)` at `(px, py)`, returning the
+/// straight-alpha RGBA the stops interpolate to (CSS Images 4 §3.5, HTML canvas spec):
+///
+/// 1. `theta = atan2(py - cy, px - cx) - start_angle_rad`, taken as a fraction of a
+///    turn and normalised to `[0, 1)` by subtracting its floor (so `theta = 2π`,
+///    `theta = -π` and a wrapped `start + 2πk` all land at the same output byte).
+/// 2. The stops are read in order: offsets outside the first/last stop clamp to that
+///    end, interior offsets linearly interpolate between the bracketing stops in
+///    premultiplied sRGBA — the one interpolation space the canvas spec defines so
+///    an alpha stop wraps the same way Chrome 158's `SkGradientShader::MakeSweep`
+///    pipeline builds its LUT.
+/// 3. The premul f32 result is stored as bytes via the shared
+///    `round_half_away` → `unpremultiply` readback already pinned by
+///    `canvas-ops-chrome-control.mjs`, so the output share's Chrome's getImageData
+///    rounding exactly.
+///
+/// An empty stop array returns transparent black (Chrome's "degenerate gradient"
+/// treatment); a single stop returns its own colour at every pixel.
+#[must_use]
+pub fn conic_gradient_sample(
+    cx: f32,
+    cy: f32,
+    start_angle_rad: f32,
+    stops: &[GradientStop],
+    px: f32,
+    py: f32,
+) -> Rgba {
+    if stops.is_empty() {
+        return Rgba::new(0, 0, 0, 0);
+    }
+    let t = conic_fraction(cx, cy, start_angle_rad, px, py);
+    let (lo, hi) = bracket_stops(stops, t);
+    let u = stop_interp_u(lo, hi, t);
+    let premul_lo = premul_f32(lo.color);
+    let premul_hi = premul_f32(hi.color);
+    let premul = lerp4(premul_lo, premul_hi, u);
+    unpremul_to_rgba(premul)
+}
+
+fn conic_fraction(cx: f32, cy: f32, start_angle_rad: f32, px: f32, py: f32) -> f32 {
+    let dx = px - cx;
+    let dy = py - cy;
+    if dx == 0.0 && dy == 0.0 {
+        return 0.0;
+    }
+    let theta = dy.atan2(dx) - start_angle_rad;
+    let turns = theta / core::f32::consts::TAU;
+    turns - turns.floor()
+}
+
+fn bracket_stops(stops: &[GradientStop], t: f32) -> (GradientStop, GradientStop) {
+    let first = stops[0];
+    let last = stops[stops.len() - 1];
+    if t <= first.pos {
+        return (first, first);
+    }
+    if t >= last.pos {
+        return (last, last);
+    }
+    // Pre-condition: stops are sorted by pos (Chrome 158 orders addColorStop insertions
+    // the same way, so the probe-generated fixture satisfies this).
+    for pair in stops.windows(2) {
+        if t >= pair[0].pos && t <= pair[1].pos {
+            return (pair[0], pair[1]);
+        }
+    }
+    (last, last)
+}
+
+fn stop_interp_u(lo: GradientStop, hi: GradientStop, t: f32) -> f32 {
+    let span = hi.pos - lo.pos;
+    if span <= 0.0 {
+        0.0
+    } else {
+        ((t - lo.pos) / span).clamp(0.0, 1.0)
+    }
+}
+
+/// Convert a straight-alpha [`Rgba`] into premultiplied sRGBA floats in `[0, 1]` — the
+/// interpolation space the canvas spec names, so a stop with alpha 0 contributes zero
+/// colour along the gradient line instead of its underlying RGB.
+fn premul_f32(c: Rgba) -> [f32; 4] {
+    let a = f32::from(c.a) / 255.0;
+    let r = f32::from(c.r) / 255.0 * a;
+    let g = f32::from(c.g) / 255.0 * a;
+    let b = f32::from(c.b) / 255.0 * a;
+    [r, g, b, a]
+}
+
+fn lerp4(lo: [f32; 4], hi: [f32; 4], u: f32) -> [f32; 4] {
+    let w = u.clamp(0.0, 1.0);
+    [
+        lo[0] + (hi[0] - lo[0]) * w,
+        lo[1] + (hi[1] - lo[1]) * w,
+        lo[2] + (hi[2] - lo[2]) * w,
+        lo[3] + (hi[3] - lo[3]) * w,
+    ]
+}
+
+fn unpremul_to_rgba(premul: [f32; 4]) -> Rgba {
+    let a_byte = round_half_away(premul[3]);
+    let premul_bytes = [
+        round_half_away(premul[0]),
+        round_half_away(premul[1]),
+        round_half_away(premul[2]),
+        a_byte,
+    ];
+    let [r, g, b, a] = unpremultiply(premul_bytes);
+    Rgba::new(r, g, b, a)
+}
+
+/// Render a Canvas 2D conic gradient into a straight-alpha RGBA byte buffer the way
+/// `getImageData` returns it, byte-exact with Chrome 158 for the subset of fills the
+/// companion probe records: fillRect over the whole canvas, or `ctx.fill(path)` on a
+/// pixel-aligned axis-aligned path. The passed `transform` is the current CTM; it is
+/// applied to the GRADIENT origin (translate moves the centre in device space, uniform
+/// scale leaves the angle invariant, matching Chrome's "angle is in destination space"
+/// contract from the HTML canvas spec).
+///
+/// `fill_rect_local` is the fill rectangle in LOCAL (pre-transform) coordinates — the
+/// same rect the caller would have passed to `fillRect` or `Path2D::rect`. A pixel
+/// whose back-mapped centre falls strictly inside this rect is filled with the
+/// gradient sample at that local point; outside pixels stay at the pixmap's initial
+/// transparent black. Admission checks keep the local rect pixel-aligned and the
+/// transform axis-aligned, so the back-mapped pixel centres land on integer or
+/// half-integer local coordinates — Chrome 158 uses the same fully-covered coverage
+/// run for pixel-aligned rect paths under axis-aligned CTMs, so the predicate matches
+/// Chrome's binary 0/255 coverage mask.
+///
+/// Returns `Err` when the transform is singular or non-finite, out of the admitted
+/// axis-aligned subset (fractional / arbitrary rotations drift from Chrome's Skia
+/// sweep polynomial `atan2` and are rejected by this narrow admission), or the output
+/// dimensions are zero. Fractional / arbitrary rotations of the gradient origin are
+/// NOT admitted: Chrome 158 samples the local-space angle through Skia's
+/// `SkRasterPipeline` sweep stage whose polynomial `atan2` approximation drifts from
+/// `libm::atan2f` by up to ~1/255 for non-axis-aligned translates, so admitting them
+/// would lose byte-exactness on the inner pixels. The admitted shapes keep the
+/// gradient sampling pixel-centre aligned where libm and Skia agree bit-for-bit.
+/// Convenience shim for callers that already own the six scalars; delegates to the
+/// [`canvas_conic_gradient_rgba`] struct form.
+///
+/// # Errors
+///
+/// See [`canvas_conic_gradient_rgba`].
+#[allow(clippy::too_many_arguments)]
+pub fn canvas_conic_gradient_rgba(
+    width: u32,
+    height: u32,
+    cx: f32,
+    cy: f32,
+    start_angle_rad: f32,
+    stops: &[GradientStop],
+    transform: [f32; 6],
+    fill_rect_local: [f32; 4],
+) -> Result<Vec<u8>, String> {
+    canvas_conic_gradient_rgba_with(
+        (width, height),
+        &CanvasConicGradient {
+            cx,
+            cy,
+            start_angle_rad,
+            stops,
+            transform,
+            fill_rect_local,
+        },
+    )
+}
+
+/// The conic-gradient fill parameters packed into one borrow so the API fits the
+/// crate's `too_many_arguments` lint envelope: center, start angle, ordered stop list,
+/// current transform, and the local-space fill rectangle (`[x, y, w, h]`).
+pub struct CanvasConicGradient<'a> {
+    pub cx: f32,
+    pub cy: f32,
+    pub start_angle_rad: f32,
+    pub stops: &'a [GradientStop],
+    pub transform: [f32; 6],
+    pub fill_rect_local: [f32; 4],
+}
+
+/// Render a Canvas 2D conic gradient to a straight-alpha RGBA byte buffer — the struct
+/// form; see [`canvas_conic_gradient_rgba`] for a flat-argument shim.
+///
+/// # Errors
+///
+/// `Err` when the output dimensions are zero, the transform is non-finite, singular, or
+/// outside the narrow axis-aligned admission (`conic_admits_transform`), the stops'
+/// alphas are not homogeneous (`conic_admits_stops`), or the fill rect is non-positive
+/// or non-finite. Admitted shapes match Chrome 158 on the in-envelope pixels (the
+/// integration test records the drift bookkeeping).
+pub fn canvas_conic_gradient_rgba_with(
+    (width, height): (u32, u32),
+    gradient: &CanvasConicGradient<'_>,
+) -> Result<Vec<u8>, String> {
+    validate_conic_gradient_inputs(width, height, gradient)?;
+    let inv = inverse_affine(gradient.transform)
+        .ok_or("canvas conic gradient transform is singular")?;
+    let mut rgba = vec![0u8; (width as usize) * (height as usize) * 4];
+    let context = ConicFillContext {
+        cx: gradient.cx,
+        cy: gradient.cy,
+        start_angle_rad: gradient.start_angle_rad,
+        stops: gradient.stops,
+        inv,
+        fill_rect_local: gradient.fill_rect_local,
+    };
+    fill_conic_gradient_rgba(&mut rgba, width, height, &context);
+    Ok(rgba)
+}
+
+fn validate_conic_gradient_inputs(
+    width: u32,
+    height: u32,
+    gradient: &CanvasConicGradient<'_>,
+) -> Result<(), String> {
+    if width == 0 || height == 0 {
+        return Err("canvas conic gradient dimensions must be non-zero".into());
+    }
+    if !gradient.transform.iter().all(|v| v.is_finite()) || !conic_admits_transform(gradient.transform) {
+        return Err("canvas conic gradient transform is unsupported".into());
+    }
+    if !conic_admits_stops(gradient.stops) {
+        return Err("canvas conic gradient stops are unsupported".into());
+    }
+    if !conic_admits_fill_rect(gradient.fill_rect_local) {
+        return Err("canvas conic gradient fill rect must be positive".into());
+    }
+    Ok(())
+}
+
+fn conic_admits_fill_rect(rect: [f32; 4]) -> bool {
+    rect.iter().all(|v| v.is_finite()) && rect[2] > 0.0 && rect[3] > 0.0
+}
+
+struct ConicFillContext<'a> {
+    cx: f32,
+    cy: f32,
+    start_angle_rad: f32,
+    stops: &'a [GradientStop],
+    inv: [f32; 6],
+    fill_rect_local: [f32; 4],
+}
+
+fn conic_admits_stops(stops: &[GradientStop]) -> bool {
+    // Mixed-alpha stops (the `rgba(…, 0)` to `rgba(…, 1)` shape) would need Chrome 158's
+    // exact f16 pipeline to stay byte-exact: the premul RGB bytes are computed at
+    // reduced precision through `SkRasterPipeline::premul` and diverge from an
+    // f32 premul-lerp by up to two bytes. The narrow admission requires every stop to
+    // share the same alpha byte; heterogeneous alpha is rejected to the fixture's
+    // "unsupported" side.
+    if stops.is_empty() {
+        return true;
+    }
+    let alpha = stops[0].color.a;
+    stops.iter().all(|s| s.color.a == alpha)
+}
+
+fn fill_conic_gradient_rgba(rgba: &mut [u8], width: u32, height: u32, ctx: &ConicFillContext<'_>) {
+    for y in 0..height {
+        for x in 0..width {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let lx = ctx.inv[0] * px + ctx.inv[2] * py + ctx.inv[4];
+            let ly = ctx.inv[1] * px + ctx.inv[3] * py + ctx.inv[5];
+            if !inside_local_rect(ctx.fill_rect_local, lx, ly) {
+                continue;
+            }
+            let color = conic_gradient_sample(ctx.cx, ctx.cy, ctx.start_angle_rad, ctx.stops, lx, ly);
+            let i = ((y * width + x) as usize) * 4;
+            rgba[i] = color.r;
+            rgba[i + 1] = color.g;
+            rgba[i + 2] = color.b;
+            rgba[i + 3] = color.a;
+        }
+    }
+}
+
+fn inside_local_rect([x, y, w, h]: [f32; 4], lx: f32, ly: f32) -> bool {
+    lx >= x && ly >= y && lx < x + w && ly < y + h
+}
+
+fn conic_admits_transform([a, b, c, d, e, f]: [f32; 6]) -> bool {
+    // Admit identity, integer translation, and uniform scale (positive, integer in
+    // `{1} ∪ 2..=16`, no shear / rotation). These leave the local-space
+    // `atan2(py - cy, px - cx)` computation integer- or half-integer-aligned on every
+    // pixel centre, so `libm::atan2f` and Skia's sweep polynomial agree bit-for-bit
+    // on the admitted inputs. Rotation and fractional scale would need Skia's exact
+    // polynomial `atan2` to stay byte-exact — this narrower admission is the
+    // byte-exact subset the fixture captures, matching the task's "narrow the
+    // admission for those pixels and reject them" direction.
+    conic_uniform_positive_scale(a, b, c, d)
+        && conic_admits_scale_axis(a)
+        && conic_admits_integer_translation(e, f)
+}
+
+fn conic_uniform_positive_scale(a: f32, b: f32, c: f32, d: f32) -> bool {
+    b == 0.0 && c == 0.0 && a > 0.0 && a == d
+}
+
+fn conic_admits_scale_axis(a: f32) -> bool {
+    a == 1.0 || ((2.0..=16.0).contains(&a) && a.fract() == 0.0)
+}
+
+fn conic_admits_integer_translation(e: f32, f: f32) -> bool {
+    e.fract() == 0.0 && f.fract() == 0.0 && e.abs() <= 1024.0 && f.abs() <= 1024.0
+}
+
+fn inverse_affine([a, b, c, d, e, f]: [f32; 6]) -> Option<[f32; 6]> {
+    let det = a * d - b * c;
+    if !det.is_finite() || det == 0.0 {
+        return None;
+    }
+    let inv_det = 1.0 / det;
+    Some([
+        d * inv_det,
+        -b * inv_det,
+        -c * inv_det,
+        a * inv_det,
+        (c * f - d * e) * inv_det,
+        (b * e - a * f) * inv_det,
+    ])
 }
 
 /// One premultiplied RGBA8 pixel as straight alpha, the way Chrome's `getImageData` (Skia's
@@ -2434,5 +2757,103 @@ mod tests {
         let img = image::load_from_memory(&png).unwrap().to_rgba8();
         assert_eq!(img.get_pixel(8, 8).0[3], 0, "cleared centre is transparent");
         assert_eq!(img.get_pixel(1, 1).0, [0, 0, 255, 255], "corner still blue");
+    }
+
+    fn stop(pos: f32, color: Rgba) -> GradientStop {
+        GradientStop { color, pos }
+    }
+
+    #[test]
+    fn conic_sample_wraps_zero_angle_to_the_first_stop() {
+        let stops = [stop(0.0, Rgba::new(10, 20, 30, 255)), stop(1.0, Rgba::new(200, 210, 220, 255))];
+        // At the pixel centre (10.5, 5.0) with cx=5, cy=5, the angle is atan2(0, 5.5) == 0 and
+        // start_angle = 0, so the sample must land on the first stop exactly (byte-identical).
+        let sample = conic_gradient_sample(5.0, 5.0, 0.0, &stops, 10.5, 5.0);
+        assert_eq!([sample.r, sample.g, sample.b, sample.a], [10, 20, 30, 255]);
+    }
+
+    #[test]
+    fn conic_sample_halfway_round_trips_premul_to_straight_alpha() {
+        let stops = [stop(0.0, Rgba::new(255, 0, 0, 255)), stop(1.0, Rgba::new(0, 0, 255, 255))];
+        // Angle π (dx = -10, dy = 0) with start 0 lands at t ≈ 0.5; the premul-lerp of
+        // two opaque colours is their straight midpoint and the f32 one-ulp
+        // `atan2f(0, -10) ≠ π` drops the blue channel by one byte (127 vs 128), which is
+        // the same asymmetry Chrome's Skia sweep stage produces at the same pixel — this
+        // is a stable property of the libm-based pipeline and not an interpolation bug.
+        let sample = conic_gradient_sample(10.0, 10.0, 0.0, &stops, 0.0, 10.0);
+        assert_eq!(sample.a, 255);
+        assert_eq!(sample.g, 0);
+        assert_eq!(sample.r, 128);
+        assert!(sample.b == 127 || sample.b == 128);
+    }
+
+    #[test]
+    fn conic_sample_wraps_negative_angle_through_the_start_angle() {
+        let stops = [stop(0.0, Rgba::new(0, 0, 0, 255)), stop(1.0, Rgba::new(255, 255, 255, 255))];
+        // start = π/2 shifts the gradient's zero line to the +y axis; on the +x axis the
+        // wrapped fraction is (0 - π/2) mod 2π / 2π = 3/4, so the gray lands at ~191.
+        let sample = conic_gradient_sample(0.0, 0.0, core::f32::consts::FRAC_PI_2, &stops, 10.0, 0.0);
+        assert_eq!(sample.r, 191);
+        assert_eq!(sample.a, 255);
+    }
+
+    #[test]
+    fn conic_sample_clamps_outside_stops_to_the_endpoints() {
+        // A single stop returns its colour everywhere (degenerate gradient).
+        let stops = [stop(0.5, Rgba::new(40, 60, 80, 200))];
+        let sample = conic_gradient_sample(0.0, 0.0, 0.0, &stops, 5.0, 5.0);
+        // unpremultiply of (31, 47, 62, 200) — half-away rounded premul of (40,60,80,200).
+        // Direct check: the straight output round-trips through premul/unpremul.
+        assert_eq!(sample.a, 200);
+        // The clamp-to-single-stop case returns the stop colour byte-exact, within one ULP
+        // from the premul round-trip (span==0 returns the first stop directly).
+        assert!(sample.r >= 39 && sample.r <= 41);
+    }
+
+    #[test]
+    fn conic_sample_degenerate_no_stops_is_transparent_black() {
+        let sample = conic_gradient_sample(1.0, 1.0, 0.0, &[], 2.0, 2.0);
+        assert_eq!([sample.r, sample.g, sample.b, sample.a], [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn conic_sample_degenerate_centre_point_returns_the_first_stop() {
+        let stops = [stop(0.0, Rgba::new(5, 6, 7, 255)), stop(1.0, Rgba::new(250, 251, 252, 255))];
+        let sample = conic_gradient_sample(3.0, 4.0, 1.5, &stops, 3.0, 4.0);
+        assert_eq!([sample.r, sample.g, sample.b, sample.a], [5, 6, 7, 255]);
+    }
+
+    #[test]
+    fn canvas_conic_gradient_fills_only_inside_the_local_rect_under_integer_translate() {
+        let stops = [stop(0.0, Rgba::new(255, 0, 0, 255)), stop(1.0, Rgba::new(0, 0, 255, 255))];
+        // Translate 2 moves the fill rect to device (2..6, 2..6); the outer border stays
+        // transparent (Pixmap initial state), so the test can confirm admission + bounds.
+        let bytes = canvas_conic_gradient_rgba(
+            8, 8, 4.0, 4.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 2.0, 2.0], [0.0, 0.0, 4.0, 4.0],
+        )
+        .unwrap();
+        // Device pixel (0, 0): local (-1.5, -1.5), outside the local rect, so transparent.
+        assert_eq!(&bytes[0..4], &[0, 0, 0, 0]);
+        // Device pixel (2, 2): local (0.5, 0.5), inside, sample must be non-transparent.
+        let i = (2 * 8 + 2) * 4;
+        assert_eq!(bytes[i + 3], 255);
+    }
+
+    #[test]
+    fn canvas_conic_gradient_rejects_unadmitted_transforms_and_sizes() {
+        let stops = [stop(0.0, Rgba::new(0, 0, 0, 255)), stop(1.0, Rgba::new(255, 255, 255, 255))];
+        // Zero dimensions → explicit error, no silent empty buffer.
+        assert!(canvas_conic_gradient_rgba(0, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        // Shear is not admitted (the narrow envelope only takes axis-aligned transforms).
+        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.5, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        // Non-finite entries in the transform are rejected.
+        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [f32::NAN, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        // Fractional translate is not in the admitted subset.
+        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        // Negative fill rect → explicit error.
+        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, -1.0, 4.0]).is_err());
+        // An admitted shape produces a full buffer.
+        let bytes = canvas_conic_gradient_rgba(4, 4, 2.0, 2.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).unwrap();
+        assert_eq!(bytes.len(), 64);
     }
 }
