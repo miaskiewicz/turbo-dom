@@ -11,7 +11,7 @@
 //! quarter-pixel X phase + whole-pixel baseline Y of Chrome's Skia subpixel
 //! text raster) without rounding and fills through the same coverage path
 //! HTML text uses. The 2-unit-per-channel admission bound is NOT met today:
-//! the glyph_raster coverage model (Chrome 156 HTML text + CoreText smoothing
+//! the `glyph_raster` coverage model (Chrome 156 HTML text + CoreText smoothing
 //! dilation) is not Chrome 158 canvas text's raster. See
 //! `0812-672-subpixel-text-handover.md` for the measured drifts. The test
 //! stays `#[ignore]`'d so CI reports the gap, not a false pass.
