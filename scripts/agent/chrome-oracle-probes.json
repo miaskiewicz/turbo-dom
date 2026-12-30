@@ -242,5 +242,6 @@
   "scripts/transform-origin-chains-chrome-control.mjs": "94f9dd6cea6631c2d6967890bd6f657d0d0e8d57c0c2b698de3d7c132264086a",
   "scripts/flex-basis-content-chrome-control.mjs": "fc715744ead0ddb38debd683ade7f0905e68c90c89b0deba719e1e15221c1c01",
   "scripts/individual-transform-props-chrome-control.mjs": "ba5fe508b6efa5842cf56116fc0e23e3306275785250da2af1520599f3dc4b5e",
-  "scripts/document-write-streams-chrome-control.mjs": "a8f140cfe7c2ca249381dbb03c7155dfcb6a1174e723c11ea186b5421af2a39e"
+  "scripts/document-write-streams-chrome-control.mjs": "a8f140cfe7c2ca249381dbb03c7155dfcb6a1174e723c11ea186b5421af2a39e",
+  "scripts/svg-smil-sampling-chrome-control.mjs": "da94638f93b0ff97ed065a342c4ca8b32aa5c3d89f69c9541bd36047c979bcee"
 }

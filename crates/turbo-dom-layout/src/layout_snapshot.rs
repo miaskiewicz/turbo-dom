@@ -330,6 +330,9 @@ pub struct LayoutSnapshot {
     /// whose `d` attribute parsed
     /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_path_length: BTreeMap<SourceId, f64>,
+    /// Captured SMIL animation descriptors per target, sampled on demand by
+    /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_smil: crate::live::svg_smil::Animations,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -466,6 +469,22 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_path_length(&mut self, values: BTreeMap<SourceId, f64>) {
         self.svg_path_length = values;
+    /// Sample this document's static SMIL animations on `source` at `t_seconds`
+    /// (document-local seconds). Returns the per-attribute sampled values when
+    /// the target has at least one admitted animation that contributes at `t`,
+    /// matching Chrome 158's paused-timeline `getComputedStyle()` output for
+    /// the supported cases ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_smil_sample(
+        &self,
+        source: SourceId,
+        t_seconds: f64,
+    ) -> Option<crate::live::svg_smil::SvgSmilSample> {
+        self.svg_smil.sample(source, t_seconds)
+    }
+
+    pub(crate) fn set_svg_smil(&mut self, animations: crate::live::svg_smil::Animations) {
+        self.svg_smil = animations;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1551,6 +1570,7 @@ fn capture_styled_with_plan(
         svg_ctm: BTreeMap::new(),
         svg_animated_lengths: BTreeMap::new(),
         svg_path_length: BTreeMap::new(),
+        svg_smil: crate::live::svg_smil::Animations::default(),
         unsupported_inline_sources,
         list_markers,
         generated_origin,

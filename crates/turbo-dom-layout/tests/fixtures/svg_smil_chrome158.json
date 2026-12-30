@@ -1,0 +1,573 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "linear-fill-color-mid",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" fill=\"rgb(255,0,0)\"><animate attributeName=\"fill\" from=\"rgb(255,0,0)\" to=\"rgb(0,0,255)\" dur=\"2s\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "fill"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "fill": "rgb(255, 0, 0)"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "fill": "rgb(191, 0, 64)"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "fill": "rgb(128, 0, 128)"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "fill": "rgb(64, 0, 191)"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "fill": "rgb(255, 0, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "linear-fill-color-freeze-past-dur",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" fill=\"rgb(255,0,0)\"><animate attributeName=\"fill\" from=\"rgb(255,0,0)\" to=\"rgb(0,0,255)\" dur=\"1s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "fill"
+      ],
+      "samples": [
+        {
+          "t": 0.5,
+          "values": {
+            "fill": "rgb(128, 0, 128)"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "fill": "rgb(0, 0, 255)"
+          }
+        },
+        {
+          "t": 2.5,
+          "values": {
+            "fill": "rgb(0, 0, 255)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "linear-fill-color-remove-past-dur",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" fill=\"rgb(0,128,0)\"><animate attributeName=\"fill\" from=\"rgb(255,0,0)\" to=\"rgb(0,0,255)\" dur=\"1s\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "fill"
+      ],
+      "samples": [
+        {
+          "t": 2.5,
+          "values": {
+            "fill": "rgb(0, 128, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "discrete-stroke-steps",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" stroke=\"rgb(0,0,0)\"><animate attributeName=\"stroke\" calcMode=\"discrete\" values=\"rgb(0,0,0);rgb(0,255,0);rgb(255,0,0)\" keyTimes=\"0;0.5;1\" dur=\"4s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "stroke"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "stroke": "rgb(0, 0, 0)"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "stroke": "rgb(0, 0, 0)"
+          }
+        },
+        {
+          "t": 2.5,
+          "values": {
+            "stroke": "rgb(0, 255, 0)"
+          }
+        },
+        {
+          "t": 3.5,
+          "values": {
+            "stroke": "rgb(0, 255, 0)"
+          }
+        },
+        {
+          "t": 4.5,
+          "values": {
+            "stroke": "rgb(255, 0, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "linear-x-number",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"10\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" from=\"10\" to=\"100\" dur=\"2s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "x": "10px"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "x": "32.5px"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "x": "55px"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "x": "77.5px"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "x": "100px"
+          }
+        },
+        {
+          "t": 3,
+          "values": {
+            "x": "100px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "multi-values-linear-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" values=\"0;100;50\" keyTimes=\"0;0.5;1\" dur=\"2s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "x": "0px"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "x": "100px"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "x": "75px"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "x": "50px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "spline-opacity-ease-in-out",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" opacity=\"0\"><animate attributeName=\"opacity\" calcMode=\"spline\" values=\"0;1\" keyTimes=\"0;1\" keySplines=\"0.42 0 0.58 1\" dur=\"1s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "opacity"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "opacity": "0"
+          }
+        },
+        {
+          "t": 0.25,
+          "values": {
+            "opacity": "0.129162"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "opacity": "0.5"
+          }
+        },
+        {
+          "t": 0.75,
+          "values": {
+            "opacity": "0.870838"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "opacity": "1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "spline-opacity-ease-in",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" opacity=\"0\"><animate attributeName=\"opacity\" calcMode=\"spline\" values=\"0;1\" keyTimes=\"0;1\" keySplines=\"0.42 0 1 1\" dur=\"1s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "opacity"
+      ],
+      "samples": [
+        {
+          "t": 0.25,
+          "values": {
+            "opacity": "0.0934647"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "opacity": "0.315357"
+          }
+        },
+        {
+          "t": 0.75,
+          "values": {
+            "opacity": "0.621862"
+          }
+        }
+      ]
+    },
+    {
+      "name": "repeat-indefinite-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" from=\"0\" to=\"100\" dur=\"1s\" repeatCount=\"indefinite\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0.25,
+          "values": {
+            "x": "25px"
+          }
+        },
+        {
+          "t": 1.25,
+          "values": {
+            "x": "25px"
+          }
+        },
+        {
+          "t": 2.5,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 5.75,
+          "values": {
+            "x": "75px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "repeat-count-two-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" from=\"0\" to=\"100\" dur=\"1s\" repeatCount=\"2\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0.5,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 2.5,
+          "values": {
+            "x": "100px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "by-animation-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"5\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" from=\"10\" by=\"90\" dur=\"1s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "x": "10px"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "x": "55px"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "x": "100px"
+          }
+        },
+        {
+          "t": 1.5,
+          "values": {
+            "x": "100px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "set-element-begin-delay",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><rect id=\"t\" width=\"10\" height=\"10\" fill=\"rgb(255,0,0)\"><set attributeName=\"fill\" to=\"rgb(0,128,0)\" begin=\"1s\" dur=\"0.5s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "fill"
+      ],
+      "samples": [
+        {
+          "t": 0.5,
+          "values": {
+            "fill": "rgb(255, 0, 0)"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "fill": "rgb(0, 128, 0)"
+          }
+        },
+        {
+          "t": 1.2,
+          "values": {
+            "fill": "rgb(0, 128, 0)"
+          }
+        },
+        {
+          "t": 1.6,
+          "values": {
+            "fill": "rgb(0, 128, 0)"
+          }
+        },
+        {
+          "t": 3,
+          "values": {
+            "fill": "rgb(0, 128, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "transform-rotate-linear",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"200\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animateTransform attributeName=\"transform\" type=\"rotate\" from=\"0\" to=\"90\" dur=\"1s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "transform"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "transform": "matrix(1, 0, 0, 1, 0, 0)"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "transform": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "transform": "matrix(0, 1, -1, 0, 0, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "transform-translate-linear",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"200\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animateTransform attributeName=\"transform\" type=\"translate\" from=\"0 0\" to=\"100 50\" dur=\"2s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "transform"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "transform": "matrix(1, 0, 0, 1, 0, 0)"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "transform": "matrix(1, 0, 0, 1, 50, 25)"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "transform": "matrix(1, 0, 0, 1, 100, 50)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "transform-scale-linear",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"200\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animateTransform attributeName=\"transform\" type=\"scale\" from=\"1\" to=\"3\" dur=\"2s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "transform"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "transform": "matrix(1, 0, 0, 1, 0, 0)"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "transform": "matrix(2, 0, 0, 2, 0, 0)"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "transform": "matrix(3, 0, 0, 3, 0, 0)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "additive-sum-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"10\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" from=\"0\" to=\"20\" dur=\"1s\" additive=\"sum\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "x": "10px"
+          }
+        },
+        {
+          "t": 0.5,
+          "values": {
+            "x": "20px"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "x": "30px"
+          }
+        }
+      ]
+    },
+    {
+      "name": "keytimes-plateau-x",
+      "svg": "<svg id=\"root\" xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"><rect id=\"t\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><animate attributeName=\"x\" values=\"0;50;50;100\" keyTimes=\"0;0.25;0.75;1\" dur=\"4s\" fill=\"freeze\"/></rect></svg>",
+      "targetId": "t",
+      "attrs": [
+        "x"
+      ],
+      "samples": [
+        {
+          "t": 0,
+          "values": {
+            "x": "0px"
+          }
+        },
+        {
+          "t": 1,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 2,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 3,
+          "values": {
+            "x": "50px"
+          }
+        },
+        {
+          "t": 4,
+          "values": {
+            "x": "100px"
+          }
+        }
+      ]
+    }
+  ]
+}
