@@ -552,6 +552,14 @@ impl Matrix {
         self.then([x, 0.0, 0.0, y, 0.0, 0.0])
     }
 
+    /// A pure identity-or-translate matrix: the affine axes are the identity's, only
+    /// the last column may differ. Chrome's canvas text snap applies only in this
+    /// shape (anything scaled or rotated keeps its vector-trace glyphs).
+    pub(crate) fn is_translate_only(&self) -> bool {
+        let [a, b, c, d, _, _] = self.0;
+        a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0
+    }
+
     pub(crate) fn rotate(&self, rad: f32) -> Self {
         let (s, c) = rad.sin_cos();
         self.then([c, s, -s, c, 0.0, 0.0])
@@ -664,6 +672,13 @@ impl Default for State<'static> {
 }
 
 impl<'a> State<'a> {
+    /// The current transform is identity+translate: canvas text's subpixel pen snap
+    /// applies only here (any scale/rotation stays on the vector trace, same as the
+    /// Chrome glyph raster's own snap guard in [`crate::glyph_raster::canvas_pen_transform`]).
+    pub(crate) fn ctm_is_translate(&self) -> bool {
+        self.ctm.is_translate_only()
+    }
+
     /// The canvas 2D initial state, drawing text with `fonts`.
     pub(crate) fn new(fonts: &'a FontRegistry) -> Self {
         // Canvas 2D initial state: black fill/stroke, 1px lines, `10px sans-serif`.
@@ -951,7 +966,7 @@ pub(crate) fn glyph_subpaths(st: &State, text: &str, x: f32, y: f32) -> Vec<SubP
 }
 
 /// The words Blink's canvas shapes separately: each run between spaces, and each U+0020.
-fn canvas_words(text: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn canvas_words(text: &str) -> impl Iterator<Item = &str> {
     text.split_inclusive(' ')
         .flat_map(|word| match word.strip_suffix(' ') {
             Some(head) => [head, " "],

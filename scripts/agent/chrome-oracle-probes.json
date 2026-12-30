@@ -263,5 +263,6 @@
   "scripts/avif-high-bit-chrome-control.mjs": "c836530f8285d83a8e3a277e7f8fd7ae9f7e42471647c613a250977361b61cd3",
   "scripts/container-queries-fixed-chrome-control.mjs": "be597ba8c14afb9234378594f16678e03643cd8d14e1dd94bb3f302a4c2f6fe0",
   "scripts/image-srcset-resolution-chrome-control.mjs": "812c55e7e1e3467397681321c5012ede2148c03b9fb55b60b97d1c07426b95e0",
-  "scripts/svg-baseline-chains-chrome-control.mjs": "94bd72cc6d08c7a05f8ba6f4e8f03533c90993f90a85c49901e8c0db533e37eb"
+  "scripts/svg-baseline-chains-chrome-control.mjs": "94bd72cc6d08c7a05f8ba6f4e8f03533c90993f90a85c49901e8c0db533e37eb",
+  "scripts/canvas-subpixel-text-chrome-control.mjs": "48204a393996b42e1c3a54ec17304b5c511b0f2c44549c564c0f5c14476cca3a"
 }

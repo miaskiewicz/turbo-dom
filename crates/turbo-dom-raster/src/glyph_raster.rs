@@ -172,6 +172,14 @@ fn snapped(xf: Transform, (x, y): (f32, f32), lift: f32) -> Transform {
     )
 }
 
+/// Chrome's canvas text pen snap: `xf` translating a pen at `(x, y)` to Skia's
+/// subpixel position for a `size` px glyph. Canvas's non-integer origins carry
+/// through this to the raster so the fractional X picks its quarter-pixel phase
+/// and the baseline Y lands on a whole pixel (miaskiewicz/turbo-dom#672).
+pub(crate) fn canvas_pen_transform(xf: Transform, pen: (f32, f32), size: f32) -> Transform {
+    snapped(xf, pen, dilation(size) + LIFT)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Pt {
     x: f32,
