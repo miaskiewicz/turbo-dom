@@ -61,18 +61,20 @@ fn case_transform(cp: &serde_json::Value) -> [f64; 6] {
         .unwrap()
 }
 
-fn raster_admits_case(admit_fixture: bool, cp: &serde_json::Value) -> bool {
-    let repeats_both = cp["repetition"].as_str().unwrap() == "repeat";
-    let smoothing = cp["smoothing"].as_bool().unwrap_or(true);
-    let transform = case_transform(cp);
+fn shape_admits_linear(transform: [f64; 6]) -> bool {
     let linear = [transform[0], transform[1], transform[2], transform[3]];
     let diagonal_hazard = (transform[4] != 0.0 || transform[5] != 0.0)
         && (linear[0] as f32).abs() == (linear[1] as f32).abs();
-    let shape_admits = is_identity(linear)
+    is_identity(linear)
         || is_uniform_scale(linear)
         || is_right_angle(linear)
-        || (is_uniform_scaled_rotation(linear) && !diagonal_hazard);
-    admit_fixture && !smoothing && repeats_both && shape_admits
+        || (is_uniform_scaled_rotation(linear) && !diagonal_hazard)
+}
+
+fn raster_admits_case(admit_fixture: bool, cp: &serde_json::Value) -> bool {
+    let repeats_both = cp["repetition"].as_str().unwrap() == "repeat";
+    let smoothing = cp["smoothing"].as_bool().unwrap_or(true);
+    admit_fixture && !smoothing && repeats_both && shape_admits_linear(case_transform(cp))
 }
 
 fn expected_rgba(row: &serde_json::Value) -> Vec<u8> {
