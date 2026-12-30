@@ -103,8 +103,10 @@ mod frame_census;
 pub use frame_census::FramePlaceholder;
 mod metrics;
 mod paint_metadata;
+mod paint_order;
 mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
+pub use paint_order::{PaintOrderEntry, StackingLayer};
 pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]

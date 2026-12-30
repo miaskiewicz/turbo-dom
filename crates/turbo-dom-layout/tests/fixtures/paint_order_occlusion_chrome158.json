@@ -1,0 +1,136 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "2c910f6d7d6311fb4eb3431f1a73b28c9c39c0e4e5eea9725547e3429b61775d",
+  "cases": [
+    {
+      "name": "static-source-order",
+      "samples": [
+        {
+          "x": 25,
+          "y": 50,
+          "cid": "first"
+        },
+        {
+          "x": 75,
+          "y": 50,
+          "cid": "second"
+        },
+        {
+          "x": 125,
+          "y": 50,
+          "cid": "second"
+        }
+      ]
+    },
+    {
+      "name": "positive-z-over-static",
+      "samples": [
+        {
+          "x": 75,
+          "y": 50,
+          "cid": "over"
+        }
+      ]
+    },
+    {
+      "name": "negative-z-behind-static",
+      "samples": [
+        {
+          "x": 75,
+          "y": 50,
+          "cid": "in-flow"
+        }
+      ]
+    },
+    {
+      "name": "abspos-auto-over-static",
+      "samples": [
+        {
+          "x": 75,
+          "y": 50,
+          "cid": "positioned"
+        }
+      ]
+    },
+    {
+      "name": "higher-z-wins",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "zhi"
+        }
+      ]
+    },
+    {
+      "name": "opacity-promotes",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "halftone"
+        }
+      ]
+    },
+    {
+      "name": "transform-promotes",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "moved"
+        }
+      ]
+    },
+    {
+      "name": "fixed-over-absolute",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "fix"
+        }
+      ]
+    },
+    {
+      "name": "nested-context-trapped",
+      "samples": [
+        {
+          "x": 150,
+          "y": 50,
+          "cid": "sibling"
+        }
+      ]
+    },
+    {
+      "name": "reversed-dom-order-z-wins",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "early-high"
+        }
+      ]
+    },
+    {
+      "name": "z-zero-auto-source-order",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "zauto"
+        }
+      ]
+    },
+    {
+      "name": "three-way-z-order",
+      "samples": [
+        {
+          "x": 100,
+          "y": 50,
+          "cid": "top"
+        }
+      ]
+    }
+  ]
+}
