@@ -1607,6 +1607,78 @@ fn flex_column_many_items_match_chrome158() {
 }
 
 #[test]
+fn flex_order_reorders_row_column_and_wrap_against_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-flex-order-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-flex-order-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["cases"].as_array().unwrap().len(), 6);
+    for case in oracle["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let tree = Tree::parse(html);
+        let (snapshot, styles) =
+            grid_snapshot_with_proof_and_styles(html).unwrap_or_else(|e| panic!("{case}: {e:?}"));
+        let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+        for (sample, offsets) in [
+            ("initial", BTreeMap::new()),
+            (
+                "scrolled",
+                BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]),
+            ),
+        ] {
+            for (index, name) in ["p", "f"].into_iter().enumerate() {
+                let rect = metrics::element_geometry(&snapshot, id(name))
+                    .unwrap()
+                    .bounds;
+                let shift =
+                    scroll::scroll_translation(&snapshot, &styles, id(name), &offsets).unwrap();
+                for (got, want) in [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ]
+                .into_iter()
+                .zip(case[sample]["rects"][index].as_array().unwrap())
+                {
+                    assert!(
+                        (f64::from(got) - want.as_f64().unwrap()).abs() < 0.001,
+                        "{case}: {sample} {name} got {got} expected {want}"
+                    );
+                }
+            }
+            let rect = case[sample]["rects"][1].as_array().unwrap();
+            let point = [
+                rect[0].as_f64().unwrap() + rect[2].as_f64().unwrap() / 2.0,
+                rect[1].as_f64().unwrap() + rect[3].as_f64().unwrap() / 2.0,
+            ];
+            let hits = hit::elements_at_point(&snapshot, &styles, &offsets, point).unwrap();
+            assert_eq!(
+                hits.first() == Some(&id("f")),
+                case[sample]["hit"] == "f",
+                "{case}: {sample}"
+            );
+        }
+    }
+}
+
+#[test]
 fn grid_gap_shorthand_cascade_matches_chrome158() {
     use crate::cssom_view::{hit, metrics, scroll};
     use std::collections::BTreeMap;
@@ -3025,7 +3097,10 @@ fn multi_flex_fixed_owner_rejects_unproven_profiles() {
     }
     for suffix in [
         "flex:var(--missing,1)",
-        "order:1",
+        // Non-integer / out-of-range `order` keeps the admission closed; the
+        // bounded [-100, 100] integer form rides a separate proof.
+        "order:1.5",
+        "order:101",
         "min-width:0",
         "margin:1px",
         "visibility:collapse",
@@ -6964,7 +7039,10 @@ fn percentage_row_basis_retains_profile_and_freshness_guards() {
         ("flex-basis:50%", "flex-basis:calc(50% + 1px)"),
         ("flex-basis:50%", "flex:var(--flex,0 1 50%)"),
         ("flex-basis:50%", "flex-basis:var(--basis,50%)"),
-        ("flex-basis:50%", "flex-basis:50%;order:1"),
+        // Non-integer / out-of-range `order` still breaks the proof even
+        // though the bounded [-100, 100] integer form rides a separate path.
+        ("flex-basis:50%", "flex-basis:50%;order:1.5"),
+        ("flex-basis:50%", "flex-basis:50%;order:101"),
         ("flex-basis:50%", "flex-basis:50%;padding:1px"),
     ] {
         let changed = html.replace(before, after);

@@ -2483,6 +2483,12 @@ pub(crate) fn layout_flex(
     if items.is_empty() {
         return (Vec::new(), 0.0);
     }
+    // CSS `order` reorders a flex container's visual items (CSS Flexbox 1 §5.4);
+    // taffy 0.8 lays items out in storage order. Materialize a stable sort by
+    // `order` here so the taffy tree, the solver and `place` all see the items
+    // in their visual order; out-of-flow items keep their source position.
+    let reordered = reorder_flex_items_by_css_order(items);
+    let items = reordered.as_deref().unwrap_or(items);
     let fs = bs.font_size;
     let _calc_scope = native_tree::CalcScope::new(ctx.html_font_scale);
     let mut tree: TaffyTree<usize> = TaffyTree::new();
@@ -2536,6 +2542,32 @@ pub(crate) fn layout_flex(
         ctx,
     );
     (frags, height)
+}
+
+// Per-item CSS `order`; non-integer / unset declarations default to 0 (matching
+// Chrome's cascaded initial). Called only from `layout_flex`.
+fn flex_item_order(style: &ComputedStyle) -> i32 {
+    style
+        .get("order")
+        .and_then(|value| value.trim().parse::<i32>().ok())
+        .unwrap_or(0)
+}
+
+// Return a stable-sorted-by-`order` copy of `items` when the sort actually
+// changes positions, else `None` so the caller keeps the slice as-is. Keeping
+// the DOM-order slice untouched on the common path avoids cloning an entire
+// box subtree per flex container.
+fn reorder_flex_items_by_css_order(items: &[LayoutBox]) -> Option<Vec<LayoutBox>> {
+    let orders: Vec<i32> = items.iter().map(|box_| flex_item_order(&box_.style)).collect();
+    if orders.iter().all(|&order| order == 0) {
+        return None;
+    }
+    let mut perm: Vec<usize> = (0..items.len()).collect();
+    perm.sort_by_key(|&i| orders[i]);
+    if perm.iter().enumerate().all(|(visual, &source)| visual == source) {
+        return None;
+    }
+    Some(perm.into_iter().map(|i| items[i].clone()).collect())
 }
 
 #[cfg(test)]

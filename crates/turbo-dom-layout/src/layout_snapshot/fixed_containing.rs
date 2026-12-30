@@ -1953,6 +1953,9 @@ fn safe_row_plain_item(child: &crate::style::StyledElement, wrap: bool) -> bool 
     probe
         .style
         .set("transform", "translate(0px,0px)".to_string());
+    if !strip_admitted_flex_order(&mut probe) {
+        return false;
+    }
     if !safe_grid_item(&probe) {
         return false;
     }
@@ -1965,8 +1968,12 @@ fn row_item_owner(child: &crate::style::StyledElement, wrap: bool) -> Option<boo
             return None;
         }
     } else {
-        if !safe_grid_item(child)
-            || !simple_flex_item(child)
+        let mut probe = child.clone();
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
+        if !safe_grid_item(&probe)
+            || !simple_flex_item(&probe)
             || !multi_row_aligned_translate(&child.style)
         {
             return None;
@@ -2377,6 +2384,45 @@ fn literal_flex_factor(style: &ComputedStyle, name: &str, default: f64) -> Optio
     }
 }
 
+// CSS `order` on a flex item: a plain signed integer. Chrome accepts the full i32
+// range; this admission caps at ±100, which keeps the admitted stable sort small
+// and keeps unusual authored values out of the bounded fast path. Non-integer or
+// out-of-range declarations keep `order` outside the admitted profile.
+pub(crate) const FLEX_ORDER_LIMIT: i32 = 100;
+
+pub(crate) fn admitted_flex_order(value: &str) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let trimmed = value.trim();
+    let digits = trimmed
+        .strip_prefix('-')
+        .or_else(|| trimmed.strip_prefix('+'))
+        .unwrap_or(trimmed);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    trimmed
+        .parse::<i32>()
+        .is_ok_and(|v| (-FLEX_ORDER_LIMIT..=FLEX_ORDER_LIMIT).contains(&v))
+}
+
+// The downstream `safe_grid_item` probe still rejects any `order` declaration,
+// so admitted-order flex items strip `order` from their probe before calling it
+// and let the layout pass re-apply the sort from the original item's style.
+fn strip_admitted_flex_order(probe: &mut crate::style::StyledElement) -> bool {
+    match probe.style.get("order") {
+        None => true,
+        Some(value) => {
+            if !admitted_flex_order(value) {
+                return false;
+            }
+            probe.style.remove("order");
+            true
+        }
+    }
+}
+
 // A rounded declaration must not become proof of an exact containing axis.
 fn percentage_row_axis(value: &str) -> Option<f32> {
     let used = literal_nonnegative_px(value)?;
@@ -2761,12 +2807,19 @@ fn wrapping_item_owner(child: &crate::style::StyledElement) -> Option<bool> {
         }
         let mut probe = child.clone();
         probe.style.set("transform", "translate(0px,0px)".into());
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
         if !safe_grid_item(&probe) {
             return None;
         }
     } else {
-        if !simple_flex_item(child)
-            || !safe_grid_item(child)
+        let mut probe = child.clone();
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
+        if !simple_flex_item(&probe)
+            || !safe_grid_item(&probe)
             || !multi_row_aligned_translate(&child.style)
         {
             return None;
@@ -8098,6 +8151,128 @@ mod tests {
             !safe_wrapping_flex_parent(&row),
             "one item without any literal factor must break the admission"
         );
+    }
+
+    #[test]
+    fn admitted_flex_order_accepts_bounded_integers_only() {
+        // Accepted: zero, positive / negative integers within [-100, 100].
+        for value in ["0", "1", "-1", "100", "-100", " 42 ", "+7"] {
+            assert!(
+                admitted_flex_order(value),
+                "bounded integer {value:?} must admit"
+            );
+        }
+        // Rejected: out-of-range, non-integer, or whitespace / sign only.
+        for value in [
+            "101", "-101", "1.0", "1.5", "0.0", "1e2", "", " ", "-", "+", "  1 2", "0xA", "auto",
+            "inf",
+        ] {
+            assert!(
+                !admitted_flex_order(value),
+                "unsupported order {value:?} must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_admits_bounded_integer_order_on_every_item() {
+        // Four items with mixed orders inside the admitted [-100, 100] range
+        // must keep the row profile admitted; a single out-of-range or
+        // non-integer `order` breaks the admission.
+        let mut row = many_item_row(4, 20.0);
+        for (child, order) in row.children.iter_mut().zip([-100, 100, -1, 1]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_multi_row_parent(&row),
+            "bounded integer orders on every item must admit"
+        );
+        // Out-of-range on one item breaks admission.
+        let mut over_range = row.clone();
+        let StyledNode::Element(child) = &mut over_range.children[1] else {
+            unreachable!()
+        };
+        child.style.set("order", "101".into());
+        assert!(
+            !safe_multi_row_parent(&over_range),
+            "out-of-range `order:101` must break admission"
+        );
+        // Non-integer on one item breaks admission.
+        let mut fractional = row.clone();
+        let StyledNode::Element(child) = &mut fractional.children[1] else {
+            unreachable!()
+        };
+        child.style.set("order", "1.5".into());
+        assert!(
+            !safe_multi_row_parent(&fractional),
+            "non-integer `order:1.5` must break admission"
+        );
+    }
+
+    #[test]
+    fn column_flex_admits_bounded_integer_order_on_every_item() {
+        let mut column = many_item_column(4, 20.0);
+        for (child, order) in column.children.iter_mut().zip([2, -1, 0, 1]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "0".into());
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_multi_column_parent(&column),
+            "bounded integer orders on every column item must admit"
+        );
+        let mut over_range = column.clone();
+        let StyledNode::Element(child) = &mut over_range.children[0] else {
+            unreachable!()
+        };
+        child.style.set("order", "-500".into());
+        assert!(
+            !safe_multi_column_parent(&over_range),
+            "out-of-range `order:-500` on a column item must break admission"
+        );
+    }
+
+    #[test]
+    fn wrapping_flex_admits_bounded_integer_order_on_every_item() {
+        let mut row = wrapped_literal_row(6);
+        for (child, order) in row.children.iter_mut().zip([1, 0, -2, 1, 0, 2]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_wrapping_flex_parent(&row),
+            "bounded integer orders on every wrap item must admit"
+        );
+        let mut fractional = row.clone();
+        let StyledNode::Element(child) = &mut fractional.children[2] else {
+            unreachable!()
+        };
+        child.style.set("order", "0.5".into());
+        assert!(
+            !safe_wrapping_flex_parent(&fractional),
+            "non-integer `order:0.5` must break the wrap admission"
+        );
+    }
+
+    #[test]
+    fn flex_order_limit_matches_task_bound() {
+        // The admitted range is documented at ±100 so a stable sort of the
+        // admitted profile stays small; keep both edges inclusive.
+        assert_eq!(FLEX_ORDER_LIMIT, 100);
+        assert!(admitted_flex_order("100"));
+        assert!(admitted_flex_order("-100"));
+        assert!(!admitted_flex_order("101"));
+        assert!(!admitted_flex_order("-101"));
     }
 
     // Build a column-flex proof with `count` items whose first is the
