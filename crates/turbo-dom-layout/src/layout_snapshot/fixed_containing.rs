@@ -1528,8 +1528,19 @@ fn row_effects_safe(style: &ComputedStyle) -> bool {
         .any(|name| style.get(name).is_some()))
 }
 
+// Non-wrapping row flex: the proof admits 9..=16 only when every item carries a
+// literal flex factor (grow/shrink/basis), so the distribution path matches
+// Chrome exactly without relying on content-driven sizing. The 2..=8 case
+// continues to admit the legacy auto path (shrink-to-fit without explicit
+// factors). Row plain-item grandchild count (`safe_row_plain_item`), the
+// transposed column path (`safe_multi_column_parent`), the wrapping path
+// (`wrapping_style_safe`) and grid paths all keep their own caps.
+const ROW_FLEX_MAX_ITEMS: usize = 16;
+const ROW_FLEX_LEGACY_CAP: usize = 8;
+
 fn row_parent_identity_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
-    (minimum..=8).contains(&element.children.len()) && element.style.has_cascade_provenance()
+    (minimum..=ROW_FLEX_MAX_ITEMS).contains(&element.children.len())
+        && element.style.has_cascade_provenance()
 }
 
 fn row_parent_profile_safe(
@@ -1942,6 +1953,11 @@ fn row_used_widths(
         .map(|(width, _)| f64::from(*width) * ratio)
         .collect();
     let explicit_flex = element.children.iter().any(|node| matches!(node, StyledNode::Element(child) if ["flex-grow", "flex-shrink", "flex-basis"].into_iter().any(|name| child.style.get(name).is_some())));
+    // Beyond the legacy cap only the literal-factor path is proven: without it
+    // the shrink-to-fit case has no Chrome oracle in this count range.
+    if element.children.len() > ROW_FLEX_LEGACY_CAP && !explicit_flex {
+        return None;
+    }
     if explicit_flex {
         if wrap {
             return None;
@@ -7429,6 +7445,197 @@ mod tests {
             bad.set(name, value.into());
             assert!(!planar_static_style(&bad));
         }
+    }
+
+    // Build a row-flex proof with `count` items whose first is the transformed
+    // fixed-containing owner. The remaining siblings are empty divs: explicit
+    // flex factors require every non-transformed sibling to be childless
+    // (otherwise literal_flex_inputs rejects the row).
+    fn many_item_row(count: usize, item_width: f32) -> crate::style::StyledElement {
+        assert!(count >= 2, "row flex needs at least two items");
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = StyledNode::Element(styled_box(
+            &format!(
+                "display:block;width:{item_width}px;height:40px;transform:translate(1px,2px)"
+            ),
+            vec![fixed],
+        ));
+        let mut children = vec![owner];
+        for _ in 1..count {
+            children.push(StyledNode::Element(styled_box(
+                &format!("display:block;width:{item_width}px;height:40px"),
+                vec![],
+            )));
+        }
+        let main_axis = item_width * count as f32;
+        styled_box(
+            &format!("display:flex;width:{main_axis}px;height:40px"),
+            children,
+        )
+    }
+
+    #[test]
+    fn row_flex_literal_factors_admit_nine_through_sixteen_items() {
+        // Probe the baseline eight-item case first to pin the row shape.
+        let mut baseline = many_item_row(8, 20.0);
+        for child in &mut baseline.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_row_parent(&baseline),
+            "eight-item baseline with literal flex factors must stay admitted"
+        );
+        for count in 9..=ROW_FLEX_MAX_ITEMS {
+            let mut row = many_item_row(count, 20.0);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.set("flex-grow", "1".into());
+                child.style.set("flex-basis", "20px".into());
+            }
+            assert!(
+                safe_multi_row_parent(&row),
+                "literal flex factors should admit {count} items"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_rejects_seventeen_items_even_with_literal_factors() {
+        let mut row = many_item_row(ROW_FLEX_MAX_ITEMS + 1, 20.0);
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_row_parent(&row),
+            "17 items must stay above the admission cap"
+        );
+    }
+
+    #[test]
+    fn row_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+        // No flex-* declarations: the shrink-to-fit path has no Chrome oracle
+        // beyond the legacy eight-item cap. Even a well-formed 9-item row must
+        // fall back to the unsupported path.
+        for count in (ROW_FLEX_LEGACY_CAP + 1)..=ROW_FLEX_MAX_ITEMS {
+            let row = many_item_row(count, 20.0);
+            assert!(
+                !safe_multi_row_parent(&row),
+                "{count} items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_mixed_literal_grow_factors_match_distribution() {
+        // 10 items, mixed grow factors: distributing the free space between
+        // non-frozen items uses the factor sum, with 0-grow items frozen at
+        // the basis. The main-axis offsets must stay on the 1/64 px grid, so
+        // choose a container width where the per-item allocation is exact.
+        let mut row = many_item_row(10, 20.0);
+        row.style.set("width", "205px".into());
+        let grows = [1u32, 0, 1, 0, 1, 0, 1, 0, 1, 0];
+        for (child, grow) in row.children.iter_mut().zip(grows) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-grow", format!("{grow}"));
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 205 - 10*20 = 5 free; non-frozen grow sum = 5; each grow-1 gets 21.
+        let widths = literal_flex_widths(&row, 205.0, &[(20.0, 40.0); 10]).unwrap();
+        for (width, grow) in widths.iter().zip(grows) {
+            let expected = if grow == 0 { 20.0 } else { 21.0 };
+            assert!(
+                (width - expected).abs() < 1e-9,
+                "grow {grow} got {width} expected {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_shrink_factors_admit_thirteen_items() {
+        // 13 items at a definite main axis that forces shrinking. Only the
+        // explicit-factor path admits this count; the shrunk widths must stay
+        // on the 1/64 px grid, so choose a uniform shrink and aligned target.
+        let mut row = many_item_row(13, 20.0);
+        row.style.set("width", "208px".into()); // 208 < 13*20 so shrinking.
+        for child in row.children.iter_mut() {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-shrink", "1".into());
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 208 = 13 * 16 — every item shrinks from 20 to 16, aligned.
+        let widths = literal_flex_widths(&row, 208.0, &[(20.0, 40.0); 13]).unwrap();
+        for width in widths {
+            assert!((width - 16.0).abs() < 1e-9, "shrunk width {width}");
+        }
+    }
+
+    #[test]
+    fn row_flex_wrap_still_capped_at_eight_items() {
+        // Wrapping path has its own cap; raising the nowrap row cap must not
+        // widen it.
+        let mut row = many_item_row(9, 20.0);
+        row.style.set("flex-wrap", "wrap".into());
+        row.style.set("width", "180px".into());
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_row_parent(&row),
+            "wrapping row above eight items stays unsupported"
+        );
+    }
+
+    #[test]
+    fn column_flex_transpose_path_stays_capped_at_eight() {
+        // The column entry filters children before transposing to a row, so a
+        // nine-item column must stay rejected even when every child has a
+        // literal flex factor.
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = StyledNode::Element(styled_box(
+            "display:block;width:80px;height:20px;transform:translate(1px,2px);flex-basis:20px;flex-grow:1",
+            vec![fixed],
+        ));
+        let mut children = vec![owner];
+        for _ in 1..9 {
+            children.push(StyledNode::Element(styled_box(
+                "display:block;width:80px;height:20px;flex-basis:20px;flex-grow:1",
+                vec![],
+            )));
+        }
+        let column = styled_box(
+            "display:flex;flex-direction:column;width:80px;height:180px",
+            children,
+        );
+        assert!(
+            !safe_multi_column_parent(&column),
+            "nine-item column must stay above the column cap"
+        );
     }
 }
 
