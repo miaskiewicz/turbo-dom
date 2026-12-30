@@ -26,6 +26,8 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod interactivity;
+pub use interactivity::{DisabledReason, InertReason, Interactivity};
 mod layer_clip_cubic;
 pub use layer_clip_cubic::{
     NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
@@ -287,6 +289,9 @@ pub struct LayoutSnapshot {
     list_markers: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
+    /// Per-source `disabled`/`inert` effective evidence; absence means
+    /// [`Interactivity::Interactive`].
+    interactivity: BTreeMap<SourceId, Interactivity>,
 }
 
 impl LayoutSnapshot {
@@ -531,6 +536,33 @@ impl LayoutSnapshot {
     #[must_use]
     pub fn source(&self, id: SourceId) -> Option<&SnapshotSource> {
         self.source_index.get(&id).map(|&i| &self.sources[i])
+    }
+
+    /// Effective `inert` / `disabled` state for the given captured source.
+    ///
+    /// Returns [`Interactivity::Interactive`] when the source is unknown or
+    /// when it is neither inert nor disabled. The rules mirror HTML's
+    /// attribute-level propagation: `inert` propagates to descendants, a modal
+    /// `<dialog>` in the top layer inerts every non-top-layer source, and
+    /// `disabled` on `<fieldset>` propagates to form-associated descendants
+    /// except those in the fieldset's first `<legend>` child. The seam does
+    /// no focus or hit-test work; use [`Self::source`] for the matching
+    /// identity record.
+    #[must_use]
+    pub fn interactivity(&self, id: SourceId) -> Interactivity {
+        self.interactivity
+            .get(&id)
+            .copied()
+            .unwrap_or(Interactivity::Interactive)
+    }
+
+    /// Non-`Interactive` captured sources, in source-id order.
+    pub fn non_interactive_sources(
+        &self,
+    ) -> impl Iterator<Item = (SourceId, Interactivity)> + '_ {
+        self.interactivity
+            .iter()
+            .map(|(id, state)| (*id, *state))
     }
 }
 
@@ -1152,6 +1184,7 @@ fn capture_styled_with_plan(
         unsupported_inline_sources,
         list_markers,
         sticky,
+        interactivity: interactivity::capture(styled, identities),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
