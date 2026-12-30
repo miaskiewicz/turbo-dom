@@ -1,0 +1,39 @@
+{
+  "base": "d9f5f34070bec5a3d151baf8cb27b9023eefd51d",
+  "sourceFiles": {
+    "crates/turbo-dom-layout/src/cssom_view/metrics/buffered/tests.rs": "4c08e13cbe706d83d06e66aef0e53cc8d2e793e02b75980d82e27217c1254849",
+    "crates/turbo-dom-layout/src/cssom_view/metrics/buffered.rs": "9daca1dd9b20e88d2f6916f2e9b913065cdbc3dcd09b5ca767e72a711f06a210",
+    "crates/turbo-dom-layout/src/cssom_view/metrics.rs": "321783ca9a99b584533ab1b7ffc2d0ccf716096c4e627469cc93dffd0a34b10c",
+    "crates/turbo-dom-layout/tests/geometry_buffer_allocations.rs": "9fcb820d99d3706c57fc7f020a3d518438a1e269e8a52c184dbcd51bd1eea57c"
+  },
+  "unitTests": 6,
+  "allocationTests": 2,
+  "unitLines": [
+    136,
+    136
+  ],
+  "unitSourceArms": [
+    26,
+    26
+  ],
+  "rawGenericBranchRows": 33,
+  "sourceSites": 13,
+  "strictAllTargetClippyExit": 0,
+  "complexityMax": 9,
+  "firstQueryAllocations": 0,
+  "allocZeroedAndReallocObserved": true,
+  "oldQueryPositiveSensor": true,
+  "partialWritesOnErrors": false,
+  "originalApiBodyChanged": false,
+  "opMeasurement": {
+    "dispatched": 914,
+    "registeredContexts": 782,
+    "selectedGeometry": 14,
+    "scope": "One genuine modal fixture; direct native callbacks unobserved."
+  },
+  "producerScope": "Immutable admitted snapshot query; host retains current-document/freshness/zoom/scroll/frame admission and fallback.",
+  "noLiveFastOrPerformanceClaim": true,
+  "packetSha256": "c1bef15cfb9102d03575c2b29df06f32958c34e5250209d2c1fdca95034999d7",
+  "packetFiles": 57,
+  "newDomExpansionCredit": 0
+}
