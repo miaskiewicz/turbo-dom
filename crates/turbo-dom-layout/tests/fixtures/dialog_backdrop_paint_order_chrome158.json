@@ -1,0 +1,174 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "1e29f87611697d5a03a3d6a04b18f9fd1b4e2e955bcd836be07d9526a31fa9ba",
+  "cases": [
+    {
+      "name": "single-modal",
+      "samples": [
+        {
+          "label": "inside-dialog-a",
+          "x": 80,
+          "y": 80,
+          "rgba": [
+            0,
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "backdrop-only",
+          "x": 200,
+          "y": 200,
+          "rgba": [
+            255,
+            0,
+            0,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two-modals",
+      "samples": [
+        {
+          "label": "inside-dialog-a-not-b",
+          "x": 80,
+          "y": 80,
+          "rgba": [
+            0,
+            255,
+            0,
+            255
+          ]
+        },
+        {
+          "label": "inside-dialog-b-not-a",
+          "x": 200,
+          "y": 80,
+          "rgba": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        {
+          "label": "outside-both-dialogs",
+          "x": 400,
+          "y": 300,
+          "rgba": [
+            0,
+            255,
+            0,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three-modals",
+      "samples": [
+        {
+          "label": "inside-dialog-a-only",
+          "x": 50,
+          "y": 70,
+          "rgba": [
+            0,
+            128,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "inside-dialog-b-only",
+          "x": 150,
+          "y": 70,
+          "rgba": [
+            0,
+            128,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "inside-dialog-c-only",
+          "x": 250,
+          "y": 70,
+          "rgba": [
+            255,
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "outside-all-dialogs",
+          "x": 400,
+          "y": 300,
+          "rgba": [
+            0,
+            128,
+            255,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two-modals-reversed-order",
+      "samples": [
+        {
+          "label": "inside-dialog-a-not-b",
+          "x": 80,
+          "y": 80,
+          "rgba": [
+            0,
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "inside-dialog-b-not-a",
+          "x": 200,
+          "y": 80,
+          "rgba": [
+            255,
+            0,
+            0,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "name": "modal-plus-popover",
+      "samples": [
+        {
+          "label": "inside-dialog-a",
+          "x": 80,
+          "y": 80,
+          "rgba": [
+            0,
+            0,
+            255,
+            255
+          ]
+        },
+        {
+          "label": "inside-popover-p",
+          "x": 200,
+          "y": 80,
+          "rgba": [
+            255,
+            0,
+            0,
+            255
+          ]
+        }
+      ]
+    }
+  ]
+}

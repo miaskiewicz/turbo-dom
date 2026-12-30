@@ -2538,6 +2538,27 @@ fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
             backdrop_kind,
         });
         element.style.set("z-index", TOP_LAYER_Z.to_string());
+        // A modal `<dialog>` is `position: fixed` in Chrome 158's `dialog:modal`
+        // UA (its `html.css`). We need that side of the UA here so the native
+        // paint sort groups each dialog with its `::backdrop` into the order
+        // Chrome 158 renders: `[backdrop_0, dialog_0, backdrop_1, dialog_1, ...]`
+        // (miaskiewicz/turbo-dom#670). Without it, a dialog whose author style
+        // keeps `position: static` has `paint_z == 0` under a top-layer `z-index`
+        // (`block.rs::build_block_fragment` only applies `z_index` when the box
+        // is positioned), and the painter emits every dialog before every
+        // backdrop. The matching `::backdrop` fragment is already `position:
+        // fixed` from [`backdrop_box`], so the backdrop/dialog pair tie on the
+        // `(paint_z, stacks_as_positioned)` sort key the painter stable-sorts
+        // on and the hoist-push order wins. Fullscreen entries keep their own
+        // UA-supplied `position: fixed` (`fullscreen_user_agent_css`), and
+        // popover entries (`Transparent` backdrop) deliberately stay as the
+        // author style left them so this fix does not perturb their schedule.
+        if matches!(
+            backdrop_kind,
+            Some(crate::NativeTopLayerBackdrop::ModalDialog)
+        ) {
+            element.style.set("position", "fixed".to_string());
+        }
         let mut backdrop = backdrop_box(ids.alloc(), backdrop_kind);
         backdrop.native_top_layer = Some(NativeTopLayerBox {
             ordinal,
