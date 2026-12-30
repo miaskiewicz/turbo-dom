@@ -1,0 +1,773 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "eba7db5b0580cc97e6150d42d16d60a2cd8d4337f3da60550134e4615c8fe534",
+  "cases": [
+    {
+      "name": "simple-iframe-content-hit",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              10,
+              20,
+              300,
+              200
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              300,
+              200
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              5,
+              5
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              50,
+              50
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "div",
+                  "id": "inner"
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              200,
+              100
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "div",
+                  "id": "inner"
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              400,
+              400
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "iframe-with-thick-border",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              50,
+              60,
+              220,
+              170
+            ],
+            "borderWidths": [
+              10,
+              10,
+              10,
+              10
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              200,
+              150
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              55,
+              65
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": null
+              }
+            ]
+          },
+          {
+            "point": [
+              65,
+              75
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              150,
+              150
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "iframe-with-border-radius",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              20,
+              30,
+              200,
+              200
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                50,
+                50
+              ],
+              [
+                50,
+                50
+              ],
+              [
+                50,
+                50
+              ],
+              [
+                50,
+                50
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              200,
+              200
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              25,
+              35
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              150,
+              150
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              25,
+              225
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "iframe-in-overflow-scroll",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              50,
+              70,
+              300,
+              200
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              300,
+              200
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              20,
+              20
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "div",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              100,
+              100
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              180,
+              180
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cross-origin-iframe",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              30,
+              40,
+              250,
+              150
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "cross-origin",
+            "scrollOffset": null,
+            "contentViewportSize": null,
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              50,
+              60
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              200,
+              150
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested-iframe-depth-2",
+      "observation": {
+        "frames": [
+          {
+            "frameId": 1,
+            "parent": 0,
+            "rect": [
+              30,
+              40,
+              400,
+              300
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              400,
+              300
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "a"
+          },
+          {
+            "frameId": 2,
+            "parent": 1,
+            "rect": [
+              10,
+              20,
+              150,
+              100
+            ],
+            "borderWidths": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "borderRadii": [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "status": "accessible",
+            "scrollOffset": [
+              0,
+              0
+            ],
+            "contentViewportSize": [
+              150,
+              100
+            ],
+            "ownerTag": "iframe",
+            "ownerId": "b"
+          }
+        ],
+        "queries": [
+          {
+            "point": [
+              5,
+              5
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              35,
+              45
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              50,
+              70
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "iframe",
+                  "id": "b"
+                }
+              },
+              {
+                "frameId": 2,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              200,
+              200
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "iframe",
+                  "id": "a"
+                }
+              },
+              {
+                "frameId": 1,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "plain-body-no-iframe",
+      "observation": {
+        "frames": [],
+        "queries": [
+          {
+            "point": [
+              50,
+              50
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "div",
+                  "id": "inner"
+                }
+              }
+            ]
+          },
+          {
+            "point": [
+              300,
+              300
+            ],
+            "chain": [
+              {
+                "frameId": 0,
+                "element": {
+                  "tag": "html",
+                  "id": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

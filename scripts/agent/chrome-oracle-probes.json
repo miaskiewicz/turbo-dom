@@ -1,4 +1,5 @@
 {
+  "scripts/frame-hit-retarget-chrome-control.mjs": "7c465f85add1b21c9f3a4eb22edcbb4316a3bc97f04aa89d6090d99889a00afc",
   "scripts/svg-textpath-curves-chrome-control.mjs": "4ea7f2b2213b5664d49d5aa8ec86ed8887795d881ea340dad7bba7a5aa426278",
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
