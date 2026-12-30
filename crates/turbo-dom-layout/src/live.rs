@@ -40,6 +40,7 @@ mod capture;
 pub(crate) mod flex_witness;
 mod style;
 pub mod svg_animated_length;
+pub mod svg_baseline;
 mod svg_cssom;
 mod svg_ctm;
 pub mod svg_matrix_ops;
@@ -678,6 +679,7 @@ fn snapshot_with_optional_layers<T>(
         capture,
         &styled,
     ));
+    snapshot.set_svg_baseline_shift(svg_baseline::collect(&style.tree, capture, &styled));
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
     Ok((snapshot, collected))
 }
