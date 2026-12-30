@@ -1,0 +1,264 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "0d32d1399c6fa9f8095a62c09d4ecaac49e9896dea1815b5cbb28a03abaabfe2",
+  "cases": [
+    {
+      "id": "auto-two-rows-equal",
+      "rows": [
+        "auto",
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 30
+        },
+        {
+          "row": 1,
+          "height": 30
+        }
+      ],
+      "resolvedRows": [
+        30,
+        30
+      ]
+    },
+    {
+      "id": "auto-two-rows-different",
+      "rows": [
+        "auto",
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 20
+        },
+        {
+          "row": 1,
+          "height": 50
+        }
+      ],
+      "resolvedRows": [
+        20,
+        50
+      ]
+    },
+    {
+      "id": "auto-three-rows-mixed-with-image",
+      "rows": [
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 25
+        },
+        {
+          "row": 1,
+          "height": 40,
+          "image": true
+        },
+        {
+          "row": 2,
+          "height": 15
+        }
+      ],
+      "resolvedRows": [
+        25,
+        40,
+        15
+      ]
+    },
+    {
+      "id": "auto-three-rows-tall-image",
+      "rows": [
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 18
+        },
+        {
+          "row": 1,
+          "height": 90,
+          "image": true
+        },
+        {
+          "row": 2,
+          "height": 22
+        }
+      ],
+      "resolvedRows": [
+        18,
+        90,
+        22
+      ]
+    },
+    {
+      "id": "minmax-min-wins",
+      "rows": [
+        "minmax(80px, auto)"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 30
+        }
+      ],
+      "resolvedRows": [
+        80
+      ]
+    },
+    {
+      "id": "minmax-content-wins",
+      "rows": [
+        "minmax(30px, auto)"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 80
+        }
+      ],
+      "resolvedRows": [
+        80
+      ]
+    },
+    {
+      "id": "minmax-equal",
+      "rows": [
+        "minmax(40px, auto)"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 40
+        }
+      ],
+      "resolvedRows": [
+        40
+      ]
+    },
+    {
+      "id": "two-minmax-mixed",
+      "rows": [
+        "minmax(50px, auto)",
+        "minmax(10px, auto)"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 30
+        },
+        {
+          "row": 1,
+          "height": 25
+        }
+      ],
+      "resolvedRows": [
+        50,
+        25
+      ]
+    },
+    {
+      "id": "mixed-auto-px-rows",
+      "rows": [
+        "auto",
+        "100px",
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 30
+        },
+        {
+          "row": 2,
+          "height": 20
+        }
+      ],
+      "resolvedRows": [
+        30,
+        100,
+        20
+      ]
+    },
+    {
+      "id": "mixed-px-minmax-nested-grid",
+      "rows": [
+        "50px",
+        "minmax(20px, auto)"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 1,
+          "height": 36,
+          "nestedGrid": true
+        }
+      ],
+      "resolvedRows": [
+        50,
+        36
+      ]
+    },
+    {
+      "id": "auto-rows-with-gap",
+      "rows": [
+        "auto",
+        "auto"
+      ],
+      "gap": 10,
+      "children": [
+        {
+          "row": 0,
+          "height": 25
+        },
+        {
+          "row": 1,
+          "height": 25
+        }
+      ],
+      "resolvedRows": [
+        25,
+        25
+      ]
+    },
+    {
+      "id": "two-children-same-row-max",
+      "rows": [
+        "auto"
+      ],
+      "gap": 0,
+      "children": [
+        {
+          "row": 0,
+          "height": 20
+        },
+        {
+          "row": 0,
+          "height": 60
+        }
+      ],
+      "resolvedRows": [
+        60
+      ]
+    }
+  ]
+}
