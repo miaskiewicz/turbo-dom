@@ -1,0 +1,289 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "47b5f72f2613d8d4c49b0b1a5dc0c3f1bc5b375a9680d1e3e8526048e4cb06b5",
+  "cases": [
+    {
+      "id": "perspective-10px",
+      "extra": "perspective:10px",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-100px",
+      "extra": "perspective:100px",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-500px",
+      "extra": "perspective:500px",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-1000px",
+      "extra": "perspective:1000px",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-none",
+      "extra": "perspective:none",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-zero",
+      "extra": "perspective:0",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-negative-10px",
+      "extra": "perspective:-10px",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-10px-with-translate",
+      "extra": "perspective:10px;transform:translate(10px,20px);transform-origin:0 0",
+      "expectPromote": true,
+      "owner": [
+        50,
+        50,
+        100,
+        80
+      ],
+      "child": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-500px-with-translate",
+      "extra": "perspective:500px;transform:translate(10px,20px);transform-origin:0 0",
+      "expectPromote": true,
+      "owner": [
+        50,
+        50,
+        100,
+        80
+      ],
+      "child": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-1000px-with-translate",
+      "extra": "perspective:1000px;transform:translate(10px,20px);transform-origin:0 0",
+      "expectPromote": true,
+      "owner": [
+        50,
+        50,
+        100,
+        80
+      ],
+      "child": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-500px-origin-top-left",
+      "extra": "perspective:500px;perspective-origin:top left",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-500px-origin-center",
+      "extra": "perspective:500px;perspective-origin:center center",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-500px-origin-bottom-right",
+      "extra": "perspective:500px;perspective-origin:bottom right",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-calc-100px",
+      "extra": "perspective:calc(50px + 50px)",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-10PX-uppercase",
+      "extra": "perspective:10PX",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-1000px-origin-pct",
+      "extra": "perspective:1000px;perspective-origin:25% 75%",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    }
+  ]
+}
