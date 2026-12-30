@@ -24,6 +24,12 @@ pub use transform_origin::{
 pub mod individual_transforms;
 pub mod perspective;
 pub mod will_change_promotion;
+pub mod preserve_3d;
+pub use preserve_3d::{
+    classify_preserve_3d, compose_preserve_3d, Mat3x3 as Preserve3dMat3x3,
+    Mat4x4 as Preserve3dMat4x4, PreserveClassification, TransformStyle as Preserve3dTransformStyle,
+    IDENTITY_4X4 as PRESERVE_3D_IDENTITY_4X4,
+};
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
