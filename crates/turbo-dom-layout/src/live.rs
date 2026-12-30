@@ -42,6 +42,7 @@ mod style;
 pub mod svg_animated_length;
 mod svg_cssom;
 mod svg_ctm;
+pub mod svg_filter_pass;
 pub mod svg_matrix_ops;
 pub mod svg_path_length;
 pub mod svg_pattern_transform;
@@ -678,6 +679,8 @@ fn snapshot_with_optional_layers<T>(
         capture,
         &styled,
     ));
+    let filter_passes = svg_filter_pass::collect(&style.tree, capture, &styled);
+    snapshot.set_svg_filter_pass(filter_passes.admitted, filter_passes.rejected);
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
     Ok((snapshot, collected))
 }

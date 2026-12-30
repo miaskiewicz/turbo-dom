@@ -349,6 +349,15 @@ pub struct LayoutSnapshot {
     /// bbox composition stays at the caller because it depends on the
     /// referencing element.
     svg_pattern_transform: BTreeMap<SourceId, [f64; 6]>,
+    /// Chrome 158's resolved `<filter>` pass for every live `<filter>` whose
+    /// primitive chain the engine admits
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_filter_pass: BTreeMap<SourceId, crate::live::svg_filter_pass::SvgFilterPass>,
+    /// Why a live `<filter>`'s primitive chain declined (see
+    /// [`crate::live::svg_filter_pass::FilterPassRejection`]). An admitted
+    /// entry in `svg_filter_pass` never appears here.
+    svg_filter_pass_rejection:
+        BTreeMap<SourceId, crate::live::svg_filter_pass::FilterPassRejection>,
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
@@ -539,6 +548,44 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_pattern_transform(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
         self.svg_pattern_transform = values;
+    }
+
+    /// Chrome 158's resolved `<filter>` pass for `source` — the filter
+    /// region, its unit systems, and the ordered chain of narrow
+    /// primitives (feGaussianBlur, feOffset, feColorMatrix,
+    /// feComponentTransfer, feMerge, feFlood, feComposite, feBlend,
+    /// feImage). Returns `None` when `source` is not an admitted
+    /// `<filter>`, or when the chain declined on a rejected primitive
+    /// (feConvolveMatrix, feDiffuseLighting, feSpecularLighting,
+    /// feDisplacementMap, feMorphology, feTurbulence). The decline
+    /// reason is available on [`Self::svg_filter_pass_rejection`]
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_filter_pass(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::live::svg_filter_pass::SvgFilterPass> {
+        self.svg_filter_pass.get(&source)
+    }
+
+    /// Why `source`'s `<filter>` chain declined, when
+    /// [`Self::svg_filter_pass`] returned `None` because of a rejected
+    /// primitive. `None` for an admitted chain or a non-filter source.
+    #[must_use]
+    pub fn svg_filter_pass_rejection(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_filter_pass::FilterPassRejection> {
+        self.svg_filter_pass_rejection.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_filter_pass(
+        &mut self,
+        admitted: BTreeMap<SourceId, crate::live::svg_filter_pass::SvgFilterPass>,
+        rejected: BTreeMap<SourceId, crate::live::svg_filter_pass::FilterPassRejection>,
+    ) {
+        self.svg_filter_pass = admitted;
+        self.svg_filter_pass_rejection = rejected;
     }
 
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
@@ -1703,6 +1750,8 @@ fn capture_styled_with_plan(
         svg_animated_lengths: BTreeMap::new(),
         svg_path_length: BTreeMap::new(),
         svg_pattern_transform: BTreeMap::new(),
+        svg_filter_pass: BTreeMap::new(),
+        svg_filter_pass_rejection: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
         unsupported_inline_sources,
         list_markers,
