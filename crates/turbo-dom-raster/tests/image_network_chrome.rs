@@ -26,6 +26,7 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
 use turbo_dom_layout::image::{admits_network_response, AdmittedBlobImage, PngBudget, PngFrame};
 use turbo_dom_layout::svg::{rasterize, Oversize};
 use turbo_dom_parser::rtdom::network_image::{
@@ -300,6 +301,146 @@ fn svg_source_decodes_through_the_shared_rasterizer() {
     let raster = rasterize(&bytes, 1.0, Oversize::Reject).expect("rasterize");
     assert_eq!(raster.width, 4);
     assert_eq!(raster.height, 4);
+}
+
+/// Chrome 158 fixture captured by
+/// `scripts/image-network-chrome-control.mjs` against the pinned
+/// `158.0.8127.88` binary. The oracle check rebuilds each case's
+/// request through the stub loader and asserts the resulting
+/// [`ImageLoadOutcome`]'s event name matches Chrome's `<img>` /
+/// `createImageBitmap` event (`load` / `error`).
+///
+/// Note on `finalPath`: the fixture records Chrome's `img.currentSrc`,
+/// which per HTML §4.8.4.2 is the URL of the *selected candidate* —
+/// i.e. the pre-redirect URL. The stub's `ImageLoadResponse::final_url`
+/// is the *post-redirect* URL. Both track Chrome parity: `currentSrc`
+/// is the URL the engine selected, `final_url` is where the bytes came
+/// from. This test oracles the event; the integration tests above pin
+/// the pre- and post-redirect URLs separately.
+#[test]
+fn every_case_matches_chrome_158_event() {
+    const FIXTURE: &str = include_str!("fixtures/image_network_chrome158.json");
+    let fixture: Value = serde_json::from_str(FIXTURE).expect("parse fixture");
+    let cases = fixture["cases"].as_array().expect("cases array");
+    let mut covered = 0;
+    for case in cases {
+        let id = case["id"].as_str().expect("id");
+        let chrome_event = case["event"].as_str().expect("event");
+        let outcome = outcome_for(id);
+        let event_name = match outcome {
+            ImageLoadOutcome::Load { .. } => "load",
+            ImageLoadOutcome::Error => "error",
+            ImageLoadOutcome::Abort => "abort",
+        };
+        assert_eq!(
+            event_name, chrome_event,
+            "case {id}: engine event {event_name} != Chrome event {chrome_event}",
+        );
+        covered += 1;
+    }
+    assert_eq!(covered, cases.len(), "oracle covers every case");
+}
+
+fn outcome_for(id: &str) -> ImageLoadOutcome {
+    let cancel = CancellationToken::new();
+    match id {
+        "plain-src-png" | "image-bitmap-from-url-png" => {
+            run_direct(&cancel, "https://example.test/a.png")
+        }
+        "301-redirect-one-hop" => run_single_301_hop(&cancel),
+        "ten-hop-redirect-chain" => run_ten_hop(&cancel),
+        "twenty-one-hop-exceeds-cap" => run_twenty_one_hop(&cancel),
+        "density-srcset-dpr2-picks-2x" => run_density_srcset(&cancel),
+        "width-srcset-sizes-wide-picks-800w" => run_width_srcset(&cancel, 1024.0),
+        "width-srcset-sizes-narrow-picks-400w" => run_width_srcset(&cancel, 480.0),
+        "four-oh-four-fires-error" => {
+            let loader = seed_loader();
+            let request = build_request(
+                "https://example.test/missing.png",
+                "https://example.test",
+                CrossOriginMode::None,
+            );
+            image_load_outcome(&follow_redirects(&loader, request, &cancel))
+        }
+        "svg-source-loads" => run_direct(&cancel, "https://example.test/vector.svg"),
+        other => panic!("unmapped fixture case id: {other}"),
+    }
+}
+
+fn run_direct(cancel: &CancellationToken, url: &str) -> ImageLoadOutcome {
+    let loader = seed_loader();
+    let request = build_request(url, "https://example.test", CrossOriginMode::None);
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
+}
+
+fn run_single_301_hop(cancel: &CancellationToken) -> ImageLoadOutcome {
+    let mut loader = seed_loader();
+    loader.insert_redirect(
+        "https://example.test/legacy.png",
+        301,
+        "https://example.test/a.png",
+    );
+    let request = build_request(
+        "https://example.test/legacy.png",
+        "https://example.test",
+        CrossOriginMode::None,
+    );
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
+}
+
+fn run_ten_hop(cancel: &CancellationToken) -> ImageLoadOutcome {
+    let mut loader = seed_loader();
+    for i in 0..10 {
+        loader.insert_redirect(
+            &format!("https://example.test/hop{i}"),
+            302,
+            &format!("https://example.test/hop{}", i + 1),
+        );
+    }
+    loader.insert_redirect("https://example.test/hop10", 302, "https://example.test/a.png");
+    let request = build_request(
+        "https://example.test/hop0",
+        "https://example.test",
+        CrossOriginMode::None,
+    );
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
+}
+
+fn run_twenty_one_hop(cancel: &CancellationToken) -> ImageLoadOutcome {
+    let mut loader = StubNetworkLoader::new();
+    for i in 0..=(MAX_REDIRECTS + 1) {
+        loader.insert_redirect(
+            &format!("https://example.test/hop{i}"),
+            302,
+            &format!("https://example.test/hop{}", i + 1),
+        );
+    }
+    let request = build_request(
+        "https://example.test/hop0",
+        "https://example.test",
+        CrossOriginMode::None,
+    );
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
+}
+
+fn run_density_srcset(cancel: &CancellationToken) -> ImageLoadOutcome {
+    let loader = seed_loader();
+    let candidates =
+        parse_srcset("https://example.test/small.png 1x, https://example.test/large.png 2x");
+    let picked = select_srcset_candidate(&candidates, 0.0, 2.0).expect("pick");
+    let request = build_request(&picked.url, "https://example.test", CrossOriginMode::None);
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
+}
+
+fn run_width_srcset(cancel: &CancellationToken, viewport_px: f64) -> ImageLoadOutcome {
+    let loader = seed_loader();
+    let candidates =
+        parse_srcset("https://example.test/small.png 400w, https://example.test/large.png 800w");
+    let sizes = "(min-width: 600px) 800px, 400px";
+    let resolved = parse_sizes(sizes, viewport_px);
+    let picked = select_srcset_candidate(&candidates, resolved, 1.0).expect("pick");
+    let request = build_request(&picked.url, "https://example.test", CrossOriginMode::None);
+    image_load_outcome(&follow_redirects(&loader, request, cancel))
 }
 
 #[test]

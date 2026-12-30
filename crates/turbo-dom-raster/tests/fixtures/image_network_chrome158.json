@@ -1,0 +1,129 @@
+{
+  "chrome": "158.0.8127.88",
+  "executable_sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe_sha256": "6e140cd1dae0bc02a2bc9dd2829c9f3abb37558416113ac4f9aa60ad18194084",
+  "cases": [
+    {
+      "id": "plain-src-png",
+      "event": "load",
+      "finalPath": "/a.png",
+      "requests": [
+        "/a.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "301-redirect-one-hop",
+      "event": "load",
+      "finalPath": "/legacy.png",
+      "requests": [
+        "/legacy.png",
+        "/a.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "ten-hop-redirect-chain",
+      "event": "load",
+      "finalPath": "/hop0",
+      "requests": [
+        "/hop0",
+        "/hop1",
+        "/hop2",
+        "/hop3",
+        "/hop4",
+        "/hop5",
+        "/hop6",
+        "/hop7",
+        "/hop8",
+        "/hop9",
+        "/hop10",
+        "/a.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "twenty-one-hop-exceeds-cap",
+      "event": "error",
+      "finalPath": null,
+      "requests": [
+        "/hop0",
+        "/hop1",
+        "/hop2",
+        "/hop3",
+        "/hop4",
+        "/hop5",
+        "/hop6",
+        "/hop7",
+        "/hop8",
+        "/hop9",
+        "/hop10",
+        "/hop11",
+        "/hop12",
+        "/hop13",
+        "/hop14",
+        "/hop15",
+        "/hop16",
+        "/hop17",
+        "/hop18",
+        "/hop19",
+        "/hop20",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "density-srcset-dpr2-picks-2x",
+      "event": "load",
+      "finalPath": "/large.png",
+      "requests": [
+        "/large.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "width-srcset-sizes-wide-picks-800w",
+      "event": "load",
+      "finalPath": "/large.png",
+      "requests": [
+        "/large.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "width-srcset-sizes-narrow-picks-400w",
+      "event": "load",
+      "finalPath": "/small.png",
+      "requests": [
+        "/small.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "four-oh-four-fires-error",
+      "event": "error",
+      "finalPath": null,
+      "requests": [
+        "/missing.png",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "svg-source-loads",
+      "event": "load",
+      "finalPath": "/vector.svg",
+      "requests": [
+        "/vector.svg",
+        "/favicon.ico"
+      ]
+    },
+    {
+      "id": "image-bitmap-from-url-png",
+      "event": "load",
+      "finalPath": "/a.png",
+      "requests": [
+        "/a.png",
+        "/favicon.ico"
+      ]
+    }
+  ]
+}

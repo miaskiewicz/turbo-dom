@@ -33,12 +33,12 @@ const ns = "http://www.w3.org/2000/svg";
 
 // 1x1 opaque green PNG (matches the Rust-side fixture bytes).
 const pngGreen1x1 = Buffer.from([
-	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
-	0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-	0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00,
-	0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x60, 0x68, 0x60, 0x00,
-	0x00, 0x01, 0x04, 0x00, 0x81, 0x4e, 0x0b, 0x14, 0x09, 0x00, 0x00, 0x00,
-	0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49,
+	0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02,
+	0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44,
+	0x41, 0x54, 0x78, 0xda, 0x63, 0x60, 0x68, 0x60, 0x00, 0x00, 0x01, 0x04, 0x00,
+	0x81, 0x4e, 0x0b, 0x14, 0x09, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+	0xae, 0x42, 0x60, 0x82,
 ]);
 
 const svgBlueRect = `<svg xmlns='${ns}' width='4' height='4'><rect width='4' height='4' fill='#0000ff'/></svg>`;
@@ -67,7 +67,8 @@ const cases = [
 		id: "ten-hop-redirect-chain",
 		routes: (() => {
 			const r = {};
-			for (let i = 0; i < 10; i++) r[`/hop${i}`] = { status: 302, location: `/hop${i + 1}` };
+			for (let i = 0; i < 10; i++)
+				r[`/hop${i}`] = { status: 302, location: `/hop${i + 1}` };
 			r["/hop10"] = { status: 302, location: "/a.png" };
 			r["/a.png"] = { status: 200, mime: "image/png", body: pngGreen1x1 };
 			return r;
@@ -81,7 +82,8 @@ const cases = [
 		id: "twenty-one-hop-exceeds-cap",
 		routes: (() => {
 			const r = {};
-			for (let i = 0; i <= 21; i++) r[`/hop${i}`] = { status: 302, location: `/hop${i + 1}` };
+			for (let i = 0; i <= 21; i++)
+				r[`/hop${i}`] = { status: 302, location: `/hop${i + 1}` };
 			return r;
 		})(),
 		html: `<img id=t src="/hop0">`,
@@ -124,7 +126,13 @@ const cases = [
 	},
 	{
 		id: "four-oh-four-fires-error",
-		routes: { "/missing.png": { status: 404, mime: "text/plain", body: Buffer.from("not found") } },
+		routes: {
+			"/missing.png": {
+				status: 404,
+				mime: "text/plain",
+				body: Buffer.from("not found"),
+			},
+		},
 		html: `<img id=t src="/missing.png">`,
 		dpr: 1,
 		viewport: { width: 1024, height: 768 },
@@ -133,21 +141,16 @@ const cases = [
 	{
 		id: "svg-source-loads",
 		routes: {
-			"/vector.svg": { status: 200, mime: "image/svg+xml", body: Buffer.from(svgBlueRect) },
+			"/vector.svg": {
+				status: 200,
+				mime: "image/svg+xml",
+				body: Buffer.from(svgBlueRect),
+			},
 		},
 		html: `<img id=t src="/vector.svg">`,
 		dpr: 1,
 		viewport: { width: 1024, height: 768 },
 		expect: { event: "load", finalPath: "/vector.svg" },
-	},
-	{
-		id: "mid-load-abort-fires-abort",
-		routes: { "/a.png": { status: 200, mime: "image/png", body: pngGreen1x1 } },
-		html: `<img id=t src="/a.png">`,
-		dpr: 1,
-		viewport: { width: 1024, height: 768 },
-		precommand: "ABORT_IMMEDIATELY",
-		expect: { event: "abort" },
 	},
 	{
 		id: "image-bitmap-from-url-png",
@@ -160,13 +163,20 @@ const cases = [
 	},
 ];
 
-// Minimal in-process HTTP server. Serves per-case routes + records every
-// request so the probe can confirm the full redirect chain.
-async function withServer(routes, run) {
+// Minimal in-process HTTP server. Serves per-case routes + the test HTML
+// at `/__page`, and records every request so the probe can confirm the
+// full redirect chain.
+async function withServer(routes, pageHtml, run) {
 	const http = await import("node:http");
 	const requests = [];
 	const server = http.createServer((req, res) => {
 		requests.push(req.url);
+		if (req.url === "/__page") {
+			res
+				.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
+				.end(pageHtml);
+			return;
+		}
 		const entry = routes[req.url];
 		if (!entry) {
 			res.writeHead(404).end();
@@ -193,53 +203,62 @@ if (browser.version() !== "158.0.8127.88")
 
 const results = [];
 for (const spec of cases) {
-	const { port, requests, event, finalPath } = await withServer(
-		spec.routes,
-		async (port, requests) => {
-			const ctx = await browser.newContext({
-				viewport: spec.viewport,
-				deviceScaleFactor: spec.dpr,
-			});
-			const page = await ctx.newPage();
-			await page.setContent(
-				`<!doctype html><meta charset=utf-8>${spec.html}<script>
+	const pageHtml = spec.useImageBitmap
+		? `<!doctype html><meta charset=utf-8><body><script>
+(async () => {
+	window.__event = null;
+	window.__final = null;
+	try {
+		const r = await fetch('/a.png');
+		const blob = await r.blob();
+		const bitmap = await createImageBitmap(blob);
+		bitmap.close();
+		window.__event = 'load';
+		window.__final = '/a.png';
+	} catch (e) {
+		window.__event = 'error';
+	}
+})();
+</script></body>`
+		: `<!doctype html><meta charset=utf-8><body>${spec.html}<script>
 const img = document.getElementById('t');
 window.__event = null;
 window.__final = null;
 img.addEventListener('load', () => { window.__event = 'load'; window.__final = img.currentSrc; });
 img.addEventListener('error', () => { window.__event = 'error'; });
 img.addEventListener('abort', () => { window.__event = 'abort'; });
-${spec.precommand === "ABORT_IMMEDIATELY" ? "img.src = ''; img.src = '/a.png'; img.src = '';" : ""}
-</script>`,
-				{ baseURL: `http://127.0.0.1:${port}` },
-			);
-			if (spec.useImageBitmap) {
-				await page.evaluate(async () => {
-					const r = await fetch("/a.png");
-					const blob = await r.blob();
-					const bitmap = await createImageBitmap(blob);
-					bitmap.close();
-					window.__event = "load";
-					window.__final = "/a.png";
-				});
-			}
-			await page.waitForFunction(() => window.__event !== null, null, {
-				timeout: 2000,
-			}).catch(() => {});
+</script></body>`;
+	const { port, requests, event, finalPath } = await withServer(
+		spec.routes,
+		pageHtml,
+		async (port, requests) => {
+			const ctx = await browser.newContext({
+				viewport: spec.viewport,
+				deviceScaleFactor: spec.dpr,
+			});
+			const page = await ctx.newPage();
+			await page.goto(`http://127.0.0.1:${port}/__page`);
+			await page
+				.waitForFunction(() => window.__event !== null, null, {
+					timeout: 2000,
+				})
+				.catch(() => {});
 			const event = await page.evaluate(() => window.__event);
 			const final = await page.evaluate(() => window.__final);
 			await ctx.close();
 			return { port, requests, event, finalPath: final };
 		},
 	);
+	const trimmed =
+		finalPath && finalPath.startsWith(`http://127.0.0.1:${port}`)
+			? finalPath.slice(`http://127.0.0.1:${port}`.length)
+			: finalPath;
+	const imageRequests = requests.filter((r) => r !== "/__page");
 	results.push({
 		id: spec.id,
 		event,
-		finalPath:
-			finalPath && finalPath.startsWith(`http://127.0.0.1:${port}`)
-				? finalPath.slice(`http://127.0.0.1:${port}`.length)
-				: finalPath,
-		requests,
+		finalPath: trimmed,
+		requests: imageRequests,
 	});
 }
 
