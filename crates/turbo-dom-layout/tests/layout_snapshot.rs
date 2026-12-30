@@ -2003,6 +2003,111 @@ fn sideways_transformed_fixed_owner_matches_chrome158() {
 }
 
 #[test]
+fn planar_3d_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/fixed-planar-3d-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-planar-3d-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 12);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — exactly-planar 3D CSS transform functions that
+    // project to a 2D affine without perspective: `translate3d(x,y,0)`,
+    // `scale3d(sx,sy,1)`, `rotate3d(0,0,z,angle)` with z != 0, and a
+    // `matrix3d(…)` whose 3×3 rotation block preserves the z-axis.
+    // Genuine depth (y/x-axis rotation, perspective, preserve-3d, non-
+    // zero depth translation) stays rejected — its Chrome rect is
+    // recorded for completeness but is not re-derived here.
+    let admitted = [
+        "translate3d-zero-depth",
+        "scale3d-unit-depth",
+        "rotate3d-z-axis",
+        "rotate3d-z-axis-negative",
+        "matrix3d-planar-embedding",
+        "rotate3d-z-vertical-rl",
+        "translate3d-zero-depth-rtl",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let children = if let Some(nested_css) = case["nested"].as_str() {
+            vec![element("div", nested_css, vec![leaf])]
+        } else {
+            vec![leaf]
+        };
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            children,
+        );
+        let identities: Vec<_> = if case["nested"].as_str().is_some() {
+            vec![
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ]
+        } else {
+            vec![identity(1, &[0]), identity(2, &[0, 0])]
+        };
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let leaf_source = if case["nested"].as_str().is_some() { 3 } else { 2 };
+            let rect = border(&snapshot, leaf_source).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
 fn fixed_containment_uses_padding_box_percentage_basis() {
     // Chrome 158.0.8127.88, 400x300, DPR 1.
     let fixed = element(

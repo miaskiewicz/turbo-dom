@@ -76,6 +76,7 @@ fn function(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 
         }
         "scale" | "scale3d" | "scalex" | "scaley" => Some(scale(name, args)),
         "rotate" | "rotatez" => Some(rotation(args)),
+        "rotate3d" => planar_rotate3d(args),
         "skew" | "skewx" | "skewy" => Some(skew(name, args)),
         "matrix" => matrix(args),
         "matrix3d" => planar_matrix3d(args),
@@ -148,6 +149,28 @@ fn angle(args: &[&str], normalize: bool) -> f64 {
 fn rotation(args: &[&str]) -> [f64; 6] {
     let (s, c) = angle(args, true).sin_cos();
     [c, s, -s, c, 0.0, 0.0]
+}
+// A `rotate3d(x, y, z, angle)` is 2D-equivalent only on the z-axis
+// (x = y = 0, finite z != 0). The sign of z selects the direction.
+fn planar_rotate3d(args: &[&str]) -> Option<[f64; 6]> {
+    let [x, y, z, angle_arg] = <[&str; 4]>::try_from(args).ok()?;
+    let parse_axis = |value: &str| {
+        value
+            .parse::<f64>()
+            .ok()
+            .or_else(|| parse_calculated_number(value))
+            .filter(|number| number.is_finite())
+    };
+    let x = parse_axis(x)?;
+    let y = parse_axis(y)?;
+    let z = parse_axis(z)?;
+    if x != 0.0 || y != 0.0 || z == 0.0 {
+        return None;
+    }
+    let sign = z.signum();
+    let (s, c) = angle(&[angle_arg], true).sin_cos();
+    let signed = sign * s;
+    Some([c, signed, -signed, c, 0.0, 0.0])
 }
 fn skew(name: &str, args: &[&str]) -> [f64; 6] {
     let mut out = IDENTITY;
@@ -288,6 +311,34 @@ mod tests {
             },
         );
         assert!(native_transform(&style, &bs, 100.0, 60.0).is_none());
+    }
+    #[test]
+    fn planar_rotate3d_matches_rotatez_on_the_z_axis_and_rejects_every_other_axis() {
+        // A z-axis `rotate3d` must yield the exact same affine as `rotateZ`.
+        let rotated = capture("rotate3d(0,0,1,30deg)").unwrap().matrix;
+        let expected = capture("rotateZ(30deg)").unwrap().matrix;
+        assert_eq!(rotated, expected);
+        // A negative z flips the rotation direction (sin flips sign).
+        let flipped = capture("rotate3d(0,0,-1,30deg)").unwrap().matrix;
+        assert_eq!(flipped, capture("rotateZ(-30deg)").unwrap().matrix);
+        // Any non-zero magnitude of z is still a z-axis rotation — the
+        // axis is normalized; `rotate3d(0,0,2,45deg)` = `rotateZ(45deg)`.
+        let scaled = capture("rotate3d(0,0,2,45deg)").unwrap().matrix;
+        assert_eq!(scaled, capture("rotateZ(45deg)").unwrap().matrix);
+        // Non-z axes, zero axes, and non-finite axes never project.
+        for value in [
+            "rotate3d(1,0,0,45deg)",
+            "rotate3d(0,1,0,45deg)",
+            "rotate3d(1,0,1,45deg)",
+            "rotate3d(0,0,0,45deg)",
+        ] {
+            assert!(capture(value).is_none(), "{value}");
+        }
+        // `calc(...)` arguments remain supported on every axis component.
+        let calc = capture("rotate3d(calc(0),calc(0),calc(1),30deg)")
+            .unwrap()
+            .matrix;
+        assert_eq!(calc, expected);
     }
     #[test]
     fn embedded_matrix3d_preserves_values_composition_and_origin() {

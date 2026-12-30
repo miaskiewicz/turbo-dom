@@ -5098,13 +5098,14 @@ fn admitted_transform_function(name: &str, args: &str, allow_planar: bool) -> bo
             | "scale3d"
             | "rotate"
             | "rotatez"
+            | "rotate3d"
             | "skew"
             | "skewx"
             | "skewy"
             | "matrix"
             | "matrix3d"
     ) || (!allow_planar
-        && ["translate3d", "scale3d", "rotatez", "matrix3d"]
+        && ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|v| name.eq_ignore_ascii_case(v)))
         || !valid_function(name, args)
@@ -5125,7 +5126,7 @@ fn has_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     };
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez", "matrix3d"]
+        if ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -5217,7 +5218,31 @@ fn planar_depth(name: &str, args: &str) -> bool {
             .and_then(|value| value.parse::<f64>().ok())
             .is_some_and(|value| value == 1.0);
     }
+    if name.eq_ignore_ascii_case("rotate3d") {
+        return planar_z_axis_rotation(args);
+    }
     true
+}
+
+// A `rotate3d(x, y, z, angle)` projects to the 2D plane only when the
+// rotation axis is the z-axis: finite x = 0, finite y = 0, finite z != 0.
+// The sign of z selects the direction; the grammar guard separately
+// validates the angle argument.
+fn planar_z_axis_rotation(args: &str) -> bool {
+    let values: Vec<_> = args.split(',').map(str::trim).collect();
+    let [x, y, z, _angle] = values[..] else {
+        return false;
+    };
+    let parse = |value: &str| {
+        value
+            .parse::<f64>()
+            .ok()
+            .or_else(|| crate::layout::value::parse_calculated_number(value))
+            .filter(|number| number.is_finite())
+    };
+    matches!(parse(x), Some(value) if value == 0.0)
+        && matches!(parse(y), Some(value) if value == 0.0)
+        && matches!(parse(z), Some(value) if value != 0.0)
 }
 
 pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
@@ -5239,7 +5264,7 @@ pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     }
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez", "matrix3d"]
+        if ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -8085,6 +8110,47 @@ mod tests {
             let mut bad = style.clone();
             bad.set(name, value.into());
             assert!(!planar_static_style(&bad));
+        }
+    }
+
+    #[test]
+    fn planar_rotate3d_admits_z_axis_and_rejects_every_other_depth_shape() {
+        // Z-axis rotations with a finite non-zero z are the 2D-equivalent
+        // form of `rotate3d` and must admit under the transformed fixed-
+        // owner profile — the sign of z picks the rotation direction.
+        for value in [
+            "rotate3d(0,0,1,45deg)",
+            "rotate3d(0,0,-1,45deg)",
+            "rotate3d(0,0,2,30deg)",
+            "rotate3d(0,0,1,0)",
+            "rotate3d(0,0,1,calc(45deg))",
+        ] {
+            let style = styled(&[("transform", value)]);
+            assert!(establishes_transform(&style), "{value}");
+            assert!(has_planar_3d(&style), "{value}");
+            assert!(exact_planar_3d(&style), "{value}");
+            assert!(planar_static_style(&style), "{value}");
+            assert_eq!(exact_functions(&style, true), Some(1), "{value}");
+            assert_eq!(exact_functions(&style, false), None, "{value}");
+        }
+        // X-axis and y-axis rotations carry real depth and never admit.
+        // A zero axis vector or a non-finite axis never admits either.
+        for value in [
+            "rotate3d(1,0,0,45deg)",
+            "rotate3d(0,1,0,45deg)",
+            "rotate3d(1,1,0,45deg)",
+            "rotate3d(0,0,0,45deg)",
+            "rotate3d(0.0001,0,1,45deg)",
+            "rotate3d(0,0,NaN,45deg)",
+        ] {
+            let style = styled(&[("transform", value)]);
+            assert!(!exact_planar_3d(&style), "{value}");
+            assert!(!planar_static_style(&style), "{value}");
+            assert_eq!(exact_functions(&style, true), None, "{value}");
+        }
+        // `planar_z_axis_rotation` itself rejects malformed grammars.
+        for value in ["1,0,0", "0,0,1,45deg,extra", "", ",,,"] {
+            assert!(!planar_z_axis_rotation(value), "{value}");
         }
     }
 
