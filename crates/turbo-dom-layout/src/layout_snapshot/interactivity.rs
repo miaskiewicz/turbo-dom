@@ -176,6 +176,57 @@ fn visit(
     }
 }
 
+struct ElementTraits {
+    inert_attr: bool,
+    has_disabled_attr: bool,
+    is_fieldset: bool,
+    is_option_owner: bool,
+    is_option_descendant: bool,
+    is_form_associated: bool,
+    is_modal_top_layer: bool,
+}
+
+fn classify_element(element: &StyledElement) -> ElementTraits {
+    let is_modal_top_layer = is_tag(&element.tag, "dialog")
+        && element
+            .style
+            .get("-internal-top-layer")
+            .is_some_and(|value| !value.trim().is_empty())
+        && display_of(&element.style) != crate::layout::value::Display::None;
+    ElementTraits {
+        inert_attr: has_boolean_attribute(element, "inert"),
+        has_disabled_attr: has_boolean_attribute(element, "disabled"),
+        is_fieldset: is_tag(&element.tag, "fieldset"),
+        is_option_owner: is_tag(&element.tag, "select") || is_tag(&element.tag, "optgroup"),
+        is_option_descendant: is_tag(&element.tag, "option")
+            || is_tag(&element.tag, "optgroup"),
+        is_form_associated: is_disable_bearing_element(&element.tag),
+        is_modal_top_layer,
+    }
+}
+
+fn apply_ancestor_updates(
+    traits: &ElementTraits,
+    source: Option<SourceId>,
+    state: &mut Ancestors,
+) {
+    if traits.inert_attr {
+        state.inert_active = true;
+        state.inert_ancestor = state.inert_ancestor.or(source);
+    }
+    if traits.is_fieldset && traits.has_disabled_attr {
+        state.fieldset_active = true;
+        state.fieldset_ancestor = source.or(state.fieldset_ancestor);
+    }
+    if traits.is_option_owner && traits.has_disabled_attr {
+        state.select_active = true;
+        state.select_ancestor = source.or(state.select_ancestor);
+    }
+    if traits.is_modal_top_layer {
+        state.inside_modal = true;
+    }
+}
+
 fn visit_element(
     element: &StyledElement,
     path: &mut Vec<usize>,
@@ -185,23 +236,8 @@ fn visit_element(
     out: &mut BTreeMap<SourceId, Interactivity>,
     source: Option<SourceId>,
 ) {
-    let is_inert_attr = has_boolean_attribute(element, "inert");
-    let has_disabled_attr = has_boolean_attribute(element, "disabled");
-    let is_fieldset = is_tag(&element.tag, "fieldset");
-    let is_option_owner = is_tag(&element.tag, "select") || is_tag(&element.tag, "optgroup");
-    let is_option_descendant =
-        is_tag(&element.tag, "option") || is_tag(&element.tag, "optgroup");
-    let is_form_associated = is_disable_bearing_element(&element.tag);
-    let is_disabled_on_self = has_disabled_attr && is_form_associated;
-    let is_modal_top_layer = element
-        .style
-        .get("-internal-top-layer")
-        .is_some_and(|value| !value.trim().is_empty())
-        && is_tag(&element.tag, "dialog")
-        && display_of(&element.style) != crate::layout::value::Display::None;
-
-    // The dialog itself is inside its own top-layer subtree for the modal check.
-    let effective_inside_modal = state.inside_modal || is_modal_top_layer;
+    let traits = classify_element(element);
+    let effective_inside_modal = state.inside_modal || traits.is_modal_top_layer;
 
     if let Some(id) = source {
         record_source(
@@ -209,35 +245,19 @@ fn visit_element(
             state,
             modal_dialog,
             Flags {
-                inert_attr: is_inert_attr,
+                inert_attr: traits.inert_attr,
                 inside_modal: effective_inside_modal,
-                disabled_on_self: is_disabled_on_self,
-                option_descendant: is_option_descendant,
-                form_associated: is_form_associated,
+                disabled_on_self: traits.has_disabled_attr && traits.is_form_associated,
+                option_descendant: traits.is_option_descendant,
+                form_associated: traits.is_form_associated,
             },
             out,
         );
     }
 
     let saved = *state;
-    if is_inert_attr {
-        state.inert_active = true;
-        state.inert_ancestor = state.inert_ancestor.or(source);
-    }
-    if is_fieldset && has_disabled_attr {
-        state.fieldset_active = true;
-        state.fieldset_ancestor = source.or(state.fieldset_ancestor);
-    }
-    if is_option_owner && has_disabled_attr {
-        state.select_active = true;
-        state.select_ancestor = source.or(state.select_ancestor);
-    }
-    if is_modal_top_layer {
-        state.inside_modal = true;
-    }
-
+    apply_ancestor_updates(&traits, source, state);
     walk_children(element, path, wanted, state, modal_dialog, out);
-
     *state = saved;
 }
 
@@ -282,6 +302,55 @@ struct Flags {
     form_associated: bool,
 }
 
+fn inert_verdict(
+    state: &Ancestors,
+    modal_dialog: Option<SourceId>,
+    flags: Flags,
+) -> Option<Interactivity> {
+    if flags.inert_attr {
+        return Some(Interactivity::Inert(InertReason::AttributeOnSelf));
+    }
+    if state.inert_active {
+        return Some(Interactivity::Inert(InertReason::PropagatedFromAncestor {
+            ancestor: state.inert_ancestor,
+        }));
+    }
+    if modal_dialog.is_some() && !flags.inside_modal {
+        return Some(Interactivity::Inert(InertReason::OutsideModalDialog {
+            dialog: modal_dialog,
+        }));
+    }
+    None
+}
+
+fn disabled_verdict(state: &Ancestors, flags: Flags) -> Option<Interactivity> {
+    if flags.disabled_on_self {
+        return Some(Interactivity::Disabled(DisabledReason::AttributeOnSelf));
+    }
+    if state.fieldset_active && flags.form_associated {
+        return Some(Interactivity::Disabled(DisabledReason::PropagatedFromFieldset {
+            fieldset: state.fieldset_ancestor,
+        }));
+    }
+    if flags.option_descendant && state.select_active {
+        return Some(Interactivity::Disabled(DisabledReason::PropagatedFromSelect {
+            owner: state.select_ancestor,
+        }));
+    }
+    None
+}
+
+fn verdict_for(
+    state: &Ancestors,
+    modal_dialog: Option<SourceId>,
+    flags: Flags,
+) -> Option<Interactivity> {
+    // display:none sources remain in the inventory with `excluded_from_layout`;
+    // we still report their effective interactivity so an embedder can mark them
+    // outside the layout galley too. inert outranks disabled.
+    inert_verdict(state, modal_dialog, flags).or_else(|| disabled_verdict(state, flags))
+}
+
 fn record_source(
     id: SourceId,
     state: &Ancestors,
@@ -289,51 +358,8 @@ fn record_source(
     flags: Flags,
     out: &mut BTreeMap<SourceId, Interactivity>,
 ) {
-    // display:none sources remain in the inventory with `excluded_from_layout`;
-    // we still report their effective interactivity so an embedder can mark them
-    // outside the layout galley too. inert outranks disabled.
-    if flags.inert_attr {
-        out.insert(id, Interactivity::Inert(InertReason::AttributeOnSelf));
-        return;
-    }
-    if state.inert_active {
-        out.insert(
-            id,
-            Interactivity::Inert(InertReason::PropagatedFromAncestor {
-                ancestor: state.inert_ancestor,
-            }),
-        );
-        return;
-    }
-    if modal_dialog.is_some() && !flags.inside_modal {
-        out.insert(
-            id,
-            Interactivity::Inert(InertReason::OutsideModalDialog {
-                dialog: modal_dialog,
-            }),
-        );
-        return;
-    }
-    if flags.disabled_on_self {
-        out.insert(id, Interactivity::Disabled(DisabledReason::AttributeOnSelf));
-        return;
-    }
-    if state.fieldset_active && flags.form_associated {
-        out.insert(
-            id,
-            Interactivity::Disabled(DisabledReason::PropagatedFromFieldset {
-                fieldset: state.fieldset_ancestor,
-            }),
-        );
-        return;
-    }
-    if flags.option_descendant && state.select_active {
-        out.insert(
-            id,
-            Interactivity::Disabled(DisabledReason::PropagatedFromSelect {
-                owner: state.select_ancestor,
-            }),
-        );
+    if let Some(v) = verdict_for(state, modal_dialog, flags) {
+        out.insert(id, v);
     }
 }
 
