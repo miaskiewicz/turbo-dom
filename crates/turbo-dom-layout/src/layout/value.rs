@@ -3382,6 +3382,20 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
                 .sin_cos();
             acc.linear = mul_linear(acc.linear, [c, sn, -sn, c]);
         }
+        // Admit only the z-axis 2D-equivalent form: x = y = 0, finite z != 0.
+        // The sign of z flips the rotation direction. Other axes carry real
+        // depth and are not folded into the 2D linear part.
+        "rotate3d" if args.len() == 4 => {
+            if let (Some(x), Some(y), Some(z), Some(angle)) =
+                (n(0), n(1), n(2), parse_angle(args.get(3)))
+            {
+                if x == 0.0 && y == 0.0 && z != 0.0 && z.is_finite() {
+                    let (sn, c) = angle.to_radians().sin_cos();
+                    let signed = z.signum() * sn;
+                    acc.linear = mul_linear(acc.linear, [c, signed, -signed, c]);
+                }
+            }
+        }
         "skew" => {
             let x = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
             let y = parse_angle(args.get(1)).unwrap_or(0.0).to_radians().tan();

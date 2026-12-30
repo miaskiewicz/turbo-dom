@@ -10,13 +10,13 @@ pub(super) fn uses_depth(style: &ComputedStyle) -> bool {
         return false;
     };
     while let Some((name, args, tail)) = function(remaining.trim()) {
-        if ["rotatex", "rotatey", "rotate3d", "translatez", "scalez"]
+        if ["rotatex", "rotatey", "translatez", "scalez"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
             return true;
         }
-        if ["matrix3d", "translate3d", "scale3d"]
+        if ["matrix3d", "translate3d", "scale3d", "rotate3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
             && !planar_depth(name, args)
