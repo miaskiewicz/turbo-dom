@@ -509,10 +509,11 @@ impl PngBudget {
 
 /// ONE PNG decode shared by the PDF emitter and turbo-dom-raster: palette, low-bit
 /// and `tRNS` are expanded (`png::Transformations::EXPAND`) and 16-bit samples are
-/// KEPT, so each consumer derives its own 8-bit form from the same decode —
-/// [`to_raster_image`](Self::to_raster_image) (native samples, gray stays gray,
-/// 16-bit truncated to the high byte exactly as `STRIP_16` did) and
-/// [`to_rgba8`](Self::to_rgba8) (straight RGBA, reproducing `image::to_rgba8`).
+/// truncated to their high byte at decode time (`png::Transformations::STRIP_16`),
+/// matching Chrome 158's `CanvasImageSource` for RGB16 / RGBA16 inputs
+/// (turbo-dom#673). Each consumer reads the 8-bit samples straight out —
+/// [`to_raster_image`](Self::to_raster_image) (native samples, gray stays gray)
+/// and [`to_rgba8`](Self::to_rgba8) (straight RGBA).
 ///
 /// Short `PLTE` / `tRNS` chunks and PNGs truncated after the final IDAT are
 /// admitted to match Chrome 158's `CanvasImageSource` decode (turbo-dom#673).
@@ -526,14 +527,20 @@ impl PngBudget {
 /// (captured by `scripts/png-short-palette-chrome-control.mjs`); a PNG
 /// truncated mid-IDAT, or malformed in any other way, still decodes to
 /// `None`.
+///
+/// 16-bit admission is scoped: only `color type 2` (RGB16) and `color type 6`
+/// (RGBA16) without `tRNS` are admitted. Gray16, grey-alpha 16, indexed16 and
+/// `tRNS` on an RGB16 image stay rejected (Chrome 158 decodes them with
+/// per-pixel key compares that this layer does not model yet). The oracle
+/// lives at `crates/turbo-dom-raster/tests/fixtures/png_16bit_chrome158.json`
+/// (captured by `scripts/png-16bit-chrome-control.mjs`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PngFrame {
     pub width: u32,
     pub height: u32,
     pub color: PngColor,
-    /// Whether each sample is 16-bit (big-endian, two bytes) rather than 8-bit.
-    pub sixteen_bit: bool,
-    /// Row-major samples, no padding.
+    /// Row-major 8-bit samples, no padding. 16-bit inputs are already truncated
+    /// to their high byte at decode time (`STRIP_16`).
     pub samples: Vec<u8>,
 }
 
@@ -572,6 +579,8 @@ struct PngScan {
     color_type: Option<u8>,
     bit_depth: Option<u8>,
     plte: Option<PngChunkRange>,
+    /// Whether a `tRNS` chunk was seen (used by the 16-bit admission check).
+    trns_seen: bool,
     idat_seen: bool,
     iend_seen: bool,
     /// Byte offset of the first byte after the last fully scanned chunk.
@@ -625,9 +634,24 @@ fn read_png_chunk(tag: &[u8], len: usize, range: PngChunkRange, bytes: &[u8], sc
             scan.color_type = Some(bytes[range.data_start + 9]);
         }
         b"PLTE" => scan.plte = Some(range),
+        b"tRNS" => scan.trns_seen = true,
         b"IDAT" => scan.idat_seen = true,
         b"IEND" => scan.iend_seen = true,
         _ => {}
+    }
+}
+
+/// 16-bit admission (turbo-dom#673 batch 2): only `color type 2` (RGB16) and
+/// `color type 6` (RGBA16) without `tRNS` are admitted. Every other 16-bit
+/// shape — Gray16, grey-alpha 16, indexed16 (not spec-valid but handled
+/// defensively), RGB16 with a `tRNS` key — is rejected before the png crate
+/// sees it. 8-bit (and lower) inputs are always admitted at this gate.
+fn admits_sixteen_bit(scan: &PngScan) -> bool {
+    match (scan.bit_depth, scan.color_type) {
+        (Some(16), Some(2)) => !scan.trns_seen,
+        (Some(16), Some(6)) => true,
+        (Some(16), _) => false,
+        _ => true,
     }
 }
 
@@ -694,10 +718,15 @@ impl PngFrame {
     /// runs first.
     #[must_use]
     pub fn decode(bytes: &[u8], budget: PngBudget) -> Option<PngFrame> {
+        if !admits_sixteen_bit(&scan_png_chunks(bytes)) {
+            return None;
+        }
         let normalized = normalize_png_input(bytes);
         let mut decoder =
             png::Decoder::new_with_limits(Cursor::new(normalized.as_ref()), budget.limits());
-        decoder.set_transformations(png::Transformations::EXPAND);
+        decoder.set_transformations(
+            png::Transformations::EXPAND | png::Transformations::STRIP_16,
+        );
         let mut reader = decoder.read_info().ok()?;
         let size = reader.output_buffer_size()?;
         if !budget.admits_frame(size) {
@@ -710,31 +739,21 @@ impl PngFrame {
             width: out.width,
             height: out.height,
             color: PngColor::of(out.color_type),
-            sixteen_bit: out.bit_depth == png::BitDepth::Sixteen,
             samples,
         })
     }
 
-    /// The 8-bit samples: 16-bit ones keep their high byte (`STRIP_16`).
-    fn samples8(&self) -> std::borrow::Cow<'_, [u8]> {
-        if self.sixteen_bit {
-            self.samples.iter().step_by(2).copied().collect()
-        } else {
-            std::borrow::Cow::Borrowed(&self.samples)
-        }
-    }
-
     /// The PDF form: an RGB/gray payload (gray stays `DeviceGray`) plus the alpha
-    /// plane split off for the `SMask`.
+    /// plane split off for the `SMask`. 16-bit inputs were already truncated to
+    /// their high byte at decode time (`STRIP_16`).
     #[must_use]
     pub fn to_raster_image(&self) -> RasterImage {
         let (color, alpha_idx) = self.color.pdf_layout();
-        let samples8 = self.samples8();
         let pixels = (self.width * self.height) as usize;
         let comps = color.components();
         let mut samples = Vec::with_capacity(pixels * comps);
         let mut alpha = alpha_idx.map(|_| Vec::with_capacity(pixels));
-        for px in samples8.chunks_exact(self.color.channels()) {
+        for px in self.samples.chunks_exact(self.color.channels()) {
             samples.extend_from_slice(&px[..comps]);
             if let (Some(a), Some(i)) = (alpha.as_mut(), alpha_idx) {
                 a.push(px[i]);
@@ -748,34 +767,20 @@ impl PngFrame {
         }
     }
 
-    /// Straight RGBA8, byte-for-byte what `image::load_from_memory(png).to_rgba8()`
-    /// (image 0.25) produces from the same file: RGB(A) channels convert numerically
-    /// (8-bit as is, 16-bit `(c + 128) / 257`, missing alpha opaque), gray(+alpha)
-    /// through image's f32 path (`round(c / MAX * 255)`, gray replicated).
+    /// Straight RGBA8. RGB(A) channels copy through; missing alpha is opaque.
+    /// Gray(+alpha) goes through image 0.25's f32 cast (`round(c / MAX * 255)`,
+    /// gray replicated); 16-bit inputs were already truncated to 8-bit by
+    /// `STRIP_16` at decode time, so the output matches Chrome 158's
+    /// `CanvasImageSource` high-byte truncation for admitted RGB16 / RGBA16.
     #[must_use]
     pub fn to_rgba8(&self) -> Vec<u8> {
         let mut rgba = Vec::with_capacity((self.width * self.height) as usize * 4);
-        let width = if self.sixteen_bit { 2 } else { 1 };
-        let channels = self.color.channels();
-        for px in self.samples.chunks_exact(channels * width) {
-            let sample = |i: usize| -> u16 {
-                if self.sixteen_bit {
-                    u16::from_be_bytes([px[2 * i], px[2 * i + 1]])
-                } else {
-                    u16::from(px[i])
-                }
-            };
+        for px in self.samples.chunks_exact(self.color.channels()) {
             let pixel = match self.color {
-                PngColor::Gray => gray_rgba(self.sixteen_bit, sample(0), None),
-                PngColor::GrayAlpha => gray_rgba(self.sixteen_bit, sample(0), Some(sample(1))),
-                PngColor::Rgb => rgb_rgba(
-                    self.sixteen_bit,
-                    [sample(0), sample(1), sample(2), u16::MAX],
-                ),
-                PngColor::Rgba => rgb_rgba(
-                    self.sixteen_bit,
-                    [sample(0), sample(1), sample(2), sample(3)],
-                ),
+                PngColor::Gray => gray_rgba(px[0], None),
+                PngColor::GrayAlpha => gray_rgba(px[0], Some(px[1])),
+                PngColor::Rgb => [px[0], px[1], px[2], 255],
+                PngColor::Rgba => [px[0], px[1], px[2], px[3]],
             };
             rgba.extend_from_slice(&pixel);
         }
@@ -783,33 +788,11 @@ impl PngFrame {
     }
 }
 
-/// image's numeric channel cast to 8-bit: identity for 8-bit, `(c + 128) / 257`
-/// for 16-bit. An absent alpha is passed as `u16::MAX` and maps to 255.
-fn rgb_rgba(sixteen_bit: bool, px: [u16; 4]) -> [u8; 4] {
-    let cast = |c: u16| -> u8 {
-        if sixteen_bit {
-            ((u32::from(c) + 128) / 257) as u8
-        } else {
-            c.min(255) as u8
-        }
-    };
-    px.map(cast)
-}
-
 /// image's gray -> RGBA cast (through f32: `c * (1 / MAX)`, then `round(v * 255)`),
-/// the luma replicated into R, G and B; no alpha is opaque.
-fn gray_rgba(sixteen_bit: bool, luma: u16, alpha: Option<u16>) -> [u8; 4] {
-    let expand = |c: u16| -> f32 {
-        if sixteen_bit {
-            f32::from(c) * (1.0 / f32::from(u16::MAX))
-        } else {
-            f32::from(c) * (1.0 / f32::from(u8::MAX))
-        }
-    };
-    let clamp = |v: f32| -> u8 { (v * f32::from(u8::MAX)).round() as u8 };
-    let l = clamp(expand(luma));
-    let a = alpha.map_or(u8::MAX, |a| clamp(expand(a)));
-    [l, l, l, a]
+/// the luma replicated into R, G and B; no alpha is opaque. Gray16 is rejected
+/// by [`admits_sixteen_bit`], so the input is always 8-bit here.
+fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
+    [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
 
 /// A straight-alpha RGBA8 image (row-major, 4 bytes per pixel) — the form
@@ -1111,5 +1094,85 @@ mod format_tests {
         let normalized = normalize_png_input(&bytes);
         assert!(matches!(normalized, std::borrow::Cow::Owned(_)));
         assert_eq!(&normalized[normalized.len() - 4..], b"\xae\x42\x60\x82");
+    }
+
+    #[test]
+    fn admits_sixteen_bit_matches_the_scoped_widening() {
+        // 8-bit (and lower) bit depths are always admitted regardless of colour.
+        for (bd, ct) in [(8, 0), (8, 2), (8, 3), (4, 3), (1, 0)] {
+            let scan = PngScan {
+                bit_depth: Some(bd),
+                color_type: Some(ct),
+                ..PngScan::default()
+            };
+            assert!(admits_sixteen_bit(&scan), "bd={bd} ct={ct}");
+        }
+        // 16-bit admission: only RGB16 without tRNS, and RGBA16.
+        let rgb = PngScan {
+            bit_depth: Some(16),
+            color_type: Some(2),
+            ..PngScan::default()
+        };
+        assert!(admits_sixteen_bit(&rgb));
+        let rgb_trns = PngScan {
+            trns_seen: true,
+            ..rgb
+        };
+        assert!(!admits_sixteen_bit(&rgb_trns));
+        let rgb_alpha = PngScan {
+            bit_depth: Some(16),
+            color_type: Some(6),
+            ..PngScan::default()
+        };
+        assert!(admits_sixteen_bit(&rgb_alpha));
+        // Gray16 (color type 0), grey-alpha 16 (4) and indexed16 (3, not
+        // spec-valid) are all rejected. An IHDR-less scan admits by default
+        // so the rest of the decode pipeline can refuse it on its own terms.
+        for ct in [0u8, 3, 4] {
+            let scan = PngScan {
+                bit_depth: Some(16),
+                color_type: Some(ct),
+                ..PngScan::default()
+            };
+            assert!(!admits_sixteen_bit(&scan), "ct={ct}");
+        }
+        assert!(admits_sixteen_bit(&PngScan::default()));
+    }
+
+    #[test]
+    fn png_frame_decode_truncates_sixteen_bit_rgb_to_high_byte() {
+        // Decode the RGB16 fixture (2x2, hand-rolled 16-bit samples) and check
+        // every byte is the source's high byte — Chrome 158's `STRIP_16`
+        // behaviour (turbo-dom#673 batch 2).
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/images/png_16bit/rgb16_small.png"
+        ))
+        .expect("fixture");
+        let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("admits");
+        assert_eq!((frame.width, frame.height), (2, 2));
+        assert_eq!(frame.color, PngColor::Rgb);
+        assert_eq!(
+            frame.samples,
+            vec![
+                0x12, 0x56, 0x9A, 0xFF, 0xFE, 0xFD,
+                0x01, 0x01, 0x02, 0x80, 0x80, 0x80,
+            ]
+        );
+    }
+
+    #[test]
+    fn png_frame_decode_rejects_gray16_grayalpha16_and_rgb16_with_trns() {
+        for id in ["gray16_small", "rgb16_trns_small"] {
+            let path = format!(
+                "{}/tests/fixtures/images/png_16bit/{id}.png",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let bytes = std::fs::read(&path).expect("fixture");
+            assert!(
+                PngFrame::decode(&bytes, PngBudget::ImageCrate).is_none(),
+                "{id}: must reject"
+            );
+        }
     }
 }
