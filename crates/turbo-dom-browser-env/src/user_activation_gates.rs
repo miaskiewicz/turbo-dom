@@ -203,7 +203,13 @@ fn fullscreen_top() -> Option<Handle> {
 }
 
 /// Report the fullscreen stack to the tree, where the selector engine matches
-/// `:fullscreen` and `:-webkit-full-screen-ancestor` (miaskiewicz/turbo-dom#58).
+/// `:fullscreen` and `:-webkit-full-screen-ancestor` (miaskiewicz/turbo-dom#58),
+/// and mirror the topmost entry into rtdom's fullscreen top-layer chronology
+/// (miaskiewicz/turbo-dom#670). The top-layer entry is Chrome's document-level
+/// `fullscreenElement`: strictly zero or one. A nested fullscreen (an iframe
+/// chain) is modeled as a REPLACEMENT in the top-layer slot — the earlier
+/// element's sequence is dropped and the new one gets a strictly greater one,
+/// so chronology is still provable.
 fn sync_fullscreen_tree() {
     DOM.with(|dom| {
         if let Some(dom) = dom.borrow_mut().as_mut() {
@@ -214,6 +220,15 @@ fn sync_fullscreen_tree() {
                 .map(|entry| entry.node)
                 .collect();
             dom.tree.set_fullscreen_stack(&nodes);
+            match nodes.last().copied() {
+                Some(top) if !dom.tree.is_fullscreen_top_layer_element(top) => {
+                    dom.tree.enter_fullscreen_top_layer(top);
+                }
+                None => {
+                    dom.tree.exit_fullscreen_top_layer();
+                }
+                _ => {}
+            }
             dom.reconcile_top_layer();
         }
     });
