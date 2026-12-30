@@ -40,6 +40,7 @@ mod capture;
 pub(crate) mod flex_witness;
 mod style;
 mod svg_cssom;
+mod svg_ctm;
 mod svg_text;
 mod svg_textpath;
 
@@ -664,6 +665,7 @@ fn snapshot_with_optional_layers<T>(
         inputs.fonts,
         options.layout_scale,
     ));
+    snapshot.set_svg_ctm(svg_ctm::collect(&style.tree, capture, &styled));
     Ok((snapshot, collected))
 }
 
