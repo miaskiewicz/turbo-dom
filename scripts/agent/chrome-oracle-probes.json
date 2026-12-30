@@ -1,4 +1,5 @@
 {
+  "scripts/tabindex-order-chrome-control.mjs": "af42f335599a1f6556e9b818d2da4f96abfbd5f10bfda23adcdf26390a605501",
   "scripts/svg-animated-length-chrome-control.mjs": "73ba22256d40df4a2c981bad9c14eb85822d73aec5305a40dfaf14a628ef5f34",
   "scripts/fixed-planar-3d-chrome-control.mjs": "d52838f5ae18d9749a94e1a578476738edcd1f3bc783c8dfccf7c5298e968459",
   "scripts/generated-fragment-origin-chrome-control.mjs": "3a6e3d57c14adb076c3ba99e9ff834f85466e1ea1a80784f5e829baaa50ed098",

@@ -1,0 +1,159 @@
+{
+  "generator": "scripts/tabindex-order-chrome-control.mjs",
+  "browser": "158.0.8127.88",
+  "playwrightCore": "1.64.1-flashwright.12",
+  "viewport": [
+    1024,
+    768
+  ],
+  "offline": true,
+  "casesSha256": "89c563844eb2d26be532196e042b26006a65bed580ba83be8e025fa0f54d4318",
+  "collectorSha256": "af42f335599a1f6556e9b818d2da4f96abfbd5f10bfda23adcdf26390a605501",
+  "cases": [
+    {
+      "id": "positive-ascending-tabindex",
+      "html": "<button data-sid=\"1\" tabindex=\"3\">a</button><button data-sid=\"2\" tabindex=\"1\">b</button><button data-sid=\"3\" tabindex=\"2\">c</button>"
+    },
+    {
+      "id": "tabindex-equal-doc-order-tiebreak",
+      "html": "<button data-sid=\"1\" tabindex=\"1\">a</button><button data-sid=\"2\" tabindex=\"1\">b</button><button data-sid=\"3\" tabindex=\"1\">c</button>"
+    },
+    {
+      "id": "zero-tabindex-doc-order",
+      "html": "<button data-sid=\"1\">a</button><button data-sid=\"2\" tabindex=\"0\">b</button><button data-sid=\"3\">c</button>"
+    },
+    {
+      "id": "positive-then-zero",
+      "html": "<button data-sid=\"1\">first-in-doc</button><button data-sid=\"2\" tabindex=\"1\">positive</button><button data-sid=\"3\">third-in-doc</button>"
+    },
+    {
+      "id": "tabindex-negative-excluded",
+      "html": "<button data-sid=\"1\">a</button><button data-sid=\"2\" tabindex=\"-1\">skip</button><button data-sid=\"3\">c</button>"
+    },
+    {
+      "id": "naturally-focusable-mix",
+      "html": "<a data-sid=\"1\" href=\"#x\">link</a><button data-sid=\"2\">btn</button><input data-sid=\"3\"><select data-sid=\"4\"><option>o</option></select><textarea data-sid=\"5\"></textarea>"
+    },
+    {
+      "id": "disabled-controls-excluded",
+      "html": "<button data-sid=\"1\">ok</button><button data-sid=\"2\" disabled>skip</button><input data-sid=\"3\" disabled><button data-sid=\"4\">end</button>"
+    },
+    {
+      "id": "inert-section-excluded",
+      "html": "<button data-sid=\"1\">before</button><section inert><button data-sid=\"2\">skip-a</button><input data-sid=\"3\"></section><button data-sid=\"4\">after</button>"
+    },
+    {
+      "id": "details-summary-focusable",
+      "html": "<button data-sid=\"1\">before</button><details data-sid=\"2\"><summary data-sid=\"3\">summary</summary><p>body</p></details><button data-sid=\"4\">after</button>"
+    },
+    {
+      "id": "contenteditable-focusable",
+      "html": "<button data-sid=\"1\">before</button><div data-sid=\"2\" contenteditable=\"true\">edit</div><div data-sid=\"3\" contenteditable=\"false\">static</div><button data-sid=\"4\">after</button>"
+    },
+    {
+      "id": "audio-video-with-controls",
+      "html": "<button data-sid=\"1\">before</button><audio data-sid=\"2\" controls></audio><video data-sid=\"3\" controls></video><audio data-sid=\"4\"></audio><button data-sid=\"5\">after</button>"
+    },
+    {
+      "id": "anchor-without-href-not-focusable",
+      "html": "<a data-sid=\"1\">no-href</a><a data-sid=\"2\" href=\"#y\">with-href</a><input data-sid=\"3\" type=\"hidden\"><button data-sid=\"4\">end</button>"
+    }
+  ],
+  "rows": [
+    {
+      "id": "positive-ascending-tabindex",
+      "sids": [
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "id": "tabindex-equal-doc-order-tiebreak",
+      "sids": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "zero-tabindex-doc-order",
+      "sids": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "positive-then-zero",
+      "sids": [
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "tabindex-negative-excluded",
+      "sids": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "naturally-focusable-mix",
+      "sids": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "disabled-controls-excluded",
+      "sids": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "inert-section-excluded",
+      "sids": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "details-summary-focusable",
+      "sids": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "contenteditable-focusable",
+      "sids": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "audio-video-with-controls",
+      "sids": [
+        1,
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "id": "anchor-without-href-not-focusable",
+      "sids": [
+        2,
+        4
+      ]
+    }
+  ]
+}
