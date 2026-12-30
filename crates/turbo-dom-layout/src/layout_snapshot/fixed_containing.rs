@@ -2087,14 +2087,15 @@ fn row_effects_safe(style: &ComputedStyle) -> bool {
         .any(|name| style.get(name).is_some()))
 }
 
-// Non-wrapping row flex: the proof admits 9..=16 only when every item carries a
+// Non-wrapping row flex: the proof admits 9..=32 only when every item carries a
 // literal flex factor (grow/shrink/basis), so the distribution path matches
 // Chrome exactly without relying on content-driven sizing. The 2..=8 case
 // continues to admit the legacy auto path (shrink-to-fit without explicit
 // factors). Row plain-item grandchild count (`safe_row_plain_item`), the
-// transposed column path (`safe_multi_column_parent`), the wrapping path
-// (`wrapping_style_safe`) and grid paths all keep their own caps.
-const ROW_FLEX_MAX_ITEMS: usize = 16;
+// transposed column path (`safe_multi_column_parent`) and grid paths all keep
+// their own caps; the wrapping path (`wrapping_style_safe`) rides the same
+// literal-factor extension to 32 as well.
+const ROW_FLEX_MAX_ITEMS: usize = 32;
 const ROW_FLEX_LEGACY_CAP: usize = 8;
 
 fn row_parent_identity_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
@@ -2959,13 +2960,13 @@ fn wrapping_effects_safe(style: &ComputedStyle) -> bool {
 }
 
 // Wrapping row flex admits 2..=8 items under the legacy profile and extends to
-// 9..=16 only when every child carries a literal flex-grow/flex-shrink/
+// 9..=32 only when every child carries a literal flex-grow/flex-shrink/
 // flex-basis longhand. The per-line distribution path in `wrapping_line_widths`
 // already reuses `literal_flex_widths` on each wrapped row, so a line's
 // distribution is independent of how many lines the container holds. The
 // column-wrap and intrinsic-basis paths keep their own caps; only the gated
 // literal-factor profile is widened here.
-const WRAPPING_ROW_FLEX_MAX_ITEMS: usize = 16;
+const WRAPPING_ROW_FLEX_MAX_ITEMS: usize = 32;
 const WRAPPING_ROW_FLEX_LEGACY_CAP: usize = 8;
 
 fn wrapping_child_has_literal_factor(child: &crate::style::StyledElement) -> bool {
@@ -8185,7 +8186,7 @@ mod tests {
     }
 
     #[test]
-    fn row_flex_literal_factors_admit_nine_through_sixteen_items() {
+    fn row_flex_literal_factors_admit_nine_through_thirty_two_items() {
         // Probe the baseline eight-item case first to pin the row shape.
         let mut baseline = many_item_row(8, 20.0);
         for child in &mut baseline.children {
@@ -8216,8 +8217,9 @@ mod tests {
     }
 
     #[test]
-    fn row_flex_rejects_seventeen_items_even_with_literal_factors() {
-        let mut row = many_item_row(ROW_FLEX_MAX_ITEMS + 1, 20.0);
+    fn row_flex_rejects_thirty_three_items_even_with_literal_factors() {
+        let count = ROW_FLEX_MAX_ITEMS + 1;
+        let mut row = many_item_row(count, 20.0);
         for child in &mut row.children {
             let StyledNode::Element(child) = child else {
                 unreachable!()
@@ -8227,12 +8229,12 @@ mod tests {
         }
         assert!(
             !safe_multi_row_parent(&row),
-            "17 items must stay above the admission cap"
+            "{count} items must stay above the admission cap"
         );
     }
 
     #[test]
-    fn row_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+    fn row_flex_rejects_nine_through_thirty_two_items_without_literal_factors() {
         // No flex-* declarations: the shrink-to-fit path has no Chrome oracle
         // beyond the legacy eight-item cap. Even a well-formed 9-item row must
         // fall back to the unsupported path.
@@ -8270,6 +8272,29 @@ mod tests {
                 (width - expected).abs() < 1e-9,
                 "grow {grow} got {width} expected {expected}"
             );
+        }
+    }
+
+    #[test]
+    fn row_flex_literal_factors_admit_thirty_two_items_on_the_grid() {
+        // Thirty-two items at a definite main axis that forces shrinking, with
+        // a uniform shrink factor so every allocated width stays on the
+        // 1/64 px grid. Exercises the widened literal-factor cap at the new
+        // upper bound.
+        let mut row = many_item_row(32, 20.0);
+        row.style.set("width", "512px".into()); // 512 < 32*20 so shrinking.
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-shrink", "1".into());
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 512 = 32 * 16 — every item shrinks from 20 to 16, aligned.
+        let widths = literal_flex_widths(&row, 512.0, &[(20.0, 40.0); 32]).unwrap();
+        for width in widths {
+            assert!((width - 16.0).abs() < 1e-9, "shrunk width {width}");
         }
     }
 
@@ -8353,7 +8378,7 @@ mod tests {
     }
 
     #[test]
-    fn wrapping_flex_literal_factors_admit_nine_through_sixteen_items() {
+    fn wrapping_flex_literal_factors_admit_nine_through_thirty_two_items() {
         for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
             let row = wrapped_literal_row(count);
             assert!(
@@ -8364,7 +8389,7 @@ mod tests {
     }
 
     #[test]
-    fn wrapping_flex_rejects_seventeen_items_even_with_literal_factors() {
+    fn wrapping_flex_rejects_thirty_three_items_even_with_literal_factors() {
         let count = WRAPPING_ROW_FLEX_MAX_ITEMS + 1;
         let row = wrapped_literal_row(count);
         assert!(
@@ -8374,7 +8399,7 @@ mod tests {
     }
 
     #[test]
-    fn wrapping_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+    fn wrapping_flex_rejects_nine_through_thirty_two_items_without_literal_factors() {
         for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
             let mut row = wrapped_literal_row(count);
             // Strip every literal flex longhand; counts above the legacy cap
@@ -8417,7 +8442,7 @@ mod tests {
     #[test]
     fn wrapping_flex_single_literal_longhand_admits_above_legacy_cap() {
         // Any one of flex-grow / flex-shrink / flex-basis on each child
-        // satisfies the admission gate for counts 9..=16.
+        // satisfies the admission gate for counts 9..=32.
         for longhand in ["flex-grow", "flex-shrink", "flex-basis"] {
             let mut row = wrapped_literal_row(10);
             for child in &mut row.children {
@@ -9429,6 +9454,283 @@ mod tests {
         assert!(!breaks_sideways_lr_owner(&keep, scope_rtl));
         assert!(!inside_sideways_lr_owner(&flip, scope_rtl));
         assert!(breaks_sideways_lr_owner(&flip, scope_rtl));
+    }
+
+    struct Cap32Spec<'a> {
+        count: usize,
+        owner: usize,
+        main: f32,
+        height: f32,
+        direction: &'a str,
+        wrap: bool,
+        align_content: Option<&'a str>,
+    }
+
+    // Build a row or wrap row matching one `flex-row-cap32-chrome-control.mjs`
+    // probe scenario. The owner slot carries `transform:translate(1px,2px)`
+    // and a fixed descendant, exactly as the probe emits.
+    fn cap32_probe_row(
+        spec: &Cap32Spec<'_>,
+        item_style: impl Fn(usize) -> String,
+    ) -> crate::style::StyledElement {
+        assert!(spec.count >= 2 && spec.owner < spec.count);
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(spec.count);
+        for i in 0..spec.count {
+            let base = format!("display:block;width:40px;height:40px;{}", item_style(i));
+            if i == spec.owner {
+                let styled = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &styled,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let wrap_css = if spec.wrap { "flex-wrap:wrap;" } else { "" };
+        let align_css = spec
+            .align_content
+            .map(|v| format!("align-content:{v};"))
+            .unwrap_or_default();
+        let (main, height, direction) = (spec.main, spec.height, spec.direction);
+        let parent_css = format!(
+            "display:flex;{wrap_css}{align_css}flex-direction:{direction};\
+             width:{main}px;height:{height}px"
+        );
+        styled_box(&parent_css, children)
+    }
+
+    // Reconstruct a probe scenario's row from its scenarioIdx. Returns
+    // `(row, is_wrap, main_px)`.
+    fn cap32_scenario(
+        scenario: usize,
+        owner: usize,
+        direction: &str,
+    ) -> (crate::style::StyledElement, bool, f32) {
+        match scenario {
+            0 => {
+                let spec = Cap32Spec {
+                    count: 17,
+                    owner,
+                    main: 340.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    340.0,
+                )
+            }
+            1 => {
+                let spec = Cap32Spec {
+                    count: 20,
+                    owner,
+                    main: 400.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    400.0,
+                )
+            }
+            2 => {
+                let spec = Cap32Spec {
+                    count: 24,
+                    owner,
+                    main: 480.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    480.0,
+                )
+            }
+            3 => {
+                let spec = Cap32Spec {
+                    count: 28,
+                    owner,
+                    main: 560.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    560.0,
+                )
+            }
+            4 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 640.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    640.0,
+                )
+            }
+            5 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 512.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex-basis:20px;flex-shrink:1".to_string()),
+                    false,
+                    512.0,
+                )
+            }
+            6 => {
+                let spec = Cap32Spec {
+                    count: 20,
+                    owner,
+                    main: 400.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |i| format!("flex-basis:16px;flex-grow:{}", i % 2)),
+                    false,
+                    400.0,
+                )
+            }
+            7 => {
+                let spec = Cap32Spec {
+                    count: 17,
+                    owner,
+                    main: 240.0,
+                    height: 200.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            8 => {
+                let spec = Cap32Spec {
+                    count: 24,
+                    owner,
+                    main: 240.0,
+                    height: 240.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            9 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 240.0,
+                    height: 320.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            _ => unreachable!("scenario {scenario}"),
+        }
+    }
+
+    #[test]
+    fn row_flex_cap32_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 17..=32 items with
+        // literal factors, both `row` and `row-reverse`, non-wrap and wrap —
+        // must be admitted and, where non-wrap, allocate the owner's main-axis
+        // width to within 1/64 px of Chrome.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-row-cap32-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-row-cap32-chrome-control.mjs"
+                ))
+            )
+        );
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 60);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let owner = usize::try_from(case["owner"].as_u64().unwrap()).unwrap();
+            let (row, is_wrap, main) = cap32_scenario(scenario, owner, direction);
+            if is_wrap {
+                assert!(
+                    safe_wrapping_flex_parent(&row),
+                    "wrap {direction} scenario {scenario} owner {owner} must admit"
+                );
+            } else {
+                assert!(
+                    safe_multi_row_parent(&row),
+                    "non-wrap {direction} scenario {scenario} owner {owner} must admit"
+                );
+                let count = row.children.len();
+                let sizes = vec![(40.0f32, 40.0f32); count];
+                let widths = literal_flex_widths(&row, f64::from(main), &sizes)
+                    .expect("literal_flex_widths admits");
+                let chrome_width = case["initial"]["rects"][0][2].as_f64().unwrap();
+                let got = widths[owner];
+                assert!(
+                    (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                    "non-wrap {direction} scenario {scenario} owner {owner}: \
+                     width {got} vs Chrome {chrome_width}"
+                );
+            }
+        }
     }
 }
 
