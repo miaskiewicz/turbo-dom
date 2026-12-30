@@ -1637,15 +1637,18 @@ fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     // Which cases admit — either under the narrow vertical-rl profile this
-    // fixture was recorded for, or under the companion vertical-lr profile
-    // added later. Rejected cases keep the explicit error — Chrome's rect is
-    // recorded for completeness but is not re-derived here.
+    // fixture was recorded for, under the companion vertical-lr profile
+    // added later, or under the widened `direction: rtl` admission landed
+    // alongside this one. Rejected cases keep the explicit error —
+    // Chrome's rect is recorded for completeness but is not re-derived
+    // here.
     let admitted = [
         "translate-vertical-rl",
         "scale-vertical-rl",
         "rotate-right-angle-vertical-rl",
         "matrix-identity-vertical-rl",
         "vertical-lr-rejected",
+        "direction-rtl-rejected",
     ];
     for case in cases {
         let id = case["id"].as_str().unwrap();
@@ -1720,15 +1723,17 @@ fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     // Which cases admit — under the narrow vertical-lr profile this fixture
-    // was recorded for, or under the companion vertical-rl profile landed
-    // ahead of it. Rejected cases keep the explicit error — Chrome's rect is
-    // recorded for completeness but is not re-derived here.
+    // was recorded for, under the companion vertical-rl profile landed
+    // ahead of it, or under the widened `direction: rtl` admission landed
+    // alongside it. Rejected cases keep the explicit error — Chrome's rect
+    // is recorded for completeness but is not re-derived here.
     let admitted = [
         "translate-vertical-lr",
         "scale-vertical-lr",
         "rotate-right-angle-vertical-lr",
         "matrix-identity-vertical-lr",
         "vertical-rl-rejected",
+        "direction-rtl-rejected",
     ];
     for case in cases {
         let id = case["id"].as_str().unwrap();
@@ -1764,6 +1769,115 @@ fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
         } else {
             assert!(
                 matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn direction_rtl_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/fixed-direction-rtl-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-direction-rtl-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 12);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — the three widened writing-mode profiles across
+    // `direction: rtl` (horizontal-tb, vertical-rl, vertical-lr), each with
+    // the cascade already expanding logical `inset-inline-*` into physical
+    // left/right on the fixed leaf. Rejected cases keep the explicit error
+    // — their Chrome rects are recorded for completeness but are not
+    // re-derived here. Sideways-* stays off the admitted path, and a
+    // nested descendant that flips `direction` back away from the outer
+    // owner stays rejected (its fixed leaf would need an unverified bidi
+    // placement path).
+    let admitted = [
+        "horizontal-tb-rtl-translate-physical",
+        "horizontal-tb-rtl-translate-inset-inline-start",
+        "horizontal-tb-rtl-rotate-right-angle",
+        "horizontal-tb-rtl-scale-2",
+        "vertical-rl-rtl-translate",
+        "vertical-rl-rtl-scale-2",
+        "vertical-lr-rtl-translate",
+        "vertical-lr-rtl-rotate-right-angle",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let children = if let Some(nested_css) = case["nested"].as_str() {
+            vec![element("div", nested_css, vec![leaf])]
+        } else {
+            vec![leaf]
+        };
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            children,
+        );
+        let leaf_identity = if case["nested"].as_str().is_some() {
+            identity(3, &[0, 0, 0])
+        } else {
+            identity(2, &[0, 0])
+        };
+        let identities: Vec<_> = if case["nested"].as_str().is_some() {
+            vec![identity(1, &[0]), identity(2, &[0, 0]), leaf_identity]
+        } else {
+            vec![identity(1, &[0]), leaf_identity]
+        };
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let leaf_source = if case["nested"].as_str().is_some() { 3 } else { 2 };
+            let rect = border(&snapshot, leaf_source).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
                 "{id}"
             );
         }

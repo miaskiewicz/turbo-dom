@@ -1,0 +1,161 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "1efb646116b5a9d27a1a746d20c2dabe4d348134ecd3d9fa021e617080398ed5",
+  "cases": [
+    {
+      "id": "horizontal-tb-rtl-translate-physical",
+      "owner": "transform:translate(1px,2px);direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "horizontal-tb-rtl-translate-inset-inline-start",
+      "owner": "transform:translate(1px,2px);direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;inset-inline-start:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        116,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "horizontal-tb-rtl-rotate-right-angle",
+      "owner": "transform:rotate(90deg);direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        23,
+        35,
+        10,
+        20
+      ]
+    },
+    {
+      "id": "horizontal-tb-rtl-scale-2",
+      "owner": "transform:scale(2);direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        44,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "vertical-rl-rtl-translate",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-rl;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "vertical-rl-rtl-scale-2",
+      "owner": "transform:scale(2);writing-mode:vertical-rl;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        44,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "vertical-lr-rtl-translate",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-lr;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "vertical-lr-rtl-rotate-right-angle",
+      "owner": "transform:rotate(90deg);writing-mode:vertical-lr;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        23,
+        35,
+        10,
+        20
+      ]
+    },
+    {
+      "id": "sideways-rl-rtl-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:sideways-rl;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "sideways-lr-rtl-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:sideways-lr;direction:rtl",
+      "nested": null,
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "nested-rtl-outer-ltr-inner-rejected",
+      "owner": "transform:translate(1px,2px);direction:rtl",
+      "nested": "position:relative;direction:ltr;width:40px;height:40px",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "nested-rtl-outer-rtl-inner-vertical-rl-ltr-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-rl;direction:rtl",
+      "nested": "position:relative;writing-mode:vertical-rl;direction:ltr;width:40px;height:40px",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    }
+  ]
+}
