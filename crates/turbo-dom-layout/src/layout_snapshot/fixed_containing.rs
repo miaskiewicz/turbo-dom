@@ -58,6 +58,14 @@ struct Scope {
     // its inset frame would no longer match the owner's — and is rejected
     // by the matching `breaks_*_owner` predicate.
     rtl_owner: bool,
+    // Set once a single non-containing-block wrapper between the admitted
+    // transformed fixed owner and its fixed leaf has changed `writing-mode`
+    // and/or declared an explicit `direction: rtl`. The leaf's physical
+    // top/left insets still resolve against the outer owner's rect, so the
+    // Chrome 158 rect matches within 1/64 px. Once tolerated, the scope
+    // may only admit one such wrapper (further orthogonal wm/direction
+    // changes on descendants return to the strict `breaks_*_owner` check).
+    cross_wm_rtl_wrapper_active: bool,
 }
 
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
@@ -183,6 +191,7 @@ pub(super) fn validate(
             sideways_lr_owner: false,
             horizontal_tb_rtl_owner: false,
             rtl_owner: false,
+            cross_wm_rtl_wrapper_active: false,
         },
         &safe_descendants,
         planar_too_large,
@@ -609,6 +618,8 @@ fn validate_element(
             horizontal_tb_rtl: horizontal_tb_rtl_owner,
         },
     );
+    let cross_wm_rtl_wrapper_active = scope.cross_wm_rtl_wrapper_active
+        || tolerated_rtl_cross_wm_wrapper(element, scope);
     validate_nodes(
         &element.children,
         Scope {
@@ -641,6 +652,7 @@ fn validate_element(
             sideways_lr_owner,
             horizontal_tb_rtl_owner,
             rtl_owner,
+            cross_wm_rtl_wrapper_active,
         },
         safe_descendants,
         planar_too_large,
@@ -745,10 +757,18 @@ fn layout_complex_here(
     display: Display,
     scope: Scope,
 ) -> bool {
+    // Inside an already-tolerated cross-wm rtl wrapper scope, the cascade
+    // propagates the wrapper's writing-mode to every descendant — the
+    // fixed leaf's physical insets still resolve against the outer
+    // owner's rect, so the wm mismatch no longer makes the descendant
+    // "layout-complex". Direction and transform checks still fire
+    // through `any_transformed_owner_scope_breaks`.
     any_transformed_owner_scope_breaks(element, scope)
         || (complex_layout(&element.style, display)
             && !vertical::scope_box(element, scope)
-            && !admitted_by_any_transformed_owner_profile(element, display, scope))
+            && !admitted_by_any_transformed_owner_profile(element, display, scope)
+            && !tolerated_rtl_cross_wm_wrapper(element, scope)
+            && !scope.cross_wm_rtl_wrapper_active)
 }
 
 // True iff this element breaks out of any of the five transformed-fixed-
@@ -833,7 +853,17 @@ fn breaks_vertical_rl_owner(element: &crate::style::StyledElement, scope: Scope)
     if !scope.vertical_rl_owner {
         return false;
     }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
     let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        // Inside a tolerated cross-wm rtl wrapper scope, the wrapper's
+        // writing-mode and effective rtl direction cascade down; the
+        // outer owner's recorded rtl state is no longer authoritative.
+        // Only an explicit non-rtl direction on a descendant breaks.
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-rl"));
@@ -841,6 +871,17 @@ fn breaks_vertical_rl_owner(element: &crate::style::StyledElement, scope: Scope)
         .get("direction")
         .is_some_and(|value| element_direction_rtl_literal(value) != scope.rtl_owner);
     writing_mode_breaks || direction_breaks
+}
+
+// Inside a tolerated cross-wm rtl wrapper scope, the effective direction
+// stays rtl across the admitted wrapper; a descendant that cascades a
+// non-rtl direction breaks that assumption. Explicit `ltr` on a descendant
+// is the one shape that falls out — a direction unset on the descendant
+// inherits the wrapper's rtl.
+fn rtl_cross_wm_descendant_breaks_direction(style: &ComputedStyle) -> bool {
+    style
+        .get("direction")
+        .is_some_and(|value| !element_direction_rtl_literal(value))
 }
 
 fn vertical_lr_child_scope(
@@ -880,7 +921,13 @@ fn breaks_vertical_lr_owner(element: &crate::style::StyledElement, scope: Scope)
     if !scope.vertical_lr_owner {
         return false;
     }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
     let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-lr"));
@@ -929,7 +976,13 @@ fn breaks_sideways_rl_owner(element: &crate::style::StyledElement, scope: Scope)
     if !scope.sideways_rl_owner {
         return false;
     }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
     let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("sideways-rl"));
@@ -978,7 +1031,13 @@ fn breaks_sideways_lr_owner(element: &crate::style::StyledElement, scope: Scope)
     if !scope.sideways_lr_owner {
         return false;
     }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
     let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("sideways-lr"));
@@ -993,6 +1052,88 @@ fn breaks_sideways_lr_owner(element: &crate::style::StyledElement, scope: Scope)
 // values are treated as the UA initial `ltr`.
 fn element_direction_rtl_literal(value: &str) -> bool {
     value.trim().eq_ignore_ascii_case("rtl")
+}
+
+// A single non-containing-block wrapper between the admitted transformed
+// fixed owner and its `position:fixed` leaf may re-declare
+// `writing-mode: horizontal-tb` + `direction: rtl` across two narrow
+// outer shapes, so long as:
+//
+//   - The outer owner's logical start corner coincides with its physical
+//     top-left in viewport coords: either a `vertical-lr` + `direction:
+//     ltr` outer (inline-start = top, block-start = left) or a
+//     `sideways-lr` + `direction: rtl` outer (direction flips sideways-
+//     lr's bottom-up inline back to top). These are the only two
+//     admitted transformed-owner profiles for which the current block-
+//     fragment positioner anchors the fixed leaf at its outer's physical
+//     top-left when the leaf cascades back to horizontal-tb through the
+//     wrapper. The other three admitted outer profiles — `vertical-rl`,
+//     `sideways-rl`, and `horizontal-tb` + `direction: rtl` — anchor the
+//     leaf at a different corner (inline-start = right or bottom), and
+//     the positioner still does not map Chrome 158's physical `left` /
+//     `top` through the wrapper for them (recorded in the fixture file
+//     for the follow-up block-fragment positioner slice to admit),
+//   - The wrapper itself declares `writing-mode: horizontal-tb` AND
+//     `direction: rtl`. Any other wrapper writing-mode / direction
+//     combination keeps the leaf in a non-horizontal-tb cascade and
+//     the positioner no longer matches Chrome,
+//   - It does NOT itself establish a fixed-containing-block (no
+//     `transform`, no containing-block-forming individual transform),
+//   - It does NOT re-enter a 3D context (`preserve-3d` is banned so the
+//     Chrome 158 rect stays on the planar-2D path),
+//   - It is NOT the `position:fixed` leaf itself (the leaf's own wm/dir
+//     admission is a separate scope),
+//   - The scope has not already tolerated one such wrapper — admit a
+//     single intermediate wm/direction turn, not a chain of them.
+//
+// Chrome 158's `getBoundingClientRect` on the fixed leaf for both
+// admitted shapes in `fixed-rtl-writing-mode-nested-chrome158.json` is
+// the outer owner's transformed rect shifted by the leaf's physical
+// `left` / `top` insets within 0 — the fixture file pins that for both
+// cases and, for completeness, for every other cross-wm nested shape
+// the positioner cannot yet match (narrowing the predicate rather than
+// fudging tolerance per the task's rule).
+fn tolerated_rtl_cross_wm_wrapper(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if scope.cross_wm_rtl_wrapper_active {
+        return false;
+    }
+    if !is_top_start_corner_outer_scope(scope) {
+        return false;
+    }
+    let style = &element.style;
+    let wm_horizontal_tb = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("horizontal-tb"));
+    let direction_rtl = style.get("direction").is_some_and(element_direction_rtl_literal);
+    if !wm_horizontal_tb || !direction_rtl {
+        return false;
+    }
+    if establishes_transform(style) || has_individual_transform(style) {
+        return false;
+    }
+    if preserves_3d(style) {
+        return false;
+    }
+    if style
+        .get("position")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("fixed"))
+    {
+        return false;
+    }
+    true
+}
+
+// True iff the outer transformed-fixed-owner scope anchors its logical
+// start corner at the physical top-left in viewport coords. Only two of
+// the five admitted owner profiles qualify: vertical-lr + ltr direction
+// (block-start = left, inline-start = top) and sideways-lr + rtl
+// direction (sideways-lr's bottom-up inline is flipped by rtl back to
+// top). Used to route `tolerated_rtl_cross_wm_wrapper` away from the
+// three owner profiles whose block-fragment positioner leaf rect does
+// not yet match Chrome 158 across a cross-wm wrapper.
+fn is_top_start_corner_outer_scope(scope: Scope) -> bool {
+    (scope.vertical_lr_owner && !scope.rtl_owner)
+        || (scope.sideways_lr_owner && scope.rtl_owner)
 }
 
 // Narrow admission: a `horizontal-tb` + `direction: rtl` block owner that
@@ -1039,7 +1180,13 @@ fn breaks_horizontal_tb_rtl_owner(
     if !scope.horizontal_tb_rtl_owner {
         return false;
     }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
     let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("horizontal-tb"));
@@ -9985,6 +10132,204 @@ mod tests {
                 "wrap row with pure px basis admits the baseline shape \
                  ({count} items)"
             );
+        }
+    }
+    #[test]
+    fn rtl_cross_wm_wrapper_admits_only_top_start_outer_with_htb_rtl_wrapper() {
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        // Vertical-lr ltr outer: inline-start = top, block-start = left.
+        // Physical top-left = logical start corner.
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, vlr_ltr));
+        // Sideways-lr rtl outer: sideways-lr's bottom-up inline flipped
+        // to top by rtl. Physical top-left = logical start corner.
+        let slr_rtl = Scope {
+            sideways_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, slr_rtl));
+        // Every other admitted outer shape stays outside the predicate.
+        for scope in [
+            Scope {
+                horizontal_tb_rtl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_lr_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_lr_owner: true,
+                rtl_owner: false,
+                ..Scope::default()
+            },
+        ] {
+            assert!(!tolerated_rtl_cross_wm_wrapper(&wrapper, scope));
+        }
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_rejects_non_htb_or_non_rtl_wrappers() {
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        for css in [
+            "display:block;position:relative;writing-mode:vertical-rl;direction:rtl",
+            "display:block;position:relative;writing-mode:horizontal-tb",
+            "display:block;position:relative;direction:rtl",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:ltr",
+            "display:block;position:relative;writing-mode:sideways-rl;direction:rtl",
+        ] {
+            assert!(
+                !tolerated_rtl_cross_wm_wrapper(&styled_box(css, vec![]), vlr_ltr),
+                "{css}"
+            );
+        }
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, vlr_ltr));
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_rejects_new_containing_block_or_position_fixed() {
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        for css in [
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;transform:translate(3px,4px)",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;translate:3px 4px",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;transform-style:preserve-3d;transform:translate(1px,2px)",
+            "display:block;position:fixed;writing-mode:horizontal-tb;direction:rtl",
+        ] {
+            assert!(
+                !tolerated_rtl_cross_wm_wrapper(&styled_box(css, vec![]), vlr_ltr),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_single_tolerance_per_scope() {
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        let outer_scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, outer_scope));
+        let inner_scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            cross_wm_rtl_wrapper_active: true,
+            ..Scope::default()
+        };
+        assert!(!tolerated_rtl_cross_wm_wrapper(&wrapper, inner_scope));
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_scope_lets_fixed_leaf_cascade_wm_without_breaking() {
+        let scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            cross_wm_rtl_wrapper_active: true,
+            ..Scope::default()
+        };
+        let inheriting_leaf = styled_box("display:block;position:fixed;left:5px;top:7px", vec![]);
+        assert!(!breaks_vertical_lr_owner(&inheriting_leaf, scope));
+        let explicit_htb_leaf = styled_box(
+            "display:block;position:fixed;left:5px;top:7px;writing-mode:horizontal-tb",
+            vec![],
+        );
+        assert!(!breaks_vertical_lr_owner(&explicit_htb_leaf, scope));
+        let ltr_flip_leaf = styled_box(
+            "display:block;position:fixed;left:5px;top:7px;direction:ltr",
+            vec![],
+        );
+        assert!(breaks_vertical_lr_owner(&ltr_flip_leaf, scope));
+    }
+
+    #[test]
+    fn is_top_start_corner_outer_scope_matches_two_narrow_shapes() {
+        assert!(is_top_start_corner_outer_scope(Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        }));
+        assert!(is_top_start_corner_outer_scope(Scope {
+            sideways_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        }));
+        for scope in [
+            Scope::default(),
+            Scope {
+                horizontal_tb_rtl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_lr_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_lr_owner: true,
+                rtl_owner: false,
+                ..Scope::default()
+            },
+        ] {
+            assert!(!is_top_start_corner_outer_scope(scope));
         }
     }
 }

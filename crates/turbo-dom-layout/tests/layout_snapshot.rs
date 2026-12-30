@@ -1898,6 +1898,105 @@ fn direction_rtl_transformed_fixed_owner_matches_chrome158() {
 }
 
 #[test]
+fn rtl_writing_mode_nested_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/fixed-rtl-writing-mode-nested-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-rtl-writing-mode-nested-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 20);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which shapes the predicate admits — only the two outer × inner wm/dir
+    // pairs whose pure-transform leaf rect the current block-fragment
+    // positioner reproduces within 1/64 px of Chrome 158's: a vertical-lr
+    // ltr outer (inline-start = top, direction-matching layout path) and a
+    // sideways-lr rtl outer (same inline-start). The wrapper in both
+    // admitted shapes is horizontal-tb rtl, so the fixed leaf cascades
+    // back to the horizontal-tb path that maps physical `left` / `top`
+    // without re-entering the block-end corner. Rejected cases record
+    // Chrome's rect for the follow-up block-fragment positioner slice —
+    // Chrome produces (46, 39, 20, 10) for every admit-shape in the
+    // probe, but the current positioner anchors the fixed leaf at the
+    // outer's inline-start corner (top-right under vertical-rl, bottom
+    // under sideways-lr ltr, and so on), which does not match the
+    // physical `left` / `top` convention for cross-wm nested wrappers
+    // outside those two cases. Narrowing the predicate rather than
+    // fudging tolerance keeps the task slice honest.
+    let admitted = ["outer-vlr-ltr-inner-htb-rtl", "outer-slr-rtl-inner-htb-rtl"];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let nested_css = case["nested"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let wrapper = element("div", nested_css, vec![leaf]);
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            vec![wrapper],
+        );
+        let identities = [
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+        ];
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let rect = border(&snapshot, 3).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                // The task's 1/64 px gate: 0.015625.
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 1.0 / 64.0,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
 fn sideways_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
