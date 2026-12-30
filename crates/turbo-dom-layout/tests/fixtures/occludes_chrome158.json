@@ -1,0 +1,173 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "4bb8ec0be46985919ad95ca7c9c48b0f5463883e7a19e197072daf81c19b81f5",
+  "cases": [
+    {
+      "name": "z-two-opaque-above",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "over"
+      ]
+    },
+    {
+      "name": "z-one-opaque-above",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "over"
+      ]
+    },
+    {
+      "name": "opacity-half-not-occluding",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": []
+    },
+    {
+      "name": "opacity-one-occludes",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "over"
+      ]
+    },
+    {
+      "name": "opacity-just-above-threshold",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "over"
+      ]
+    },
+    {
+      "name": "opacity-at-threshold-not-occluding",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": []
+    },
+    {
+      "name": "pointer-events-none-not-occluding",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": []
+    },
+    {
+      "name": "radius-fits-center",
+      "hit_cid": "under",
+      "x": 20,
+      "y": 20,
+      "stack": [
+        "over",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "over"
+      ]
+    },
+    {
+      "name": "radius-bite-corner-not-occluding",
+      "hit_cid": "under",
+      "x": 20,
+      "y": 20,
+      "stack": [
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": []
+    },
+    {
+      "name": "two-opaque-stacked-above",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "top",
+        "mid",
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": [
+        "mid",
+        "top"
+      ]
+    },
+    {
+      "name": "above-but-non-covering",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "under",
+        null,
+        null
+      ],
+      "expected_cids": []
+    },
+    {
+      "name": "negative-z-below-hit",
+      "hit_cid": "under",
+      "x": 50,
+      "y": 50,
+      "stack": [
+        "under",
+        null,
+        "sunken",
+        null
+      ],
+      "expected_cids": []
+    }
+  ]
+}
