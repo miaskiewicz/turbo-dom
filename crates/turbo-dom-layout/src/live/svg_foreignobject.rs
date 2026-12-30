@@ -692,7 +692,7 @@ mod tests {
                 },
                 Attr {
                     name: "width".into(),
-                    value: "".into(),
+                    value: String::new(),
                 },
             ],
             style: ComputedStyle::default(),

@@ -326,38 +326,44 @@ fn parse_transform_list(raw: &str) -> Option<[f64; 6]> {
     any.then_some(acc)
 }
 
+fn skip_sep(bytes: &[u8], mut i: usize) -> usize {
+    while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b',') {
+        i += 1;
+    }
+    i
+}
+
+fn scan_to(bytes: &[u8], mut i: usize, stop: u8) -> usize {
+    while i < bytes.len() && bytes[i] != stop {
+        i += 1;
+    }
+    i
+}
+
+fn parse_args(raw: &str) -> Vec<f64> {
+    raw.split(|c: char| c.is_ascii_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| s.parse::<f64>().ok())
+        .collect()
+}
+
 fn scan_functions(raw: &str) -> Vec<(String, Vec<f64>)> {
     let bytes = raw.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
-        while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b',') {
-            i += 1;
-        }
-        let name_start = i;
-        while i < bytes.len() && bytes[i] != b'(' {
-            i += 1;
-        }
-        if i >= bytes.len() {
+        i = skip_sep(bytes, i);
+        let name_end = scan_to(bytes, i, b'(');
+        if name_end >= bytes.len() {
             break;
         }
-        let name = raw[name_start..i].trim().to_ascii_lowercase();
-        i += 1;
-        let args_start = i;
-        while i < bytes.len() && bytes[i] != b')' {
-            i += 1;
-        }
-        let args: Vec<f64> = raw[args_start..i.min(bytes.len())]
-            .split(|c: char| c.is_ascii_whitespace() || c == ',')
-            .filter(|s| !s.is_empty())
-            .filter_map(|s| s.parse::<f64>().ok())
-            .collect();
+        let name = raw[i..name_end].trim().to_ascii_lowercase();
+        let args_start = name_end + 1;
+        let args_end = scan_to(bytes, args_start, b')');
         if !name.is_empty() {
-            out.push((name, args));
+            out.push((name, parse_args(&raw[args_start..args_end.min(bytes.len())])));
         }
-        if i < bytes.len() {
-            i += 1;
-        }
+        i = args_end.saturating_add(1);
     }
     out
 }
