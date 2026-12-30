@@ -282,6 +282,7 @@ pub struct LayoutSnapshot {
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
     svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
+    svg_gradients: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -330,6 +331,25 @@ impl LayoutSnapshot {
         values: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     ) {
         self.svg_text_simple = values;
+    }
+
+    /// Resolved stops, units, transform, spread method and endpoints of an SVG
+    /// `<linearGradient>` or `<radialGradient>` element captured from the live
+    /// styled tree (miaskiewicz/turbo-dom#667). Non-gradient sources, and sources
+    /// in any other document, return `None`.
+    #[must_use]
+    pub fn svg_gradient_stops(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::live::svg_gradient::SvgGradient> {
+        self.svg_gradients.get(&source)
+    }
+
+    pub(crate) fn set_svg_gradients(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
+    ) {
+        self.svg_gradients = values;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1149,6 +1169,7 @@ fn capture_styled_with_plan(
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
         svg_text_simple: BTreeMap::new(),
+        svg_gradients: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         sticky,

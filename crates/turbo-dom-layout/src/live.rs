@@ -37,6 +37,7 @@
 mod capture;
 mod style;
 mod svg_cssom;
+pub mod svg_gradient;
 mod svg_text;
 
 use std::collections::HashMap;
@@ -597,6 +598,7 @@ fn snapshot_with_optional_layers<T>(
         inputs.fonts,
         options.layout_scale,
     ));
+    snapshot.set_svg_gradients(svg_gradient::collect(style, capture, &styled));
     Ok((snapshot, collected))
 }
 
