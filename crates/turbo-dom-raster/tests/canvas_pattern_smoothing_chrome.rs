@@ -17,18 +17,39 @@
 //! exactly as under nearest sampling.
 use sha2::{Digest, Sha256};
 
+fn is_identity_linear(transform: &[f64; 6]) -> bool {
+    let [a, b, c, d, ..] = *transform;
+    a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0
+}
+
+fn is_uniform_integer_scale(transform: &[f64; 6]) -> bool {
+    let [a, b, c, d, ..] = *transform;
+    b == 0.0 && c == 0.0 && d == a && (2.0..=16.0).contains(&a) && a.fract() == 0.0
+}
+
+fn is_quarter_turn(transform: &[f64; 6]) -> bool {
+    let [a, b, c, d, ..] = *transform;
+    a == 0.0 && d == 0.0 && b.abs() == 1.0 && c.abs() == 1.0 && b * c == -1.0
+}
+
+fn is_half_turn(transform: &[f64; 6]) -> bool {
+    let [a, b, c, d, ..] = *transform;
+    a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0
+}
+
+fn is_scale_or_rotation(transform: &[f64; 6]) -> bool {
+    is_uniform_integer_scale(transform) || is_quarter_turn(transform) || is_half_turn(transform)
+}
+
 fn transform_shape(transform: &[f64; 6]) -> &'static str {
-    let [a, b, c, d, e, f] = *transform;
-    if a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 {
+    if is_identity_linear(transform) {
+        let [.., e, f] = *transform;
         if e.fract() == 0.0 && f.fract() == 0.0 {
             "normal-integer-translate"
         } else {
             "normal-fractional-translate"
         }
-    } else if (b == 0.0 && c == 0.0 && d == a && (2.0..=16.0).contains(&a) && a.fract() == 0.0)
-        || (a == 0.0 && d == 0.0 && b.abs() == 1.0 && c.abs() == 1.0 && b * c == -1.0)
-        || (a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0)
-    {
+    } else if is_scale_or_rotation(transform) {
         "scale-or-rotation"
     } else {
         "unsupported"
