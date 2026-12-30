@@ -34,17 +34,18 @@ const { chromium } = createRequire(import.meta.url)(
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const ns = "http://www.w3.org/2000/svg";
 
-// Hand-crafted 2x2 PNG (RGB, deflated IDAT): a PLTE-less RGB file with four
-// explicit RGB pixels, no alpha. Chrome 158 decodes it to a solid image per
-// position (green, red, blue, white).
+// A 2x2 RGB PNG (one 8-bit scanline per row, filter-zero), hand-rolled so
+// the probe does not depend on a fixture file. Row 0: red, blue. Row 1:
+// green, white. Chrome 158's `drawImage` + `getImageData` reads back the
+// same four opaque pixels.
 const png2x2Rgb = Buffer.from(
-	"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVQIW2P8z8DAwPC/geE/AxoAACw4AcHkP2XzAAAAAElFTkSuQmCC",
+	"iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR42mP4zwAE/0Ho////AB/uBfuXrhxRAAAAAElFTkSuQmCC",
 	"base64",
 );
 
-// A 1x1 green PNG (opaque).
+// A 1x1 bright-green RGB PNG (opaque), same hand-rolled pattern.
 const pngGreen1x1 = Buffer.from(
-	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQIW2NkYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mNg+M8AAAICAQBF9FLUAAAAAElFTkSuQmCC",
 	"base64",
 );
 
@@ -110,7 +111,8 @@ const cases = [
 		id: "unregistered_uuid",
 		registeredAs: null,
 		origin: "SAME",
-		fabricateUrl: "blob:https://example.com/00000000-0000-0000-0000-000000000000",
+		fabricateUrl:
+			"blob:https://example.com/00000000-0000-0000-0000-000000000000",
 		admitted: false,
 	},
 ];
@@ -128,7 +130,9 @@ try {
 	});
 	const page = await context.newPage();
 	// Serve content from a stable origin so blob: URLs embed it.
-	await page.goto("data:text/html,<!doctype html><canvas id=c width=16 height=16></canvas>");
+	await page.goto(
+		"data:text/html,<!doctype html><canvas id=c width=16 height=16></canvas>",
+	);
 	const recorded = [];
 	for (const c of cases) {
 		const result = await page.evaluate(
@@ -181,7 +185,9 @@ try {
 			id: c.id,
 			admitted: c.admitted,
 			mime: c.registeredAs?.mime ?? null,
-			bytesBase64: c.registeredAs ? c.registeredAs.bytes.toString("base64") : null,
+			bytesBase64: c.registeredAs
+				? c.registeredAs.bytes.toString("base64")
+				: null,
 			revoke: !!c.revoke,
 			crossOrigin: false,
 			loaded: result.loaded,
