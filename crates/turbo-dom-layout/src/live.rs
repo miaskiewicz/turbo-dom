@@ -46,6 +46,7 @@ pub mod svg_matrix_ops;
 pub mod svg_path_length;
 pub mod svg_pattern_transform;
 pub mod svg_smil;
+pub mod svg_gradient;
 mod svg_text;
 mod svg_textpath;
 
@@ -679,6 +680,7 @@ fn snapshot_with_optional_layers<T>(
         &styled,
     ));
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_gradients(svg_gradient::collect(style, capture, &styled));
     Ok((snapshot, collected))
 }
 

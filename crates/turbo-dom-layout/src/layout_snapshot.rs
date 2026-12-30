@@ -357,6 +357,7 @@ pub struct LayoutSnapshot {
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
+    svg_gradients: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -567,6 +568,25 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_smil(&mut self, animations: crate::live::svg_smil::Animations) {
         self.svg_smil = animations;
+    }
+
+    /// Resolved stops, units, transform, spread method and endpoints of an SVG
+    /// `<linearGradient>` or `<radialGradient>` element captured from the live
+    /// styled tree (miaskiewicz/turbo-dom#667). Non-gradient sources, and sources
+    /// in any other document, return `None`.
+    #[must_use]
+    pub fn svg_gradient_stops(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::live::svg_gradient::SvgGradient> {
+        self.svg_gradients.get(&source)
+    }
+
+    pub(crate) fn set_svg_gradients(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
+    ) {
+        self.svg_gradients = values;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1740,6 +1760,7 @@ fn capture_styled_with_plan(
         svg_path_length: BTreeMap::new(),
         svg_pattern_transform: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
+        svg_gradients: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         generated_origin,
