@@ -1,8 +1,16 @@
 //! Conservative live SVG text evidence. Unsupported cases are omitted.
+//!
+//! The admission covers plain-text `<text>` runs plus the bounded single-font
+//! `<text>AB<tspan>CD</tspan></text>` shape (turbo-dom#667): each direct text
+//! child and each certified `<tspan>` becomes one shaped segment, and the
+//! cursor resyncs at the exact 1/64 end of each segment, matching Chrome 158.
 use super::{source_id, LiveCapture, LiveStyle};
 use crate::layout_snapshot::SourceId;
 use crate::style::ComputedStyle;
-use crate::svg_text_sources::{SvgTextSimpleGeometry, SvgTextSource, SvgTextSourceMap};
+use crate::svg_text_sources::{
+    SvgTextSimpleCharacter, SvgTextSimpleGeometry, SvgTextSimpleTspan, SvgTextSource,
+    SvgTextSourceMap,
+};
 use crate::{FontRegistry, StyledElement, StyledNode};
 use std::collections::BTreeMap;
 
@@ -13,6 +21,7 @@ const CERTIFIED_FONT: &[u8] =
 const MAX_RUNS: usize = 128;
 const MAX_RUN_UNITS: usize = 512;
 const MAX_TOTAL_UNITS: usize = 8192;
+const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
 
 pub(super) fn collect(
     style: &LiveStyle,
@@ -40,11 +49,12 @@ pub(super) fn collect(
         };
         let namespace = style.tree.tree.namespace_uri(handle);
         let local = style.tree.tree.local_name(handle).unwrap_or("");
-        let is_svg = namespace == Some("http://www.w3.org/2000/svg");
+        let is_svg = namespace == Some(SVG_NAMESPACE);
         let visible = element_visible(element, ancestors_visible, is_svg, local, in_svg);
         let svg = svg_scope(is_svg, local, in_svg);
         if eligible_text(visible, svg, is_svg, local, out.len())
             && !collect_run(
+                style,
                 element,
                 source_id(capture.document, handle),
                 capture,
@@ -95,6 +105,7 @@ fn eligible_text(visible: bool, svg: bool, is_svg: bool, local: &str, count: usi
     visible && svg && is_svg && local == "text" && count < MAX_RUNS
 }
 fn collect_run(
+    style: &LiveStyle,
     element: &StyledElement,
     id: SourceId,
     capture: &LiveCapture,
@@ -102,7 +113,7 @@ fn collect_run(
     out: &mut BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)>,
     total_units: &mut usize,
 ) -> bool {
-    if let Some(run) = simple_run(element, capture, fonts) {
+    if let Some(run) = simple_run(style, element, capture, fonts) {
         *total_units = total_units.saturating_add(run.0.characters.len());
         if *total_units > MAX_TOTAL_UNITS {
             return false;
@@ -157,6 +168,7 @@ fn supported_run_style(style: &ComputedStyle) -> bool {
         ("word-spacing", &["normal", "0", "0px"]),
         ("text-anchor", &["start"]),
         ("transform", &["none"]),
+        ("filter", &["none"]),
     ];
     normal_properties
         .iter()
@@ -200,37 +212,40 @@ fn certified_face_matches(face: &crate::FontFace, family: &str) -> bool {
         && face.data() == CERTIFIED_FONT
 }
 
-fn run_sources<'a>(
-    element: &StyledElement,
+fn text_source<'a>(
+    text: &crate::style::StyledText,
     capture: &'a LiveCapture,
-) -> Option<Vec<SvgTextSource<'a>>> {
-    let mut sources = Vec::new();
-    for child in &element.children {
-        let StyledNode::Text(text) = child else {
-            return None;
-        };
-        let id = source_id(capture.document, text.source?);
-        let units = capture.original_text.get(&id)?;
-        sources.push(SvgTextSource { id, units });
-    }
-    if sources
-        .iter()
-        .map(|source| source.units.len())
-        .sum::<usize>()
-        > MAX_RUN_UNITS
-    {
-        return None;
-    }
-    Some(sources)
+) -> Option<SvgTextSource<'a>> {
+    let handle = text.source?;
+    let id = source_id(capture.document, handle);
+    let units = capture.original_text.get(&id)?;
+    Some(SvgTextSource { id, units })
+}
+
+/// One shaped piece of the parent `<text>`: a direct-text child, or an
+/// admitted `<tspan>` whose own text children shape together.
+struct Segment<'a> {
+    kind: SegmentKind,
+    sources: Vec<SvgTextSource<'a>>,
+}
+
+enum SegmentKind {
+    Direct,
+    Tspan(SourceId),
+}
+
+/// Attributes that are allowed to appear on `<text>` or `<tspan>` without
+/// knocking the element out of the simple-run admission (turbo-dom#667).
+fn permitted_structural_attr(name: &str) -> bool {
+    matches!(name, "id" | "class" | "style" | "fill" | "stroke")
 }
 
 fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
-    if element.attrs.iter().any(|a| {
-        !matches!(
-            a.name.as_str(),
-            "id" | "class" | "style" | "x" | "y" | "fill" | "stroke"
-        )
-    }) {
+    if element
+        .attrs
+        .iter()
+        .any(|a| !permitted_structural_attr(&a.name) && a.name != "x" && a.name != "y")
+    {
         return None;
     }
     let coordinate = |name| -> Option<f32> {
@@ -245,23 +260,181 @@ fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
     Some((x, y))
 }
 
+/// A certified `<tspan>` inherits the parent text's font / size / style in full
+/// and carries no positional, structural or visual override of its own.
+fn tspan_admits(
+    style: &LiveStyle,
+    tspan: &StyledElement,
+    parent_style: &ComputedStyle,
+    parent_face: &crate::FontFace,
+    parent_size: f32,
+    fonts: &FontRegistry,
+) -> bool {
+    let Some(handle) = tspan.source else {
+        return false;
+    };
+    if style.tree.tree.namespace_uri(handle) != Some(SVG_NAMESPACE) {
+        return false;
+    }
+    if style.tree.tree.local_name(handle) != Some("tspan") {
+        return false;
+    }
+    if tspan.attrs.iter().any(|a| !permitted_structural_attr(&a.name)) {
+        return false;
+    }
+    if !supported_run_style(&tspan.style) {
+        return false;
+    }
+    if run_font_size(&tspan.style) != Some(parent_size) {
+        return false;
+    }
+    if !same_font_family(&tspan.style, parent_style) {
+        return false;
+    }
+    let Some(tspan_face) = certified_run_face(&tspan.style, fonts) else {
+        return false;
+    };
+    if !std::ptr::eq(
+        std::ptr::from_ref::<crate::FontFace>(tspan_face),
+        std::ptr::from_ref::<crate::FontFace>(parent_face),
+    ) {
+        return false;
+    }
+    tspan.children.iter().all(|child| matches!(child, StyledNode::Text(_)))
+}
+
+fn same_font_family(child: &ComputedStyle, parent: &ComputedStyle) -> bool {
+    let normalize = |value: Option<&str>| {
+        value.map(|v| {
+            v.trim()
+                .trim_matches(['\'', '"'])
+                .to_ascii_lowercase()
+        })
+    };
+    normalize(child.get("font-family")) == normalize(parent.get("font-family"))
+}
+
+fn run_segments<'a>(
+    style: &LiveStyle,
+    element: &'a StyledElement,
+    parent_face: &crate::FontFace,
+    parent_size: f32,
+    capture: &'a LiveCapture,
+    fonts: &FontRegistry,
+) -> Option<Vec<Segment<'a>>> {
+    let mut segments: Vec<Segment<'a>> = Vec::with_capacity(element.children.len());
+    let mut total_units = 0usize;
+    for child in &element.children {
+        match child {
+            StyledNode::Text(text) => {
+                let source = text_source(text, capture)?;
+                total_units = total_units.saturating_add(source.units.len());
+                segments.push(Segment {
+                    kind: SegmentKind::Direct,
+                    sources: vec![source],
+                });
+            }
+            StyledNode::Element(tspan) => {
+                if !tspan_admits(style, tspan, &element.style, parent_face, parent_size, fonts) {
+                    return None;
+                }
+                let tspan_id =
+                    source_id(capture.document, tspan.source?);
+                let mut sources = Vec::with_capacity(tspan.children.len());
+                for grandchild in &tspan.children {
+                    let StyledNode::Text(text) = grandchild else {
+                        return None;
+                    };
+                    let source = text_source(text, capture)?;
+                    total_units = total_units.saturating_add(source.units.len());
+                    sources.push(source);
+                }
+                segments.push(Segment {
+                    kind: SegmentKind::Tspan(tspan_id),
+                    sources,
+                });
+            }
+        }
+    }
+    (total_units <= MAX_RUN_UNITS).then_some(segments)
+}
+
 fn simple_run(
+    style: &LiveStyle,
     element: &StyledElement,
     capture: &LiveCapture,
     fonts: &FontRegistry,
 ) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
-    let style = &element.style;
-    if !supported_run_style(style) {
+    let text_style = &element.style;
+    if !supported_run_style(text_style) {
         return None;
     }
     let (x, y) = run_coordinates(element)?;
-    let size = run_font_size(style)?;
-    let face = certified_run_face(style, fonts)?;
-    let sources = run_sources(element, capture)?;
-    SvgTextSourceMap::new(&sources)
-        .ok()?
-        .simple_geometry_and_hit_ends(face, size, x, y)
-        .ok()?
+    let size = run_font_size(text_style)?;
+    let face = certified_run_face(text_style, fonts)?;
+    let segments = run_segments(style, element, face, size, capture, fonts)?;
+    build_segmented_geometry(face, size, x, y, &segments)
+}
+
+fn build_segmented_geometry(
+    face: &crate::FontFace,
+    size: f32,
+    x: f32,
+    y: f32,
+    segments: &[Segment<'_>],
+) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
+    let mut characters: Vec<SvgTextSimpleCharacter> = Vec::new();
+    let mut hit_ends: Vec<f64> = Vec::new();
+    let mut tspans: Vec<SvgTextSimpleTspan> = Vec::new();
+    let mut union: Option<[f64; 4]> = None;
+    let mut cursor_x: f32 = x;
+    for segment in segments {
+        let map = SvgTextSourceMap::new(&segment.sources).ok()?;
+        let (geometry, segment_ends) = map
+            .simple_geometry_and_hit_ends(face, size, cursor_x, y)
+            .ok()??;
+        let start_index = characters.len();
+        characters.extend(geometry.characters.iter().cloned());
+        hit_ends.extend(segment_ends);
+        let end_index = characters.len();
+        if let SegmentKind::Tspan(source) = segment.kind {
+            tspans.push(SvgTextSimpleTspan {
+                source,
+                start_character: start_index,
+                end_character: end_index,
+                bbox: geometry.bbox,
+            });
+        }
+        if end_index > start_index {
+            union = Some(union_bbox(union, geometry.bbox));
+            cursor_x = characters[end_index - 1].end_x as f32;
+            if !cursor_x.is_finite() {
+                return None;
+            }
+        }
+    }
+    let length = f64::from(cursor_x) - f64::from(x);
+    let bbox = union.unwrap_or([0.0; 4]);
+    Some((
+        SvgTextSimpleGeometry {
+            length,
+            bbox,
+            characters,
+            tspans,
+        },
+        hit_ends,
+    ))
+}
+
+fn union_bbox(current: Option<[f64; 4]>, added: [f64; 4]) -> [f64; 4] {
+    let Some(existing) = current else {
+        return added;
+    };
+    let left = existing[0].min(added[0]);
+    let top = existing[1].min(added[1]);
+    let right = (existing[0] + existing[2]).max(added[0] + added[2]);
+    let bottom = (existing[1] + existing[3]).max(added[1] + added[3]);
+    [left, top, right - left, bottom - top]
 }
 
 #[cfg(test)]
@@ -371,6 +544,7 @@ mod tests {
             "word-spacing",
             "text-anchor",
             "transform",
+            "filter",
             "x",
             "y",
             "dx",
@@ -386,7 +560,8 @@ mod tests {
             ("letter-spacing", "0px"),
             ("font-weight", "400"),
             ("font-stretch", "100%"),
-            ("baseline-shift", "0px")
+            ("baseline-shift", "0px"),
+            ("filter", "none"),
         ])));
     }
 
@@ -496,6 +671,7 @@ mod tests {
             run.characters[0].source.id,
             source_id(DOCUMENT, tree.children(text)[0])
         );
+        assert!(run.tspans.is_empty());
     }
 
     #[test]
@@ -621,12 +797,11 @@ mod tests {
             "<div style='transform:scale(2)'><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></div>",
             "<svg><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></svg>",
             "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px;letter-spacing:1px'>ABC</text></svg>",
-            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan>ABC</tspan></text></svg>",
             "<div style='display:none'><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></div>",
         ] {
-            let (tree,runs)=captured(markup);
-            let text=tree.get_element_by_id("t").unwrap();
-            assert!(!runs.contains_key(&source_id(DOCUMENT,text)),"{markup}");
+            let (tree, runs) = captured(markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(!runs.contains_key(&source_id(DOCUMENT, text)), "{markup}");
         }
     }
 
@@ -683,5 +858,244 @@ mod tests {
             &faces[1].clone().with_certified_svg_text_metrics(),
             faces[1].family()
         ));
+    }
+
+    /// Chrome 158 same-font `<text>AB<tspan>CD</tspan></text>` cases
+    /// (turbo-dom#667, see `svg_tspan_source_mapping_chrome158.json`).
+    const FIXTURE: &str =
+        include_str!("../../tests/fixtures/svg_tspan_source_mapping_chrome158.json");
+
+    fn fixture_case(name: &str) -> serde_json::Value {
+        let root: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+        for case in root["cases"].as_array().unwrap() {
+            if case["name"].as_str() == Some(name) {
+                return case.clone();
+            }
+        }
+        panic!("case not found: {name}");
+    }
+
+    fn admit_markup(markup: &str) -> (Tree, SvgTextSimpleGeometry) {
+        let (tree, runs) = captured(markup);
+        let text = tree.get_element_by_id("t").unwrap();
+        let geometry = runs
+            .get(&source_id(DOCUMENT, text))
+            .map(|(geometry, _)| geometry.clone())
+            .expect("certified run");
+        (tree, geometry)
+    }
+
+    fn assert_matches_fixture(
+        markup: &str,
+        case_name: &str,
+        tspan_ids: &[&str],
+    ) {
+        let case = fixture_case(case_name);
+        let (tree, geometry) = admit_markup(markup);
+        let chars = case["chars"].as_array().unwrap();
+        assert_eq!(geometry.characters.len(), chars.len(), "{case_name} count");
+        for (i, (actual, expected)) in geometry.characters.iter().zip(chars).enumerate() {
+            assert_eq!(
+                actual.start_x,
+                expected["startX"].as_f64().unwrap(),
+                "{case_name} char {i} startX"
+            );
+            assert_eq!(
+                actual.end_x,
+                expected["endX"].as_f64().unwrap(),
+                "{case_name} char {i} endX"
+            );
+            assert_eq!(
+                actual.baseline_y,
+                expected["startY"].as_f64().unwrap(),
+                "{case_name} char {i} baselineY"
+            );
+            assert_eq!(
+                actual.extent_y,
+                expected["extentY"].as_f64().unwrap(),
+                "{case_name} char {i} extentY"
+            );
+            assert_eq!(
+                actual.extent_height,
+                expected["extentHeight"].as_f64().unwrap(),
+                "{case_name} char {i} extentHeight"
+            );
+        }
+        assert_eq!(
+            geometry.length,
+            case["computedTextLength"].as_f64().unwrap(),
+            "{case_name} computedTextLength",
+        );
+        let expected_bbox = case["bbox"].as_array().unwrap();
+        for (axis, (actual, expected)) in
+            geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
+        {
+            assert_eq!(
+                *actual,
+                expected.as_f64().unwrap(),
+                "{case_name} bbox[{axis}]"
+            );
+        }
+        let fixture_tspans = case["tspans"].as_array().unwrap();
+        assert_eq!(
+            geometry.tspans.len(),
+            fixture_tspans.len(),
+            "{case_name} tspan count"
+        );
+        for ((expected, actual), id) in
+            fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids)
+        {
+            let handle = tree.get_element_by_id(id).unwrap();
+            assert_eq!(
+                actual.source,
+                source_id(DOCUMENT, handle),
+                "{case_name} tspan {id} source"
+            );
+            let expected_bbox = expected["bbox"].as_array().unwrap();
+            for (axis, (got, want)) in
+                actual.bbox.iter().zip(expected_bbox.iter()).enumerate()
+            {
+                assert_eq!(
+                    *got,
+                    want.as_f64().unwrap(),
+                    "{case_name} tspan {id} bbox[{axis}]"
+                );
+            }
+            assert_eq!(
+                actual.end_character - actual.start_character,
+                expected["numChars"].as_u64().unwrap() as usize,
+                "{case_name} tspan {id} char span"
+            );
+        }
+    }
+
+    #[test]
+    fn admits_single_tspan_under_text_with_chrome158_positions() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "baseline-ab-tspan-cd",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_shifted_origin_tspan_with_matching_character_positions() {
+        assert_matches_fixture(
+            "<svg><text id=t x=50 y=100 style='font-family:Probe;font-size:20px'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "text-origin-shift",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_tspan_at_a_smaller_font_size_from_chrome_control() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:16px'>AB<tspan id=s1>CD</tspan></text></svg>",
+            "font-size-16",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_interleaved_tspans_and_direct_text_with_cursor_resync() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B</tspan>C<tspan id=s2>D</tspan></text></svg>",
+            "multi-tspan",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn admits_single_tspan_wrapping_the_whole_content() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1>ABCD</tspan></text></svg>",
+            "tspan-only-single-child",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_direct_tspan_direct_order_with_two_cursor_resyncs() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B</tspan>CD</text></svg>",
+            "trailing-text-after-tspan",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_tspan_direct_order_with_single_cursor_resync() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1>AB</tspan>CD</text></svg>",
+            "leading-tspan-trailing-text",
+            &["s1"],
+        );
+    }
+
+    #[test]
+    fn admits_plain_text_and_populates_no_tspan_entries() {
+        assert_matches_fixture(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABCD</text></svg>",
+            "text-only-no-tspan",
+            &[],
+        );
+    }
+
+    #[test]
+    fn rejects_tspan_overriding_font_family() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1 style='font-family:Courier'>B</tspan></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_tspan_overriding_font_size() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1 style='font-size:14px'>B</tspan></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_tspan_with_positional_attributes() {
+        for attr in ["x", "y", "dx", "dy", "rotate", "textLength", "lengthAdjust", "pathLength"] {
+            let markup = format!(
+                "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1 {attr}='5'>B</tspan></text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "tspan with `{attr}` must be rejected",
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_nested_tspan_inside_tspan() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan>C</tspan></tspan></text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_text_with_non_tspan_element_child() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<title>Caption</title>B</text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn union_bbox_takes_the_outer_envelope_across_segments() {
+        let combined = union_bbox(Some([0.0, 0.0, 10.0, 5.0]), [8.0, 2.0, 20.0, 10.0]);
+        assert_eq!(combined, [0.0, 0.0, 28.0, 12.0]);
+        assert_eq!(union_bbox(None, [1.0, 2.0, 3.0, 4.0]), [1.0, 2.0, 3.0, 4.0]);
     }
 }
