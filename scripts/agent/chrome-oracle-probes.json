@@ -1,6 +1,7 @@
 {
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
   "scripts/dialog-backdrop-paint-order-chrome-control.mjs": "c9048770758da0b653d9a0c1e083f4c0661c77e690e10e97c7d88e798f3a3fe8",
+  "scripts/canvas-pattern-smooth-partial-no-repeat-chrome-control.mjs": "b51aa771ce7346d34804ccd83ef6a11d6e711722d7debb432c22fa9387862a3f",
   "scripts/canvas-pattern-smoothing-chrome-control.mjs": "13e15021fc612ff6b0fa3085da0ecc22369241c6caa6eab746afa667a813ea23",
   "scripts/flex-many-items-chrome-control.mjs": "303e26b986b08bbfc4d6690a8de77b9f67e8af5746e6ab4a7a387d97cf59a6f7",
   "scripts/fixed-vertical-rl-chrome-control.mjs": "403ac33daec3ce5009d99fca5be394743c58c0ac81a4a7510bf18d26c9511f49",
