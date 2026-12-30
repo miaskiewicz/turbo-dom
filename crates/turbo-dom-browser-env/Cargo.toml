@@ -37,6 +37,10 @@ unicode-properties = { version = "0.1.4", default-features = false, features = [
 psl = "2"
 # The CSS export JSON contract (css_snapshot).
 serde = { version = "1", features = ["derive"] }
+# WebP sub-image (VP8/VP8L) decode for the animated WebP path (turbo-dom#673).
+# Default features off keeps the dep narrow — we hand single-frame RIFFs to the
+# WebP codec only.
+image = { version = "0.25", default-features = false, features = ["webp"] }
 
 [features]
 # The fork's PropertyCallbackArguments::should_throw_on_error accessor is the
