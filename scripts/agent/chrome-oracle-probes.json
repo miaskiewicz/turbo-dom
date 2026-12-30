@@ -195,5 +195,6 @@
   "scripts/flat3d-singular-plane-chrome-control.mjs": "b3f53dc17e7b5a6589b38fb7ce298f4ffde8b06d44c8711b92b9edfbc20a3156",
   "scripts/flat3d-homogeneous-inverse-chrome-control.mjs": "2151d716b30b1b8e59adca339e13f73deeccb3d6be59928693f47f9863ee2b3d",
   "scripts/flat3d-old-depth-cases-chrome-control.mjs": "6692da8a97ed9f62b24b29ef48ffa975c23f92357f99132695b411fa094fb974",
-  "scripts/flat3d-absolute-world-chrome-control.mjs": "218e168c313a101e824f79896e6623abffdcb105817a5260f8fa098cf26cddc4"
+  "scripts/flat3d-absolute-world-chrome-control.mjs": "218e168c313a101e824f79896e6623abffdcb105817a5260f8fa098cf26cddc4",
+  "scripts/png-short-palette-chrome-control.mjs": "7716f0754ea3f976825ebcf2ed31782010381cc09139bfb65269bbd52fbff466"
 }

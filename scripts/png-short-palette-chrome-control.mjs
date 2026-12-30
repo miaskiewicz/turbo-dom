@@ -1,0 +1,108 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+const { values } = parseArgs({
+	options: { chrome: { type: "string" }, out: { type: "string" } },
+});
+if (!values.chrome || !values.out) throw new Error("Pass --chrome and --out");
+const hash = (data) => createHash("sha256").update(data).digest("hex");
+const executable = hash(readFileSync(values.chrome));
+if (
+	executable !==
+	"61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+)
+	throw new Error("Chrome pin mismatch");
+const { chromium } = createRequire(import.meta.url)(
+	process.env.PLAYWRIGHT_CORE,
+);
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, "..");
+const dir = join(
+	repo,
+	"crates/turbo-dom-layout/tests/fixtures/images/png_short_palette",
+);
+const files = readdirSync(dir)
+	.filter((f) => f.endsWith(".png"))
+	.sort();
+const sources = files.map((f) => {
+	const bytes = readFileSync(join(dir, f));
+	return {
+		id: f.replace(/\.png$/, ""),
+		file: `images/png_short_palette/${f}`,
+		src: `data:image/png;base64,${bytes.toString("base64")}`,
+		sha256: hash(bytes),
+	};
+});
+const browser = await chromium.launch({
+	executablePath: values.chrome,
+	headless: true,
+});
+try {
+	const version = browser.version();
+	if (version !== "158.0.8127.88") throw new Error("Chrome version mismatch");
+	const context = await browser.newContext({
+		viewport: { width: 400, height: 300 },
+		deviceScaleFactor: 1,
+	});
+	const page = await context.newPage();
+	await page.setContent(
+		"<!doctype html><html><body><canvas id=c></canvas></body></html>",
+	);
+	const cases = [];
+	for (const s of sources) {
+		const result = await page.evaluate(async (src) => {
+			const img = new Image();
+			img.src = src;
+			const loaded = await img
+				.decode()
+				.then(() => true)
+				.catch(() => false);
+			if (!loaded) return { loaded: false };
+			const c = document.getElementById("c");
+			c.width = img.naturalWidth;
+			c.height = img.naturalHeight;
+			const ctx = c.getContext("2d", {
+				willReadFrequently: true,
+				colorSpace: "srgb",
+			});
+			ctx.clearRect(0, 0, c.width, c.height);
+			ctx.drawImage(img, 0, 0);
+			const data = ctx.getImageData(0, 0, c.width, c.height).data;
+			return {
+				loaded: true,
+				width: img.naturalWidth,
+				height: img.naturalHeight,
+				rgba: Array.from(data),
+			};
+		}, s.src);
+		cases.push({
+			id: s.id,
+			file: s.file,
+			sha256: s.sha256,
+			loaded: result.loaded,
+			width: result.width ?? null,
+			height: result.height ?? null,
+			rgba: result.rgba ?? null,
+		});
+	}
+	writeFileSync(
+		values.out,
+		`${JSON.stringify(
+			{
+				browser: `Chrome/${version}`,
+				executableSha256: executable,
+				probeSha256: hash(readFileSync(new URL(import.meta.url))),
+				specReference: "ISO 15948 \u00a711.2.3 + Chrome 158 CanvasImageSource",
+				cases,
+			},
+			null,
+			2,
+		)}\n`,
+		{ flag: "wx" },
+	);
+} finally {
+	await browser.close();
+}

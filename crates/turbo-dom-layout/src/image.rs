@@ -513,6 +513,19 @@ impl PngBudget {
 /// [`to_raster_image`](Self::to_raster_image) (native samples, gray stays gray,
 /// 16-bit truncated to the high byte exactly as `STRIP_16` did) and
 /// [`to_rgba8`](Self::to_rgba8) (straight RGBA, reproducing `image::to_rgba8`).
+///
+/// Short `PLTE` / `tRNS` chunks are admitted (turbo-dom#673): an indexed-colour
+/// PNG whose `PLTE` declares fewer entries than `2^bit_depth` still decodes. The
+/// png crate 0.18.1 fills every out-of-range palette index with `(0, 0, 0, 255)`
+/// (opaque black) and every missing `tRNS` entry with `255` (opaque). Chrome 158
+/// — captured by `scripts/png-short-palette-chrome-control.mjs` under
+/// `crates/turbo-dom-raster/tests/fixtures/png_short_palette_chrome158.json` —
+/// **clamps** out-of-range palette indices to the last declared entry and loads
+/// a PNG whose stream is truncated after the final IDAT (no `IEND`); the
+/// missing-`tRNS` default agrees. Closing those two gaps is tracked follow-up,
+/// not part of this bounded increment: the fixture captures the oracle, and
+/// the raster decoder does not yet match on short-`PLTE` clamp semantics or
+/// post-IDAT truncation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PngFrame {
     pub width: u32,
