@@ -1,0 +1,486 @@
+{
+  "generator": "scripts/generated-fragment-origin-chrome-control.mjs",
+  "browser": "158.0.8127.88",
+  "playwrightCore": "1.64.1-flashwright.12",
+  "viewport": [
+    1024,
+    768
+  ],
+  "offline": true,
+  "casesSha256": "62be2b843467b563fa88b902974fa674c65b9cfe7afc01f113a9e8c6b169610e",
+  "collectorSha256": "3a6e3d57c14adb076c3ba99e9ff834f85466e1ea1a80784f5e829baaa50ed098",
+  "cases": [
+    {
+      "id": "before-only",
+      "html": "<style>p[data-sid=\"1\"]::before{content:\"B \"}</style><p data-sid=\"1\">main</p>"
+    },
+    {
+      "id": "after-only",
+      "html": "<style>p[data-sid=\"1\"]::after{content:\" A\"}</style><p data-sid=\"1\">main</p>"
+    },
+    {
+      "id": "before-and-after",
+      "html": "<style>p[data-sid=\"1\"]::before{content:\"B \"}p[data-sid=\"1\"]::after{content:\" A\"}</style><p data-sid=\"1\">main</p>"
+    },
+    {
+      "id": "counter-list-item",
+      "html": "<style>li{counter-increment:list-item}li::before{content:counter(list-item) \". \"}</style><ol data-sid=\"1\"><li data-sid=\"2\">first</li><li data-sid=\"3\">second</li></ol>"
+    },
+    {
+      "id": "content-attr",
+      "html": "<style>span[data-sid=\"1\"]::before{content:attr(data-x)\" | \"}</style><span data-sid=\"1\" data-x=\"label\">body</span>"
+    },
+    {
+      "id": "marker-on-li",
+      "html": "<ol data-sid=\"1\"><li data-sid=\"2\">alpha</li><li data-sid=\"3\">beta</li></ol>"
+    },
+    {
+      "id": "before-inside-flex-item",
+      "html": "<style>.flex{display:flex}.flex>div[data-sid=\"2\"]::before{content:\"F \"}</style><div class=\"flex\" data-sid=\"1\"><div data-sid=\"2\">kid</div><div data-sid=\"3\">sib</div></div>"
+    },
+    {
+      "id": "after-inside-grid-item",
+      "html": "<style>.grid{display:grid;grid-template-columns:1fr 1fr}.grid>div[data-sid=\"2\"]::after{content:\" G\"}</style><div class=\"grid\" data-sid=\"1\"><div data-sid=\"2\">left</div><div data-sid=\"3\">right</div></div>"
+    },
+    {
+      "id": "marker-plus-before-on-li",
+      "html": "<style>li[data-sid=\"2\"]::before{content:\"B \"}</style><ol data-sid=\"1\"><li data-sid=\"2\">first</li><li data-sid=\"3\">second</li></ol>"
+    },
+    {
+      "id": "nested-before-in-body",
+      "html": "<style>div[data-sid=\"1\"]::before{content:\"outer\"}div[data-sid=\"2\"]::before{content:\"inner\"}</style><div data-sid=\"1\"><div data-sid=\"2\">kid</div></div>"
+    },
+    {
+      "id": "none-no-pseudos",
+      "html": "<p data-sid=\"1\">plain</p>"
+    }
+  ],
+  "rows": [
+    {
+      "id": "before-only",
+      "pseudos": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "rect": [
+            8,
+            16,
+            14.671875,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "content": "\"B \""
+        },
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "after-only",
+      "pseudos": [
+        {
+          "sid": 1,
+          "kind": "after",
+          "rect": [
+            40,
+            16,
+            14.6875,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "after",
+          "content": "\" A\""
+        },
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "before-and-after",
+      "pseudos": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "rect": [
+            8,
+            16,
+            14.671875,
+            18
+          ]
+        },
+        {
+          "sid": 1,
+          "kind": "after",
+          "rect": [
+            54.671875,
+            16,
+            14.6875,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "content": "\"B \""
+        },
+        {
+          "sid": 1,
+          "kind": "after",
+          "content": "\" A\""
+        },
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "counter-list-item",
+      "pseudos": [
+        {
+          "sid": 2,
+          "kind": "before",
+          "rect": [
+            48,
+            16,
+            16,
+            18
+          ]
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "rect": [
+            32,
+            16,
+            16,
+            18
+          ]
+        },
+        {
+          "sid": 3,
+          "kind": "before",
+          "rect": [
+            48,
+            34,
+            16,
+            18
+          ]
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "rect": [
+            32,
+            34,
+            16,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "before",
+          "content": "counter(list-item) \". \""
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 3,
+          "kind": "before",
+          "content": "counter(list-item) \". \""
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "content-attr",
+      "pseudos": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "rect": [
+            8,
+            8,
+            42.296875,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "content": "\"label | \""
+        },
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "marker-on-li",
+      "pseudos": [
+        {
+          "sid": 2,
+          "kind": "marker",
+          "rect": [
+            32,
+            16,
+            16,
+            18
+          ]
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "rect": [
+            32,
+            34,
+            16,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "before-inside-flex-item",
+      "pseudos": [
+        {
+          "sid": 2,
+          "kind": "before",
+          "rect": [
+            8,
+            8,
+            12.90625,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "before",
+          "content": "\"F \""
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "after-inside-grid-item",
+      "pseudos": [
+        {
+          "sid": 2,
+          "kind": "after",
+          "rect": [
+            29.328125,
+            8,
+            15.5625,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "after",
+          "content": "\" G\""
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "marker-plus-before-on-li",
+      "pseudos": [
+        {
+          "sid": 2,
+          "kind": "before",
+          "rect": [
+            48,
+            16,
+            14.671875,
+            18
+          ]
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "rect": [
+            32,
+            16,
+            16,
+            18
+          ]
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "rect": [
+            32,
+            34,
+            16,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "before",
+          "content": "\"B \""
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 3,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "nested-before-in-body",
+      "pseudos": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "rect": [
+            8,
+            8,
+            32.875,
+            18
+          ]
+        },
+        {
+          "sid": 2,
+          "kind": "before",
+          "rect": [
+            8,
+            26,
+            32.875,
+            18
+          ]
+        }
+      ],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "before",
+          "content": "\"outer\""
+        },
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        },
+        {
+          "sid": 2,
+          "kind": "before",
+          "content": "\"inner\""
+        },
+        {
+          "sid": 2,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    },
+    {
+      "id": "none-no-pseudos",
+      "pseudos": [],
+      "observed": [
+        {
+          "sid": 1,
+          "kind": "marker",
+          "content": "normal"
+        }
+      ]
+    }
+  ]
+}
