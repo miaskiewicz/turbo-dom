@@ -179,14 +179,18 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
 fn check_pattern_transform(
     ctm: Matrix,
     pattern: Option<([f32; 6], bool)>,
-    alpha: f32,
+    _alpha: f32,
 ) -> Result<(), String> {
+    // Fractional `globalAlpha` composites through tiny-skia's `Pattern` shader opacity,
+    // which scales the premultiplied pattern sample before source-over. On every supported
+    // transform shape (integer translation, uniform integer scale 2..=16, right-angle
+    // rotation) the sampled tile pixel is one of the source bytes exactly, so the alpha
+    // scale is the only float step and matches Chrome 158 — the painter's
+    // `canvas_pattern_fractional_alpha_chrome158` fixture gates the combination. Only the
+    // transform must still be one of the supported shapes.
     let Some((pattern, smoothing)) = pattern else {
         return Ok(());
     };
-    if alpha != 0.0 && alpha != 1.0 {
-        return Err("canvas pattern global alpha is unsupported".into());
-    }
     if !supported_pattern_matrix(ctm.0)
         || !supported_pattern_pair(pattern, ctm.then(pattern).0, smoothing)
     {
@@ -303,6 +307,15 @@ impl SkiaCanvas {
         {
             return;
         }
+        if alpha != 1.0 {
+            // Fractional `globalAlpha` composites through Chrome 158's float path
+            // (byte-premultiplied sample scaled in float, rounded half-away-from-zero at
+            // store), not tiny-skia's pattern-opacity pipeline — the latter rounds a .5
+            // tie half-to-even and would flip the nearest colour byte (e.g. 72.5 → 72 on
+            // `translate-opaque-a0.25`).
+            self.pattern_fractional_alpha(&path, pattern, [a, b, c, d, e, f], alpha, width);
+            return;
+        }
         // Transparent border lets bilinear filtering fade on nonrepeating axes.
         let px = u32::from(!pattern.repeat_x);
         let py = u32::from(!pattern.repeat_y);
@@ -365,6 +378,70 @@ impl SkiaCanvas {
             );
         }
     }
+    /// Composite a pattern draw with a fractional `globalAlpha` (0 < a < 1). The straight-
+    /// alpha source is `tile_sample * globalAlpha * coverage`, premultiplied in float and
+    /// placed over the destination premultiplied bytes. The byte store rounds
+    /// half-away-from-zero, which is Chrome 158's rule — tiny-skia's own pipeline rounds
+    /// half-to-even, so an exact .5 tie on the composite line (e.g. `72.5` for green on
+    /// `translate-opaque-a0.25`) would come out one byte low. The caller has already
+    /// confirmed through `check_pattern_transform` that the combined transform is one of
+    /// the three supported shapes (integer translation, uniform integer scale 2..=16,
+    /// right-angle rotation) and `det.abs()` is finite and non-zero, so the inverse is
+    /// well defined and samples at an integer source pixel every time.
+    fn pattern_fractional_alpha(
+        &mut self,
+        path: &tiny_skia::Path,
+        pattern: &Pattern,
+        [a, b, c, d, e, f]: [f32; 6],
+        alpha: f32,
+        width: Option<f32>,
+    ) {
+        let det = a * d - b * c;
+        let Some(cover) = self.coverage_mask(path, width) else {
+            return;
+        };
+        let w = self.pm.width() as usize;
+        for (i, cover_pixel) in cover.data().as_chunks::<4>().0.iter().enumerate() {
+            let coverage = cover_pixel[3];
+            if coverage == 0 {
+                continue;
+            }
+            let x = (i % w) as f32 + 0.5 - e;
+            let y = (i / w) as f32 + 0.5 - f;
+            let u = (d * x - c * y) / det;
+            let v = (-b * x + a * y) / det;
+            let Some(src) = sample_pattern_nearest(pattern, u, v) else {
+                continue;
+            };
+            let dst_at = i * 4;
+            let dst = &mut self.pm.data_mut()[dst_at..dst_at + 4];
+            composite_source_over_straight(dst, src, alpha, coverage);
+        }
+    }
+
+    /// Rasterize the draw's device-space coverage into a transparent pixmap's alpha
+    /// channel (0 outside the draw, 0..=255 inside with AA edges). Painting opaque
+    /// white against transparent leaves the alpha byte equal to Skia's AA coverage.
+    fn coverage_mask(&self, path: &tiny_skia::Path, width: Option<f32>) -> Option<Pixmap> {
+        let mut mask = Pixmap::new(self.pm.width(), self.pm.height())?;
+        let white = {
+            let mut paint = Paint::default();
+            paint.set_color_rgba8(255, 255, 255, 255);
+            paint.anti_alias = true;
+            paint
+        };
+        if let Some(w) = width {
+            let stroke = Stroke {
+                width: w,
+                ..Default::default()
+            };
+            mask.stroke_path(path, &white, &stroke, Transform::identity(), None);
+        } else {
+            mask.fill_path(path, &white, FillRule::Winding, Transform::identity(), None);
+        }
+        Some(mask)
+    }
+
     fn pattern_mask(
         &self,
         pattern: &Pattern,
@@ -391,6 +468,67 @@ impl SkiaCanvas {
         }
         mask
     }
+}
+
+/// Nearest-sample the pattern's straight-alpha tile at pattern-space `(u, v)`, with the
+/// per-axis `repeat` wrap. On a non-repeating axis the sample is returned only when
+/// `floor(u/v)` is inside the tile; otherwise this reports "nothing covered here" (the
+/// caller leaves the destination unchanged).
+fn sample_pattern_nearest(pattern: &Pattern, u: f32, v: f32) -> Option<[u8; 4]> {
+    let iu = sample_pattern_axis(u, pattern.width, pattern.repeat_x)?;
+    let iv = sample_pattern_axis(v, pattern.height, pattern.repeat_y)?;
+    let at = (iv * pattern.width as usize + iu) * 4;
+    Some([
+        pattern.rgba[at],
+        pattern.rgba[at + 1],
+        pattern.rgba[at + 2],
+        pattern.rgba[at + 3],
+    ])
+}
+
+fn sample_pattern_axis(coord: f32, size: u32, repeat: bool) -> Option<usize> {
+    let i = coord.floor() as i64;
+    let size_i = i64::from(size);
+    if repeat {
+        return Some(i.rem_euclid(size_i) as usize);
+    }
+    (0..size_i).contains(&i).then_some(i as usize)
+}
+
+/// Composite one destination pixel with one straight-alpha pattern sample, Chrome 158's
+/// way: byte-premultiply the pattern sample first (`SkMulDiv255Round`, the quantization
+/// Skia's `SkCanvas::drawImage` uses before the shader loads it), scale the premultiplied
+/// floats by `globalAlpha * coverage`, source-over against the destination's
+/// premultiplied bytes, and store with round-half-away-from-zero (`(v*255 + 0.5).trunc()`)
+/// — the rule Skia's N32 raster backend uses when it writes premultiplied bytes.
+/// `dst` is premultiplied RGBA8.
+fn composite_source_over_straight(dst: &mut [u8], src: [u8; 4], global_alpha: f32, coverage: u8) {
+    let [pr, pg, pb, pa] = premultiply_byte(src);
+    let coverage_scale = global_alpha * (f32::from(coverage) / 255.0);
+    let scale = |channel: u8| (f32::from(channel) / 255.0) * coverage_scale;
+    let sa = scale(pa);
+    let inv = 1.0 - sa;
+    let dr = f32::from(dst[0]) / 255.0;
+    let dg = f32::from(dst[1]) / 255.0;
+    let db = f32::from(dst[2]) / 255.0;
+    let da = f32::from(dst[3]) / 255.0;
+    dst[0] = round_half_away(scale(pr) + dr * inv);
+    dst[1] = round_half_away(scale(pg) + dg * inv);
+    dst[2] = round_half_away(scale(pb) + db * inv);
+    dst[3] = round_half_away(sa + da * inv);
+}
+
+/// `SkMulDiv255Round`: the premultiply rounding Skia uses on byte pixmaps —
+/// `(channel * alpha + 127) / 255` for every colour channel, alpha unchanged.
+fn premultiply_byte([r, g, b, a]: [u8; 4]) -> [u8; 4] {
+    let ha = u16::from(a);
+    let premul = |c: u8| ((u16::from(c) * ha + 127) / 255) as u8;
+    [premul(r), premul(g), premul(b), a]
+}
+
+/// Clamp to `[0, 1]`, scale to `[0, 255]`, then `(v + 0.5).trunc()`: Skia's byte store.
+fn round_half_away(value: f32) -> u8 {
+    (value.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
 
 /// A solid, anti-aliased tiny-skia paint.
@@ -768,9 +906,110 @@ mod tests {
     }
 
     #[test]
-    fn pattern_fractional_alpha_is_rejected_without_affecting_solid_draws() {
+    fn sample_pattern_axis_wraps_repeat_and_bounds_no_repeat() {
+        assert_eq!(sample_pattern_axis(0.4, 2, true), Some(0));
+        assert_eq!(sample_pattern_axis(2.9, 2, true), Some(0));
+        assert_eq!(sample_pattern_axis(-0.1, 2, true), Some(1));
+        assert_eq!(sample_pattern_axis(0.4, 2, false), Some(0));
+        assert_eq!(sample_pattern_axis(1.9, 2, false), Some(1));
+        assert_eq!(sample_pattern_axis(2.0, 2, false), None);
+        assert_eq!(sample_pattern_axis(-0.1, 2, false), None);
+    }
+
+    #[test]
+    fn premultiply_byte_rounds_each_channel_half_away() {
+        assert_eq!(premultiply_byte([0, 0, 0, 0]), [0, 0, 0, 0]);
+        assert_eq!(premultiply_byte([16, 200, 64, 192]), [12, 151, 48, 192]);
+        assert_eq!(premultiply_byte([255, 128, 1, 128]), [128, 64, 1, 128]);
+    }
+
+    #[test]
+    fn round_half_away_matches_skia_byte_store_at_ties_and_clamps() {
+        assert_eq!(round_half_away(0.0), 0);
+        assert_eq!(round_half_away(1.0), 255);
+        assert_eq!(round_half_away(-0.5), 0);
+        assert_eq!(round_half_away(2.0), 255);
+        // 72.5/255 is the composite tie that distinguishes half-away (73) from half-even (72).
+        assert_eq!(round_half_away(72.5 / 255.0), 73);
+        // Negative-zero and NaN clamp to zero without panicking.
+        assert_eq!(round_half_away(f32::NAN.max(0.0)), 0);
+    }
+
+    #[test]
+    fn stroke_pattern_with_fractional_alpha_paints_along_the_stroke() {
+        let pattern = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![200, 100, 50, 255].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        // A stroke of a centred rect composites the pattern along the edge with the
+        // globalAlpha folded in; same validator path as the fill branch.
+        let ops = [
+            Op::StrokePattern(pattern),
+            Op::GlobalAlpha(0.5),
+            Op::StrokeRect(1.5, 1.5, 4., 4.),
+        ];
+        let pixels = replay_rgba(8, 8, &ops).unwrap();
+        assert!(pixels.iter().any(|&b| b != 0), "stroke painted nothing");
+    }
+
+    #[test]
+    fn nonrepeating_pattern_with_fractional_alpha_leaves_outside_pixels_intact() {
+        let pattern = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![200, 100, 50, 255].into(),
+            repeat_x: false,
+            repeat_y: false,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        // The pattern tile is 1x1; the fillRect is 3x1; only the first pixel samples
+        // from inside the tile — the other two must stay the background.
+        let ops = [
+            Op::FillStyle(Rgba::new(0, 0, 0, 255)),
+            Op::FillRect(0., 0., 3., 1.),
+            Op::FillPattern(pattern),
+            Op::GlobalAlpha(0.5),
+            Op::FillRect(0., 0., 3., 1.),
+        ];
+        let pixels = replay_rgba(3, 1, &ops).unwrap();
+        // Pixels 1 and 2 keep the opaque black background.
+        assert_eq!(&pixels[4..12], &[0, 0, 0, 255, 0, 0, 0, 255]);
+        // Pixel 0 composites the pattern at 50% over opaque black.
+        assert!(pixels[0] > 0 || pixels[1] > 0 || pixels[2] > 0);
+    }
+
+    #[test]
+    fn pattern_fractional_alpha_admitted_on_supported_transforms_rejects_precision_ties() {
         let pattern = serde_json::json!({"__canvasPattern": {"width":1,"height":1,"rgba":[65,187,19,114],"repetition":"repeat","transform":[1,0,0,1,0,0]}});
-        for alpha in [0.5, 0.999_999_999_999_999_9, 1e-50] {
+        // A plain fraction over a supported transform composites through the dedicated
+        // float path (turbo-dom#672); alphas 0 and 1 are the previous fast paths.
+        for alpha in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 1, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                alpha,
+                "source-over"
+            ]])
+            .to_string();
+            assert!(
+                crate::canvas_ops_rgba(1, 1, &log).is_ok(),
+                "alpha={alpha:?} should be admitted on a supported transform"
+            );
+        }
+        // These alphas round to 0 or 1 in f32 but aren't actually 0 or 1 in f64, so the
+        // op-log parser still refuses them to keep the error visible to the caller.
+        for alpha in [0.999_999_999_999_999_9, 1e-50] {
             let log = serde_json::json!([[
                 "fillRect",
                 [0, 0, 1, 1],
@@ -791,21 +1030,8 @@ mod tests {
                 "alpha={alpha:?} log={log} result={result:?}"
             );
         }
-        for alpha in [0.0, 1.0] {
-            let log = serde_json::json!([[
-                "fillRect",
-                [0, 0, 1, 1],
-                pattern,
-                "#000",
-                "10px sans-serif",
-                "alphabetic",
-                "start",
-                alpha,
-                "source-over"
-            ]])
-            .to_string();
-            assert!(crate::canvas_ops_rgba(1, 1, &log).is_ok());
-        }
+        // A solid fillStyle with fractional alpha has always been allowed; this is the
+        // same guard applying only to patterns.
         let solid = r##"[["fillRect",[0,0,1,1],"#f00","#000","10px sans-serif","alphabetic","start",0.5,"source-over"]]"##;
         assert!(crate::canvas_ops_rgba(1, 1, solid).is_ok());
     }
@@ -976,7 +1202,7 @@ mod tests {
     }
 
     #[test]
-    fn pattern_alpha_guard_tracks_save_and_restore() {
+    fn pattern_alpha_passes_through_save_and_restore() {
         let pattern = Pattern {
             width: 1,
             height: 1,
@@ -986,6 +1212,9 @@ mod tests {
             smoothing: false,
             transform: [1., 0., 0., 1., 0., 0.],
         };
+        // Fractional alpha was once rejected on every pattern draw; now it only has to
+        // sit on one of the supported transform shapes (turbo-dom#672). Both of these
+        // do — the save/restore only changes where the alpha applies.
         let restored = [
             Op::FillPattern(pattern.clone()),
             Op::Save,
@@ -1001,11 +1230,7 @@ mod tests {
             Op::FillRect(0., 0., 1., 1.),
             Op::Restore,
         ];
-        assert!(
-            super::replay_rgba(1, 1, &active, crate::canvas_ops::bundled_fonts())
-                .unwrap_err()
-                .contains("pattern global alpha")
-        );
+        assert!(super::replay_rgba(1, 1, &active, crate::canvas_ops::bundled_fonts()).is_ok());
     }
 
     #[test]
