@@ -1,0 +1,534 @@
+{
+  "about": "Chrome 158 `<filter>` + primitive chain parity controls for turbo-dom#667. Each case names the admitted or rejected primitives; the Rust module must either resolve the whole chain into `SvgFilterPass` or decline (typed error) when it meets a rejected primitive.",
+  "browser": "158.0.8127.88",
+  "generatedBy": "scripts/svg-filter-pass-chrome-control.mjs",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "gaussian-blur-single-stddev",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "-10%",
+        "y": "-10%",
+        "width": "120%",
+        "height": "120%",
+        "xBaseVal": -50,
+        "yBaseVal": -50,
+        "widthBaseVal": 600,
+        "heightBaseVal": 600
+      },
+      "primitives": [
+        {
+          "tag": "feGaussianBlur",
+          "attrs": {
+            "stdDeviation": "3",
+            "in": "SourceGraphic",
+            "result": "blur1"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "gaussian-blur-xy-stddev",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "200",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 200,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feGaussianBlur",
+          "attrs": {
+            "stdDeviation": "4 2",
+            "in": "SourceAlpha"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "offset-dx-dy",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feOffset",
+          "attrs": {
+            "in": "SourceGraphic",
+            "dx": "5",
+            "dy": "7",
+            "result": "shift"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "color-matrix-saturate",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feColorMatrix",
+          "attrs": {
+            "in": "SourceGraphic",
+            "type": "saturate",
+            "values": "0.5"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "color-matrix-full",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "100",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 100,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feColorMatrix",
+          "attrs": {
+            "in": "SourceGraphic",
+            "type": "matrix",
+            "values": "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "component-transfer-table",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feComponentTransfer",
+          "attrs": {
+            "in": "SourceGraphic",
+            "result": "ct"
+          },
+          "children": [
+            {
+              "tag": "feFuncR",
+              "attrs": {
+                "type": "table",
+                "tableValues": "0 0.5 1"
+              }
+            },
+            {
+              "tag": "feFuncG",
+              "attrs": {
+                "type": "identity"
+              }
+            },
+            {
+              "tag": "feFuncB",
+              "attrs": {
+                "type": "linear",
+                "slope": "0.8",
+                "intercept": "0.1"
+              }
+            },
+            {
+              "tag": "feFuncA",
+              "attrs": {
+                "type": "gamma",
+                "amplitude": "1",
+                "exponent": "0.5",
+                "offset": "0"
+              }
+            }
+          ]
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "merge-two-nodes",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "200",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 200,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feOffset",
+          "attrs": {
+            "in": "SourceGraphic",
+            "dx": "2",
+            "dy": "2",
+            "result": "a"
+          }
+        },
+        {
+          "tag": "feGaussianBlur",
+          "attrs": {
+            "in": "a",
+            "stdDeviation": "1",
+            "result": "b"
+          }
+        },
+        {
+          "tag": "feMerge",
+          "attrs": {
+            "result": "merged"
+          },
+          "children": [
+            {
+              "tag": "feMergeNode",
+              "attrs": {
+                "in": "b"
+              }
+            },
+            {
+              "tag": "feMergeNode",
+              "attrs": {
+                "in": "SourceGraphic"
+              }
+            }
+          ]
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "flood-rgba",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "100",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 100,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feFlood",
+          "attrs": {
+            "flood-color": "rgb(32, 64, 128)",
+            "flood-opacity": "0.75",
+            "result": "fill"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "composite-arithmetic",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "100",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 100,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feFlood",
+          "attrs": {
+            "flood-color": "#f00",
+            "flood-opacity": "1",
+            "result": "fill"
+          }
+        },
+        {
+          "tag": "feComposite",
+          "attrs": {
+            "in": "fill",
+            "in2": "SourceGraphic",
+            "operator": "arithmetic",
+            "k1": "0.5",
+            "k2": "0.25",
+            "k3": "0.1",
+            "k4": "0",
+            "result": "comp"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "blend-multiply",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "200",
+        "height": "200",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 200,
+        "heightBaseVal": 200
+      },
+      "primitives": [
+        {
+          "tag": "feFlood",
+          "attrs": {
+            "flood-color": "#00f",
+            "result": "fill"
+          }
+        },
+        {
+          "tag": "feBlend",
+          "attrs": {
+            "in": "fill",
+            "in2": "SourceGraphic",
+            "mode": "multiply",
+            "result": "blended"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "image-href",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "128",
+        "height": "128",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 128,
+        "heightBaseVal": 128
+      },
+      "primitives": [
+        {
+          "tag": "feImage",
+          "attrs": {
+            "xlink:href": "https://example.invalid/mask.png",
+            "preserveAspectRatio": "xMidYMid meet",
+            "result": "img"
+          }
+        }
+      ],
+      "admitted": true,
+      "rejection": null
+    },
+    {
+      "name": "reject-feConvolveMatrix",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feConvolveMatrix",
+          "attrs": {
+            "in": "SourceGraphic",
+            "order": "3",
+            "kernelMatrix": "0 0 0 0 1 0 0 0 0"
+          }
+        }
+      ],
+      "admitted": false,
+      "rejection": "feConvolveMatrix"
+    },
+    {
+      "name": "reject-feDiffuseLighting",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feDiffuseLighting",
+          "attrs": {
+            "in": "SourceGraphic",
+            "surfaceScale": "1"
+          }
+        }
+      ],
+      "admitted": false,
+      "rejection": "feDiffuseLighting"
+    },
+    {
+      "name": "reject-feSpecularLighting",
+      "filter": {
+        "filterUnits": "objectBoundingBox",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0%",
+        "y": "0%",
+        "width": "100%",
+        "height": "100%",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 500,
+        "heightBaseVal": 500
+      },
+      "primitives": [
+        {
+          "tag": "feSpecularLighting",
+          "attrs": {
+            "in": "SourceGraphic",
+            "surfaceScale": "1",
+            "specularExponent": "20"
+          }
+        }
+      ],
+      "admitted": false,
+      "rejection": "feSpecularLighting"
+    },
+    {
+      "name": "reject-feDisplacementMap",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "100",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 100,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feOffset",
+          "attrs": {
+            "in": "SourceGraphic",
+            "dx": "0",
+            "dy": "0"
+          }
+        },
+        {
+          "tag": "feDisplacementMap",
+          "attrs": {
+            "in": "SourceGraphic",
+            "in2": "SourceGraphic",
+            "scale": "8"
+          }
+        }
+      ],
+      "admitted": false,
+      "rejection": "feDisplacementMap"
+    },
+    {
+      "name": "reject-feMorphology-then-feTurbulence",
+      "filter": {
+        "filterUnits": "userSpaceOnUse",
+        "primitiveUnits": "userSpaceOnUse",
+        "x": "0",
+        "y": "0",
+        "width": "100",
+        "height": "100",
+        "xBaseVal": 0,
+        "yBaseVal": 0,
+        "widthBaseVal": 100,
+        "heightBaseVal": 100
+      },
+      "primitives": [
+        {
+          "tag": "feMorphology",
+          "attrs": {
+            "in": "SourceGraphic",
+            "operator": "dilate",
+            "radius": "2"
+          }
+        },
+        {
+          "tag": "feTurbulence",
+          "attrs": {
+            "baseFrequency": "0.05"
+          }
+        }
+      ],
+      "admitted": false,
+      "rejection": "feMorphology"
+    }
+  ]
+}

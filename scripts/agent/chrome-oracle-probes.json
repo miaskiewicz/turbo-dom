@@ -265,5 +265,6 @@
   "scripts/image-srcset-resolution-chrome-control.mjs": "812c55e7e1e3467397681321c5012ede2148c03b9fb55b60b97d1c07426b95e0",
   "scripts/svg-baseline-chains-chrome-control.mjs": "94bd72cc6d08c7a05f8ba6f4e8f03533c90993f90a85c49901e8c0db533e37eb",
   "scripts/scroll-containment-chrome-control.mjs": "5ea2248cfe5d47c0f1802602d51bc4efdd24fe66d12d34c9101cfebb9d9ea45c",
-  "scripts/svg-foreign-object-chrome-control.mjs": "5cf9620cf164ad0ea92503fb9f5b6cd922b7933e99cc8d889862067025f8010d"
+  "scripts/svg-foreign-object-chrome-control.mjs": "5cf9620cf164ad0ea92503fb9f5b6cd922b7933e99cc8d889862067025f8010d",
+  "scripts/svg-filter-pass-chrome-control.mjs": "e10e339a3bc5c52d570493aa54d4ba0e5584b38f8c4bfd5816852787cdeeae2d"
 }
