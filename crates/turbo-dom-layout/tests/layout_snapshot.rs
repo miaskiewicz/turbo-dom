@@ -1636,14 +1636,16 @@ fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
         images: &images,
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
-    // Which cases admit under the narrow vertical-rl profile. Rejected cases
-    // keep the explicit error — Chrome's rect is recorded for completeness
-    // but is not re-derived here.
+    // Which cases admit — either under the narrow vertical-rl profile this
+    // fixture was recorded for, or under the companion vertical-lr profile
+    // added later. Rejected cases keep the explicit error — Chrome's rect is
+    // recorded for completeness but is not re-derived here.
     let admitted = [
         "translate-vertical-rl",
         "scale-vertical-rl",
         "rotate-right-angle-vertical-rl",
         "matrix-identity-vertical-rl",
+        "vertical-lr-rejected",
     ];
     for case in cases {
         let id = case["id"].as_str().unwrap();
@@ -1666,6 +1668,88 @@ fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
         if admitted.contains(&id) {
             let snapshot = result
                 .unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/fixed-vertical-lr-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-vertical-lr-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — under the narrow vertical-lr profile this fixture
+    // was recorded for, or under the companion vertical-rl profile landed
+    // ahead of it. Rejected cases keep the explicit error — Chrome's rect is
+    // recorded for completeness but is not re-derived here.
+    let admitted = [
+        "translate-vertical-lr",
+        "scale-vertical-lr",
+        "rotate-right-angle-vertical-lr",
+        "matrix-identity-vertical-lr",
+        "vertical-rl-rejected",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            vec![element("div", fixed_css, Vec::new())],
+        );
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
             let chrome = case["rect"].as_array().unwrap();
             let rect = border(&snapshot, 2).transformed_bounds;
             for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
