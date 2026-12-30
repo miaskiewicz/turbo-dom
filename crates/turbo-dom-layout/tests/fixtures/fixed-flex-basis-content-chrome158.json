@@ -1,0 +1,985 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "fc715744ead0ddb38debd683ade7f0905e68c90c89b0deba719e1e15221c1c01",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "viewport": [
+    1024,
+    768
+  ],
+  "deviceScaleFactor": 1,
+  "fontFaceSha256": "d4f2b9e148059a15f014cb0f0b8fea8cd11bfa447dd483bedf1b0adc0e2ba799",
+  "cases": [
+    {
+      "index": 0,
+      "parent": {
+        "width": 300,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          300,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "parent": {
+        "width": 300,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "auto",
+          "content": "empty"
+        },
+        {
+          "basis": "auto",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          300,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "parent": {
+        "width": 300,
+        "height": 40,
+        "gap": 10
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          300,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            10,
+            0,
+            0,
+            40
+          ],
+          [
+            20,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "parent": {
+        "width": 400,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:Hello"
+        },
+        {
+          "basis": "content",
+          "content": "text:World"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          400,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            38.5625,
+            40
+          ],
+          [
+            38.5625,
+            0,
+            44.5,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "parent": {
+        "width": 600,
+        "height": 40,
+        "gap": 8
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:A"
+        },
+        {
+          "basis": "content",
+          "content": "text:BB"
+        },
+        {
+          "basis": "content",
+          "content": "text:CCC"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          600,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            11.046875,
+            40
+          ],
+          [
+            19.046875,
+            0,
+            20.9375,
+            40
+          ],
+          [
+            47.984375,
+            0,
+            35.0625,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "parent": {
+        "width": 400,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:Hello"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "text:World"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          400,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            38.5625,
+            40
+          ],
+          [
+            38.5625,
+            0,
+            0,
+            40
+          ],
+          [
+            38.5625,
+            0,
+            44.5,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 6,
+      "parent": {
+        "width": 500,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:ABCD"
+        },
+        {
+          "basis": "content",
+          "content": "box:50px"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          500,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            44.75,
+            40
+          ],
+          [
+            44.75,
+            0,
+            50,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "parent": {
+        "width": 400,
+        "height": 40,
+        "gap": 4
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          400,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            4,
+            0,
+            0,
+            40
+          ],
+          [
+            8,
+            0,
+            0,
+            40
+          ],
+          [
+            12,
+            0,
+            0,
+            40
+          ],
+          [
+            16,
+            0,
+            0,
+            40
+          ],
+          [
+            20,
+            0,
+            0,
+            40
+          ],
+          [
+            24,
+            0,
+            0,
+            40
+          ],
+          [
+            28,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 8,
+      "parent": {
+        "width": 800,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          800,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            0,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "parent": {
+        "width": 500,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:Left",
+          "grow": 1
+        },
+        {
+          "basis": "content",
+          "content": "text:Right",
+          "grow": 1
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          500,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            245.140625,
+            40
+          ],
+          [
+            245.140625,
+            0,
+            254.859375,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 10,
+      "parent": {
+        "width": 600,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:a",
+          "grow": 1
+        },
+        {
+          "basis": "content",
+          "content": "text:bb",
+          "grow": 1
+        },
+        {
+          "basis": "content",
+          "content": "text:ccc",
+          "grow": 1
+        },
+        {
+          "basis": "content",
+          "content": "text:dddd",
+          "grow": 1
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          600,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            135.1875,
+            40
+          ],
+          [
+            135.1875,
+            0,
+            145.796875,
+            40
+          ],
+          [
+            280.984375,
+            0,
+            153.625,
+            40
+          ],
+          [
+            434.609375,
+            0,
+            165.390625,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 11,
+      "parent": {
+        "width": 400,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:Pre Wrap",
+          "whiteSpace": "pre-wrap"
+        },
+        {
+          "basis": "content",
+          "content": "text:Normal Text",
+          "whiteSpace": "normal"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          400,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            69.828125,
+            40
+          ],
+          [
+            69.828125,
+            0,
+            91.625,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "parent": {
+        "width": 800,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:The quick brown fox"
+        },
+        {
+          "basis": "content",
+          "content": "text:jumps over the lazy dog"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          800,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            154.5,
+            40
+          ],
+          [
+            154.5,
+            0,
+            180.828125,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 13,
+      "parent": {
+        "width": 400,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "text:中文"
+        },
+        {
+          "basis": "content",
+          "content": "text:日本語"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          400,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            32.640625,
+            40
+          ],
+          [
+            32.640625,
+            0,
+            48.96875,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 14,
+      "parent": {
+        "width": 300,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "box:20px"
+        },
+        {
+          "basis": "content",
+          "content": "box:30px"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          300,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            20,
+            20
+          ],
+          [
+            20,
+            0,
+            30,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "index": 15,
+      "parent": {
+        "width": 500,
+        "height": 40,
+        "gap": 2
+      },
+      "items": [
+        {
+          "basis": "content",
+          "content": "empty"
+        },
+        {
+          "basis": "content",
+          "content": "text:X"
+        },
+        {
+          "basis": "content",
+          "content": "box:15px"
+        },
+        {
+          "basis": "content",
+          "content": "text:YY"
+        },
+        {
+          "basis": "content",
+          "content": "empty"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          500,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            0,
+            40
+          ],
+          [
+            2,
+            0,
+            10.921875,
+            40
+          ],
+          [
+            14.921875,
+            0,
+            15,
+            20
+          ],
+          [
+            31.921875,
+            0,
+            21.71875,
+            40
+          ],
+          [
+            55.640625,
+            0,
+            0,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "index": 16,
+      "parent": {
+        "width": 300,
+        "height": 40,
+        "gap": 0
+      },
+      "items": [
+        {
+          "basis": "auto",
+          "content": "text:Alpha"
+        },
+        {
+          "basis": "auto",
+          "content": "text:Beta"
+        }
+      ],
+      "rects": {
+        "parent": [
+          0,
+          0,
+          300,
+          40
+        ],
+        "items": [
+          [
+            0,
+            0,
+            43.15625,
+            40
+          ],
+          [
+            43.15625,
+            0,
+            34.09375,
+            40
+          ]
+        ]
+      }
+    }
+  ]
+}

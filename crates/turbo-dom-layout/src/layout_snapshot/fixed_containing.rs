@@ -2192,6 +2192,16 @@ fn safe_row_plain_item(child: &crate::style::StyledElement, wrap: bool) -> bool 
     probe
         .style
         .set("transform", "translate(0px,0px)".to_string());
+    // An empty content-basis child has no literal width/height; the downstream
+    // grid-item probe rejects the auto axis and the 0-px case, so stamp a
+    // placeholder 1x1 on the probe (the real sizes come from `(0, parent_h)`
+    // in `row_item_dimensions`) and drop the content basis so its presence
+    // doesn't itself trip the filter.
+    if empty_content_basis_child(child) {
+        probe.style.set("width", "1px".to_string());
+        probe.style.set("height", "1px".to_string());
+        probe.style.remove("flex-basis");
+    }
     if !strip_admitted_flex_order(&mut probe) {
         return false;
     }
@@ -2227,18 +2237,58 @@ fn row_item_visibility_safe(style: &ComputedStyle) -> bool {
 }
 
 fn row_item_dimensions(child: &crate::style::StyledElement) -> Option<(f32, f32)> {
-    if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
-        || child.style.get("-internal-column-flex-variable").is_some()
-        || child.style.get("flex").is_some()
-    {
+    if !row_item_shape_safe(child) {
         return None;
+    }
+    // Empty content-basis children (flex-basis: content or flex-basis: auto with
+    // auto width, no children/text) resolve to a zero main-size basis stretched
+    // to the parent height (Chrome 158 renders them at 0 x parent_height when
+    // the row owner itself has a definite cross axis). The parent's height
+    // literal is already proven by `safe_row_parent_count`.
+    if empty_content_basis_child(child) {
+        return Some((0.0, 0.0));
     }
     let w = child.style.get("width").and_then(grid_literal_px)?;
     let h = child.style.get("height").and_then(grid_literal_px)?;
-    if !row_axis_aligned(w) || !row_axis_aligned(h) || !row_item_visibility_safe(&child.style) {
-        return None;
+    (row_axis_aligned(w) && row_axis_aligned(h)).then_some((w, h))
+}
+
+fn row_item_shape_safe(child: &crate::style::StyledElement) -> bool {
+    matches!(&child.tag, crate::Tag::Html(name) if name == "div")
+        && child.style.get("-internal-column-flex-variable").is_none()
+        && child.style.get("flex").is_none()
+        && row_item_visibility_safe(&child.style)
+}
+
+// A child whose intrinsic main size is zero without any shaping work: no
+// element children, no text children, auto width, and either `flex-basis:
+// content` or `flex-basis: auto` (with the auto width meaning the basis
+// resolves from the empty content, which is 0).
+fn empty_content_basis_child(child: &crate::style::StyledElement) -> bool {
+    if !child.children.is_empty() {
+        return false;
     }
-    Some((w, h))
+    let width_is_auto = child
+        .style
+        .get("width")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("auto"));
+    let height_is_auto = child
+        .style
+        .get("height")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("auto"));
+    if !(width_is_auto && height_is_auto) {
+        return false;
+    }
+    match child.style.get("flex-basis") {
+        Some(v) if css_whitespace_only(v) => {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "content" | "auto"
+            )
+        }
+        None => true,
+        _ => false,
+    }
 }
 
 fn row_item_sizes(element: &crate::style::StyledElement, wrap: bool) -> Option<Vec<(f32, f32)>> {
@@ -2701,11 +2751,23 @@ fn percentage_row_basis(value: &str, parent_width: Option<f32>) -> Option<f32> {
         .then_some(used)
 }
 
-fn literal_flex_basis(style: &ComputedStyle, width: f32, parent_width: Option<f32>) -> Option<f32> {
+fn literal_flex_basis(
+    style: &ComputedStyle,
+    width: f32,
+    parent_width: Option<f32>,
+    empty_content: bool,
+) -> Option<f32> {
     match style.get("flex-basis") {
         None => Some(width),
         Some(value) if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") => {
             Some(width)
+        }
+        Some(value)
+            if empty_content
+                && css_whitespace_only(value)
+                && value.trim().eq_ignore_ascii_case("content") =>
+        {
+            Some(0.0)
         }
         Some(value) if zero_percentage(value) => Some(0.0),
         Some(value) if finite_nonnegative_px(value) => {
@@ -2744,7 +2806,12 @@ fn literal_flex_inputs(
         }
         grows.push(literal_flex_factor(&child.style, "flex-grow", 0.0)?);
         shrinks.push(literal_flex_factor(&child.style, "flex-shrink", 1.0)?);
-        let basis = literal_flex_basis(&child.style, *width, parent_width)?;
+        let basis = literal_flex_basis(
+            &child.style,
+            *width,
+            parent_width,
+            empty_content_basis_child(child),
+        )?;
         flex_sizes.push(f64::from(basis));
     }
     Some((flex_sizes, grows, shrinks))
@@ -7551,12 +7618,20 @@ mod tests {
             Some(0.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0, None),
+            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0, None, false),
             Some(20.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0, None),
+            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0, None, false),
             Some(0.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "content")]), 0.0, None, true),
+            Some(0.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "content")]), 0.0, None, false),
+            None
         );
         for value in ["4097px", "0.01px", "1%", "-1px"] {
             assert_eq!(
@@ -7570,7 +7645,7 @@ mod tests {
             Some(16.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0, None),
+            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0, None, false),
             None
         );
     }
