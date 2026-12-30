@@ -6,6 +6,7 @@
   "scripts/svg-textpath-curves-chrome-control.mjs": "4ea7f2b2213b5664d49d5aa8ec86ed8887795d881ea340dad7bba7a5aa426278",
   "scripts/svg-path-length-chrome-control.mjs": "b276a50ad3ec4a9a93f21d9b2a90b93d710907944233e831c767c31912029d81",
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",
+  "scripts/canvas-composite-op-chrome-control.mjs": "b501d78ffe304aea4ef85a5966f89a20769df66a2fcbaf55204ab319ceadba57",
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
   "scripts/canvas-pattern-arb-rotation-chrome-control.mjs": "e1996f1abd05e2b7ac800ea185294cf30d1d9a3263af962c90cddbef9edef38a",
   "scripts/canvas-pattern-nonuniform-scale-chrome-control.mjs": "eeff63871ecf406829a5c74e831e719a3f81e5c4f744563713958f18e7ad5872",
