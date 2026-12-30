@@ -198,5 +198,6 @@
   "scripts/flat3d-old-depth-cases-chrome-control.mjs": "6692da8a97ed9f62b24b29ef48ffa975c23f92357f99132695b411fa094fb974",
   "scripts/flat3d-absolute-world-chrome-control.mjs": "218e168c313a101e824f79896e6623abffdcb105817a5260f8fa098cf26cddc4",
   "scripts/png-short-palette-chrome-control.mjs": "7716f0754ea3f976825ebcf2ed31782010381cc09139bfb65269bbd52fbff466",
-  "scripts/svg-tspan-source-mapping-chrome-control.mjs": "f9a2c31128b4b6f51daee345f7c1b14b79a18c06d1fac41f61d78e3e0fa016fe"
+  "scripts/svg-tspan-source-mapping-chrome-control.mjs": "f9a2c31128b4b6f51daee345f7c1b14b79a18c06d1fac41f61d78e3e0fa016fe",
+  "scripts/dialog-modal-top-layer-chrome-control.mjs": "82c053da22ad47f0babc3de096456215de85f532adc56e1102eb63d0afa8f734"
 }

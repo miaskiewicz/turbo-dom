@@ -6410,3 +6410,111 @@ fn canvas_draw_source_real_child_video_and_image_require_a_trusted_principal() {
 #[cfg(feature = "host-internals")]
 #[path = "event_host_contract_tests.rs"]
 mod event_host;
+
+/// `showModal()` / `close()` / `remove()` mirror into the rtdom modal-dialog
+/// chronology (`Tree::modal_dialog_stack`, miaskiewicz/turbo-dom#670). This
+/// proves the host's own showModal binding records open order and carries it
+/// through a close + reopen so a later consumer (layout, `LayoutSnapshot`,
+/// turbo-surf) can tell "dialog B is in front of dialog A" from the native tree.
+#[test]
+fn show_modal_mirrors_the_dialog_into_the_rtdom_modal_chronology_stack() {
+    with_page(
+        "<!doctype html><dialog id=a></dialog><dialog id=b></dialog>",
+        |scope| {
+            eval(scope, "document.querySelector('#a').showModal()");
+            eval(scope, "document.querySelector('#b').showModal()");
+            DOM.with(|dom| {
+                let dom = dom.borrow();
+                let dom = dom.as_ref().unwrap();
+                let stack = dom.tree.modal_dialog_stack();
+                assert_eq!(
+                    stack.len(),
+                    2,
+                    "both opened dialogs must sit in the stack"
+                );
+                let (a_handle, a_seq) = stack[0];
+                let (b_handle, b_seq) = stack[1];
+                assert!(a_seq < b_seq, "chronology must be strictly monotonic");
+                assert_eq!(
+                    dom.tree.get_attribute(a_handle, "id").as_deref(),
+                    Some("a")
+                );
+                assert_eq!(
+                    dom.tree.get_attribute(b_handle, "id").as_deref(),
+                    Some("b")
+                );
+                assert_eq!(dom.tree.top_modal_dialog(), Some(b_handle));
+            });
+            // Close A — B's sequence stays as it was, so chronology survives.
+            eval(scope, "document.querySelector('#a').close()");
+            let b_seq_after_close = DOM.with(|dom| {
+                let dom = dom.borrow();
+                let dom = dom.as_ref().unwrap();
+                let stack = dom.tree.modal_dialog_stack();
+                assert_eq!(stack.len(), 1, "only B remains after closing A");
+                let (handle, seq) = stack[0];
+                assert_eq!(dom.tree.get_attribute(handle, "id").as_deref(), Some("b"));
+                seq
+            });
+            // Reopen A — its new sequence must be strictly greater than B's.
+            eval(scope, "document.querySelector('#a').showModal()");
+            DOM.with(|dom| {
+                let dom = dom.borrow();
+                let dom = dom.as_ref().unwrap();
+                let stack = dom.tree.modal_dialog_stack();
+                assert_eq!(stack.len(), 2, "A reopened on top of B");
+                let (b_handle, b_seq) = stack[0];
+                let (a_handle, a_seq) = stack[1];
+                assert_eq!(
+                    dom.tree.get_attribute(b_handle, "id").as_deref(),
+                    Some("b")
+                );
+                assert_eq!(
+                    dom.tree.get_attribute(a_handle, "id").as_deref(),
+                    Some("a")
+                );
+                assert_eq!(b_seq, b_seq_after_close, "B keeps its original sequence");
+                assert!(
+                    a_seq > b_seq,
+                    "a reopened dialog gets a strictly greater sequence"
+                );
+            });
+            // remove() pops a modal from the chronology stack too.
+            eval(scope, "document.querySelector('#a').remove()");
+            DOM.with(|dom| {
+                let dom = dom.borrow();
+                let dom = dom.as_ref().unwrap();
+                let ids: Vec<Option<String>> = dom
+                    .tree
+                    .modal_dialog_stack()
+                    .iter()
+                    .map(|&(h, _)| dom.tree.get_attribute(h, "id").map(|v| v.to_string()))
+                    .collect();
+                assert_eq!(ids, vec![Some("b".to_string())]);
+            });
+        },
+    );
+}
+
+/// `.show()` is a non-modal dialog opening: it must NOT appear in the modal-dialog
+/// chronology stack. A popover opening likewise stays out of this typed surface
+/// (miaskiewicz/turbo-dom#670 leaves other typed top-layer surfaces explicit-unknown).
+#[test]
+fn non_modal_show_and_popover_stay_out_of_the_modal_chronology_stack() {
+    with_page(
+        "<!doctype html><dialog id=a></dialog><div id=p popover=auto></div>",
+        |scope| {
+            eval(scope, "document.querySelector('#a').show()");
+            eval(scope, "document.querySelector('#p').showPopover()");
+            DOM.with(|dom| {
+                let dom = dom.borrow();
+                let dom = dom.as_ref().unwrap();
+                assert!(
+                    dom.tree.modal_dialog_stack().is_empty(),
+                    "neither .show() nor a popover should enter the modal-dialog stack"
+                );
+                assert_eq!(dom.tree.top_modal_dialog(), None);
+            });
+        },
+    );
+}

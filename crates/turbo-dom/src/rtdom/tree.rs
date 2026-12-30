@@ -592,6 +592,8 @@ mod custom_element_state;
 mod fullscreen_state;
 #[path = "hover_state.rs"]
 mod hover_state;
+#[path = "modal_dialog_state.rs"]
+mod modal_dialog_state;
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
 
@@ -696,6 +698,14 @@ pub struct Tree {
     fullscreen_stack: Vec<Handle>,
     /// The embedder-reported native hover chain (`hover_state.rs`, turbo-dom#597).
     hover_chain: Vec<Handle>,
+    /// The host-attested modal-dialog stack with chronology
+    /// (`modal_dialog_state.rs`, miaskiewicz/turbo-dom#670). Bottom first; each
+    /// entry pairs the dialog with the monotonic `sequence` it got on `showModal`.
+    modal_dialog_stack: Vec<(Handle, u64)>,
+    /// Next `sequence` the modal-dialog stack hands out. Strictly monotonic over the
+    /// lifetime of the document, never reset by `pop`/`clear`, so later pushes stay
+    /// provably above earlier ones even once the earlier ones close.
+    next_modal_dialog_sequence: u64,
 }
 
 /// The boolean IDL form-state properties whose selector semantics can diverge from the
@@ -875,6 +885,8 @@ impl Tree {
             custom_element_states: FxHashMap::default(),
             fullscreen_stack: Vec::new(),
             hover_chain: Vec::new(),
+            modal_dialog_stack: Vec::new(),
+            next_modal_dialog_sequence: 0,
         }
     }
 

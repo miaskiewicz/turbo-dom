@@ -628,6 +628,17 @@ fn snapshot_with_optional_layers<T>(
     if capture_paint {
         snapshot.capture_paint_metadata(&styled, &capture.identities, inputs.width);
     }
+    // The host-attested modal-dialog stack with chronology (#670): snapshot it
+    // once from the live tree so a later mutation never silently moves it.
+    snapshot.set_modal_dialog_stack(
+        style
+            .tree
+            .tree
+            .modal_dialog_stack()
+            .iter()
+            .map(|&(handle, seq)| (source_id(style.tree.document, handle), seq))
+            .collect(),
+    );
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     snapshot.set_svg_text_simple(svg_text::collect(
         style,
@@ -707,6 +718,8 @@ mod flex_forced_minimum_probe_tests;
 mod flex_intrinsic_wpt_tests;
 #[cfg(test)]
 mod list_marker_chrome_tests;
+#[cfg(test)]
+mod modal_dialog_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]

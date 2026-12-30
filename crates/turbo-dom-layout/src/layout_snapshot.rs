@@ -302,6 +302,12 @@ pub struct LayoutSnapshot {
     list_markers: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
+    /// The host-attested modal-dialog top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670). Each entry pairs a dialog's
+    /// `SourceId` with the monotonic sequence it got on `showModal`, preserved
+    /// across later tree mutations. Empty unless the capture path plumbs it from
+    /// the live `Tree`.
+    modal_dialog_stack: Vec<(SourceId, u64)>,
 }
 
 impl LayoutSnapshot {
@@ -376,6 +382,27 @@ impl LayoutSnapshot {
         source: SourceId,
     ) -> Option<&(NodeId, crate::layout::sticky::StickyConstraint)> {
         self.sticky.get(&source)
+    }
+
+    /// The host-attested modal-dialog top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670). Later entries sit above earlier
+    /// ones; a `close()` of an earlier entry does not renumber the later ones,
+    /// so "dialog B is in front of dialog A" is provable from this stack alone.
+    /// Captured only on live-tree paths that plumb it from the native `Tree`;
+    /// static/styled-tree snapshots see an empty stack.
+    #[must_use]
+    pub fn modal_dialog_stack(&self) -> &[(SourceId, u64)] {
+        &self.modal_dialog_stack
+    }
+
+    /// The topmost modal dialog in the capture, if any.
+    #[must_use]
+    pub fn top_modal_dialog(&self) -> Option<SourceId> {
+        self.modal_dialog_stack.last().map(|&(id, _)| id)
+    }
+
+    pub(crate) fn set_modal_dialog_stack(&mut self, stack: Vec<(SourceId, u64)>) {
+        self.modal_dialog_stack = stack;
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -1338,6 +1365,7 @@ fn capture_styled_with_plan(
         unsupported_inline_sources,
         list_markers,
         sticky,
+        modal_dialog_stack: Vec::new(),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
