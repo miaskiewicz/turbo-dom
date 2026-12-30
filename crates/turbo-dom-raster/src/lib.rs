@@ -212,8 +212,9 @@ pub fn canvas_ops_rgba_with_fonts(
 }
 
 pub use paint_canvas::{
-    canvas_conic_gradient_rgba, canvas_conic_gradient_rgba_with, conic_gradient_sample,
-    CanvasConicGradient,
+    canvas_conic_gradient_rgba, canvas_conic_gradient_rgba_with, canvas_filter_chain,
+    conic_gradient_sample, parse_canvas_filter_chain, CanvasConicGradient, CanvasFilter,
+    Rgba8Buffer,
 };
 /// Chrome's maximum canvas area (268,435,456 pixels: 16384 x 16384, 32768 x 8192). A larger
 /// canvas is blank in Chrome (`toDataURL()` is `data:,`); replaying it would allocate

@@ -1470,6 +1470,300 @@ mod canvas_subpixel_text {
     }
 }
 
+/// A tightly packed, straight-alpha RGBA8 buffer (one byte per channel, row-major,
+/// top-left origin) — the byte layout `getImageData` returns for a 2D canvas.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rgba8Buffer {
+    pub width: u32,
+    pub height: u32,
+    pub data: Vec<u8>,
+}
+
+/// One admitted filter from `ctx.filter`. Chrome 158 resolves each to a Skia
+/// primitive and composes the chain in authored order; the raster matches
+/// byte-for-byte within f32 precision (see [`canvas_filter_chain`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CanvasFilter {
+    /// `grayscale(amount)` — `SkColorMatrix` lerping identity ↔ luminance.
+    Grayscale(f32),
+    /// `saturate(amount)` — `SkColorMatrix` saturation scale (unbounded).
+    Saturate(f32),
+    /// `hue-rotate(angle)` — `SkColorMatrix` hue rotation; stored in radians.
+    HueRotate(f32),
+    /// `opacity(amount)` — Chrome's `saveLayerAlpha(uint8(amount*255))`.
+    Opacity(f32),
+    /// `brightness(amount)` — component-transfer `C' = amount*C`.
+    Brightness(f32),
+    /// `contrast(amount)` — component-transfer `C' = amount*C + (1-amount)*0.5`.
+    Contrast(f32),
+}
+
+/// Parse a space-separated `ctx.filter` string into a filter list. Returns
+/// `None` — reject the whole string — if any token is `blur()`,
+/// `drop-shadow()`, `invert()`, `sepia()`, or an unknown filter function.
+/// `blur` and `drop-shadow` route through Chrome's Skia blur with a sigma →
+/// box-filter approximation whose kernel size depends on build-time tuning;
+/// `invert`/`sepia` carry per-byte f32 drift in Chrome 158's `SkColorMatrix`
+/// pipeline at specific bytes that makes byte-exact admission unreliable.
+#[must_use]
+pub fn parse_canvas_filter_chain(s: &str) -> Option<Vec<CanvasFilter>> {
+    let trimmed = s.trim();
+    if trimmed.is_empty() || trimmed == "none" {
+        return Some(Vec::new());
+    }
+    let mut out = Vec::new();
+    let mut rest = trimmed.as_bytes();
+    loop {
+        rest = skip_ascii_whitespace(rest);
+        if rest.is_empty() {
+            return Some(out);
+        }
+        let (filter, tail) = parse_next_filter(rest)?;
+        out.push(filter);
+        rest = tail;
+    }
+}
+
+fn parse_next_filter(rest: &[u8]) -> Option<(CanvasFilter, &[u8])> {
+    let paren = rest.iter().position(|&b| b == b'(')?;
+    let name = std::str::from_utf8(&rest[..paren]).ok()?.trim();
+    let after_open = &rest[paren + 1..];
+    let close = after_open.iter().position(|&b| b == b')')?;
+    let arg = std::str::from_utf8(&after_open[..close]).ok()?.trim();
+    Some((parse_filter_function(name, arg)?, &after_open[close + 1..]))
+}
+
+fn skip_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
+    while let Some((&b, tail)) = bytes.split_first() {
+        if !b.is_ascii_whitespace() {
+            break;
+        }
+        bytes = tail;
+    }
+    bytes
+}
+
+fn parse_filter_function(name: &str, arg: &str) -> Option<CanvasFilter> {
+    match name {
+        "grayscale" => Some(CanvasFilter::Grayscale(parse_amount_01(arg)?)),
+        "saturate" => Some(CanvasFilter::Saturate(parse_amount_nonnegative(arg)?)),
+        "hue-rotate" => Some(CanvasFilter::HueRotate(parse_angle_rad(arg)?)),
+        "opacity" => Some(CanvasFilter::Opacity(parse_amount_01(arg)?)),
+        "brightness" => Some(CanvasFilter::Brightness(parse_amount_nonnegative(arg)?)),
+        "contrast" => Some(CanvasFilter::Contrast(parse_amount_nonnegative(arg)?)),
+        _ => None,
+    }
+}
+
+fn parse_amount_01(arg: &str) -> Option<f32> {
+    let v = parse_amount_scalar(arg)?;
+    if v.is_finite() {
+        Some(v.clamp(0.0, 1.0))
+    } else {
+        None
+    }
+}
+
+fn parse_amount_nonnegative(arg: &str) -> Option<f32> {
+    let v = parse_amount_scalar(arg)?;
+    if v.is_finite() && v >= 0.0 {
+        Some(v)
+    } else {
+        None
+    }
+}
+
+fn parse_amount_scalar(arg: &str) -> Option<f32> {
+    let arg = arg.trim();
+    if let Some(num) = arg.strip_suffix('%') {
+        let v: f32 = num.trim().parse().ok()?;
+        Some(v / 100.0)
+    } else {
+        arg.parse().ok()
+    }
+}
+
+fn parse_angle_rad(arg: &str) -> Option<f32> {
+    let arg = arg.trim();
+    if arg.is_empty() {
+        return Some(0.0);
+    }
+    if let Some(num) = arg.strip_suffix("deg") {
+        let v: f32 = num.trim().parse().ok()?;
+        return Some(v.to_radians());
+    }
+    if let Some(num) = arg.strip_suffix("rad") {
+        return num.trim().parse().ok();
+    }
+    // A bare number is only valid as the literal "0" (CSS angles need a unit).
+    if arg == "0" {
+        Some(0.0)
+    } else {
+        None
+    }
+}
+
+/// Apply a chain of admitted canvas filters to `input` in authored order, matching
+/// Chrome 158's `ctx.filter` pipeline byte-for-byte on the admitted surface. Each
+/// filter runs on the 8-bit intermediate from the previous step, so filters
+/// quantize independently (Chrome does not compose the chain into one `SkColorMatrix`).
+#[must_use]
+pub fn canvas_filter_chain(input: &Rgba8Buffer, filters: &[CanvasFilter]) -> Rgba8Buffer {
+    let mut buf = Rgba8Buffer {
+        width: input.width,
+        height: input.height,
+        data: input.data.clone(),
+    };
+    for &filter in filters {
+        apply_canvas_filter(&mut buf, filter);
+    }
+    buf
+}
+
+fn apply_canvas_filter(buf: &mut Rgba8Buffer, filter: CanvasFilter) {
+    match filter {
+        CanvasFilter::Grayscale(a) => apply_color_matrix(buf, grayscale_matrix(a)),
+        CanvasFilter::Saturate(a) => apply_color_matrix(buf, saturate_matrix(a)),
+        CanvasFilter::HueRotate(r) => apply_color_matrix(buf, hue_rotate_matrix(r)),
+        CanvasFilter::Opacity(a) => apply_opacity(buf, a),
+        CanvasFilter::Brightness(a) => apply_component_transfer(buf, a, 0.0),
+        CanvasFilter::Contrast(a) => apply_component_transfer(buf, a, (1.0 - a) * 0.5),
+    }
+}
+
+/// Apply a Skia 4×5 color matrix to every pixel in `buf`. Chrome stores each byte
+/// via `to_unorm(v, 255) = trunc(clamp01(v) * 255 + 0.5)` (round-half-up).
+fn apply_color_matrix(buf: &mut Rgba8Buffer, m: [f32; 20]) {
+    let (pixels, _) = buf.data.as_chunks_mut::<4>();
+    for px in pixels {
+        let inputs = [
+            f32::from(px[0]) / 255.0,
+            f32::from(px[1]) / 255.0,
+            f32::from(px[2]) / 255.0,
+            f32::from(px[3]) / 255.0,
+        ];
+        for (i, out) in px.iter_mut().enumerate() {
+            let row = i * 5;
+            let v = m[row] * inputs[0]
+                + m[row + 1] * inputs[1]
+                + m[row + 2] * inputs[2]
+                + m[row + 3] * inputs[3]
+                + m[row + 4];
+            *out = quantize_half_up(v);
+        }
+    }
+}
+
+/// Apply a per-channel linear transfer `C' = slope*C + intercept` (brightness,
+/// contrast). Chrome's component-transfer LUT quantizes via `(uint8)(v * 255)` —
+/// floor, matching the C++ cast after `clamp01`. Alpha is identity.
+fn apply_component_transfer(buf: &mut Rgba8Buffer, slope: f32, intercept: f32) {
+    let (pixels, _) = buf.data.as_chunks_mut::<4>();
+    for px in pixels {
+        for byte in &mut px[..3] {
+            let c = f32::from(*byte) / 255.0;
+            let v = (slope * c + intercept).clamp(0.0, 1.0);
+            *byte = quantize_trunc(v);
+        }
+    }
+}
+
+/// Chrome's opacity path: `alpha_u8 = (uint8)(amount * 255)` (truncation) feeds
+/// `saveLayerAlpha`, which scales the source premul via Skia's `SkDiv255Round`
+/// and the canvas readback unpremuls with the standard integer formula.
+fn apply_opacity(buf: &mut Rgba8Buffer, amount: f32) {
+    let alpha_u8 = (amount.clamp(0.0, 1.0) * 255.0) as u32;
+    let (pixels, _) = buf.data.as_chunks_mut::<4>();
+    for px in pixels {
+        let a = u32::from(px[3]);
+        let premul = [
+            sk_div255_round(u32::from(px[0]) * a),
+            sk_div255_round(u32::from(px[1]) * a),
+            sk_div255_round(u32::from(px[2]) * a),
+            a,
+        ];
+        let scaled = [
+            sk_div255_round(premul[0] * alpha_u8),
+            sk_div255_round(premul[1] * alpha_u8),
+            sk_div255_round(premul[2] * alpha_u8),
+            sk_div255_round(premul[3] * alpha_u8),
+        ];
+        write_unpremul(px, scaled);
+    }
+}
+
+fn write_unpremul(px: &mut [u8; 4], premul: [u32; 4]) {
+    let a = premul[3];
+    if a == 0 {
+        *px = [0, 0, 0, 0];
+        return;
+    }
+    px[0] = unpremul_round(premul[0], a) as u8;
+    px[1] = unpremul_round(premul[1], a) as u8;
+    px[2] = unpremul_round(premul[2], a) as u8;
+    px[3] = a as u8;
+}
+
+// Skia's `SkDiv255Round(x) = (x + 128 + (x >> 8)) >> 8` — the fixed-point
+// approximation of `round(x / 255)` used throughout the raster pipeline.
+fn sk_div255_round(x: u32) -> u32 {
+    (x * 257 + 32768) >> 16
+}
+
+// Canvas `getImageData` unpremul: `round((premul * 255 + alpha/2) / alpha)`
+// clamped to `[0, 255]`.
+fn unpremul_round(premul: u32, alpha: u32) -> u32 {
+    ((premul * 255 + alpha / 2) / alpha).min(255)
+}
+
+fn quantize_half_up(v: f32) -> u8 {
+    (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+}
+
+fn quantize_trunc(v: f32) -> u8 {
+    (v.clamp(0.0, 1.0) * 255.0) as u8
+}
+
+fn grayscale_matrix(amount: f32) -> [f32; 20] {
+    let inv = 1.0 - amount.clamp(0.0, 1.0);
+    [
+        0.2126 + 0.7874 * inv, 0.7152 - 0.7152 * inv, 0.0722 - 0.0722 * inv, 0.0, 0.0,
+        0.2126 - 0.2126 * inv, 0.7152 + 0.2848 * inv, 0.0722 - 0.0722 * inv, 0.0, 0.0,
+        0.2126 - 0.2126 * inv, 0.7152 - 0.7152 * inv, 0.0722 + 0.9278 * inv, 0.0, 0.0,
+        0.0, 0.0, 0.0, 1.0, 0.0,
+    ]
+}
+
+fn saturate_matrix(amount: f32) -> [f32; 20] {
+    let a = amount.max(0.0);
+    [
+        0.213 + 0.787 * a, 0.715 - 0.715 * a, 0.072 - 0.072 * a, 0.0, 0.0,
+        0.213 - 0.213 * a, 0.715 + 0.285 * a, 0.072 - 0.072 * a, 0.0, 0.0,
+        0.213 - 0.213 * a, 0.715 - 0.715 * a, 0.072 + 0.928 * a, 0.0, 0.0,
+        0.0, 0.0, 0.0, 1.0, 0.0,
+    ]
+}
+
+fn hue_rotate_matrix(rad: f32) -> [f32; 20] {
+    let c = rad.cos();
+    let s = rad.sin();
+    [
+        0.213 + c * 0.787 - s * 0.213,
+        0.715 - c * 0.715 - s * 0.715,
+        0.072 - c * 0.072 + s * 0.928,
+        0.0, 0.0,
+        0.213 - c * 0.213 + s * 0.143,
+        0.715 + c * 0.285 + s * 0.140,
+        0.072 - c * 0.072 - s * 0.283,
+        0.0, 0.0,
+        0.213 - c * 0.213 - s * 0.787,
+        0.715 - c * 0.715 + s * 0.715,
+        0.072 + c * 0.928 + s * 0.072,
+        0.0, 0.0,
+        0.0, 0.0, 0.0, 1.0, 0.0,
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
