@@ -42,60 +42,57 @@ pub(super) struct StraightPath {
 /// relative commands, additional `L` segments, cubic / arc / quadratic /
 /// smooth commands, or malformed input). The parser rejects a zero-length
 /// segment so the tangent is always well defined.
+fn advance_path_command(
+    first: char,
+    command: Option<char>,
+    numbers_len: usize,
+) -> Option<(char, bool)> {
+    match first {
+        'M' if command.is_none() => Some(('M', false)),
+        'L' if command == Some('M') && numbers_len == 2 => Some(('L', false)),
+        'Z' | 'z' if command == Some('L') && numbers_len == 4 => Some(('Z', true)),
+        _ => None,
+    }
+}
+
+fn parse_path_token(
+    token: &str,
+    command: &mut Option<char>,
+    numbers: &mut Vec<f64>,
+    closed: &mut bool,
+) -> Option<()> {
+    if *closed {
+        return None;
+    }
+    let first = token.chars().next()?;
+    if first.is_ascii_alphabetic() {
+        if token.len() != 1 {
+            return None;
+        }
+        let (next_command, newly_closed) = advance_path_command(first, *command, numbers.len())?;
+        *command = Some(next_command);
+        *closed = newly_closed;
+        return Some(());
+    }
+    let value: f64 = token.parse().ok()?;
+    if !value.is_finite() {
+        return None;
+    }
+    numbers.push(value);
+    (numbers.len() <= 4).then_some(())
+}
+
 pub(super) fn parse_path_d_straight(raw: &str) -> Option<StraightPath> {
-    let mut tokens = raw.split(|c: char| c.is_ascii_whitespace() || c == ',');
     let mut command: Option<char> = None;
     let mut numbers: Vec<f64> = Vec::new();
     let mut closed = false;
-    for token in tokens.by_ref() {
+    for token in raw.split(|c: char| c.is_ascii_whitespace() || c == ',') {
         if token.is_empty() {
             continue;
         }
-        if closed {
-            return None;
-        }
-        let first = token.chars().next()?;
-        if first.is_ascii_alphabetic() {
-            if token.len() != 1 {
-                return None;
-            }
-            match first {
-                'M' => {
-                    if command.is_some() {
-                        return None;
-                    }
-                    command = Some('M');
-                }
-                'L' => {
-                    if command != Some('M') || numbers.len() != 2 {
-                        return None;
-                    }
-                    command = Some('L');
-                }
-                'Z' | 'z' => {
-                    if command != Some('L') || numbers.len() != 4 {
-                        return None;
-                    }
-                    closed = true;
-                    command = Some('Z');
-                }
-                _ => return None,
-            }
-            continue;
-        }
-        let value: f64 = token.parse().ok()?;
-        if !value.is_finite() {
-            return None;
-        }
-        numbers.push(value);
-        if numbers.len() > 4 {
-            return None;
-        }
+        parse_path_token(token, &mut command, &mut numbers, &mut closed)?;
     }
-    if numbers.len() != 4 {
-        return None;
-    }
-    if !matches!(command, Some('L' | 'Z')) {
+    if numbers.len() != 4 || !matches!(command, Some('L' | 'Z')) {
         return None;
     }
     let dx = numbers[2] - numbers[0];
@@ -252,6 +249,43 @@ fn text_source<'a>(
 /// Returns `None` when the path, `startOffset`, textPath attributes or the
 /// horizontal simple geometry declines the input.
 #[allow(clippy::too_many_arguments)]
+fn text_element_attrs_admit(text: &StyledElement) -> bool {
+    // Chrome ignores the parent `<text>`'s `x` / `y` when the only child is
+    // a `<textPath>`; still, we reject text with any attribute other than
+    // the admitted set so unknown presentation attributes do not slip
+    // through unchecked.
+    const ADMITTED: &[&str] = &["id", "class", "style", "fill", "stroke", "x", "y"];
+    text.attrs
+        .iter()
+        .all(|attr| ADMITTED.contains(&attr.name.as_str()))
+}
+
+fn resolve_start_offset(textpath: &StyledElement, length: f64) -> Option<f64> {
+    Some(match textpath_start_offset(textpath)? {
+        StartOffset::Number(value) => value,
+        StartOffset::Percent(percent) => percent / 100.0 * length,
+    })
+}
+
+fn resolve_textpath_path(tree: &Tree, textpath: &StyledElement) -> Option<StraightPath> {
+    let href = textpath_href(textpath)?;
+    let path_handle = resolve_href(tree, &href)?;
+    let path_d = path_attr(tree, path_handle, "d")?;
+    parse_path_d_straight(&path_d)
+}
+
+fn textpath_geometry_for_sources(
+    textpath: &StyledElement,
+    face: &FontFace,
+    size: f32,
+    document: u32,
+    original_text: &HashMap<SourceId, Vec<u16>>,
+) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
+    let sources = collect_textpath_sources(textpath, document, original_text)?;
+    let map = SvgTextSourceMap::new(&sources).ok()?;
+    map.simple_geometry_and_hit_ends(face, size, 0.0, 0.0).ok()?
+}
+
 pub(super) fn textpath_run(
     tree: &Tree,
     text: &StyledElement,
@@ -261,32 +295,13 @@ pub(super) fn textpath_run(
     document: u32,
     original_text: &HashMap<SourceId, Vec<u16>>,
 ) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
-    // The parent `<text>`'s `x` / `y` are ignored by Chrome when the only
-    // child is a `<textPath>`; still, we reject text with any attribute
-    // other than the admitted set so unknown presentation attributes do not
-    // slip through unchecked.
-    let admitted_text_attrs = ["id", "class", "style", "fill", "stroke", "x", "y"];
-    if text
-        .attrs
-        .iter()
-        .any(|attr| !admitted_text_attrs.contains(&attr.name.as_str()))
-    {
+    if !text_element_attrs_admit(text) || !textpath_attrs_admit(textpath) {
         return None;
     }
-    if !textpath_attrs_admit(textpath) {
-        return None;
-    }
-    let href = textpath_href(textpath)?;
-    let path_handle = resolve_href(tree, &href)?;
-    let path_d = path_attr(tree, path_handle, "d")?;
-    let straight = parse_path_d_straight(&path_d)?;
-    let start_offset = match textpath_start_offset(textpath)? {
-        StartOffset::Number(value) => value,
-        StartOffset::Percent(percent) => percent / 100.0 * straight.length,
-    };
-    let sources = collect_textpath_sources(textpath, document, original_text)?;
-    let map = SvgTextSourceMap::new(&sources).ok()?;
-    let (mut geometry, hit_ends) = map.simple_geometry_and_hit_ends(face, size, 0.0, 0.0).ok()??;
+    let straight = resolve_textpath_path(tree, textpath)?;
+    let start_offset = resolve_start_offset(textpath, straight.length)?;
+    let (mut geometry, hit_ends) =
+        textpath_geometry_for_sources(textpath, face, size, document, original_text)?;
     geometry.transform = Some(path_transform(&straight, start_offset));
     Some((geometry, hit_ends))
 }
