@@ -1,0 +1,498 @@
+{
+  "browser": "158.0.8127.88",
+  "offline": true,
+  "casesSha256": "a962c4ff7ff35bdd0438418f72bb9a8af7259b4d29f1da1a8547da52efabfc10",
+  "collectorSha256": "7f30a936c8d5fd49f7f74562f9d8ff7472d291e21b1fa13f70523e5bc1c8716c",
+  "rows": [
+    {
+      "id": "plain-no-aria",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": false
+        },
+        {
+          "sid": 2,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "id": "self-aria-disabled-true",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "self-aria-disabled-false",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": "false",
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "id": "parent-aria-disabled-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "two-level-ancestor-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "div",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": false
+        },
+        {
+          "sid": 3,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "three-level-deep-propagates",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "main",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "div",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 4,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": false
+        },
+        {
+          "sid": 3,
+          "disabled": false
+        },
+        {
+          "sid": 4,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "aria-disabled-false-resets-middle",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "div",
+          "role": null,
+          "selfAriaDisabled": "false",
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": false
+        },
+        {
+          "sid": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "id": "aria-disabled-false-on-leaf-resets",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": "false",
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "id": "aria-disabled-true-on-leaf-only",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 2,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": false
+        },
+        {
+          "sid": 2,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "group-role-with-aria-disabled",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "role": "group",
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": true
+        },
+        {
+          "sid": 3,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "toolbar-role-with-aria-disabled",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "role": "toolbar",
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": true,
+          "disabledOwnerSid": 1,
+          "propagated": true,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": true
+        },
+        {
+          "sid": 2,
+          "disabled": true
+        },
+        {
+          "sid": 3,
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "id": "alongside-disabled-attribute",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "fieldset",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": true
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": null,
+          "disabledByAria": false,
+          "disabledOwnerSid": null,
+          "propagated": false,
+          "htmlDisabled": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "role": null,
+          "selfAriaDisabled": "true",
+          "disabledByAria": true,
+          "disabledOwnerSid": 3,
+          "propagated": false,
+          "htmlDisabled": false
+        }
+      ],
+      "ax": [
+        {
+          "sid": 1,
+          "disabled": false
+        },
+        {
+          "sid": 2,
+          "disabled": true
+        },
+        {
+          "sid": 3,
+          "disabled": true
+        }
+      ]
+    }
+  ]
+}

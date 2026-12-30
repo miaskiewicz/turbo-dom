@@ -44,6 +44,8 @@ mod geometry;
 mod hit_geometry;
 pub mod aria;
 pub use aria::AriaHidden;
+pub mod aria_disabled;
+pub use aria_disabled::AriaDisabled;
 mod interactivity;
 pub use interactivity::{DisabledReason, InertReason, Interactivity};
 mod tab_order;
@@ -398,6 +400,11 @@ pub struct LayoutSnapshot {
     /// Per-source `aria-hidden` effective evidence; absence means
     /// [`AriaHidden::Visible`].
     aria_hidden: BTreeMap<SourceId, AriaHidden>,
+    /// Per-source `aria-disabled` effective evidence; absence means
+    /// [`AriaDisabled::Enabled`]. Unlike [`Self::aria_hidden`] this does not
+    /// remove descendants from the accessibility tree; it reports the
+    /// nearest-ancestor-or-self `aria-disabled` propagation only.
+    aria_disabled: BTreeMap<SourceId, AriaDisabled>,
 }
 
 impl LayoutSnapshot {
@@ -982,6 +989,32 @@ impl LayoutSnapshot {
         &self,
     ) -> impl Iterator<Item = (SourceId, AriaHidden)> + '_ {
         self.aria_hidden.iter().map(|(id, state)| (*id, *state))
+    }
+
+    /// Effective `aria-disabled` state for the given captured source.
+    ///
+    /// Returns [`AriaDisabled::Enabled`] when the source is unknown or when
+    /// no element in the nearest-ancestor-or-self chain carries
+    /// `aria-disabled="true"`. `aria-disabled="false"` on any element
+    /// reinstates its subtree (acts as a reset for closer descendants, per
+    /// the DOM-level ARIA rule). Unlike [`Self::aria_hidden_from`] this does
+    /// not remove descendants from the accessibility tree; it reports the
+    /// DOM-derived disabled propagation only. The native HTML `disabled`
+    /// attribute is a separate seam
+    /// (see [`Self::interactivity`] / [`DisabledReason`]).
+    #[must_use]
+    pub fn aria_disabled_from(&self, id: SourceId) -> AriaDisabled {
+        self.aria_disabled
+            .get(&id)
+            .copied()
+            .unwrap_or(AriaDisabled::Enabled)
+    }
+
+    /// Non-`Enabled` aria-disabled sources, in source-id order.
+    pub fn aria_disabled_sources(
+        &self,
+    ) -> impl Iterator<Item = (SourceId, AriaDisabled)> + '_ {
+        self.aria_disabled.iter().map(|(id, state)| (*id, *state))
     }
 }
 
@@ -1716,6 +1749,7 @@ fn capture_styled_with_plan(
         interactivity: interactivity::capture(styled, identities),
         tab_order: Vec::new(),
         aria_hidden: aria::capture(styled, identities),
+        aria_disabled: aria_disabled::capture(styled, identities),
     };
     // tab_order depends on the finalized interactivity map, so it is filled
     // after the snapshot is constructed.
