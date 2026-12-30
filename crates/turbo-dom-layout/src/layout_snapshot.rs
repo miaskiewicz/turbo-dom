@@ -282,6 +282,10 @@ pub struct LayoutSnapshot {
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
     svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
+    /// Chrome 158's `SVGGraphicsElement.getCTM()` composed from the styled
+    /// forest for every SVG graphics source the admission could certify
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_ctm: BTreeMap<SourceId, [f64; 6]>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -330,6 +334,19 @@ impl LayoutSnapshot {
         values: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     ) {
         self.svg_text_simple = values;
+    }
+
+    /// Chrome 158's `SVGGraphicsElement.getCTM()` for `source`. Returns the
+    /// row-major 2D affine `[a, b, c, d, e, f]` when the admission could compose
+    /// the entire ancestor chain, `None` for an unadmitted or unknown source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_ctm(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_ctm.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_ctm(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
+        self.svg_ctm = values;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1149,6 +1166,7 @@ fn capture_styled_with_plan(
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
         svg_text_simple: BTreeMap::new(),
+        svg_ctm: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         sticky,
