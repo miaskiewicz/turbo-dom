@@ -1,4 +1,5 @@
 {
+  "scripts/svg-textpath-curves-chrome-control.mjs": "4ea7f2b2213b5664d49d5aa8ec86ed8887795d881ea340dad7bba7a5aa426278",
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",
   "scripts/canvas-pattern-fractional-translate-chrome-control.mjs": "11dbeadd78f76cf134597bbd45b6aa569f33f596b4f0ec0cb0865bda0d8552cd",
   "scripts/dialog-backdrop-paint-order-chrome-control.mjs": "c9048770758da0b653d9a0c1e083f4c0661c77e690e10e97c7d88e798f3a3fe8",
