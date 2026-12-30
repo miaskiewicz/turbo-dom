@@ -1,9 +1,12 @@
 //! Conservative live SVG text evidence. Unsupported cases are omitted.
 //!
-//! The admission covers plain-text `<text>` runs plus the bounded single-font
-//! `<text>AB<tspan>CD</tspan></text>` shape (turbo-dom#667): each direct text
-//! child and each certified `<tspan>` becomes one shaped segment, and the
-//! cursor resyncs at the exact 1/64 end of each segment, matching Chrome 158.
+//! The admission covers plain-text `<text>` runs, the bounded single-font
+//! `<text>AB<tspan>CD</tspan></text>` shape (turbo-dom#667), and a single
+//! level of same-font `<tspan>`-inside-`<tspan>` nesting: each text child at
+//! any depth becomes one shaped segment, the cursor resyncs at the exact 1/64
+//! end of each segment, and every admitted `<tspan>` (outer or inner) reports
+//! its own character range and `getBBox` union, matching Chrome 158. Three or
+//! more levels of `<tspan>` nesting stay rejected.
 use super::{source_id, LiveCapture, LiveStyle};
 use crate::layout_snapshot::SourceId;
 use crate::style::ComputedStyle;
@@ -222,17 +225,23 @@ fn text_source<'a>(
     Some(SvgTextSource { id, units })
 }
 
-/// One shaped piece of the parent `<text>`: a direct-text child, or an
-/// admitted `<tspan>` whose own text children shape together.
-struct Segment<'a> {
-    kind: SegmentKind,
-    sources: Vec<SvgTextSource<'a>>,
+/// One shaped piece of the parent `<text>`, or an explicit tspan open marker
+/// for a childless tspan whose own range would otherwise be invisible.
+///
+/// A `Text` piece carries the chain of admitted ancestor tspans (depth 0..=2);
+/// a `TspanOpen` marker records the character position where a tspan begins
+/// without contributing any shape call.
+enum Piece<'a> {
+    Text {
+        source: SvgTextSource<'a>,
+        outer: Option<SourceId>,
+        inner: Option<SourceId>,
+    },
+    TspanOpen(SourceId),
 }
 
-enum SegmentKind {
-    Direct,
-    Tspan(SourceId),
-}
+/// Maximum admitted `<tspan>` nesting depth measured from the parent `<text>`.
+const MAX_TSPAN_DEPTH: usize = 2;
 
 /// Attributes that are allowed to appear on `<text>` or `<tspan>` without
 /// knocking the element out of the simple-run admission (turbo-dom#667).
@@ -262,6 +271,10 @@ fn run_coordinates(element: &StyledElement) -> Option<(f32, f32)> {
 
 /// A certified `<tspan>` inherits the parent text's font / size / style in full
 /// and carries no positional, structural or visual override of its own.
+///
+/// Child validation is left to the recursive piece walker, which enforces the
+/// `<tspan>`-inside-`<tspan>` depth bound and admits each descendant tspan
+/// against the same parent `<text>` so every level must match the same font.
 fn tspan_admits(
     style: &LiveStyle,
     tspan: &StyledElement,
@@ -294,13 +307,10 @@ fn tspan_admits(
     let Some(tspan_face) = certified_run_face(&tspan.style, fonts) else {
         return false;
     };
-    if !std::ptr::eq(
+    std::ptr::eq(
         std::ptr::from_ref::<crate::FontFace>(tspan_face),
         std::ptr::from_ref::<crate::FontFace>(parent_face),
-    ) {
-        return false;
-    }
-    tspan.children.iter().all(|child| matches!(child, StyledNode::Text(_)))
+    )
 }
 
 fn same_font_family(child: &ComputedStyle, parent: &ComputedStyle) -> bool {
@@ -314,49 +324,95 @@ fn same_font_family(child: &ComputedStyle, parent: &ComputedStyle) -> bool {
     normalize(child.get("font-family")) == normalize(parent.get("font-family"))
 }
 
-fn run_segments<'a>(
+fn run_pieces<'a>(
     style: &LiveStyle,
     element: &'a StyledElement,
     parent_face: &crate::FontFace,
     parent_size: f32,
     capture: &'a LiveCapture,
     fonts: &FontRegistry,
-) -> Option<Vec<Segment<'a>>> {
-    let mut segments: Vec<Segment<'a>> = Vec::with_capacity(element.children.len());
+) -> Option<Vec<Piece<'a>>> {
+    let mut pieces: Vec<Piece<'a>> = Vec::with_capacity(element.children.len());
     let mut total_units = 0usize;
+    collect_pieces(
+        style,
+        element,
+        &element.style,
+        None,
+        None,
+        parent_face,
+        parent_size,
+        capture,
+        fonts,
+        &mut pieces,
+        &mut total_units,
+        0,
+    )?;
+    (total_units <= MAX_RUN_UNITS).then_some(pieces)
+}
+
+/// Recursive piece collector. `depth` counts admitted `<tspan>` ancestors
+/// between `element` and the enclosing `<text>` (0 at the `<text>` itself).
+/// `outer` / `inner` carry the open tspan chain so each emitted text piece
+/// records its ancestor tspans explicitly.
+#[allow(clippy::too_many_arguments)]
+fn collect_pieces<'a>(
+    style: &LiveStyle,
+    element: &'a StyledElement,
+    text_style: &ComputedStyle,
+    outer: Option<SourceId>,
+    inner: Option<SourceId>,
+    parent_face: &crate::FontFace,
+    parent_size: f32,
+    capture: &'a LiveCapture,
+    fonts: &FontRegistry,
+    pieces: &mut Vec<Piece<'a>>,
+    total_units: &mut usize,
+    depth: usize,
+) -> Option<()> {
     for child in &element.children {
         match child {
             StyledNode::Text(text) => {
                 let source = text_source(text, capture)?;
-                total_units = total_units.saturating_add(source.units.len());
-                segments.push(Segment {
-                    kind: SegmentKind::Direct,
-                    sources: vec![source],
+                *total_units = total_units.saturating_add(source.units.len());
+                pieces.push(Piece::Text {
+                    source,
+                    outer,
+                    inner,
                 });
             }
             StyledNode::Element(tspan) => {
-                if !tspan_admits(style, tspan, &element.style, parent_face, parent_size, fonts) {
+                if depth >= MAX_TSPAN_DEPTH {
                     return None;
                 }
-                let tspan_id =
-                    source_id(capture.document, tspan.source?);
-                let mut sources = Vec::with_capacity(tspan.children.len());
-                for grandchild in &tspan.children {
-                    let StyledNode::Text(text) = grandchild else {
-                        return None;
-                    };
-                    let source = text_source(text, capture)?;
-                    total_units = total_units.saturating_add(source.units.len());
-                    sources.push(source);
+                if !tspan_admits(style, tspan, text_style, parent_face, parent_size, fonts) {
+                    return None;
                 }
-                segments.push(Segment {
-                    kind: SegmentKind::Tspan(tspan_id),
-                    sources,
-                });
+                let tspan_id = source_id(capture.document, tspan.source?);
+                let (new_outer, new_inner) = if depth == 0 {
+                    (Some(tspan_id), inner)
+                } else {
+                    (outer, Some(tspan_id))
+                };
+                pieces.push(Piece::TspanOpen(tspan_id));
+                collect_pieces(
+                    style,
+                    tspan,
+                    text_style,
+                    new_outer,
+                    new_inner,
+                    parent_face,
+                    parent_size,
+                    capture,
+                    fonts,
+                    pieces,
+                    total_units,
+                    depth + 1,
+                )?;
             }
         }
     }
-    (total_units <= MAX_RUN_UNITS).then_some(segments)
+    Some(())
 }
 
 fn simple_run(
@@ -372,57 +428,130 @@ fn simple_run(
     let (x, y) = run_coordinates(element)?;
     let size = run_font_size(text_style)?;
     let face = certified_run_face(text_style, fonts)?;
-    let segments = run_segments(style, element, face, size, capture, fonts)?;
-    build_segmented_geometry(face, size, x, y, &segments)
+    let pieces = run_pieces(style, element, face, size, capture, fonts)?;
+    build_pieced_geometry(face, size, x, y, &pieces)
 }
 
-fn build_segmented_geometry(
+/// Running state for one admitted `<tspan>` as the geometry builder walks the
+/// piece list in document order.
+struct TspanAcc {
+    start: usize,
+    end: usize,
+    bbox: [f64; 4],
+    has_chars: bool,
+}
+
+struct GeometryAcc {
+    characters: Vec<SvgTextSimpleCharacter>,
+    hit_ends: Vec<f64>,
+    tspan_order: Vec<SourceId>,
+    tspan_state: BTreeMap<SourceId, TspanAcc>,
+    union: Option<[f64; 4]>,
+    cursor_x: f32,
+}
+
+fn register_tspan_open(acc: &mut GeometryAcc, id: SourceId) {
+    let pos = acc.characters.len();
+    if let std::collections::btree_map::Entry::Vacant(entry) = acc.tspan_state.entry(id) {
+        acc.tspan_order.push(id);
+        entry.insert(TspanAcc {
+            start: pos,
+            end: pos,
+            bbox: [0.0; 4],
+            has_chars: false,
+        });
+    }
+}
+
+fn record_text_segment(
+    acc: &mut GeometryAcc,
+    face: &crate::FontFace,
+    size: f32,
+    y: f32,
+    source: &SvgTextSource<'_>,
+    outer: Option<SourceId>,
+    inner: Option<SourceId>,
+) -> Option<()> {
+    let map = SvgTextSourceMap::new(std::slice::from_ref(source)).ok()?;
+    let (geometry, segment_ends) = map
+        .simple_geometry_and_hit_ends(face, size, acc.cursor_x, y)
+        .ok()??;
+    let start_index = acc.characters.len();
+    acc.characters.extend(geometry.characters.iter().cloned());
+    acc.hit_ends.extend(segment_ends);
+    let end_index = acc.characters.len();
+    for id in [outer, inner].into_iter().flatten() {
+        let entry = acc.tspan_state.get_mut(&id)?;
+        if entry.has_chars {
+            entry.bbox = union_bbox(Some(entry.bbox), geometry.bbox);
+        } else {
+            entry.start = start_index;
+            entry.bbox = geometry.bbox;
+            entry.has_chars = true;
+        }
+        entry.end = end_index;
+    }
+    if end_index > start_index {
+        acc.union = Some(union_bbox(acc.union, geometry.bbox));
+        acc.cursor_x = acc.characters[end_index - 1].end_x as f32;
+        if !acc.cursor_x.is_finite() {
+            return None;
+        }
+    }
+    Some(())
+}
+
+fn finalize_tspans(acc: &GeometryAcc) -> Vec<SvgTextSimpleTspan> {
+    acc.tspan_order
+        .iter()
+        .map(|id| {
+            let state = &acc.tspan_state[id];
+            SvgTextSimpleTspan {
+                source: *id,
+                start_character: state.start,
+                end_character: state.end,
+                bbox: state.bbox,
+            }
+        })
+        .collect()
+}
+
+fn build_pieced_geometry(
     face: &crate::FontFace,
     size: f32,
     x: f32,
     y: f32,
-    segments: &[Segment<'_>],
+    pieces: &[Piece<'_>],
 ) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
-    let mut characters: Vec<SvgTextSimpleCharacter> = Vec::new();
-    let mut hit_ends: Vec<f64> = Vec::new();
-    let mut tspans: Vec<SvgTextSimpleTspan> = Vec::new();
-    let mut union: Option<[f64; 4]> = None;
-    let mut cursor_x: f32 = x;
-    for segment in segments {
-        let map = SvgTextSourceMap::new(&segment.sources).ok()?;
-        let (geometry, segment_ends) = map
-            .simple_geometry_and_hit_ends(face, size, cursor_x, y)
-            .ok()??;
-        let start_index = characters.len();
-        characters.extend(geometry.characters.iter().cloned());
-        hit_ends.extend(segment_ends);
-        let end_index = characters.len();
-        if let SegmentKind::Tspan(source) = segment.kind {
-            tspans.push(SvgTextSimpleTspan {
+    let mut acc = GeometryAcc {
+        characters: Vec::new(),
+        hit_ends: Vec::new(),
+        tspan_order: Vec::new(),
+        tspan_state: BTreeMap::new(),
+        union: None,
+        cursor_x: x,
+    };
+    for piece in pieces {
+        match piece {
+            Piece::TspanOpen(id) => register_tspan_open(&mut acc, *id),
+            Piece::Text {
                 source,
-                start_character: start_index,
-                end_character: end_index,
-                bbox: geometry.bbox,
-            });
-        }
-        if end_index > start_index {
-            union = Some(union_bbox(union, geometry.bbox));
-            cursor_x = characters[end_index - 1].end_x as f32;
-            if !cursor_x.is_finite() {
-                return None;
-            }
+                outer,
+                inner,
+            } => record_text_segment(&mut acc, face, size, y, source, *outer, *inner)?,
         }
     }
-    let length = f64::from(cursor_x) - f64::from(x);
-    let bbox = union.unwrap_or([0.0; 4]);
+    let tspans = finalize_tspans(&acc);
+    let length = f64::from(acc.cursor_x) - f64::from(x);
+    let bbox = acc.union.unwrap_or([0.0; 4]);
     Some((
         SvgTextSimpleGeometry {
             length,
             bbox,
-            characters,
+            characters: acc.characters,
             tspans,
         },
-        hit_ends,
+        acc.hit_ends,
     ))
 }
 
@@ -865,8 +994,22 @@ mod tests {
     const FIXTURE: &str =
         include_str!("../../tests/fixtures/svg_tspan_source_mapping_chrome158.json");
 
+    /// Chrome 158 same-font `<text>A<tspan>B<tspan>C</tspan>D</tspan>E</text>`
+    /// bounded nesting cases (turbo-dom#667 batch 4, see
+    /// `svg_nested_tspan_chrome158.json`).
+    const NESTED_FIXTURE: &str =
+        include_str!("../../tests/fixtures/svg_nested_tspan_chrome158.json");
+
     fn fixture_case(name: &str) -> serde_json::Value {
-        let root: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
+        case_from(FIXTURE, name)
+    }
+
+    fn nested_case(name: &str) -> serde_json::Value {
+        case_from(NESTED_FIXTURE, name)
+    }
+
+    fn case_from(fixture: &str, name: &str) -> serde_json::Value {
+        let root: serde_json::Value = serde_json::from_str(fixture).unwrap();
         for case in root["cases"].as_array().unwrap() {
             if case["name"].as_str() == Some(name) {
                 return case.clone();
@@ -890,7 +1033,23 @@ mod tests {
         case_name: &str,
         tspan_ids: &[&str],
     ) {
-        let case = fixture_case(case_name);
+        assert_matches_case(markup, &fixture_case(case_name), case_name, tspan_ids);
+    }
+
+    fn assert_matches_nested(
+        markup: &str,
+        case_name: &str,
+        tspan_ids: &[&str],
+    ) {
+        assert_matches_case(markup, &nested_case(case_name), case_name, tspan_ids);
+    }
+
+    fn assert_matches_case(
+        markup: &str,
+        case: &serde_json::Value,
+        case_name: &str,
+        tspan_ids: &[&str],
+    ) {
         let (tree, geometry) = admit_markup(markup);
         let chars = case["chars"].as_array().unwrap();
         assert_eq!(geometry.characters.len(), chars.len(), "{case_name} count");
@@ -1075,9 +1234,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_nested_tspan_inside_tspan() {
+    fn rejects_three_level_nested_tspan_inside_tspan() {
+        // Two levels of nesting are admitted (turbo-dom#667 batch 4); a third
+        // level under the inner tspan must still be rejected by the walker.
         let (tree, runs) = captured(
-            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan>C</tspan></tspan></text></svg>",
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan id=s2>C<tspan>D</tspan></tspan></tspan></text></svg>",
         );
         let text = tree.get_element_by_id("t").unwrap();
         assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
@@ -1097,5 +1258,92 @@ mod tests {
         let combined = union_bbox(Some([0.0, 0.0, 10.0, 5.0]), [8.0, 2.0, 20.0, 10.0]);
         assert_eq!(combined, [0.0, 0.0, 28.0, 12.0]);
         assert_eq!(union_bbox(None, [1.0, 2.0, 3.0, 4.0]), [1.0, 2.0, 3.0, 4.0]);
+    }
+
+    #[test]
+    fn admits_two_level_nested_tspan_with_chrome158_positions() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan id=s2>C</tspan>D</tspan>E</text></svg>",
+            "nested-a-b-c-d-e",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn admits_nested_with_leading_inner_tspan() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1><tspan id=s2>AB</tspan>CD</tspan></text></svg>",
+            "nested-leading-inner",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn admits_nested_with_trailing_inner_tspan() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1>AB<tspan id=s2>CD</tspan></tspan></text></svg>",
+            "nested-trailing-inner",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn admits_nested_with_two_inner_tspan_siblings() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1><tspan id=s2>A</tspan><tspan id=s3>B</tspan></tspan></text></svg>",
+            "nested-two-inner-siblings",
+            &["s1", "s2", "s3"],
+        );
+    }
+
+    #[test]
+    fn admits_nested_tspan_at_a_smaller_font_size_from_chrome_control() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:16px'>A<tspan id=s1>B<tspan id=s2>C</tspan>D</tspan>E</text></svg>",
+            "nested-font-size-16",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn admits_outer_tspan_whose_only_child_is_an_inner_tspan() {
+        assert_matches_nested(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan id=s1><tspan id=s2>AB</tspan></tspan></text></svg>",
+            "nested-only-inner",
+            &["s1", "s2"],
+        );
+    }
+
+    #[test]
+    fn rejects_nested_inner_tspan_overriding_font_size() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan id=s2 style='font-size:14px'>C</tspan>D</tspan>E</text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_nested_inner_tspan_overriding_font_family() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan id=s2 style='font-family:Courier'>C</tspan>D</tspan>E</text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        assert!(!runs.contains_key(&source_id(DOCUMENT, text)));
+    }
+
+    #[test]
+    fn rejects_nested_inner_tspan_with_positional_attributes() {
+        for attr in ["x", "y", "dx", "dy", "rotate"] {
+            let markup = format!(
+                "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1>B<tspan id=s2 {attr}='3'>C</tspan>D</tspan>E</text></svg>",
+            );
+            let (tree, runs) = captured(&markup);
+            let text = tree.get_element_by_id("t").unwrap();
+            assert!(
+                !runs.contains_key(&source_id(DOCUMENT, text)),
+                "nested tspan with `{attr}` must be rejected",
+            );
+        }
     }
 }
