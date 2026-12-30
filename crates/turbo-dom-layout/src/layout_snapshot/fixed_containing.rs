@@ -10134,6 +10134,169 @@ mod tests {
             );
         }
     }
+    // Mirror of `scripts/flex-wrap-reverse-chrome-control.mjs`'s scenarios
+    // array: `(container-width, container-height, per-item (basis, grow))`.
+    // Every item carries `width:40px;height:40px` plus the literal flex
+    // longhands below. Owner is the probe's `owner` index.
+    fn wrap_reverse_scenarios() -> Vec<(f32, f32, Vec<(f32, u32)>)> {
+        fn uniform(count: usize, basis: f32, grow: u32) -> Vec<(f32, u32)> {
+            (0..count).map(|_| (basis, grow)).collect()
+        }
+        vec![
+            (120.0, 80.0, uniform(4, 60.0, 1)),
+            (180.0, 120.0, uniform(8, 60.0, 1)),
+            (240.0, 120.0, uniform(12, 60.0, 1)),
+            (240.0, 160.0, uniform(16, 60.0, 1)),
+            (
+                180.0,
+                120.0,
+                vec![
+                    (60.0, 1),
+                    (60.0, 2),
+                    (60.0, 3),
+                    (60.0, 0),
+                    (60.0, 1),
+                    (60.0, 1),
+                    (60.0, 2),
+                    (60.0, 0),
+                ],
+            ),
+        ]
+    }
+
+    fn wrap_reverse_row(
+        scenario: &(f32, f32, Vec<(f32, u32)>),
+        direction: &str,
+        owner: usize,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:50%;top:50%;width:25%;height:50%",
+            vec![],
+        ));
+        let (width, height, items) = scenario;
+        let mut children = Vec::with_capacity(items.len());
+        for (i, (basis, grow)) in items.iter().enumerate() {
+            let base = format!(
+                "display:block;width:40px;height:40px;\
+                 flex-basis:{basis}px;flex-grow:{grow}"
+            );
+            if i == owner {
+                let owned = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owned,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let parent_css = format!(
+            "display:flex;flex-wrap:wrap-reverse;flex-direction:{direction};\
+             width:{width}px;height:{height}px"
+        );
+        styled_box(&parent_css, children)
+    }
+
+    #[test]
+    fn row_flex_wrap_reverse_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 4 / 8 / 12 / 16 items
+        // with literal flex factors, `row` and `row-reverse`, flex-wrap:
+        // wrap-reverse — must admit and allocate every per-item width to
+        // within 1/64 px of Chrome's reported layout rectangle.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-wrap-reverse-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-wrap-reverse-chrome-control.mjs"
+                ))
+            )
+        );
+        let scenarios = wrap_reverse_scenarios();
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 20);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario_idx = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let owner = usize::try_from(case["owner"].as_u64().unwrap()).unwrap();
+            let scenario = &scenarios[scenario_idx];
+            let row = wrap_reverse_row(scenario, direction, owner);
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{direction} scenario {scenario_idx} owner {owner}: wrap-reverse must admit"
+            );
+            // Verify per-item widths against Chrome. Lines distribute left-to-
+            // right by `literal_flex_widths` per line; wrap-reverse only
+            // reverses the cross-axis line order, so per-item widths are
+            // identical to the same shape under `flex-wrap:wrap`.
+            let (parent_width, _, items) = scenario;
+            let sizes: Vec<(f32, f32)> = items.iter().map(|_| (40.0_f32, 40.0_f32)).collect();
+            let basis: Vec<f64> = items.iter().map(|(b, _)| f64::from(*b)).collect();
+            let (lines, _heights) = wrapping_lines(&basis, &sizes, *parent_width, 0.0);
+            let chrome_items = case["initial"]["items"].as_array().unwrap();
+            assert_eq!(chrome_items.len(), items.len());
+            for line in &lines {
+                let available = f64::from(*parent_width);
+                let mut group = row.clone();
+                group.children = row.children[line.clone()].to_vec();
+                let widths =
+                    literal_flex_widths(&group, available, &sizes[line.clone()])
+                        .expect("literal_flex_widths admits a wrap-reverse line");
+                for (i, got) in line.clone().zip(widths) {
+                    let chrome_width = chrome_items[i][2].as_f64().unwrap();
+                    assert!(
+                        (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                        "{direction} scenario {scenario_idx} owner {owner} item {i}: \
+                         width {got} vs Chrome {chrome_width}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn row_flex_wrap_reverse_rejects_mixed_px_and_percent_basis() {
+        // Same narrowing as the wrap path: a percentage basis in a
+        // wrap-reverse row needs per-line Chrome-driven resolution, so
+        // mixing literal `px` with `%` basis across 4..=8 items must stay
+        // rejected. Pure-`px` wrap-reverse rows of the same count still
+        // admit, so the rejection hinges on the mixed basis, not the owner,
+        // the fixed descendant or the wrap-reverse profile itself.
+        for count in 4..=8 {
+            let mut mixed = mixed_percent_wrap_row(count, |i| {
+                if i.is_multiple_of(2) {
+                    "flex-basis:20px".to_string()
+                } else {
+                    "flex-basis:10%".to_string()
+                }
+            });
+            mixed.style.set("flex-wrap", "wrap-reverse".into());
+            assert!(
+                !safe_wrapping_flex_parent(&mixed),
+                "wrap-reverse row with mixed px + percent basis must stay rejected \
+                 ({count} items)"
+            );
+            let mut pure_px =
+                mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
+            pure_px.style.set("flex-wrap", "wrap-reverse".into());
+            assert!(
+                safe_wrapping_flex_parent(&pure_px),
+                "wrap-reverse row with pure px basis admits the baseline shape \
+                 ({count} items)"
+            );
+        }
+    }
+
     #[test]
     fn rtl_cross_wm_wrapper_admits_only_top_start_outer_with_htb_rtl_wrapper() {
         let wrapper = styled_box(
