@@ -107,6 +107,7 @@ mod fixed_static_origin_tests;
 
 #[cfg(test)]
 mod vertical_position_wpt_tests;
+
 #[cfg(test)]
 mod flex_basis_wpt_tests;
 #[cfg(feature = "gpu-metal")]
@@ -719,7 +720,7 @@ fn lay_out_with_shadow_layers(
     Fragment,
     shadow_layers::ShadowLayers,
     shadow_layers::PolygonStyles,
-    bool,
+    shadow_layers::PaintAdmission,
 ) {
     #[cfg(test)]
     LAYOUT_PASSES.with(|passes| passes.set(passes.get() + 1));
@@ -749,7 +750,7 @@ fn lay_out_with_shadow_layers(
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
     let mut polygon_sources = shadow_layers::SourcePolygons::new();
-    let mut unsupported_paths = false;
+    let mut admission = shadow_layers::PaintAdmission::default();
     let (galley, sources) = with_author_css(tree, screenshot_options, |tree| {
         turbo_dom_layout::with_media_environment(screenshot_options.media, || {
             turbo_dom_layout::with_fractional_css_geometry(|| {
@@ -768,7 +769,7 @@ fn lay_out_with_shadow_layers(
                         shadow_layers::collect_polygons(
                             styled,
                             &mut polygon_sources,
-                            &mut unsupported_paths,
+                            &mut admission,
                         );
                         !layers.is_empty() || !polygon_sources.is_empty()
                     },
@@ -787,8 +788,8 @@ fn lay_out_with_shadow_layers(
         .values()
         .filter(|style| style.has_approximate_arc())
         .count();
-    unsupported_paths |= source_arcs != mapped_arcs;
-    (galley, layers, polygons, unsupported_paths)
+    admission.unavailable_vector_clips |= source_arcs != mapped_arcs;
+    (galley, layers, polygons, admission)
 }
 
 fn with_author_css<T>(tree: &Tree, options: &ScreenshotOptions, f: impl FnOnce(&Tree) -> T) -> T {
@@ -856,3 +857,6 @@ mod canvas_area_tests {
         assert_eq!(canvas_ops_rgba(2, 1, "[]").unwrap().len(), 8);
     }
 }
+
+#[cfg(test)]
+mod transform_paint_admission_tests;

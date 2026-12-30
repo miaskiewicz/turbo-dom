@@ -65,6 +65,7 @@ pub fn elements_at_point(
     if !point_in_viewport(point, width, height) {
         return Ok(Vec::new());
     }
+    snapshot.verify_flat_3d_hit_domain()?;
     let mut result = Vec::new();
     let mut seen = BTreeSet::new();
     let mut cubic_clips = CubicClipQuery::default();

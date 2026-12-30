@@ -10,6 +10,25 @@ pub(crate) type SourceLayers = HashMap<Handle, Vec<BoxShadow>>;
 pub(crate) type PolygonStyles = HashMap<NodeId, turbo_dom_layout::layout::value::PolygonSpec>;
 pub(crate) type SourcePolygons = HashMap<Handle, turbo_dom_layout::layout::value::PolygonSpec>;
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PaintAdmission {
+    pub(crate) unavailable_vector_clips: bool,
+    pub(crate) unavailable_3d_transform: bool,
+}
+
+fn observe_transform_admission(
+    style: &turbo_dom_layout::ComputedStyle,
+    displayed: bool,
+    admission: &mut PaintAdmission,
+) -> bool {
+    let displayed = displayed
+        && turbo_dom_layout::layout::value::display_of(style)
+            != turbo_dom_layout::layout::value::Display::None;
+    admission.unavailable_3d_transform |=
+        displayed && turbo_dom_layout::layout_snapshot::has_unavailable_3d_transform_paint(style);
+    displayed
+}
+
 /// Prove unzoomed path coordinates only for this owned static HTML capture.
 /// Every styled element must still be the same node under the same Tree parent.
 pub(crate) fn certify_static_paths(
@@ -49,14 +68,20 @@ pub(crate) fn certify_static_paths(
 pub(crate) fn collect_polygons(
     nodes: &[StyledNode],
     out: &mut SourcePolygons,
-    unsupported: &mut bool,
+    admission: &mut PaintAdmission,
 ) {
-    fn walk(nodes: &[StyledNode], out: &mut SourcePolygons, unsupported: &mut bool, safe: bool) {
+    fn walk(
+        nodes: &[StyledNode],
+        out: &mut SourcePolygons,
+        admission: &mut PaintAdmission,
+        (safe, displayed): (bool, bool),
+    ) {
         for node in nodes {
             let StyledNode::Element(element) = node else {
                 continue;
             };
             let style = &element.style;
+            let displayed = observe_transform_admission(style, displayed, admission);
             let safe = safe
                 && style.get("zoom").is_none()
                 && [
@@ -79,15 +104,15 @@ pub(crate) fn collect_polygons(
                 && polygon
                     .as_ref()
                     .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc);
-            *unsupported |=
+            admission.unavailable_vector_clips |=
                 turbo_dom_layout::layout::value::unsupported_vector_clip(style) && !bounded_arc;
             if let (Some(source), Some(polygon)) = (element.source, polygon) {
                 out.insert(source, polygon);
             }
-            walk(&element.children, out, unsupported, safe);
+            walk(&element.children, out, admission, (safe, displayed));
         }
     }
-    walk(nodes, out, unsupported, true);
+    walk(nodes, out, admission, (true, true));
 }
 
 pub(crate) fn remap_polygons(
@@ -441,9 +466,9 @@ mod tests {
         certify_static_paths(&mut nodes, &tree);
         lose_source(&mut nodes, source);
         let mut found = SourcePolygons::new();
-        let mut unsupported = false;
-        collect_polygons(&nodes, &mut found, &mut unsupported);
-        assert!(unsupported);
+        let mut admission = PaintAdmission::default();
+        collect_polygons(&nodes, &mut found, &mut admission);
+        assert!(admission.unavailable_vector_clips);
         assert!(found.is_empty());
     }
 

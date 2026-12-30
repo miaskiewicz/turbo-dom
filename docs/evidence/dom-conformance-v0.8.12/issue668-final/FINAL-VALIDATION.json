@@ -1,0 +1,149 @@
+{
+  "sourceHead": "872f5e1ed18bd4bf170dcdd222c359f3d85990d2",
+  "sourceManifestIncludesPendingTestBytes": true,
+  "selectedUnits": 247,
+  "transformComponent": 194,
+  "flexComponent": 53,
+  "passingUnits": 247,
+  "strictClippyExit": 0,
+  "unitOnly": true,
+  "handwrittenMappedLines": [
+    1171,
+    1171
+  ],
+  "sourceBranchArms": [
+    418,
+    418
+  ],
+  "rawBranchRows": 228,
+  "productionExceptions": [],
+  "scope": "Transform-touched paths and joined shared-path lines, including all 66 new transform functions; separate #674 adapter/kernel invariants are not an all-executed claim.",
+  "historicalCatalog": "../UNIT-CATALOG.json retains original 186-case source-specific packet.",
+  "newWptUrlCredit": 0,
+  "persistentRawRoot": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/combined-final-668-674-r3",
+  "artifacts": {
+    "SOURCE.json": {
+      "sha256": "d99b6ac3f3854b9de4684ff2625e97d4f85b5b6cf36be5ea00c85b5306b77c48",
+      "archive": "SOURCE.json.gz",
+      "archiveSha256": "213f8ff6793fdcf78598a4719ed35bfc6f9c89cb8340343d6c4e4966b22ba975"
+    },
+    "UNIT-COVERAGE.json": {
+      "sha256": "90aa37f028f295ecfdf0963cbe65a87daa7aa7ecfb7e0b1b7db085e7cd962cd4",
+      "archive": "UNIT-COVERAGE.json.gz",
+      "archiveSha256": "755b50e0446ceb96ff015e288fbc7e97b6df9f2255c9d2f8bc3d561586b783ec"
+    },
+    "coverage-scope.json": {
+      "sha256": "d7440695104f857e5b16b99a0c3f729e875fb7daffe04a344da579af08677684",
+      "archive": "coverage-scope.json.gz",
+      "archiveSha256": "3fbad2ac798cf174e0f1d5575321747ce25ab66ab313f5dad39420429e5591e6"
+    },
+    "coverage.json": {
+      "sha256": "5cefe942355d70c40e558fa1490ef1603f32400a98cfee4d55f68acd6df112d1",
+      "archive": "coverage.json.gz",
+      "archiveSha256": "ba7d5e94ec378193b1ca7dcf286b9a159fe31e62475852cf0a33dbdbb4461ac4"
+    },
+    "coverage.lcov": {
+      "sha256": "97b269ca2724c7e11edc7a2a5944ea4e4d83db5cbdc5f5e8d7a24c66f20130e4",
+      "archive": "coverage.lcov.gz",
+      "archiveSha256": "f44dd1916e96e8116118c0e6cba9ce4610cba80a070d6454e7fd92871684bc41"
+    },
+    "selection.json": {
+      "sha256": "f4c9292a892ba94afebab10fb6a044e33c704d3e91f4afc1e2dceaa2eb3d2ae1",
+      "archive": "selection.json.gz",
+      "archiveSha256": "84e92e4fbebbc93645b4f2b0bd615f52291264bd7ad60f8c194886873ef5fc2a"
+    },
+    "runtime.json": {
+      "sha256": "ffe9418e5960ec88c55d279d1451d1208d99bb9d4fa1aaeb6ebf384d18afeb0f",
+      "archive": "runtime.json.gz",
+      "archiveSha256": "c85f4754614236d0e6473d7a8f35133d5506b6cfd37625d242e38d07857b0164"
+    },
+    "binaries.json": {
+      "sha256": "a72d86bdda921d53b4d7cc381ef909cf5c76b4fc09b06343a6bddeefe6268382",
+      "archive": "binaries.json.gz",
+      "archiveSha256": "4e83b4fd8291fe62e23e57aa0cc7001166fec8af79ce40550f1fdf7a7726a1a1"
+    },
+    "build.json": {
+      "sha256": "e1b749a676c82e1c5d5eaed242efecaedb966432f295d220542e160c332f1ecd",
+      "archive": "build.json.gz",
+      "archiveSha256": "d1e3ef4aa677e70fb0e6f3c64a26669013f1f276c96c1dc26fff4e381fd96946"
+    },
+    "clippy.json": {
+      "sha256": "ab878b097367715324d407a1f7289f50549d47d2b05e5b62de2d48c7f05135c7",
+      "archive": "clippy.json.gz",
+      "archiveSha256": "9d0d9dd8293ddfe3aa787f958a04aa7b66e67b969d4ba69c0f6c456189fa50dd"
+    },
+    "unit-merge-inputs.json": {
+      "sha256": "8e7db5b947cadf17a63f4e2ca87f58ba6248c72961890fd6b6dc82e198c3d0ba",
+      "archive": "unit-merge-inputs.json.gz",
+      "archiveSha256": "7e2d657375713d65c5e79f8e5e6b4c5b43d90ee7afefde96ae1542bd3385f1c5"
+    },
+    "INITIAL-FACTOR-PROOF.json": {
+      "sha256": "1be767cf4e609d20f9ba59c10e30c896cd396c9b39ec6c23c037b865c34ac8b5",
+      "archive": "INITIAL-FACTOR-PROOF.json.gz",
+      "archiveSha256": "a345965bd6c9dc398b649537d6bcc48786f64963f038c10dce601ff8e1fc3bf3"
+    },
+    "merge.command.json": {
+      "sha256": "1e7997890779d3be9b7041e667eb03ec2e3af9bbdd53e08855a08addacfaa1ce",
+      "archive": "merge.command.json.gz",
+      "archiveSha256": "9095f3765f77c2b3da2622a58b5718e00e53dcb2b4d51905f42dabaf43d3d9f4"
+    },
+    "export-json.command.json": {
+      "sha256": "0f2349c4a589fb68b57e2e5185a2fd21b9c5eff395d1df002924f4e7b227c5c0",
+      "archive": "export-json.command.json.gz",
+      "archiveSha256": "102027ca2bd13945ccc0a0b9e13b7850c7714a3fea295df4c7a9cc210033cc12"
+    },
+    "export-lcov.command.json": {
+      "sha256": "3d130bf80f1637cef1476c10fe5f21546702b0731e9da8601a75203d559d37d4",
+      "archive": "export-lcov.command.json.gz",
+      "archiveSha256": "8f64b4ef55b5e5ac0ae4ed57f071393b7b83b43025476327dd07f3c3adfa8a80"
+    },
+    "llvm-version.command.json": {
+      "sha256": "032944198fc95e888fa4b547a04b9cbee6d04cc117321cd5eae2f4566e676d81",
+      "archive": "llvm-version.command.json.gz",
+      "archiveSha256": "473345b3170c71e29149de0a861f5fa1313f236ee5ee790e7e1de988bf1cee6e"
+    },
+    "strict.json": {
+      "sha256": "8de5ccdd7ddefd1348e34865510137299201d9349789aac8d504233ec8e9a614",
+      "archive": "strict.json.gz",
+      "archiveSha256": "1a0e232c77d454284bdc2a584d29225f3e4e3e9520ae202b1333fd1ec7a16837"
+    },
+    "strict.log": {
+      "sha256": "2b6e7462ae89857b999c8222841274aeb0492b2d7afc5491158f5c81bcf5c860",
+      "archive": "strict.log.gz",
+      "archiveSha256": "cbc78860c22a27ba4928ca3731ccf3b07e434e9a4f50556ebd937a31be2cdddb"
+    },
+    "strict.py": {
+      "sha256": "ee6b2f4d4230bb5d30139aef44bd9dbfcde5c7b8e1862775b8b96a19473bffae",
+      "archive": "strict.py.gz",
+      "archiveSha256": "c0ff44db77ce75a4c913a0f248c9f0c8a564095899ee40ce2007e77c97f04f23"
+    },
+    "workspace-fmt.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive": "workspace-fmt.log.gz",
+      "archiveSha256": "ac73670af3abed54ac6fb4695131f4099be9fbe39d6076c5d0264a6bbdae9d83"
+    },
+    "workspace-metadata.json": {
+      "sha256": "673499c15cfcb59594e6d330b867fa28c4af4059dfd29e2219881a051a299a92",
+      "archive": "workspace-metadata.json.gz",
+      "archiveSha256": "303bdca34e8ab2c9f242cbdc0ed0d016eaf6bdb540f5e98de5f156105161d3ad"
+    }
+  },
+  "strictResearchDiagnostic": {
+    "completeOriginalRows": 20,
+    "exit": 101,
+    "passes": false,
+    "knownFailuresRetained": true
+  },
+  "formatGate": {
+    "workspacePackages": [
+      "turbo-dom-parser",
+      "turbo-dom",
+      "turbo-dom-browser-env",
+      "turbo-dom-layout",
+      "turbo-dom-raster"
+    ],
+    "exit": 0,
+    "generatedDependencyTreeUnchanged": true,
+    "reason": "cargo fmt --all traverses generated path dependencies; workspace package check preserves reproducible derivative pins."
+  }
+}

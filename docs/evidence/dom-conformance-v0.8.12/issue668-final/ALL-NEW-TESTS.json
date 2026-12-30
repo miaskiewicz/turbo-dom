@@ -1,0 +1,453 @@
+{
+  "base": "70a2593b100352a44d7c1c3f5ec2728f650be134",
+  "allNewDefaultTests": [
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/embedded_matrix3d_tests.rs",
+      "testFunction": "embedded_matrix3d_coarse_grid_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "catalogNames": [
+        "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_coarse_grid_matches_chrome_geometry_clip_hit_and_unrelated_boxes"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/embedded_matrix3d_tests.rs",
+      "testFunction": "embedded_matrix3d_matches_chrome_geometry_clip_hit_and_unrelated_boxes",
+      "catalogNames": [
+        "cssom_view::embedded_matrix3d_tests::embedded_matrix3d_matches_chrome_geometry_clip_hit_and_unrelated_boxes"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_context_rejects_unproved_effects_and_projective_rows",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_context_rejects_unproved_effects_and_projective_rows"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_full_inverse_controls_keep_hit_admission_honest",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_full_inverse_controls_keep_hit_admission_honest"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_generated_inline_flow_rejects_legacy_projection_substitution",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_generated_inline_flow_rejects_legacy_projection_substitution"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_geometry_origins_boundaries_and_containing_blocks_match_chrome158",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_geometry_origins_boundaries_and_containing_blocks_match_chrome158"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_hit_domain_uses_real_layoutunit_offsets_ends_and_extents",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_hit_domain_uses_real_layoutunit_offsets_ends_and_extents"
+      ],
+      "status": "planned-new-domain-static-unit"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_hit_rejects_changed_styles_sources_and_parents",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_hit_rejects_changed_styles_sources_and_parents"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_huge_geometry_keeps_explicit_hit_refusal_and_stock_2d_path"
+      ],
+      "status": "planned-new-domain-static-unit"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_paint_capability_follows_visible_cascaded_snapshot_sources",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_paint_capability_follows_visible_cascaded_snapshot_sources"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_paint_query_preserves_existing_planar_contracts",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_paint_query_preserves_existing_planar_contracts"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_real_document_rejects_unproved_owners_and_capture_budget",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_real_document_rejects_unproved_owners_and_capture_budget"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_static_absolute_children_use_the_certified_owner_frame",
+      "catalogNames": [
+        "cssom_view::flat3d_tests::affine_flat_3d_static_absolute_children_use_the_certified_owner_frame"
+      ],
+      "status": "planned-new-domain-static-unit"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/flat_depth_chrome_tests.rs",
+      "testFunction": "affine_flat_3d_single_fixed_depth_matches_original_chrome158",
+      "catalogNames": [
+        "cssom_view::flat_depth_chrome_tests::affine_flat_3d_single_fixed_depth_matches_original_chrome158"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::legacy_clip_auto_non_box_and_compound_shape_keep_their_contracts"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "mixed_rectangles_match_and_unproved_shapes_report_their_actual_status",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::mixed_rectangles_match_and_unproved_shapes_report_their_actual_status"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "opposing_fractional_clip_queries_match_chrome158",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::opposing_fractional_clip_queries_match_chrome158"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "ordinary_live_node_bound_fits_and_nested_query_work_is_bounded",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::ordinary_live_node_bound_fits_and_nested_query_work_is_bounded"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "overflow_clip_query_area_matches_chrome158",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::overflow_clip_query_area_matches_chrome158"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "overflow_query_scroll_degenerate_and_containment_match_chrome158",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::overflow_query_scroll_degenerate_and_containment_match_chrome158"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_query_area_tests.rs",
+      "testFunction": "public_clip_query_rejects_collapsed_and_unrepresentable_frames",
+      "catalogNames": [
+        "cssom_view::hit_query_area_tests::public_clip_query_rejects_collapsed_and_unrepresentable_frames"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "near_singular_hit_keeps_native_double_matrix_and_saturates_local_bounds",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::near_singular_hit_keeps_native_double_matrix_and_saturates_local_bounds"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "target_query_case26_matches_chrome_without_changing_point_contains",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::target_query_case26_matches_chrome_without_changing_point_contains"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "target_query_controls_match_and_clip_viewport_profiles_retain_raw_status",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::target_query_controls_match_and_clip_viewport_profiles_retain_raw_status"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "target_query_extreme_public_affine_maps_clamp_float_coordinates",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::target_query_extreme_public_affine_maps_clamp_float_coordinates"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "target_query_rejects_empty_and_float_non_normal_public_frames",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::target_query_rejects_empty_and_float_non_normal_public_frames"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view/hit_target_query_tests.rs",
+      "testFunction": "unrepresentable_live_affine_frame_is_rejected_before_target_hit",
+      "catalogNames": [
+        "cssom_view::hit_target_query_tests::unrepresentable_live_affine_frame_is_rejected_before_target_hit"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/block_flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit",
+      "catalogNames": [
+        "layout::block::flat3d_gap_tests::affine_flat_3d_queue_rejects_real_oversized_document_and_stops_visit"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/block_flat3d_tests.rs",
+      "testFunction": "affine_flat_3d_queue_walks_real_flex_grid_table_and_atomic_boxes",
+      "catalogNames": [
+        "layout::block::flat3d_gap_tests::affine_flat_3d_queue_walks_real_flex_grid_table_and_atomic_boxes"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+      "testFunction": "embedded_matrix3d_preserves_values_composition_and_origin",
+      "catalogNames": [
+        "layout::value::affine::tests::embedded_matrix3d_preserves_values_composition_and_origin"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+      "testFunction": "embedded_matrix3d_raw_lists_compose_both_orders_without_loss_or_overflow",
+      "catalogNames": [
+        "layout::value::affine::tests::embedded_matrix3d_raw_lists_compose_both_orders_without_loss_or_overflow"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_affine.rs",
+      "testFunction": "embedded_matrix3d_rejects_every_depth_perspective_and_nonfinite_component",
+      "catalogNames": [
+        "layout::value::affine::tests::embedded_matrix3d_rejects_every_depth_perspective_and_nonfinite_component"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision",
+      "catalogNames": [
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_css_number_and_primitive_types_keep_matrix_precision"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_finite_raw_inverse_rejects_normalized_xy_overflow",
+      "catalogNames": [
+        "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_finite_raw_inverse_rejects_normalized_xy_overflow"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_four_authored_homogeneous_factors_reject_raw_w_underflow",
+      "catalogNames": [
+        "layout::value::affine::flat::normalized_inverse_gap_tests::affine_flat_3d_four_authored_homogeneous_factors_reject_raw_w_underflow"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_homogeneous_scale_and_nonzero_origin_use_real_4d_math",
+      "catalogNames": [
+        "layout::value::affine::flat::tests::affine_flat_3d_homogeneous_scale_and_nonzero_origin_use_real_4d_math"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_list_keeps_depth_until_the_flat_boundary",
+      "catalogNames": [
+        "layout::value::affine::flat::tests::affine_flat_3d_list_keeps_depth_until_the_flat_boundary"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_mixed_angle_units_preserve_numeric_and_identifier_case",
+      "catalogNames": [
+        "layout::value::affine::flat::mixed_angle_case_tests::affine_flat_3d_mixed_angle_units_preserve_numeric_and_identifier_case"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_mixed_planar_and_depth_lists_keep_order_and_percentages",
+      "catalogNames": [
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_mixed_planar_and_depth_lists_keep_order_and_percentages"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_origin_grammar_rejects_unproved_positions",
+      "catalogNames": [
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_origin_grammar_rejects_unproved_positions"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_projection_checks_the_actual_origin_style",
+      "catalogNames": [
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_projection_checks_the_actual_origin_style"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_raw_homogeneous_weights_control_inverse_admission",
+      "catalogNames": [
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_raw_homogeneous_weights_control_inverse_admission"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_rejects_bad_primitive_arity_and_depth_percentages",
+      "catalogNames": [
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_bad_primitive_arity_and_depth_percentages"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_rejects_non_affine_nonfinite_and_unrepresentable_results",
+      "catalogNames": [
+        "layout::value::affine::flat::unit_gap_tests::affine_flat_3d_rejects_non_affine_nonfinite_and_unrepresentable_results"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "testFunction": "affine_flat_3d_used_scale_axis_and_invalid_matrix_inputs_are_explicit",
+      "catalogNames": [
+        "layout::value::affine::flat::used_inverse_tests::affine_flat_3d_used_scale_axis_and_invalid_matrix_inputs_are_explicit"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+      "testFunction": "affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar",
+      "catalogNames": [
+        "layout_snapshot::fixed_containing::flat_numeric_policy_tests::affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+      "testFunction": "embedded_matrix3d_admission_keeps_all_depth_and_list_guards",
+      "catalogNames": [
+        "layout_snapshot::fixed_containing::tests::embedded_matrix3d_admission_keeps_all_depth_and_list_guards"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+      "testFunction": "affine_flat_3d_clamped_numbers_are_scoped_to_depth_transform_styles",
+      "catalogNames": [
+        "layout_snapshot::fixed_containing::flat3d::used_number_policy_tests::affine_flat_3d_clamped_numbers_are_scoped_to_depth_transform_styles"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+      "testFunction": "affine_flat_3d_function_guard_rejects_real_css_syntax_and_untrusted_styles",
+      "catalogNames": [
+        "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_function_guard_rejects_real_css_syntax_and_untrusted_styles"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+      "testFunction": "affine_flat_3d_input_size_guard_checks_both_exact_limits",
+      "catalogNames": [
+        "layout_snapshot::fixed_containing::flat3d::tests::affine_flat_3d_input_size_guard_checks_both_exact_limits"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/transform_paint_admission_tests.rs",
+      "testFunction": "affine_flat_3d_prepared_keeps_stock_planar_and_overridden_hidden_sources",
+      "catalogNames": [
+        "transform_paint_admission_tests::affine_flat_3d_prepared_keeps_stock_planar_and_overridden_hidden_sources"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/transform_paint_admission_tests.rs",
+      "testFunction": "affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry",
+      "catalogNames": [
+        "transform_paint_admission_tests::affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/transform_paint_admission_tests.rs",
+      "testFunction": "affine_flat_3d_prepared_owned_versions_keep_their_capture_capability",
+      "catalogNames": [
+        "transform_paint_admission_tests::affine_flat_3d_prepared_owned_versions_keep_their_capture_capability"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/transform_paint_admission_tests.rs",
+      "testFunction": "affine_flat_3d_preserves_real_static_planar_image_pixels",
+      "catalogNames": [
+        "transform_paint_admission_tests::affine_flat_3d_preserves_real_static_planar_image_pixels"
+      ],
+      "status": "actual-R26-pass"
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/transform_paint_admission_tests.rs",
+      "testFunction": "affine_flat_3d_scene_handoff_keeps_real_planar_pixels_and_image_validation",
+      "catalogNames": [
+        "transform_paint_admission_tests::affine_flat_3d_scene_handoff_keeps_real_planar_pixels_and_image_validation"
+      ],
+      "status": "actual-R26-pass"
+    }
+  ],
+  "newDefaultCount": 55,
+  "preexistingTestFunctionsRemoved": [],
+  "newIntegrationTargetsRemaining": [],
+  "researchLedger": "docs/evidence/dom-conformance-v0.8.12/issue668-research-probes/PROBES.json",
+  "researchLedgerSha256": "a1c767712b2fbe07341a8b833122968c7e61b2015e5be69f3f066f60e35198d0",
+  "examplesHaveNoTestOrIgnoreAttributes": true,
+  "allNewDefaultsMappedTo186": true,
+  "modulePolicy": "Accepted be458 hit-query modules/assets exact reuse; own newembedded/flat/depth andpaint-admission modules registered. Unadopted matrix3d WPT module registration removed; CLI retained. Peer4 modules are Parent-current source and must be preserved on merge."
+}

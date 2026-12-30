@@ -180,5 +180,20 @@
   "scripts/flex-674-forced-min-chrome-control.mjs": "ef60e5da45aa2c461640cff3f2d8bc67dff7e01c4b6bd1c3b2426baa8028cd17",
   "scripts/static-kerned-fit-chrome-control.mjs": "7b678ee24ae3b7b525fc4a003918793b875e65383e3ad2d64a7c5a6d7d73924a",
   "scripts/hit-target-query-chrome-control.mjs": "273bd8e003599db4e7f4f4c5cdceffe6e7866e9ca745d5fed9d94b30249b46ce",
-  "scripts/hit-target-query-extended-chrome-control.mjs": "9ec26b62d418df8936324930e5db95c0787a16c703499473aa856e5f24b2860e"
+  "scripts/hit-target-query-extended-chrome-control.mjs": "9ec26b62d418df8936324930e5db95c0787a16c703499473aa856e5f24b2860e",
+  "scripts/embedded-matrix3d-chrome-control.mjs": "34c228451bd4e1f4ec0e5acf634792b37acadb5b48d62387938a537a33ed58d7",
+  "scripts/matrix3d-reftest-chrome-control.mjs": "194d17e00f69ee07e8183b29425d0c7d2e96b24ab04a9f661f5ba7b7c5542b5c",
+  "scripts/flat3d-boundary-chrome-control.mjs": "e0ce6556fc340e5f19da6515dd301ad7baa03e83b3f6edcc5dc522015a2e2a1c",
+  "scripts/clip-point-precision-chrome-control.mjs": "600340f7ae1420bfd9f1705d5d28b5b19d92d105cb57f980d2a9a1a6db6f0ef5",
+  "scripts/embedded-matrix3d-coarse-chrome-control.mjs": "b6f8db31b30a6741ad58e5ac0df0814f0cc692e76df14d7df312a8bd833786bc",
+  "scripts/flat3d-origin-chrome-control.mjs": "4cc43746b03eab5d439f511fad28d68546e77acd6619c0dc07a09eb4c3d4a242",
+  "scripts/flat3d-origin-v3-chrome-control.mjs": "5db1e74f5d2dd210c2474f79b62c883331da39ba79557a8e91810767dfffccea",
+  "scripts/flat3d-equivalent2d-chrome-control.mjs": "574fc4ad4574987e1f79744f83637e5df213c168d498350568ddd61e58ba3ec8",
+  "scripts/flat3d-equivalent2d-v2-chrome-control.mjs": "95b8cc08794595f4f61b027c3b1d03ff66810f493c3a6ec15532d53fbcdfecbf",
+  "scripts/flat3d-serialized2d-chrome-control.mjs": "6545d6dd888c884d80d1b436aa5765ca651015b1790d266c13d8d51d743ef2bf",
+  "scripts/embedded-matrix3d-paired-v3-chrome-control.mjs": "0e43eedf129d50e573c2121a3099dfa03b52aa3b21bfd83a7dd77c21f96bb364",
+  "scripts/flat3d-singular-plane-chrome-control.mjs": "b3f53dc17e7b5a6589b38fb7ce298f4ffde8b06d44c8711b92b9edfbc20a3156",
+  "scripts/flat3d-homogeneous-inverse-chrome-control.mjs": "2151d716b30b1b8e59adca339e13f73deeccb3d6be59928693f47f9863ee2b3d",
+  "scripts/flat3d-old-depth-cases-chrome-control.mjs": "6692da8a97ed9f62b24b29ef48ffa975c23f92357f99132695b411fa094fb974",
+  "scripts/flat3d-absolute-world-chrome-control.mjs": "218e168c313a101e824f79896e6623abffdcb105817a5260f8fa098cf26cddc4"
 }

@@ -878,6 +878,7 @@ pub(super) fn verify_will_change_chain(
     styles: &SourceStyles,
     ancestors: impl IntoIterator<Item = SourceId>,
 ) -> Result<(), String> {
+    snapshot.verify_flat_3d_styles(styles)?;
     for id in ancestors {
         let Some(certificate) = snapshot
             .will_change_owner_certificate(id)
