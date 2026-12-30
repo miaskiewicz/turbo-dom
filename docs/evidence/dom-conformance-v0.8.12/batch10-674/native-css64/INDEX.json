@@ -248,11 +248,12 @@
   "sourceManifestSha256": "bcecd5a8ddb2a786d72e7200f5952c49c1f5ced1a9c69a70e83016cd6cea2e60",
   "checkedFiles": {
     "BUILD.json.gz": "639f7c72a6668d83c32e9cb45b912a96db94979aa8eccfe9ec065fc57519f65f",
+    "normal-source-commit.log": "ae943bc9415a60348830954927dabf242ff1491e61f09577e0b21b0762604416",
     "FILTERS.json.gz": "acc75be8286876864d9e9dead05b7370307168090c7796fa20e43c7e83c9071b",
     "unit.json.gz": "5de287d1b9b62922c0fd05135184c70b3eadb48a080627df417afc9e3d8c7d7d",
     "KERNEL-INVARIANTS.md": "8868ebb3758b622e64d4c484f1cd7b6b2649b6d1620266127e03ee22893e3f86",
     "KERNEL-COVERAGE-REMAINDER.json": "8e308d79b7f3b70cfba3f6935140e7b0eda573af7693c227a556a410efcf6e22",
-    "README.md": "704f3d7ed9d474c225264e78bf92c95869b0decfbeb8e98631d8d9d880ddb838",
+    "README.md": "07996ade1d04c895184b534c34d24159483c2519979a3cbee555974c89f167c2",
     "clippy-final.json": "203cb82b2c3f73d7659503b602b4ca487d7f63d5331de65741c4d59fd704f742",
     "RECEIPT-INVARIANTS.md": "011f8c49f6797549d8f99f64371975b852b97cd3d077ccf0eeb3767da66ff283",
     "UNIT-RUNS.json.gz": "c0db74c6003a162de1a27562a83233e1478d4f21cff8f6e63e03773e9cd07f08",
@@ -291,6 +292,11 @@
     "complexityMaximum": 9,
     "versions": true,
     "whitespace": true,
-    "normalCommitHook": "pending"
-  }
+    "normalCommitHook": {
+      "exit": 0,
+      "path": ".githooks/pre-commit",
+      "selection": "No src/test JS paths changed; existing hook selected no JS test gate. No bypass; scoped Rust/Python checks recorded separately."
+    }
+  },
+  "sourceCommit": "a2c7526ffd587ac7843a00723f028398568695ea"
 }
