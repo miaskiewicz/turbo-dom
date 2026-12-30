@@ -35,6 +35,7 @@ mod geometry;
 mod hit_geometry;
 mod interactivity;
 pub use interactivity::{DisabledReason, InertReason, Interactivity};
+mod tab_order;
 mod layer_clip_cubic;
 pub use layer_clip_cubic::{
     NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
@@ -369,6 +370,12 @@ pub struct LayoutSnapshot {
     /// Per-source `disabled`/`inert` effective evidence; absence means
     /// [`Interactivity::Interactive`].
     interactivity: BTreeMap<SourceId, Interactivity>,
+    /// Chrome 158 Tab traversal order over the captured sources, computed
+    /// once from the styled tree plus [`Self::interactivity`]. Positive
+    /// `tabindex` first (asc, doc order), then zero/naturally focusable
+    /// sources in document order; `tabindex=-1`, inert, disabled, and
+    /// unfocusable elements are excluded (miaskiewicz/turbo-dom#670).
+    tab_order: Vec<SourceId>,
 }
 
 impl LayoutSnapshot {
@@ -853,6 +860,41 @@ impl LayoutSnapshot {
         self.interactivity
             .iter()
             .map(|(id, state)| (*id, *state))
+    }
+
+    /// Chrome 158 sequential focus navigation order over the captured
+    /// sources, as a slice of [`SourceId`]s.
+    ///
+    /// The vec reports what a keyboard-driven Tab/Shift-Tab walk would land
+    /// on under Chrome's `FocusController`: positive-tabindex sources first
+    /// (sorted by ascending `tabindex` then by document order), then
+    /// naturally-focusable or `tabindex="0"` sources in document order.
+    /// `tabindex="-1"` elements are excluded (they remain reachable only
+    /// via scripted `.focus()`), as are elements the engine reports as
+    /// `Inert` or `Disabled` through [`Self::interactivity`], and
+    /// `<input type="hidden">`. See [`tab_order`](self::tab_order) for the
+    /// full rule set (miaskiewicz/turbo-dom#670).
+    #[must_use]
+    pub fn tab_order(&self) -> &[SourceId] {
+        &self.tab_order
+    }
+
+    /// Focus stop the user would land on if they pressed `Tab` while
+    /// `from` is the current focus. Wraps around to the first stop at the
+    /// end of the list; returns `None` when `from` is not one of the
+    /// captured focusable sources or the list is empty.
+    #[must_use]
+    pub fn next_focusable(&self, from: SourceId) -> Option<SourceId> {
+        tab_order::next_after(&self.tab_order, from)
+    }
+
+    /// Focus stop the user would land on if they pressed `Shift+Tab` while
+    /// `from` is the current focus. Wraps to the last stop at the start of
+    /// the list; returns `None` under the same conditions as
+    /// [`Self::next_focusable`].
+    #[must_use]
+    pub fn prev_focusable(&self, from: SourceId) -> Option<SourceId> {
+        tab_order::prev_before(&self.tab_order, from)
     }
 }
 
@@ -1584,7 +1626,11 @@ fn capture_styled_with_plan(
         popover_stack: Vec::new(),
         frame_census: std::sync::Arc::new(turbo_dom::FrameCensus::new()),
         interactivity: interactivity::capture(styled, identities),
+        tab_order: Vec::new(),
     };
+    // tab_order depends on the finalized interactivity map, so it is filled
+    // after the snapshot is constructed.
+    snapshot.tab_order = tab_order::capture(styled, identities, &snapshot.interactivity);
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
     Ok((snapshot, exceeded))
