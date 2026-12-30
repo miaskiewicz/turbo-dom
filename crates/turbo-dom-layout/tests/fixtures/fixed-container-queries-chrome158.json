@@ -1,0 +1,221 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "be597ba8c14afb9234378594f16678e03643cd8d14e1dd94bb3f302a4c2f6fe0",
+  "cases": [
+    {
+      "id": "container-type-inline-size",
+      "extra": "container-type:inline-size",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-size",
+      "extra": "container-type:size",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-normal",
+      "extra": "container-type:normal",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-inline-size-with-name",
+      "extra": "container-type:inline-size;container-name:card",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-size-with-shorthand",
+      "extra": "container:card / size",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-inline-size-with-transform",
+      "extra": "container-type:inline-size;transform:translate(10px,20px);transform-origin:0 0",
+      "expectPromote": true,
+      "owner": [
+        50,
+        50,
+        100,
+        80
+      ],
+      "child": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-size-with-transform",
+      "extra": "container-type:size;transform:translate(10px,20px);transform-origin:0 0",
+      "expectPromote": true,
+      "owner": [
+        50,
+        50,
+        100,
+        80
+      ],
+      "child": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-inline-size-with-will-change",
+      "extra": "container-type:inline-size;will-change:transform",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-size-with-will-change",
+      "extra": "container-type:size;will-change:transform",
+      "expectPromote": true,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-INLINE-SIZE-uppercase",
+      "extra": "container-type:INLINE-SIZE",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "container-type-size-trailing-space",
+      "extra": "container-type:size ",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "no-container-type",
+      "extra": "",
+      "expectPromote": false,
+      "owner": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "child": [
+        5,
+        7,
+        20,
+        10
+      ]
+    }
+  ]
+}

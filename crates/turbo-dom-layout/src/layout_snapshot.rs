@@ -15,6 +15,7 @@
 
 #[cfg(test)]
 mod caret_inline_provenance_tests;
+pub mod container_queries;
 pub(crate) mod fixed_containing;
 mod frame_layers;
 pub use frame_layers::{
