@@ -10,18 +10,18 @@
 //! events.
 //!
 //! The in-repo stub host that scripts those lifecycle events lives at
-//! [`turbo_dom::FrameCensusStubHost`]; this module re-exports it for
+//! [`turbo_dom_parser::FrameCensusStubHost`]; this module re-exports it for
 //! turbo-surf to consume under its own name without reaching into
-//! `turbo_dom::rtdom::*` directly.
+//! `turbo_dom_parser::rtdom::*` directly.
 
-pub use turbo_dom::{
+pub use turbo_dom_parser::{
     FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip, FrameEpoch, FrameEvent,
     FrameEventOutcome, FrameId, FrameRegistrationError, FrameStatus, FrameUpdate, Origin,
 };
 
 /// The host API entry points available to a real browser-env embedder.
 ///
-/// Every method is a thin forwarder to the live [`turbo_dom::Tree`] so a V8
+/// Every method is a thin forwarder to the live [`turbo_dom_parser::Tree`] so a V8
 /// binding can call the exact same signatures its native dialog bridge does.
 /// A real embedder keeps its own frame-identity map (the `frame_identity.rs`
 /// private lifetimes); this trait documents what it must plumb through to
@@ -31,7 +31,7 @@ pub trait FrameCensusHost {
     fn register(
         &mut self,
         parent: FrameId,
-        owner: turbo_dom::Handle,
+        owner: turbo_dom_parser::Handle,
         origin: Origin,
     ) -> Result<FrameId, FrameRegistrationError>;
 
@@ -51,12 +51,12 @@ pub trait FrameCensusHost {
 /// scope); this adapter is the cheap path for tests and turbo-surf's
 /// scripted/offline paths.
 pub struct TreeHost<'a> {
-    tree: &'a mut turbo_dom::Tree,
+    tree: &'a mut turbo_dom_parser::Tree,
 }
 
 impl<'a> TreeHost<'a> {
     #[must_use]
-    pub fn new(tree: &'a mut turbo_dom::Tree) -> Self {
+    pub fn new(tree: &'a mut turbo_dom_parser::Tree) -> Self {
         TreeHost { tree }
     }
 }
@@ -65,7 +65,7 @@ impl<'a> FrameCensusHost for TreeHost<'a> {
     fn register(
         &mut self,
         parent: FrameId,
-        owner: turbo_dom::Handle,
+        owner: turbo_dom_parser::Handle,
         origin: Origin,
     ) -> Result<FrameId, FrameRegistrationError> {
         self.tree.register_frame(parent, owner, origin)
@@ -87,7 +87,7 @@ impl<'a> FrameCensusHost for TreeHost<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use turbo_dom::Tree;
+    use turbo_dom_parser::Tree;
 
     #[test]
     fn tree_host_forwards_every_call_to_the_tree() {

@@ -6326,7 +6326,7 @@ mod fast_read_lifecycle;
 #[path = "token_contains.rs"]
 mod token_contains;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "host-internals"))]
 #[path = "token_contains_tests.rs"]
 mod token_contains_tests;
 
@@ -16760,7 +16760,7 @@ mod perf_gates_tests;
 #[path = "document_stream_tests.rs"]
 mod document_stream_tests;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "host-internals"))]
 #[path = "scripting_parse_tests.rs"]
 mod scripting_parse_tests;
 #[cfg(test)]

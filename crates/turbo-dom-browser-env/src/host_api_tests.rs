@@ -4429,14 +4429,122 @@ fn offscreen_canvas_transfer_is_private_atomic_and_fail_closed() {
       try{Object.defineProperty(Array.prototype,'0',{set(){calls++;throw Error('guest')},configurable:true});bitmap=safe.transferToImageBitmap();}
       finally{if(old)Object.defineProperty(Array.prototype,'0',old);else delete Array.prototype[0]}
       let settings;try{new OffscreenCanvas(1,1).getContext('2d',{alpha:false})}catch(e){settings=e.name}
-      let readback;try{c.getImageData(0,0,1,1)}catch(e){readback=e.name}
+      // Readback now succeeds (turbo-dom#673): the context's own getImageData returns the
+      // backing's straight-alpha pixels. A transfer-then-readback is still host-governed.
+      const readback=Array.from(c.getImageData(0,0,1,1).data);
       return [locked,kept,unproved,before===u._ops.length,refused,calls,host.snapshotImageSource(bitmap).rgba,host.snapshotImageSource(safe).rgba,settings,readback];
     })()"#,
     );
     assert_eq!(
         answer,
-        r#"["NotSupportedError",[255,0,0,255],"NotSupportedError",true,[true,true,true],0,[0,0,0,255],[0,0,0,0],"NotSupportedError","NotSupportedError"]"#
+        r#"["NotSupportedError",[255,0,0,255],"NotSupportedError",true,[true,true,true],0,[0,0,0,255],[0,0,0,0],"NotSupportedError",[0,0,0,0]]"#
     );
+}
+
+/// OffscreenCanvas public pixel readback (turbo-dom#673): getImageData,
+/// transferToImageBitmap round-trip and convertToBlob('image/png') decoded
+/// pixels match Chrome 158. The PNG byte stream differs byte-wise (this
+/// binding ships uncompressed zlib stored blocks), so convertToBlob rows are
+/// compared post-decode via `turbo_dom_layout::image::PngFrame`.
+#[test]
+fn offscreen_canvas_readback_matches_chrome158() {
+    use sha2::Digest;
+    use turbo_dom_layout::image::{PngBudget, PngFrame};
+    let probe = include_str!("offscreen_canvas_readback_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("offscreen_canvas_readback_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        control["probeSha256"]
+    );
+    let actual = canvas_async_probe(probe);
+    let actual: Vec<serde_json::Value> = serde_json::from_str(&actual).unwrap();
+    let expected = control["result"].as_array().unwrap();
+    assert_eq!(actual.len(), expected.len(), "row count: {actual:#?}");
+    let decode = |bytes: &[u8]| -> Option<(u32, u32, Vec<u8>)> {
+        let frame = PngFrame::decode(bytes, PngBudget::PngDefault)?;
+        Some((frame.width, frame.height, frame.samples))
+    };
+    for (a, e) in actual.iter().zip(expected.iter()) {
+        let a = a.as_array().unwrap();
+        let e = e.as_array().unwrap();
+        let name = a[0].as_str().unwrap();
+        assert_eq!(a[0], e[0], "row name mismatch");
+        if name == "convertToBlobPng" {
+            // Chrome: [name, blob.type, [bytes...]]. Decode and compare pixels.
+            assert_eq!(a[1], e[1], "convertToBlobPng blob type");
+            let a_bytes: Vec<u8> = a[2]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| u8::try_from(v.as_u64().unwrap()).unwrap())
+                .collect();
+            let e_bytes: Vec<u8> = e[2]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| u8::try_from(v.as_u64().unwrap()).unwrap())
+                .collect();
+            let decoded_a = decode(&a_bytes).expect("binding PNG decodes");
+            let decoded_e = decode(&e_bytes).expect("Chrome PNG decodes");
+            assert_eq!(
+                decoded_a, decoded_e,
+                "convertToBlobPng decoded pixels differ"
+            );
+        } else {
+            assert_eq!(a, e, "row {name}");
+        }
+    }
+}
+
+/// Run a canvas host probe whose top-level `(async () => …)()` returns a
+/// `Promise<string>`, drain microtasks until it settles, then return the JSON
+/// result. convertToBlob's Promise chain is microtask-only, so no event loop
+/// is wired up beyond the default checkpoint.
+fn canvas_async_probe(code: &str) -> String {
+    let mut answer = String::new();
+    with_page("<!doctype html><body></body>", |scope| {
+        set_dom_conformance(scope, DomConformance::default());
+        assert!(crate::browser_env::install_blob_file_form_data_host(scope));
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__canvasRestoreHost").unwrap();
+        global.set(scope, key.into(), host);
+        v8::tc_scope!(let scope, scope);
+        let source = v8::String::new(scope, code).unwrap();
+        let promise_value = v8::Script::compile(scope, source, None)
+            .and_then(|script| script.run(scope))
+            .unwrap_or_else(|| {
+                let message = scope
+                    .exception()
+                    .map(|exception| exception.to_rust_string_lossy(scope))
+                    .unwrap_or_else(|| "<no exception>".to_string());
+                panic!("probe compile/run: {message}");
+            });
+        let promise = v8::Local::<v8::Promise>::try_from(promise_value)
+            .expect("probe returns a Promise");
+        for _ in 0..1000 {
+            scope.perform_microtask_checkpoint();
+            if promise.state() != v8::PromiseState::Pending {
+                break;
+            }
+        }
+        scope.perform_microtask_checkpoint();
+        assert_eq!(
+            promise.state(),
+            v8::PromiseState::Fulfilled,
+            "probe did not settle: {}",
+            promise.result(scope).to_rust_string_lossy(scope)
+        );
+        answer = promise.result(scope).to_rust_string_lossy(scope);
+    });
+    answer
 }
 
 #[test]
