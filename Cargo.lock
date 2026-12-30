@@ -2882,6 +2882,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "ttf-parser",
+ "turbo-dom",
  "turbo-dom-layout",
  "turbo-dom-rav1d",
  "turbo-dom-tiny-skia",

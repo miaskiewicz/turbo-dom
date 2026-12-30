@@ -943,6 +943,61 @@ fn contains_ascii_ci(lower_hay: &str, needle: &str) -> bool {
     lower_hay.contains(needle_lower.as_str())
 }
 
+/// Chrome 158 `CanvasImageSource` parity for a host-attested `blob:` URL
+/// (miaskiewicz/turbo-dom#673). The caller supplies the registered `mime`
+/// (from the per-document blob registry in `turbo-dom`) and the `bytes`
+/// those registered bytes point at; this function decides whether the pair
+/// is admitted and how to decode it.
+///
+/// Admitted blob kinds:
+/// - `image/png` whose bytes start with the PNG magic signature, routed to
+///   the shared [`PngFrame`] decode the wave-1 / wave-2 fixtures gate
+///   against Chrome 158's `CanvasImageSource` already.
+/// - `image/svg+xml` whose bytes satisfy the same static-SVG contract
+///   [`svg_contract_admits`] uses for `data:image/svg+xml`, routed to the
+///   shared [`crate::svg::rasterize`] rasterizer.
+///
+/// Every other MIME is rejected, matching Chrome 158's `drawImage(img, …)`:
+/// a `text/plain` blob, a `image/gif` / `image/jpeg` / `image/webp` blob or
+/// an empty-string MIME all fail to decode (Chrome throws
+/// `InvalidStateError` or fires `img.error`). The blob registry has
+/// already enforced same-origin / registration before these bytes reach
+/// this gate, so this function does not reread the URL.
+#[must_use]
+pub fn admits_blob_mime_bytes(mime: &str, bytes: &[u8]) -> Option<AdmittedBlobImage> {
+    let head = mime.split(';').next()?.trim();
+    if head.eq_ignore_ascii_case("image/png") {
+        return is_png(bytes).then(|| AdmittedBlobImage::Png(bytes.to_vec()));
+    }
+    if head.eq_ignore_ascii_case("image/svg+xml") {
+        return svg_contract_admits(bytes).then(|| AdmittedBlobImage::Svg(bytes.to_vec()));
+    }
+    None
+}
+
+/// The decoded form of an admitted `blob:` URL image.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AdmittedBlobImage {
+    /// PNG bytes the shared [`PngFrame`] decoder consumes under one of the
+    /// wave-1 / wave-2 PNG profiles (short `PLTE` / `IEND` normalize +
+    /// RGB16 / RGBA16 widening).
+    Png(Vec<u8>),
+    /// SVG source the shared [`crate::svg::rasterize`] rasterizer consumes
+    /// at `scale = 1`, `Oversize::Reject` (wave-4 static-SVG contract).
+    Svg(Vec<u8>),
+}
+
+impl AdmittedBlobImage {
+    /// The decoded payload bytes, regardless of variant. Useful when the
+    /// caller already decides the format itself.
+    #[must_use]
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            AdmittedBlobImage::Png(b) | AdmittedBlobImage::Svg(b) => b,
+        }
+    }
+}
+
 fn decode_jpeg(bytes: &[u8]) -> Option<RasterImage> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(bytes));
     decoder.read_info().ok()?;
@@ -1443,5 +1498,113 @@ mod format_tests {
         // XML variants; this layer admits it (the XML parser decides later).
         let bare = "<svg xmlns='http://www.w3.org/2000/svg'><use href /></svg>";
         assert!(svg_contract_admits(bare.as_bytes()));
+    }
+
+    // ---- Chrome 158 `CanvasImageSource` blob: URL admission (turbo-dom#673) ----
+
+    /// A valid 1x1 opaque-green PNG, hand-crafted (one filter-zero scanline
+    /// `00 00 80 00` deflated) so the admission test does not depend on a
+    /// fixture file.
+    const TINY_PNG: &[u8] = &[
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+        0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
+        0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x78,
+        0xDA, 0x63, 0x60, 0x68, 0x60, 0x00, 0x00, 0x01, 0x04, 0x00, 0x81, 0x4E, 0x0B, 0x14,
+        0x09, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+
+    const TINY_SVG: &[u8] = b"<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>\
+        <rect width='4' height='4' fill='#0000ff'/></svg>";
+
+    #[test]
+    fn admits_blob_png_bytes_matching_png_magic() {
+        let admitted = admits_blob_mime_bytes("image/png", TINY_PNG).expect("admits");
+        match admitted {
+            AdmittedBlobImage::Png(bytes) => assert_eq!(bytes, TINY_PNG),
+            AdmittedBlobImage::Svg(_) => panic!("expected PNG variant"),
+        }
+    }
+
+    #[test]
+    fn admits_blob_mime_is_case_insensitive_with_parameters() {
+        // Chrome 158 lowercases the blob's `type` when registering, but the
+        // layout gate tolerates mixed case / `;charset=...` suffixes
+        // defensively — the parsed MIME head is what decides.
+        assert!(admits_blob_mime_bytes("Image/PNG", TINY_PNG).is_some());
+        assert!(admits_blob_mime_bytes("image/png;charset=UTF-8", TINY_PNG).is_some());
+        assert!(admits_blob_mime_bytes("image/svg+xml; utf8", TINY_SVG).is_some());
+    }
+
+    #[test]
+    fn admits_blob_rejects_png_mime_with_non_png_bytes() {
+        // A blob registered as `image/png` whose bytes are NOT PNG is
+        // rejected: Chrome 158 fires `img.error` because the decoder
+        // disagrees with the declared type.
+        assert!(admits_blob_mime_bytes("image/png", b"not a png at all").is_none());
+    }
+
+    #[test]
+    fn admits_blob_svg_bytes_satisfying_static_contract() {
+        let admitted = admits_blob_mime_bytes("image/svg+xml", TINY_SVG).expect("admits");
+        match admitted {
+            AdmittedBlobImage::Svg(bytes) => assert_eq!(bytes, TINY_SVG),
+            AdmittedBlobImage::Png(_) => panic!("expected SVG variant"),
+        }
+    }
+
+    #[test]
+    fn admits_blob_rejects_svg_with_script_or_animate() {
+        for bad in [
+            &b"<svg xmlns='http://www.w3.org/2000/svg'><script>x=1</script></svg>"[..],
+            &b"<svg xmlns='http://www.w3.org/2000/svg'><rect><animate attributeName='fill' to='red'/></rect></svg>"[..],
+        ] {
+            assert!(
+                admits_blob_mime_bytes("image/svg+xml", bad).is_none(),
+                "must reject: {:?}",
+                std::str::from_utf8(bad).unwrap_or("<non-utf8>")
+            );
+        }
+    }
+
+    #[test]
+    fn admits_blob_rejects_non_image_mime_types() {
+        // Every other MIME is rejected, even `image/gif` / `image/jpeg` /
+        // `image/webp` whose decoders live downstream of this gate: the
+        // blob layer only admits what the already-shipped waves cover (PNG
+        // profiles + static SVG).
+        for mime in [
+            "", "text/plain", "application/octet-stream", "image/gif",
+            "image/jpeg", "image/webp", "image/avif",
+        ] {
+            assert!(
+                admits_blob_mime_bytes(mime, TINY_PNG).is_none(),
+                "must reject MIME: {mime:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn admitted_blob_image_bytes_round_trip_payload() {
+        let png = admits_blob_mime_bytes("image/png", TINY_PNG).unwrap();
+        assert_eq!(png.bytes(), TINY_PNG);
+        let svg = admits_blob_mime_bytes("image/svg+xml", TINY_SVG).unwrap();
+        assert_eq!(svg.bytes(), TINY_SVG);
+    }
+
+    #[test]
+    fn admitted_png_decodes_through_the_shared_png_frame_decoder() {
+        // The admission routes through the same `PngFrame::decode` the
+        // wave-1 (short PLTE + IEND normalize) and wave-2 (RGB16 / RGBA16
+        // widening) fixtures already gate against Chrome 158, so an
+        // admitted PNG decodes byte-exactly.
+        let admitted = admits_blob_mime_bytes("image/png", TINY_PNG).expect("admits");
+        let bytes = match admitted {
+            AdmittedBlobImage::Png(b) => b,
+            AdmittedBlobImage::Svg(_) => panic!("png admission"),
+        };
+        let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("decode");
+        assert_eq!((frame.width, frame.height), (1, 1));
+        assert_eq!(frame.color, PngColor::Rgb);
+        assert_eq!(frame.samples, vec![0x00, 0x80, 0x00]);
     }
 }

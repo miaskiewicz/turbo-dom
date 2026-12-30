@@ -186,6 +186,12 @@ pub use form_data_host::install_form_data_host;
 #[path = "blob_file_host.rs"]
 mod blob_file_host;
 pub use blob_file_host::install_blob_file_form_data_host;
+#[path = "blob_registry_host.rs"]
+mod blob_registry_host;
+pub use blob_registry_host::{
+    blob_registry_len, blob_registry_total_bytes, clear_blob_registry, lookup_blob, register_blob,
+    revoke_blob, BlobView,
+};
 
 #[path = "document_basics.rs"]
 mod document_basics;

@@ -10,6 +10,7 @@
 //!   * `color` — CSS color canonicalization (rgb()/rgba()), pure functions.
 //!   * `css_values` — Chrome-compatible CSS value grammars (`zoom`), pure functions.
 
+pub mod blob_registry;
 pub mod canvas;
 pub mod cascade;
 pub mod color;
