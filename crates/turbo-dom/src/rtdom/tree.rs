@@ -594,8 +594,11 @@ mod fullscreen_state;
 mod hover_state;
 #[path = "modal_dialog_state.rs"]
 mod modal_dialog_state;
+#[path = "popover_state.rs"]
+mod popover_state;
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
+pub use popover_state::PopoverKind;
 
 #[path = "storage.rs"]
 mod storage;
@@ -706,6 +709,14 @@ pub struct Tree {
     /// lifetime of the document, never reset by `pop`/`clear`, so later pushes stay
     /// provably above earlier ones even once the earlier ones close.
     next_modal_dialog_sequence: u64,
+    /// The host-attested popover top-layer stack with chronology
+    /// (`popover_state.rs`, miaskiewicz/turbo-dom#670 wave 4). Bottom first; each
+    /// entry pairs the popover element with the monotonic `sequence` it got on
+    /// `showPopover`, and the [`PopoverKind`] it was opened as.
+    popover_stack: Vec<(Handle, u64, PopoverKind)>,
+    /// Next `sequence` the popover stack hands out. Strictly monotonic like
+    /// [`Self::next_modal_dialog_sequence`].
+    next_popover_sequence: u64,
 }
 
 /// The boolean IDL form-state properties whose selector semantics can diverge from the
@@ -887,6 +898,8 @@ impl Tree {
             hover_chain: Vec::new(),
             modal_dialog_stack: Vec::new(),
             next_modal_dialog_sequence: 0,
+            popover_stack: Vec::new(),
+            next_popover_sequence: 0,
         }
     }
 

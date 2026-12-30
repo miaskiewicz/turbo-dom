@@ -1,0 +1,373 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "d96b60cdc1c83998f7af3dcf2357c772aaea5c014c20eb9fa2207faece720e86",
+  "cases": [
+    {
+      "name": "single-show-popover-auto",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "two-unrelated-autos-light-dismiss",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "b",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "nested-auto-popovers-coexist",
+      "steps": [
+        {
+          "id": "outer",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "outer",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "inner",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "outer",
+              "mode": "auto"
+            },
+            {
+              "id": "inner",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "manual-coexists-with-auto",
+      "steps": [
+        {
+          "id": "m",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "m",
+              "mode": "manual"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "m",
+              "mode": "manual"
+            },
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "manual-not-dismissed-by-new-auto",
+      "steps": [
+        {
+          "id": "m",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "m",
+              "mode": "manual"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "m",
+              "mode": "manual"
+            },
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "m",
+              "mode": "manual"
+            },
+            {
+              "id": "b",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "hide-popover-pops-stack",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "hidePopover",
+          "error": null,
+          "popoverStack": [],
+          "targetMatchesPopoverOpen": false,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "remove-pops-from-stack",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            },
+            {
+              "id": "b",
+              "mode": "manual"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "remove",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "b",
+              "mode": "manual"
+            }
+          ],
+          "targetMatchesPopoverOpen": null,
+          "targetIsConnected": null
+        }
+      ]
+    },
+    {
+      "name": "show-popover-twice-throws",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "hide-popover-not-open-throws",
+      "steps": [
+        {
+          "id": "a",
+          "op": "hidePopover",
+          "error": null,
+          "popoverStack": [],
+          "targetMatchesPopoverOpen": false,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "modal-dialog-and-popover-coexist",
+      "steps": [
+        {
+          "id": "p",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "p",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "d",
+          "op": "showModal",
+          "error": null,
+          "popoverStack": [],
+          "targetMatchesPopoverOpen": false,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "reopen-after-hide-gets-higher-sequence",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "hidePopover",
+          "error": null,
+          "popoverStack": [],
+          "targetMatchesPopoverOpen": false,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "b",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showPopover",
+          "error": null,
+          "popoverStack": [
+            {
+              "id": "a",
+              "mode": "auto"
+            }
+          ],
+          "targetMatchesPopoverOpen": true,
+          "targetIsConnected": true
+        }
+      ]
+    }
+  ]
+}

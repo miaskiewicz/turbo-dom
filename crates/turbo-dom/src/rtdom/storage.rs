@@ -178,6 +178,7 @@ impl Tree {
         charge(work, self.custom_element_states.len(), budget)?;
         charge(work, self.fullscreen_stack.len(), budget)?;
         charge(work, self.modal_dialog_stack.len(), budget)?;
+        charge(work, self.popover_stack.len(), budget)?;
         Ok(())
     }
 
@@ -434,6 +435,8 @@ impl Tree {
         self.fullscreen_stack.retain(|node| retained.contains(node));
         self.modal_dialog_stack
             .retain(|(node, _)| retained.contains(node));
+        self.popover_stack
+            .retain(|(node, _, _)| retained.contains(node));
         self.element_namespaces.shrink_to_fit();
         self.attribute_nodes.shrink_to_fit();
         self.shadow_root_of_host.shrink_to_fit();

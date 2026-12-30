@@ -639,6 +639,20 @@ fn snapshot_with_optional_layers<T>(
             .map(|&(handle, seq)| (source_id(style.tree.document, handle), seq))
             .collect(),
     );
+    // The host-attested popover stack with chronology (#670 wave 4): same
+    // one-time capture pattern as the modal-dialog stack; the kind rides
+    // alongside the sequence as a `u8` (0 auto, 1 manual, 2 hint).
+    snapshot.set_popover_stack(
+        style
+            .tree
+            .tree
+            .popover_stack()
+            .iter()
+            .map(|&(handle, seq, kind)| {
+                (source_id(style.tree.document, handle), seq, kind as u8)
+            })
+            .collect(),
+    );
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     snapshot.set_svg_text_simple(svg_text::collect(
         style,
@@ -720,6 +734,8 @@ mod flex_intrinsic_wpt_tests;
 mod list_marker_chrome_tests;
 #[cfg(test)]
 mod modal_dialog_tests;
+#[cfg(test)]
+mod popover_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
