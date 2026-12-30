@@ -1,5 +1,6 @@
 {
   "scripts/flex-many-items-chrome-control.mjs": "096ea465c7f6b0a5728ed53ea2d406a08a93aea935e169eaa06f6bae6553fe2f",
+  "scripts/flex-row-cap32-chrome-control.mjs": "e13e46a351dcd1982887af460ff1cbad391ef26b859c1712ccd9dc38d941fcf2",
   "scripts/flex-wrap-literal-factors-chrome-control.mjs": "2d713a707f988470e3abe85a27e6463d5c2dc8b9cfd11ee6f1d1753441941f8e",
   "scripts/fixed-auto-order-chrome-control.mjs": "fb2843af00399f0f1a066af6d722443e264470118f45db93ad8614f4161c2aae",
   "scripts/fixed-grid-many-chrome-control.mjs": "198ada7b1a7bb3914e10ef86ef78f3ec9f54f95bd6cdad5342704644897ed8a2",
