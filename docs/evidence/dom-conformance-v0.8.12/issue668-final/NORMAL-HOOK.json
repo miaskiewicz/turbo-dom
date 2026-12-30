@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "fcb2f972f87b65ad86117662fe6b7b95437d0d86",
+  "base": "3de82d4619a7d794738d03817a5cee521c9b7338",
+  "normalPreCommit": {
+    "command": "git commit",
+    "exit": 0,
+    "tests": 2850,
+    "pass": 2841,
+    "fail": 0,
+    "skip": 7,
+    "todo": 2,
+    "coverageAndConformanceGates": "PASS",
+    "logSha256": "48e21f4c9e964a3b024db4809fcc87320bb4c6abdfafd20c7d895b3778e35116"
+  },
+  "nativeRustStatus": "186 catalog prepared; final merged native run and source-unit coverage pending parent validation",
+  "protectedSidecar": "Not read, copied, linked, staged or changed",
+  "localGeneratedAssets": "Existing Root generated assets APFS-cloned; not staged. Native collection and promise binaries only; no sidecar."
+}
