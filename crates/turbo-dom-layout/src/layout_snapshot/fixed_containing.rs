@@ -1486,6 +1486,35 @@ pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) ->
     safe_column_parent_count(element, 2)
 }
 
+// Non-wrapping column flex: the proof admits 9..=16 only when every item
+// carries a literal flex factor (grow/shrink/basis). `safe_column_parent_count`
+// transposes the column to a row and routes to `safe_row_parent_count`, so the
+// row proof's existing literal-factor distribution covers the transposed case
+// identically. The 2..=8 case continues to admit the legacy auto path. The
+// column-wrap, intrinsic-basis and percentage-basis paths keep their own caps;
+// only the gated literal-factor profile is widened here.
+const COLUMN_FLEX_MAX_ITEMS: usize = 16;
+const COLUMN_FLEX_LEGACY_CAP: usize = 8;
+
+fn column_child_has_literal_factor(child: &crate::style::StyledElement) -> bool {
+    ["flex-grow", "flex-shrink", "flex-basis"]
+        .into_iter()
+        .any(|name| child.style.get(name).is_some())
+}
+
+fn column_flex_count_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
+    let count = element.children.len();
+    if !(minimum..=COLUMN_FLEX_MAX_ITEMS).contains(&count) {
+        return false;
+    }
+    if count <= COLUMN_FLEX_LEGACY_CAP {
+        return true;
+    }
+    element.children.iter().all(|node| {
+        matches!(node, StyledNode::Element(child) if column_child_has_literal_factor(child))
+    })
+}
+
 pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> bool {
     display_of(&element.style) == Display::InlineFlex
         && (safe_row_parent_count(element, 1) || safe_column_parent_count(element, 1))
@@ -1545,7 +1574,7 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
-    if !(minimum..=8).contains(&element.children.len())
+    if !column_flex_count_safe(element, minimum)
         || !matches!(direction, "column" | "column-reverse")
         || !initial_or(&element.style, "flex-wrap", &["nowrap"])
     {
@@ -7951,33 +7980,171 @@ mod tests {
         );
     }
 
-    #[test]
-    fn column_flex_transpose_path_stays_capped_at_eight() {
-        // The column entry filters children before transposing to a row, so a
-        // nine-item column must stay rejected even when every child has a
-        // literal flex factor.
+    // Build a column-flex proof with `count` items whose first is the
+    // transformed fixed-containing owner. Siblings are empty divs (literal
+    // flex-factor path requires childless non-transformed siblings, mirroring
+    // the row probe). The parent height equals `count * item_height` so the
+    // main axis is definite.
+    fn many_item_column(count: usize, item_height: f32) -> crate::style::StyledElement {
+        assert!(count >= 2, "column flex needs at least two items");
         let fixed = StyledNode::Element(styled_box(
             "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
             vec![],
         ));
         let owner = StyledNode::Element(styled_box(
-            "display:block;width:80px;height:20px;transform:translate(1px,2px);flex-basis:20px;flex-grow:1",
+            &format!(
+                "display:block;width:40px;height:{item_height}px;transform:translate(1px,2px)"
+            ),
             vec![fixed],
         ));
         let mut children = vec![owner];
-        for _ in 1..9 {
+        for _ in 1..count {
             children.push(StyledNode::Element(styled_box(
-                "display:block;width:80px;height:20px;flex-basis:20px;flex-grow:1",
+                &format!("display:block;width:40px;height:{item_height}px"),
                 vec![],
             )));
         }
-        let column = styled_box(
-            "display:flex;flex-direction:column;width:80px;height:180px",
+        let main_axis = item_height * count as f32;
+        styled_box(
+            &format!(
+                "display:flex;flex-direction:column;width:80px;height:{main_axis}px"
+            ),
             children,
+        )
+    }
+
+    #[test]
+    fn column_flex_literal_factors_admit_nine_through_sixteen_items() {
+        // Pin the eight-item baseline first so this test fails loudly if the
+        // legacy path regresses.
+        let mut baseline = many_item_column(8, 20.0);
+        for child in &mut baseline.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_column_parent(&baseline),
+            "eight-item column baseline with literal flex factors must stay admitted"
         );
+        for count in 9..=COLUMN_FLEX_MAX_ITEMS {
+            let mut column = many_item_column(count, 20.0);
+            for child in &mut column.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.set("flex-grow", "1".into());
+                child.style.set("flex-basis", "20px".into());
+            }
+            assert!(
+                safe_multi_column_parent(&column),
+                "literal flex factors should admit {count} column items"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_reverse_direction_admits_with_literal_factors() {
+        let mut column = many_item_column(12, 20.0);
+        column.style.set("flex-direction", "column-reverse".into());
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_column_parent(&column),
+            "column-reverse with literal factors must admit at count 12"
+        );
+    }
+
+    #[test]
+    fn column_flex_rejects_seventeen_items_even_with_literal_factors() {
+        let mut column = many_item_column(COLUMN_FLEX_MAX_ITEMS + 1, 20.0);
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
         assert!(
             !safe_multi_column_parent(&column),
-            "nine-item column must stay above the column cap"
+            "17 column items must stay above the admission cap"
+        );
+    }
+
+    #[test]
+    fn column_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+        // No flex-* longhands: the shrink-to-fit path has no Chrome oracle
+        // beyond the legacy eight-item cap. Even a well-formed 9-item column
+        // must fall back to the unsupported path.
+        for count in (COLUMN_FLEX_LEGACY_CAP + 1)..=COLUMN_FLEX_MAX_ITEMS {
+            let column = many_item_column(count, 20.0);
+            assert!(
+                !safe_multi_column_parent(&column),
+                "{count} column items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_legacy_cap_admits_without_literal_factors() {
+        // Legacy 2..=8 column path still admits without any literal longhand.
+        for count in 2..=COLUMN_FLEX_LEGACY_CAP {
+            let column = many_item_column(count, 20.0);
+            assert!(
+                safe_multi_column_parent(&column),
+                "{count} column items under the legacy cap must still admit"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_missing_literal_factor_on_one_item_rejects() {
+        // Per-child gate: a single bare item among nine must reject even when
+        // every other child carries a literal longhand.
+        let mut column = many_item_column(9, 20.0);
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        let StyledNode::Element(stripped) = &mut column.children[4] else {
+            unreachable!()
+        };
+        stripped.style.remove("flex-grow");
+        stripped.style.remove("flex-shrink");
+        stripped.style.remove("flex-basis");
+        assert!(
+            !safe_multi_column_parent(&column),
+            "one column item without any literal factor must break the admission"
+        );
+    }
+
+    #[test]
+    fn column_flex_wrap_stays_rejected_above_legacy_cap() {
+        // Column flex-wrap is outside this slice; 9..=16 items plus
+        // `flex-wrap: wrap` keep the column proof rejected even when every
+        // child carries a literal factor.
+        let mut column = many_item_column(10, 20.0);
+        column.style.set("flex-wrap", "wrap".into());
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_column_parent(&column),
+            "column-wrap remains unsupported above the legacy cap"
         );
     }
 
