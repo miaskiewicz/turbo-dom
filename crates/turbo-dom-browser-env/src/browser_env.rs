@@ -268,6 +268,8 @@ mod html_popover;
 #[cfg(feature = "host-internals")]
 #[path = "hyperlink_activation.rs"]
 pub(super) mod hyperlink_activation;
+#[path = "image_gif_anim.rs"]
+pub(crate) mod image_gif_anim;
 #[path = "image_png.rs"]
 pub(crate) mod image_png;
 #[path = "image_webp_anim.rs"]

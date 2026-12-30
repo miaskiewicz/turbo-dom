@@ -251,5 +251,6 @@
   "scripts/will-change-promotion-chrome-control.mjs": "58717864660928877a6e3910661f76991a855014680ede049fb57342df372dfc",
   "scripts/preserve-3d-nested-chrome-control.mjs": "ac82bf9e0d12148e9eb92071884817ed916334f395f5772aa14a2c30e6d8e247",
   "scripts/aria-hidden-propagation-chrome-control.mjs": "24dc8d4d5270c91f5b66b1daaa87e69b4dc7aa596d8121374683cfe7be867d10",
-  "scripts/svg-matrix-ops-chrome-control.mjs": "c2c7bbae4bf6a51425c9fb34fafdf49d5126b73bcb44dc1bbb7f37eb58fd7399"
+  "scripts/svg-matrix-ops-chrome-control.mjs": "c2c7bbae4bf6a51425c9fb34fafdf49d5126b73bcb44dc1bbb7f37eb58fd7399",
+  "scripts/gif-animated-chrome-control.mjs": "abb97467e97c899997a9751c6d127613f27da95d499ec23ade3ddbef81dba440"
 }

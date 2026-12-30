@@ -27,6 +27,11 @@ cssparser = "0.37"
 kurbo = "0.11.3"
 svgtypes = "0.15.3"
 serde_json = "1"
+# Animated GIF decode (turbo-dom#673): the `gif` crate owns the LZW bitstream
+# handling the `image` crate's GIF decoder uses internally. We walk chunks
+# ourselves through it and composite frames in `image_gif_anim` so each
+# frame's disposal method is surfaced per GIF89a §23.
+gif = "0.14"
 url = "2.5"
 encoding_rs = "0.8"
 unicode-bidi = "0.3.18"
@@ -62,6 +67,7 @@ fast-api-profile = []
 native-entry-profile = []
 
 [dev-dependencies]
+base64 = "0.22"
 proc-macro2 = "1"
 syn = "2"
 sha2 = "0.10"
@@ -79,6 +85,10 @@ required-features = ["native-entry-profile"]
 
 [[test]]
 name = "test_support_api"
+required-features = ["test-support"]
+
+[[test]]
+name = "gif_animated_chrome"
 required-features = ["test-support"]
 
 [[example]]
