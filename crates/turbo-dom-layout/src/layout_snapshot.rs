@@ -16,6 +16,11 @@
 #[cfg(test)]
 mod caret_inline_provenance_tests;
 pub(crate) mod fixed_containing;
+pub mod transform_origin;
+pub use transform_origin::{
+    parse_transform_origin, transform_with_origin, Length as TransformOriginLength,
+    Mat3x3 as TransformMat3x3, IDENTITY as TRANSFORM_IDENTITY,
+};
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,

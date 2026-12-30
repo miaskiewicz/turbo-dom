@@ -229,5 +229,6 @@
   "scripts/svg-multi-font-tspan-chrome-control.mjs": "30ca434f79ed01740d479fde85e03f3c72d8bc321dd5b0c7d04ba873e19edd85",
   "scripts/frame-hit-retarget-chrome-control.mjs": "7c465f85add1b21c9f3a4eb22edcbb4316a3bc97f04aa89d6090d99889a00afc",
   "scripts/flex-row-cap32-chrome-control.mjs": "e13e46a351dcd1982887af460ff1cbad391ef26b859c1712ccd9dc38d941fcf2",
-  "scripts/svg-ctm-layout-chrome-control.mjs": "68f65405c6af10ca294a871f03c0b26a0d72c7e1fcba0fa9320df7468475db40"
+  "scripts/svg-ctm-layout-chrome-control.mjs": "68f65405c6af10ca294a871f03c0b26a0d72c7e1fcba0fa9320df7468475db40",
+  "scripts/transform-origin-chains-chrome-control.mjs": "94f9dd6cea6631c2d6967890bd6f657d0d0e8d57c0c2b698de3d7c132264086a"
 }
