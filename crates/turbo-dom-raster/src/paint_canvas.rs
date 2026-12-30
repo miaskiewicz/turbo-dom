@@ -208,12 +208,36 @@ fn supported_pattern_pair(pattern: [f32; 6], combined: [f32; 6], smoothing: bool
 }
 
 fn bounded_pattern_translation(e: f32, f: f32) -> bool {
+    // turbo-dom#672 batch 2: a FRACTIONAL `e` / `f` is admitted on every supported
+    // transform shape (identity, integer scale 2..=16, right-angle rotation). The
+    // explicit nearest-floor sampler (`pattern_fractional_alpha`, which also serves
+    // `alpha == 1.0` under `fractional_pattern_translation`) picks the same source
+    // pixel Chrome 158 does so long as no canvas pixel's inverse-mapped sample
+    // lands on an integer pattern coordinate — on a boundary Skia's shader pipeline
+    // has observed sporadic one-pixel drift at the tile seam even with
+    // `FilterQuality::Nearest`. `pattern_translation_half_tie` tracks that risk;
+    // the magnitude cap is unchanged.
     e.is_finite()
         && f.is_finite()
-        && e.fract() == 0.0
-        && f.fract() == 0.0
         && e.abs() <= 1_048_576.0
         && f.abs() <= 1_048_576.0
+        && !pattern_translation_half_tie(e, f)
+}
+
+fn pattern_translation_half_tie(e: f32, f: f32) -> bool {
+    // A canvas pixel centre at `(x + 0.5, y + 0.5)` maps back to pattern coordinate
+    // `x + 0.5 - e` on the identity shape (and equivalently projected positions on
+    // the scale / rotate shapes — each still an integer `x`-shift of a single base
+    // sample). That sample is integer exactly when `e` has fractional part `0.5`;
+    // the same rule applies to `f` on the orthogonal axis. We reject such Chrome
+    // half-tie configurations outright rather than guess which of Skia's two
+    // candidate pixels wins at a seam.
+    (e.fract().abs() - 0.5).abs() < f32::EPSILON
+        || (f.fract().abs() - 0.5).abs() < f32::EPSILON
+}
+
+fn fractional_pattern_translation(e: f32, f: f32) -> bool {
+    e.fract() != 0.0 || f.fract() != 0.0
 }
 
 fn integer_pattern_scale([a, b, c, d, e, f]: [f32; 6]) -> bool {
@@ -307,12 +331,16 @@ impl SkiaCanvas {
         {
             return;
         }
-        if alpha != 1.0 {
+        if alpha != 1.0 || fractional_pattern_translation(e, f) {
             // Fractional `globalAlpha` composites through Chrome 158's float path
             // (byte-premultiplied sample scaled in float, rounded half-away-from-zero at
             // store), not tiny-skia's pattern-opacity pipeline — the latter rounds a .5
             // tie half-to-even and would flip the nearest colour byte (e.g. 72.5 → 72 on
-            // `translate-opaque-a0.25`).
+            // `translate-opaque-a0.25`). A fractional combined translate also takes this
+            // path at `alpha == 1.0` (turbo-dom#672 batch 2): tiny-skia's Pattern shader
+            // anchors the nearest sample on a different half-tie than Chrome once the
+            // destination-to-pattern offset carries a fractional component, so the
+            // explicit floor-nearest sampler is the only byte-exact reproduction.
             self.pattern_fractional_alpha(&path, pattern, [a, b, c, d, e, f], alpha, width);
             return;
         }
@@ -718,6 +746,72 @@ mod tests {
         assert!(!bounded_pattern_translation(f32::NAN, 0.));
         assert!(!bounded_pattern_translation(0., f32::INFINITY));
         assert!(bounded_pattern_translation(-1_048_576., 1_048_576.));
+    }
+
+    #[test]
+    fn fractional_pattern_translation_admits_nonhalf_tie_translates_and_rejects_point_five_fracts()
+    {
+        // turbo-dom#672 batch 2: the admission predicate opens up ARBITRARY finite
+        // translates (any fractional part) EXCEPT the `.5` half-tie where Chrome's own
+        // Skia nearest sampler drifts by one pixel at a tile seam.
+        assert!(bounded_pattern_translation(0.25, 0.75));
+        assert!(bounded_pattern_translation(-10.1, 13.9));
+        assert!(bounded_pattern_translation(0., 0.));
+        assert!(bounded_pattern_translation(1_048_576., -1_048_576.));
+        for (e, f) in [(0.5, 0.0), (0.0, 0.5), (-1.5, 0.25), (3.5, 7.5)] {
+            assert!(!bounded_pattern_translation(e, f), "half-tie e={e} f={f}");
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(([1., 0., 0., 1., e, f], false)), 1.)
+                    .is_err(),
+                "half-tie e={e} f={f} must stay rejected end-to-end"
+            );
+        }
+        // Fractional translate at a non-half-tie shape is admitted at every supported
+        // scaling / rotating shape, so the alpha=1.0 path routes to the explicit
+        // nearest-floor sampler and alpha!=1.0 keeps doing the same.
+        for matrix in [
+            [1., 0., 0., 1., 0.25, 0.75],
+            [2., 0., 0., 2., 0.25, 0.75],
+            [0., 1., -1., 0., 0.25, 0.75],
+        ] {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_ok(),
+                "fractional non-half-tie admitted matrix={matrix:?}"
+            );
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 0.25).is_ok(),
+                "fractional non-half-tie admitted with alpha!=1 matrix={matrix:?}"
+            );
+        }
+        // Fractional scale / arbitrary rotation / smoothing still rejected.
+        for matrix in [
+            [1.5, 0., 0., 1.5, 0.25, 0.25], // fractional scale
+            [1., 0.5, -0.5, 1., 0., 0.],    // non-right-angle rotation
+        ] {
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some((matrix, false)), 1.).is_err(),
+                "non-admitted shape must stay rejected matrix={matrix:?}"
+            );
+        }
+        // Smoothing with any fractional scale/rotate shape is also rejected because
+        // `supported_pattern_pair` requires `normal` (pure translate) under smoothing.
+        assert!(check_pattern_transform(
+            Matrix::identity(),
+            Some(([2., 0., 0., 2., 0.25, 0.75], true)),
+            1.
+        )
+        .is_err());
+        // The dispatch classifier for the alpha=1.0 routing picks fractional translates.
+        assert!(fractional_pattern_translation(0.25, 0.));
+        assert!(fractional_pattern_translation(0., 0.75));
+        assert!(!fractional_pattern_translation(1., 2.));
+        assert!(!fractional_pattern_translation(0., 0.));
+        // The half-tie classifier covers both signs and both axes.
+        assert!(pattern_translation_half_tie(0.5, 0.0));
+        assert!(pattern_translation_half_tie(-0.5, 0.0));
+        assert!(pattern_translation_half_tie(0.0, 1.5));
+        assert!(!pattern_translation_half_tie(0.25, 0.75));
+        assert!(!pattern_translation_half_tie(0.0, 0.0));
     }
 
     #[test]
