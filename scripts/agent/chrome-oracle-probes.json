@@ -10,6 +10,7 @@
   "scripts/fixed-vertical-rl-chrome-control.mjs": "403ac33daec3ce5009d99fca5be394743c58c0ac81a4a7510bf18d26c9511f49",
   "scripts/fixed-vertical-lr-chrome-control.mjs": "71dd3a71578c5dc3a242ba58bd8c19b9d9b6043789fd566e69b19872a384b6db",
   "scripts/fixed-direction-rtl-chrome-control.mjs": "1efb646116b5a9d27a1a746d20c2dabe4d348134ecd3d9fa021e617080398ed5",
+  "scripts/fixed-sideways-chrome-control.mjs": "5675f151dac060f8239a27e7806321e3444836b04baccc748bdda4d3a2364148",
   "scripts/fixed-auto-order-chrome-control.mjs": "fb2843af00399f0f1a066af6d722443e264470118f45db93ad8614f4161c2aae",
   "scripts/fixed-grid-many-chrome-control.mjs": "198ada7b1a7bb3914e10ef86ef78f3ec9f54f95bd6cdad5342704644897ed8a2",
   "scripts/fixed-grid-content-chrome-control.mjs": "b33b58b9ce77de67fdd7e19ed007f499b01256ef5543958ce29b496d84ebfb3c",
