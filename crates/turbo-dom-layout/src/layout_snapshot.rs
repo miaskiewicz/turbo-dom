@@ -32,6 +32,8 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+pub mod aria;
+pub use aria::AriaHidden;
 mod interactivity;
 pub use interactivity::{DisabledReason, InertReason, Interactivity};
 mod layer_clip_cubic;
@@ -368,6 +370,9 @@ pub struct LayoutSnapshot {
     /// Per-source `disabled`/`inert` effective evidence; absence means
     /// [`Interactivity::Interactive`].
     interactivity: BTreeMap<SourceId, Interactivity>,
+    /// Per-source `aria-hidden` effective evidence; absence means
+    /// [`AriaHidden::Visible`].
+    aria_hidden: BTreeMap<SourceId, AriaHidden>,
 }
 
 impl LayoutSnapshot {
@@ -852,6 +857,31 @@ impl LayoutSnapshot {
         self.interactivity
             .iter()
             .map(|(id, state)| (*id, *state))
+    }
+
+    /// Effective `aria-hidden` state for the given captured source.
+    ///
+    /// Returns [`AriaHidden::Visible`] when the source is unknown or when no
+    /// element in the nearest-ancestor-or-self chain carries
+    /// `aria-hidden="true"`. `aria-hidden="false"` on any element reinstates
+    /// its subtree (acts as a reset for closer descendants, per the DOM-level
+    /// ARIA rule); Chrome's accessibility tree is stricter (once an ancestor
+    /// hides the subtree it stays hidden in `getFullAXTree`), so the matching
+    /// Chrome 158 fixture records both the DOM-derived state (this seam) and
+    /// the AX observation side by side.
+    #[must_use]
+    pub fn aria_hidden_from(&self, id: SourceId) -> AriaHidden {
+        self.aria_hidden
+            .get(&id)
+            .copied()
+            .unwrap_or(AriaHidden::Visible)
+    }
+
+    /// Non-`Visible` aria-hidden sources, in source-id order.
+    pub fn aria_hidden_sources(
+        &self,
+    ) -> impl Iterator<Item = (SourceId, AriaHidden)> + '_ {
+        self.aria_hidden.iter().map(|(id, state)| (*id, *state))
     }
 }
 
@@ -1583,6 +1613,7 @@ fn capture_styled_with_plan(
         popover_stack: Vec::new(),
         frame_census: std::sync::Arc::new(turbo_dom::FrameCensus::new()),
         interactivity: interactivity::capture(styled, identities),
+        aria_hidden: aria::capture(styled, identities),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
