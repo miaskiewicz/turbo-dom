@@ -1,0 +1,154 @@
+{
+  "browser": "158.0.8127.88",
+  "viewport": [
+    500,
+    400
+  ],
+  "fontSize": 20,
+  "cases": [
+    {
+      "name": "rect-width-px",
+      "element": "rect",
+      "attr": "width",
+      "raw": "128px",
+      "value": 128,
+      "valueInSpecifiedUnits": 128,
+      "unitType": 5
+    },
+    {
+      "name": "rect-height-number",
+      "element": "rect",
+      "attr": "height",
+      "raw": "100",
+      "value": 100,
+      "valueInSpecifiedUnits": 100,
+      "unitType": 1
+    },
+    {
+      "name": "rect-x-em",
+      "element": "rect",
+      "attr": "x",
+      "raw": "3em",
+      "value": 60,
+      "valueInSpecifiedUnits": 3,
+      "unitType": 3
+    },
+    {
+      "name": "rect-y-percent",
+      "element": "rect",
+      "attr": "y",
+      "raw": "25%",
+      "value": 100,
+      "valueInSpecifiedUnits": 25,
+      "unitType": 2
+    },
+    {
+      "name": "rect-width-percent",
+      "element": "rect",
+      "attr": "width",
+      "raw": "50%",
+      "value": 250,
+      "valueInSpecifiedUnits": 50,
+      "unitType": 2
+    },
+    {
+      "name": "rect-height-pt",
+      "element": "rect",
+      "attr": "height",
+      "raw": "72pt",
+      "value": 96,
+      "valueInSpecifiedUnits": 72,
+      "unitType": 9
+    },
+    {
+      "name": "rect-width-pc",
+      "element": "rect",
+      "attr": "width",
+      "raw": "6pc",
+      "value": 96,
+      "valueInSpecifiedUnits": 6,
+      "unitType": 10
+    },
+    {
+      "name": "rect-width-in",
+      "element": "rect",
+      "attr": "width",
+      "raw": "1in",
+      "value": 96,
+      "valueInSpecifiedUnits": 1,
+      "unitType": 8
+    },
+    {
+      "name": "rect-width-mm",
+      "element": "rect",
+      "attr": "width",
+      "raw": "25.4mm",
+      "value": 96,
+      "valueInSpecifiedUnits": 25.399999618530273,
+      "unitType": 7
+    },
+    {
+      "name": "rect-width-cm",
+      "element": "rect",
+      "attr": "width",
+      "raw": "2.54cm",
+      "value": 96,
+      "valueInSpecifiedUnits": 2.5399999618530273,
+      "unitType": 6
+    },
+    {
+      "name": "circle-cx-px",
+      "element": "circle",
+      "attr": "cx",
+      "raw": "50px",
+      "value": 50,
+      "valueInSpecifiedUnits": 50,
+      "unitType": 5
+    },
+    {
+      "name": "circle-cy-em",
+      "element": "circle",
+      "attr": "cy",
+      "raw": "2em",
+      "value": 40,
+      "valueInSpecifiedUnits": 2,
+      "unitType": 3
+    },
+    {
+      "name": "circle-r-percent",
+      "element": "circle",
+      "attr": "r",
+      "raw": "25%",
+      "value": 113.19231414794922,
+      "valueInSpecifiedUnits": 25,
+      "unitType": 2
+    },
+    {
+      "name": "line-x1-percent",
+      "element": "line",
+      "attr": "x1",
+      "raw": "20%",
+      "value": 100,
+      "valueInSpecifiedUnits": 20,
+      "unitType": 2
+    },
+    {
+      "name": "line-y2-pt",
+      "element": "line",
+      "attr": "y2",
+      "raw": "144pt",
+      "value": 192,
+      "valueInSpecifiedUnits": 144,
+      "unitType": 9
+    },
+    {
+      "name": "svg-width-px",
+      "element": "svg",
+      "attr": "width",
+      "raw": "500px",
+      "value": 500,
+      "valueInSpecifiedUnits": 500,
+      "unitType": 5
+    }
+  ]
+}

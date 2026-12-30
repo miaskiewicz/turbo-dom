@@ -39,6 +39,7 @@ mod capture;
 #[path = "live/flex_witness.rs"]
 pub(crate) mod flex_witness;
 mod style;
+pub mod svg_animated_length;
 mod svg_cssom;
 mod svg_text;
 mod svg_textpath;
@@ -664,6 +665,7 @@ fn snapshot_with_optional_layers<T>(
         inputs.fonts,
         options.layout_scale,
     ));
+    snapshot.set_svg_animated_lengths(svg_animated_length::collect(style, capture, &styled));
     Ok((snapshot, collected))
 }
 

@@ -1,4 +1,5 @@
 {
+  "scripts/svg-animated-length-chrome-control.mjs": "73ba22256d40df4a2c981bad9c14eb85822d73aec5305a40dfaf14a628ef5f34",
   "scripts/fixed-planar-3d-chrome-control.mjs": "d52838f5ae18d9749a94e1a578476738edcd1f3bc783c8dfccf7c5298e968459",
   "scripts/svg-textpath-curves-chrome-control.mjs": "4ea7f2b2213b5664d49d5aa8ec86ed8887795d881ea340dad7bba7a5aa426278",
   "scripts/svg-text-transform-chrome-control.mjs": "3d9ab25ac097abe2e42418fb2cd9e43a6cd0f498245d497be87076fc547c8120",

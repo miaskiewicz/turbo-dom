@@ -309,6 +309,11 @@ pub struct LayoutSnapshot {
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
     svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
+    /// Chrome 158 `SVGAnimatedLength` reflections for the SVG geometry
+    /// attributes in [`crate::live::svg_animated_length::SVG_LENGTH_ATTRS`]
+    /// (turbo-dom#667 bounded slice). Keyed by `(source, static attr name)`.
+    svg_animated_lengths:
+        BTreeMap<(SourceId, &'static str), crate::live::svg_animated_length::SvgAnimatedLength>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
@@ -385,6 +390,33 @@ impl LayoutSnapshot {
         values: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
     ) {
         self.svg_text_simple = values;
+    }
+
+    /// Chrome 158 `SVGAnimatedLength` reflection for `source.attr`, if the
+    /// capture path produced one (the attribute is one of
+    /// [`crate::live::svg_animated_length::SVG_LENGTH_ATTRS`], the element is
+    /// an admitted SVG element and the value parsed with resolvable units).
+    #[must_use]
+    pub fn svg_animated_length(
+        &self,
+        source: SourceId,
+        attr: &str,
+    ) -> Option<crate::live::svg_animated_length::SvgAnimatedLength> {
+        let canonical = crate::live::svg_animated_length::SVG_LENGTH_ATTRS
+            .iter()
+            .copied()
+            .find(|canonical| *canonical == attr)?;
+        self.svg_animated_lengths.get(&(source, canonical)).copied()
+    }
+
+    pub(crate) fn set_svg_animated_lengths(
+        &mut self,
+        values: BTreeMap<
+            (SourceId, &'static str),
+            crate::live::svg_animated_length::SvgAnimatedLength,
+        >,
+    ) {
+        self.svg_animated_lengths = values;
     }
 
     /// Paint evidence captured from the complete styled forest before layout.
@@ -1450,6 +1482,7 @@ fn capture_styled_with_plan(
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
         svg_text_simple: BTreeMap::new(),
+        svg_animated_lengths: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
         sticky,
