@@ -16,6 +16,8 @@
 #[cfg(test)]
 mod caret_inline_provenance_tests;
 pub(crate) mod fixed_containing;
+pub mod focus_ring;
+pub use focus_ring::{BorderStyle, FocusRingGeometry};
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
@@ -287,6 +289,10 @@ pub struct LayoutSnapshot {
     list_markers: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
+    /// Outline longhands for each source whose `outline-style` is admitted as
+    /// a focus-ring style (miaskiewicz/turbo-dom#670). The ring rectangle is
+    /// resolved against the source's border-box at query time.
+    focus_rings: BTreeMap<SourceId, focus_ring::OutlineInfo>,
 }
 
 impl LayoutSnapshot {
@@ -1065,6 +1071,7 @@ fn capture_styled_with_plan(
     );
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
+    let focus_rings = focus_ring::capture(styled, &build_sources);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
@@ -1152,6 +1159,7 @@ fn capture_styled_with_plan(
         unsupported_inline_sources,
         list_markers,
         sticky,
+        focus_rings,
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;

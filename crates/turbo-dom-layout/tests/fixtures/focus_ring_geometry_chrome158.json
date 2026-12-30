@@ -1,0 +1,211 @@
+{
+  "browser": "158.0.8127.88",
+  "binarySha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "703a3f44ce08bbf79b94f0f79527f8d74310ee26757ebbd7d2e2e61c31420cae",
+  "cases": [
+    {
+      "name": "button-solid",
+      "host": "button",
+      "css": "outline:2px solid red; outline-offset:4px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:2px solid red; outline-offset:4px\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "4px",
+      "width": "2px",
+      "color": "rgb(255, 0, 0)",
+      "style": "solid",
+      "colorHex": "#ff0000ff"
+    },
+    {
+      "name": "anchor-dashed",
+      "host": "a href=\"#\"",
+      "css": "display:inline-block; outline:3px dashed blue; outline-offset:0",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><a href=\"#\" data-cid=\"h\" style=\"display:inline-block; outline:3px dashed blue; outline-offset:0\">host</a>",
+      "borderBox": [
+        0,
+        0,
+        30.25,
+        16
+      ],
+      "offset": "0px",
+      "width": "3px",
+      "color": "rgb(0, 0, 255)",
+      "style": "dashed",
+      "colorHex": "#0000ffff"
+    },
+    {
+      "name": "input-dotted",
+      "host": "input type=text value=hi",
+      "css": "outline:1px dotted green; outline-offset:-1px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><input type=text value=hi data-cid=\"h\" style=\"outline:1px dotted green; outline-offset:-1px\">host</input>",
+      "borderBox": [
+        0,
+        0,
+        153,
+        21
+      ],
+      "offset": "-1px",
+      "width": "1px",
+      "color": "rgb(0, 128, 0)",
+      "style": "dotted",
+      "colorHex": "#008000ff"
+    },
+    {
+      "name": "contenteditable-double",
+      "host": "div contenteditable=true",
+      "css": "outline:4px double orange; outline-offset:2px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><div contenteditable=true data-cid=\"h\" style=\"outline:4px double orange; outline-offset:2px\">host</div>",
+      "borderBox": [
+        0,
+        0,
+        400,
+        16
+      ],
+      "offset": "2px",
+      "width": "4px",
+      "color": "rgb(255, 165, 0)",
+      "style": "double",
+      "colorHex": "#ffa500ff"
+    },
+    {
+      "name": "button-groove",
+      "host": "button",
+      "css": "outline:5px groove #336699; outline-offset:0",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:5px groove #336699; outline-offset:0\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "0px",
+      "width": "5px",
+      "color": "rgb(51, 102, 153)",
+      "style": "groove",
+      "colorHex": "#336699ff"
+    },
+    {
+      "name": "button-ridge",
+      "host": "button",
+      "css": "outline:5px ridge #336699; outline-offset:0",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:5px ridge #336699; outline-offset:0\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "0px",
+      "width": "5px",
+      "color": "rgb(51, 102, 153)",
+      "style": "ridge",
+      "colorHex": "#336699ff"
+    },
+    {
+      "name": "button-inset",
+      "host": "button",
+      "css": "outline:3px inset #abcdef; outline-offset:1px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:3px inset #abcdef; outline-offset:1px\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "1px",
+      "width": "3px",
+      "color": "rgb(171, 205, 239)",
+      "style": "inset",
+      "colorHex": "#abcdefff"
+    },
+    {
+      "name": "button-outset",
+      "host": "button",
+      "css": "outline:6px outset rgba(255,0,0,0.5); outline-offset:0",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:6px outset rgba(255,0,0,0.5); outline-offset:0\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "0px",
+      "width": "6px",
+      "color": "rgba(255, 0, 0, 0.5)",
+      "style": "outset",
+      "colorHex": "#ff000080"
+    },
+    {
+      "name": "anchor-auto",
+      "host": "a href=\"#\"",
+      "css": "display:inline-block; outline:auto",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><a href=\"#\" data-cid=\"h\" style=\"display:inline-block; outline:auto\">host</a>",
+      "borderBox": [
+        0,
+        0,
+        30.25,
+        16
+      ],
+      "offset": "0px",
+      "width": "3px",
+      "color": "rgb(0, 0, 238)",
+      "style": "auto",
+      "colorHex": "#0000eeff"
+    },
+    {
+      "name": "input-currentcolor",
+      "host": "input type=text value=hi",
+      "css": "color:rebeccapurple; outline:2px solid currentColor; outline-offset:0",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><input type=text value=hi data-cid=\"h\" style=\"color:rebeccapurple; outline:2px solid currentColor; outline-offset:0\">host</input>",
+      "borderBox": [
+        0,
+        0,
+        153,
+        21
+      ],
+      "offset": "0px",
+      "width": "2px",
+      "color": "rgb(102, 51, 153)",
+      "style": "solid",
+      "colorHex": "#663399ff"
+    },
+    {
+      "name": "button-negative-offset",
+      "host": "button",
+      "css": "outline:4px solid #000; outline-offset:-2px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><button data-cid=\"h\" style=\"outline:4px solid #000; outline-offset:-2px\">host</button>",
+      "borderBox": [
+        0,
+        0,
+        41.203125,
+        21
+      ],
+      "offset": "-2px",
+      "width": "4px",
+      "color": "rgb(0, 0, 0)",
+      "style": "solid",
+      "colorHex": "#000000ff"
+    },
+    {
+      "name": "contenteditable-wide",
+      "host": "div contenteditable=true",
+      "css": "outline:8px solid red; outline-offset:5px",
+      "markup": "<!doctype html><style>body{margin:0;font:16px/1 sans-serif}</style><div contenteditable=true data-cid=\"h\" style=\"outline:8px solid red; outline-offset:5px\">host</div>",
+      "borderBox": [
+        0,
+        0,
+        400,
+        16
+      ],
+      "offset": "5px",
+      "width": "8px",
+      "color": "rgb(255, 0, 0)",
+      "style": "solid",
+      "colorHex": "#ff0000ff"
+    }
+  ]
+}
