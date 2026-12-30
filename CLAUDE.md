@@ -16,6 +16,35 @@ The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.
 
 ## Build & test
 
+### Chrome 158 oracle is LOCAL — never say otherwise
+
+Chrome 158.0.8127.88 is checked in under `.evidence/` and available to every
+Rust-side test and Chrome-control script:
+
+- Binary: `/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`
+- Pinned SHA-256: `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97` (matches `scripts/agent/chrome-oracle-pin.json`)
+- `.evidence/` is gitignored, so a fresh clone or a worktree other than
+  `/Users/grzegorz/github-flux/turbo-dom` will NOT contain it — reference the
+  absolute path above from any worktree.
+- `PLAYWRIGHT_CORE` path: `/Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core`
+- Wrapper: `scripts/agent/record-chrome-control.sh` verifies probe hash,
+  Chrome version and Biome formatting before running. Register each new probe
+  in `scripts/agent/chrome-oracle-probes.json` first.
+
+Capture command template (replace `<probe>` and `<out.json>`):
+
+```bash
+CHROME_EXECUTABLE="/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" \
+  PLAYWRIGHT_CORE=/Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core \
+  scripts/agent/record-chrome-control.sh <probe-short-name> <out.json>
+```
+
+Do NOT skip fixture capture with "no Chrome locally". If the binary is missing
+(path above returns nothing), run `python3 scripts/prepare-generated.py --download`
+or ask the parent; do NOT ship a synthetic / hand-crafted fixture.
+
+### Build & test commands
+
 ```bash
 python3 scripts/prepare-generated.py --download # before clean direct Cargo commands; source only, no SDK selection
 npm run build         # native addon → turbo-dom-parser.<platform>.node + index.js/.d.ts (napi codegen)
