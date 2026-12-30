@@ -130,6 +130,8 @@ fn zero_height_anchor_helper_distinguishes_in_flow_and_positioned_boxes() {
         flat_3d_enabled: false,
         will_change_owner_enabled: false,
         no_generated_content: false,
+
+        flex_allocation_witness: None,
         fixed_descendants: HashMap::new(),
         used_metrics: Some(HashMap::new()),
         text_capture: None,

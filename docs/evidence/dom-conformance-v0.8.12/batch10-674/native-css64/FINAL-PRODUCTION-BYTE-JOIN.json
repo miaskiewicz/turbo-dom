@@ -1,0 +1,80 @@
+{
+  "binarySha256": "7d5651c3c4eb55aa0ee897ba44ffa23e0a3dbee61c4bdc832c90236c79e36cd6",
+  "productionFiles": [
+    {
+      "source": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "8a2b56e2bbd504673e8427809550992141d04df6d546768925870d8481000679"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/flex.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "d44a0cd755ba0b70d83ff915ddfdedad6704ae45c6edfd2a093d4ce04a516574"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/boxgen.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "179fcdf1b3b5867efa8a1a61d32405ac7f038666f28ef2f22080888dfb57f749"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/html_layout.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "5905be39086af2ab0c4cb307b4f2fcbc07ac9e6e2646a711aae0fd3b73c89501"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/style/cascade.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "5cb4ec784c6d19988d47ceaf53fa2ec5e4662ccd69e7add5b11927f36e6c588c"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/flex_tree.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "e971d6870043c63807323d2c60fce90fe500edb271ebc39959c34aa78034e429"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/block.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "c92e0c219191662a5fa8d03636b129e0ff16c52862b0dfee2ad16ac96c7b0a4b"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/inline_boxes.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "1d552a0e1822337beee1f96d3265a26f4c11253d4b1b50a081da72549870ea45"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/writing.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "e9f12d0d465cfd1c42df574a7c7edd7a260a832f6da6e240b7839c0c5410a27d"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/multicol.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "a7ca50b6ff460692efd73c8d431113b4947cb7ba372dc7c7d200c1fb84588066"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/live.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "b056920b72010dbcf3c3cb8dc56914e61478f65f6c6eb3070af73d085b376df3"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/live/flex_witness.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "acfa7c0ecdac2fea345ff18ff93f285c24ddf09031763c9426e1054809a1cb53"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/flex_allocation.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "c3df6046d3645b1dac2899ee3ef9a3309972c7e1cba3f9724141e11ed2600cae"
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout_snapshot.rs",
+      "runtimeBytesExactCompiled": true,
+      "sha256": "586a0c90f681387a4e7f1bf7468f6d14145e5a7273c1e9f1d307487a9fc9849f"
+    }
+  ],
+  "testOnlyChanges": [
+    "doccomment",
+    "hoist noncapturing test helper; body unchanged"
+  ],
+  "coverageRerunRequired": false
+}

@@ -1892,6 +1892,8 @@ mod tests {
             flat_3d_enabled: false,
             will_change_owner_enabled: false,
             no_generated_content: false,
+
+            flex_allocation_witness: None,
             fixed_descendants: std::collections::HashMap::new(),
             used_metrics: None,
             html_font_metrics: false,

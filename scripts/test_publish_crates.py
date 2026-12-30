@@ -80,7 +80,7 @@ class ForkPublishTest(unittest.TestCase):
              patch.object(pc, "published", return_value=False), \
              patch.object(pc, "wait_index", side_effect=lambda name, version: calls.append(["wait", name, version])):
             pc.publish()
-        fork = next(i for i, command in enumerate(calls) if "--manifest-path" in command)
+        fork = next(i for i, command in enumerate(calls) if any("turbo-dom-tiny-skia/crate/Cargo.toml" in item for item in command))
         self.assertEqual(calls[fork + 1], ["wait", "turbo-dom-tiny-skia", "0.11.4"])
         raster = next(i for i, command in enumerate(calls) if "publish" in command and "turbo-dom-raster" in command)
         self.assertLess(fork, raster)
@@ -155,10 +155,10 @@ class PatchTest(unittest.TestCase):
         self.assertEqual(pc.strip_patch_section("[a]\nx = 1\n"), "[a]\nx = 1\n")
 
     def test_publish_order_follows_the_dependency_graph(self):
-        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-layout", "turbo-dom-tiny-skia", "turbo-dom-raster", "turbo-dom-browser-env"])
+        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-taffy", "turbo-dom-layout", "turbo-dom-tiny-skia", "turbo-dom-raster", "turbo-dom-browser-env"])
         for position, name in enumerate(pc.ORDER):
-            if name == "turbo-dom-tiny-skia":
-                self.assertEqual(pc.workspace_version(name), "0.11.4")
+            if name in pc.OWNED_GENERATED:
+                self.assertEqual(pc.workspace_version(name), {"turbo-dom-tiny-skia": "0.11.4", "turbo-dom-taffy": "0.8.3"}[name])
                 continue
             deps = tomllib.loads((pc.REPO / "crates" / name / "Cargo.toml").read_text())["dependencies"]
             for dep in deps.values():

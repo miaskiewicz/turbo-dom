@@ -108,6 +108,8 @@ mod fixed_static_origin_tests;
 #[cfg(test)]
 mod vertical_position_wpt_tests;
 
+#[cfg(test)]
+mod flex_basis_wpt_tests;
 #[cfg(feature = "gpu-metal")]
 mod webgl;
 

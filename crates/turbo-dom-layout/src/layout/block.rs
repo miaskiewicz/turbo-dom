@@ -37,6 +37,7 @@ use super::ImageCtx;
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
 #[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
+    pub(crate) flex_allocation_witness: Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
     pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     pub(crate) no_generated_content: bool,
     pub(crate) planar_live_enabled: bool,
@@ -48,6 +49,7 @@ pub(crate) struct TextLayoutPolicy {
 }
 
 pub(crate) struct Ctx<'a> {
+    pub(crate) flex_allocation_witness: Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
     pub(crate) auto_min_nodes: HashMap<NodeId, f32>,
     /// The writing mode of the logical space being laid out (see [`super::writing`]).
     pub(crate) writing: super::writing::WritingMode,
@@ -4868,6 +4870,7 @@ fn layout_tree_policy(
     let (
         live_geometry,
         TextLayoutPolicy {
+            flex_allocation_witness,
             no_generated_content,
             planar_live_enabled,
             flat_3d_enabled,
@@ -4882,6 +4885,7 @@ fn layout_tree_policy(
     let planar_static_safe = !live_geometry && planar_static_tree(root);
     let flat_3d_enabled = flat_projection_policy(root, live_geometry, flat_3d_enabled);
     let mut ctx = Ctx {
+        flex_allocation_witness,
         auto_min_nodes,
         fonts,
         images,

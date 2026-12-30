@@ -1,0 +1,847 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -25,6 +25,10 @@
+     "examples/**/*",
+     "Cargo.toml",
+     "README.md",
++    "LICENSE.md",
++    "LICENSE-CHROMIUM",
++    "NOTICE",
++    "FLEX-CSS64-PROVENANCE.json",
+ ]
+ autolib = false
+ autobins = false
+@@ -41,7 +45,7 @@
+     "grid",
+ ]
+ categories = ["gui"]
+-license = "MIT"
++license = "MIT AND BSD-3-Clause"
+ repository = "https://github.com/DioxusLabs/taffy"
+ 
+ [package.metadata.docs.rs]
+@@ -73,6 +77,7 @@
+ ]
+ detailed_layout_info = []
+ flexbox = []
++css-unit-flex = ["std", "flexbox"]
+ grid = [
+     "alloc",
+     "dep:grid",
+--- a/src/compute/flexbox.rs
++++ b/src/compute/flexbox.rs
+@@ -18,6 +18,9 @@
+ use super::common::alignment::apply_alignment_fallback;
+ #[cfg(feature = "content_size")]
+ use super::common::content_size::compute_content_size_contribution;
++
++#[cfg(feature = "css-unit-flex")]
++mod css_units;
+ 
+ /// The intermediate results of a flexbox calculation for a single item
+ struct FlexItem {
+@@ -294,7 +297,14 @@
+ 
+     // 6. Resolve the flexible lengths of all the flex items to find their used main size.
+     debug_log!("resolve_flexible_lengths");
++    // inputs is the derived solve input, not the original caller/cache request.
++    #[cfg(feature = "css-unit-flex")]
++    let css_allocation_applied = css_units::resolve_requested(tree, node, &mut flex_lines, &constants, inputs);
+     for line in &mut flex_lines {
++        #[cfg(feature = "css-unit-flex")]
++        if css_allocation_applied {
++            continue;
++        }
+         resolve_flexible_lengths(line, &constants);
+     }
+ 
+--- /dev/null
++++ b/src/compute/flexbox/css_units.rs
+@@ -0,0 +1,577 @@
++// Copyright 2024 The Chromium Authors
++// Copyright 2026 The turbo-dom contributors
++// SPDX-License-Identifier: BSD-3-Clause
++// Adapted from Chrome 158.0.8127.88 line_flexer.cc. See LICENSE-CHROMIUM.
++//! Experimental, explicitly requested CSS-unit allocation at the real flex stage.
++use super::{AlgoConstants, FlexItem, FlexLine};
++use crate::style::{
++    AlignItems, CompactLength, CoreStyle, FlexDirection, FlexWrap, FlexboxContainerStyle,
++    FlexboxItemStyle, JustifyContent,
++};
++use crate::tree::{LayoutFlexboxContainer, LayoutInput, NodeId, RunMode, SizingMode};
++use crate::BoxSizing;
++
++const MAX_ITEMS: usize = 64;
++// Every integer in this interval round-trips through Taffy's f32 storage.
++const MAX_UNITS: i64 = (1 << 24) - 1;
++
++#[derive(Clone, Copy, Default)]
++struct Item {
++    base: i64,
++    hypothetical: i64,
++    minimum: i64,
++    maximum: Option<i64>,
++    frame: i64,
++    margin: i64,
++    margin_budget: i64,
++    grow: f64,
++    shrink: f64,
++    target: i64,
++    fraction: f64,
++    violation: i64,
++    frozen: bool,
++}
++
++/// Default policy has no callback, scratch array or allocator work.
++pub(super) fn resolve_requested(
++    tree: &mut impl LayoutFlexboxContainer,
++    node: NodeId,
++    lines: &mut [FlexLine<'_>],
++    constants: &AlgoConstants,
++    derived_inputs: LayoutInput,
++) -> bool {
++    use crate::style::{FlexAllocationOutcome, FlexAllocationPolicy};
++    if tree.flex_allocation_policy(node) != FlexAllocationPolicy::CssPixels64NoWrap {
++        return false;
++    }
++    let applied = derived_inputs.sizing_mode == SizingMode::InherentSize
++        && derived_inputs.run_mode != RunMode::PerformHiddenLayout
++        && lines.len() == 1
++        && try_resolve(tree, node, &mut lines[0], constants);
++    let outcome = if applied {
++        FlexAllocationOutcome::Applied
++    } else {
++        FlexAllocationOutcome::Refused
++    };
++    tree.record_flex_allocation_outcome(node, derived_inputs, outcome);
++    applied
++}
++
++/// No writes to FlexItem occur until every admission and allocation check passes.
++pub(super) fn try_resolve(
++    tree: &impl LayoutFlexboxContainer,
++    node: NodeId,
++    line: &mut FlexLine<'_>,
++    constants: &AlgoConstants,
++) -> bool {
++    let Some((inner, gap)) = container_inputs(tree, node, constants) else {
++        return false;
++    };
++    if line.items.is_empty() || line.items.len() > MAX_ITEMS {
++        return false;
++    }
++    let mut scratch = [Item::default(); MAX_ITEMS];
++    let items = &mut scratch[..line.items.len()];
++    for (out, child) in items.iter_mut().zip(line.items.iter()) {
++        let Some(item) = item_inputs(tree, child) else {
++            return false;
++        };
++        *out = item;
++    }
++    if !input_budget(items, inner, gap) || allocate(items, inner, gap).is_none() {
++        return false;
++    }
++    if !output_budget(items, gap) {
++        return false;
++    }
++    for (child, item) in line.items.iter_mut().zip(items.iter()) {
++        child.target_size.width = css(item.target + item.frame);
++        child.outer_target_size.width = css(item.target + item.frame + item.margin);
++        child.violation = css(item.violation);
++        child.frozen = true;
++    }
++    true
++}
++
++fn units(value: f32) -> Option<i64> {
++    let raw = f64::from(value) * 64.0;
++    if !raw.is_finite() || raw.abs() > MAX_UNITS as f64 || raw.fract() != 0.0 {
++        return None;
++    }
++    Some(raw as i64)
++}
++
++fn css(value: i64) -> f32 {
++    value as f32 / 64.0
++}
++
++fn fixed(value: CompactLength, auto: bool) -> bool {
++    match value.tag() {
++        CompactLength::LENGTH_TAG => units(value.value()).is_some(),
++        CompactLength::AUTO_TAG => auto,
++        _ => false,
++    }
++}
++
++fn nonnegative_fixed(value: CompactLength, auto: bool) -> bool {
++    fixed(value, auto) && (value.is_auto() || value.value() >= 0.0)
++}
++
++fn common_style(style: &impl CoreStyle) -> bool {
++    let sizes = [style.size(), style.min_size(), style.max_size()];
++    let dimensions = sizes.into_iter().all(|size| {
++        nonnegative_fixed(size.width.into_raw(), true)
++            && nonnegative_fixed(size.height.into_raw(), true)
++    });
++    let margins = style.margin();
++    let margins = [margins.left, margins.right, margins.top, margins.bottom];
++    let padding = style.padding();
++    let border = style.border();
++    let edges = [
++        padding.left,
++        padding.right,
++        padding.top,
++        padding.bottom,
++        border.left,
++        border.right,
++        border.top,
++        border.bottom,
++    ];
++    let inset = style.inset();
++    let insets = [inset.left, inset.right, inset.top, inset.bottom];
++    dimensions
++        && margins.into_iter().all(|v| fixed(v.into_raw(), false))
++        && edges
++            .into_iter()
++            .all(|v| nonnegative_fixed(v.into_raw(), false))
++        && insets.into_iter().all(|v| v.into_raw().is_auto())
++        && style.aspect_ratio().is_none()
++        && style.scrollbar_width() == 0.0
++}
++
++fn start_alignment(value: Option<AlignItems>) -> bool {
++    matches!(value, Some(AlignItems::Start | AlignItems::FlexStart))
++}
++
++fn row_style(style: &impl FlexboxContainerStyle) -> bool {
++    matches!(
++        style.flex_direction(),
++        FlexDirection::Row | FlexDirection::RowReverse
++    ) && style.flex_wrap() == FlexWrap::NoWrap
++        && start_alignment(style.align_items())
++        && matches!(
++            style.justify_content(),
++            None | Some(JustifyContent::Start | JustifyContent::FlexStart)
++        )
++}
++
++fn fixed_container(style: &impl FlexboxContainerStyle) -> bool {
++    let gaps = style.gap();
++    common_style(style)
++        && nonnegative_fixed(style.size().width.into_raw(), false)
++        && nonnegative_fixed(gaps.width.into_raw(), false)
++        && nonnegative_fixed(gaps.height.into_raw(), false)
++}
++
++fn same_axis(style: &impl FlexboxContainerStyle, constants: &AlgoConstants) -> bool {
++    constants.is_row
++        && !constants.is_column
++        && !constants.is_wrap
++        && constants.dir == style.flex_direction()
++}
++
++fn resolved_container(constants: &AlgoConstants) -> Option<(i64, i64)> {
++    let inner = units(constants.node_inner_size.width?)?;
++    let actual = units(constants.inner_container_size.width)?;
++    let gap = units(constants.gap.width)?;
++    (inner == actual && inner >= 0 && gap >= 0).then_some((inner, gap))
++}
++
++fn container_inputs(
++    tree: &impl LayoutFlexboxContainer,
++    node: NodeId,
++    constants: &AlgoConstants,
++) -> Option<(i64, i64)> {
++    let style = tree.get_flexbox_container_style(node);
++    if !row_style(&style) || !fixed_container(&style) || !same_axis(&style, constants) {
++        return None;
++    }
++    resolved_container(constants)
++}
++
++fn item_style(style: &impl FlexboxItemStyle) -> bool {
++    common_style(style)
++        && nonnegative_fixed(style.flex_basis().into_raw(), false)
++        && nonnegative_fixed(style.min_size().width.into_raw(), false)
++        && matches!(
++            style.align_self(),
++            None | Some(AlignItems::Start | AlignItems::FlexStart)
++        )
++}
++
++fn horizontal_frame(child: &FlexItem) -> Option<i64> {
++    Some(
++        units(child.padding.left)?
++            + units(child.padding.right)?
++            + units(child.border.left)?
++            + units(child.border.right)?,
++    )
++}
++
++fn horizontal_margin(child: &FlexItem) -> Option<(i64, i64)> {
++    let left = units(child.margin.left)?;
++    let right = units(child.margin.right)?;
++    Some((left + right, left.abs() + right.abs()))
++}
++
++fn consistent_base(base: i64, hypothetical: i64, border_base: i64, frame: i64) -> bool {
++    base >= 0 && hypothetical >= 0 && border_base == base + frame
++}
++
++fn sized_item(child: &FlexItem, frame: i64) -> Option<Item> {
++    let base = units(child.inner_flex_basis)?;
++    let hypothetical = units(child.hypothetical_inner_size.width)? - frame;
++    let minimum = (units(child.resolved_minimum_main_size)? - frame).max(0);
++    let maximum = optional_units(child.max_size.width)?.map(|value| (value - frame).max(0));
++    if !consistent_base(base, hypothetical, units(child.flex_basis)?, frame) {
++        return None;
++    }
++    Some(Item {
++        base,
++        hypothetical,
++        minimum,
++        maximum,
++        frame,
++        target: hypothetical,
++        ..Item::default()
++    })
++}
++
++fn declared_base(style: &impl FlexboxItemStyle, frame: i64) -> Option<i64> {
++    let declared = units(style.flex_basis().value())?;
++    let border_box = if style.box_sizing() == BoxSizing::ContentBox {
++        declared + frame
++    } else {
++        declared
++    };
++    // Taffy floors base size at the frame before this hook. Do not claim the
++    // CSS negative-content-base case after that earlier information was lost.
++    (border_box >= frame).then_some(border_box)
++}
++
++fn item_geometry(style: &impl FlexboxItemStyle, child: &FlexItem) -> Option<Item> {
++    let frame = horizontal_frame(child)?;
++    let expected_base = declared_base(style, frame)?;
++    if units(child.flex_basis) != Some(expected_base) {
++        return None;
++    }
++    let (margin, margin_budget) = horizontal_margin(child)?;
++    let mut item = sized_item(child, frame)?;
++    item.margin = margin;
++    item.margin_budget = margin_budget;
++    Some(item)
++}
++
++fn item_inputs(tree: &impl LayoutFlexboxContainer, child: &FlexItem) -> Option<Item> {
++    let style = tree.get_flexbox_child_style(child.node);
++    if !item_style(&style) {
++        return None;
++    }
++    let mut item = item_geometry(&style, child)?;
++    item.grow = f64::from(child.flex_grow);
++    item.shrink = f64::from(child.flex_shrink);
++    if ![item.grow, item.shrink]
++        .into_iter()
++        .all(|v| v.is_finite() && v >= 0.0)
++    {
++        return None;
++    }
++    Some(item)
++}
++
++// Keep optional and invalid max-size distinct without unwrapping an unproved value.
++fn optional_units(value: Option<f32>) -> Option<Option<i64>> {
++    match value {
++        None => Some(None),
++        Some(value) => units(value).map(Some),
++    }
++}
++
++fn input_budget(items: &[Item], inner: i64, gap: i64) -> bool {
++    let mut budget = inner.abs() + gap * items.len().saturating_sub(1) as i64;
++    for item in items {
++        budget += item.base.abs()
++            + item.hypothetical.abs()
++            + item.minimum.abs()
++            + item.maximum.unwrap_or(0).abs()
++            + item.frame.abs()
++            + item.margin_budget;
++    }
++    budget <= MAX_UNITS
++}
++
++fn output_budget(items: &[Item], gap: i64) -> bool {
++    let mut budget = gap * items.len().saturating_sub(1) as i64;
++    for item in items {
++        let border_box = item.target + item.frame;
++        if border_box < 0 || border_box > MAX_UNITS {
++            return false;
++        }
++        budget += border_box + item.margin_budget;
++    }
++    budget <= MAX_UNITS
++}
++
++fn factor(item: &Item, grow: bool) -> f64 {
++    if grow {
++        item.grow
++    } else {
++        item.shrink
++    }
++}
++
++fn initial_freeze(items: &mut [Item], grow: bool) {
++    for item in items {
++        let violation = if grow {
++            item.base > item.hypothetical
++        } else {
++            item.base < item.hypothetical
++        };
++        item.frozen = factor(item, grow) == 0.0 || violation;
++    }
++}
++
++fn free_space(items: &[Item], inner: i64, gap: i64) -> i64 {
++    let mut remaining = inner - gap * items.len().saturating_sub(1) as i64;
++    for item in items {
++        remaining -= if item.frozen { item.target } else { item.base };
++        remaining -= item.frame + item.margin;
++    }
++    remaining
++}
++
++fn rebuild_fractions(items: &mut [Item], grow: bool) -> f64 {
++    let mut factors = 0.0;
++    let mut weights = 0.0;
++    for item in items.iter_mut().filter(|item| !item.frozen) {
++        item.target = item.hypothetical;
++        let value = factor(item, grow);
++        factors += value;
++        let weight = if grow {
++            value
++        } else {
++            value * (item.base as f64 / 64.0)
++        };
++        weights += weight;
++        item.fraction = if weights == 0.0 {
++            0.0
++        } else {
++            weight / weights
++        };
++    }
++    factors
++}
++
++fn limited_space(remaining: i64, initial: i64, factors: f64) -> i64 {
++    if factors > 0.0 && factors < 1.0 {
++        // Chrome's LayoutUnit(double) truncates this limit; it does not round it.
++        let limited = (initial as f64 * factors) as i64;
++        if limited.abs() < remaining.abs() {
++            return limited;
++        }
++    }
++    remaining
++}
++
++fn round_raw_saturated(raw: f64) -> i64 {
++    // Rust's float cast also matches the pinned NaN→0 / signed saturation contract.
++    i64::from(raw.round() as i32)
++}
++
++fn distribute(items: &mut [Item], mut remaining: i64) -> i64 {
++    let mut total_violation = 0;
++    for item in items.iter_mut().rev().filter(|item| !item.frozen) {
++        let extra = if item.fraction == 1.0 {
++            remaining
++        } else {
++            round_raw_saturated(remaining as f64 * item.fraction)
++        };
++        remaining -= extra;
++        let candidate = item.base + extra;
++        let bounded = item.maximum.map_or(candidate, |max| candidate.min(max));
++        item.target = bounded.max(item.minimum).max(0);
++        item.violation = item.target - candidate;
++        total_violation += item.violation;
++    }
++    total_violation
++}
++
++fn freeze_violations(items: &mut [Item], violation: i64) -> bool {
++    let mut progress = false;
++    for item in items.iter_mut().filter(|item| !item.frozen) {
++        if item.violation.signum() == violation.signum() {
++            item.frozen = true;
++            progress = true;
++        }
++    }
++    progress
++}
++
++fn allocate(items: &mut [Item], inner: i64, gap: i64) -> Option<()> {
++    let hypothetical = items
++        .iter()
++        .map(|item| item.hypothetical + item.frame + item.margin)
++        .sum::<i64>()
++        + gap * items.len().saturating_sub(1) as i64;
++    let grow = hypothetical < inner;
++    initial_freeze(items, grow);
++    let initial = free_space(items, inner, gap);
++    for _ in 0..=items.len() {
++        if items.iter().all(|item| item.frozen) {
++            return Some(());
++        }
++        let remaining = free_space(items, inner, gap);
++        let factors = rebuild_fractions(items, grow);
++        let remaining = limited_space(remaining, initial, factors);
++        if (grow && remaining <= 0) || (!grow && remaining >= 0) {
++            return Some(());
++        }
++        let violation = distribute(items, remaining);
++        if violation == 0 {
++            return Some(());
++        }
++        if !freeze_violations(items, violation) {
++            return None;
++        }
++    }
++    None
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn item(base: i64, grow: f64, shrink: f64, minimum: i64, maximum: Option<i64>) -> Item {
++        let hypothetical = maximum.map_or(base, |max| base.min(max)).max(minimum);
++        Item {
++            base,
++            grow,
++            shrink,
++            minimum,
++            maximum,
++            hypothetical,
++            target: hypothetical,
++            ..Item::default()
++        }
++    }
++
++    fn targets(items: &mut [Item], inner: i64, gap: i64) -> Vec<i64> {
++        assert!(input_budget(items, inner, gap));
++        allocate(items, inner, gap).expect("bounded allocation must progress");
++        assert!(output_budget(items, gap));
++        items.iter().map(|item| item.target).collect()
++    }
++
++    #[test]
++    fn reverse_residual_matches_pinned_equal_and_unequal_controls() {
++        let mut three = [item(0, 1.0, 1.0, 0, None); 3];
++        assert_eq!(targets(&mut three, 6400, 0), [2133, 2134, 2133]);
++        let mut odd = [item(0, 1.0, 1.0, 0, None); 3];
++        assert_eq!(targets(&mut odd, 6464, 0), [2154, 2155, 2155]);
++        let mut unequal = [
++            item(0, 1.0, 1.0, 0, None),
++            item(0, 2.0, 1.0, 0, None),
++            item(0, 3.0, 1.0, 0, None),
++        ];
++        assert_eq!(targets(&mut unequal, 6400, 0), [1067, 2133, 3200]);
++    }
++
++    #[test]
++    fn shrink_weights_content_and_keeps_negative_half_ties() {
++        let mut row = [item(6400, 0.0, 2.0, 0, None), item(6400, 0.0, 1.0, 0, None)];
++        assert_eq!(targets(&mut row, 7680, 0), [2987, 4693]);
++        let mut half = [item(1, 0.0, 1.0, 0, None); 2];
++        assert_eq!(targets(&mut half, 1, 0), [1, 0]);
++    }
++
++    #[test]
++    fn initial_and_later_freezes_keep_their_own_constraints() {
++        let mut max = [
++            item(0, 1.0, 1.0, 0, Some(1280)),
++            item(0, 1.0, 1.0, 0, None),
++            item(0, 1.0, 1.0, 0, None),
++        ];
++        assert_eq!(targets(&mut max, 6400, 0), [1280, 2560, 2560]);
++        let mut min = [
++            item(6400, 0.0, 1.0, 5120, None),
++            item(6400, 0.0, 1.0, 0, None),
++        ];
++        assert_eq!(targets(&mut min, 7680, 0), [5120, 2560]);
++        let mut inflexible = [item(1280, 0.0, 1.0, 0, None), item(0, 1.0, 1.0, 0, None)];
++        assert_eq!(targets(&mut inflexible, 6400, 0), [1280, 5120]);
++    }
++
++    #[test]
++    fn factor_below_one_truncates_limit_and_charges_gap_once() {
++        let mut half = [item(0, 0.5, 1.0, 0, None)];
++        assert_eq!(targets(&mut half, 6400, 0), [3200]);
++        let mut subunit = [item(0, 0.5, 1.0, 0, None)];
++        assert_eq!(targets(&mut subunit, 1, 0), [0]);
++        let mut gap = [item(0, 0.25, 1.0, 0, None); 2];
++        assert_eq!(targets(&mut gap, 6400, 1024), [1344, 1344]);
++    }
++
++    #[test]
++    fn zero_content_shrink_and_signed_margins_do_not_invent_weight() {
++        let mut zero = [Item {
++            frame: 640,
++            ..item(0, 0.0, 1.0, 0, None)
++        }; 2];
++        assert_eq!(targets(&mut zero, 640, 0), [0, 0]);
++        let mut margins = [Item {
++            margin: -64,
++            margin_budget: 192,
++            ..item(0, 1.0, 1.0, 0, None)
++        }; 2];
++        assert_eq!(targets(&mut margins, 6400, 0), [3264, 3264]);
++    }
++
++    #[test]
++    fn units_refuse_loss_or_saturation_and_rounding_keeps_its_contract() {
++        assert_eq!(units(1.0 / 128.0), None);
++        assert_eq!(units(262144.0), None);
++        assert_eq!(units(f32::NAN), None);
++        assert_eq!(units(f32::INFINITY), None);
++        assert_eq!(units(1.0 / 64.0), Some(1));
++        assert_eq!(round_raw_saturated(0.5), 1);
++        assert_eq!(round_raw_saturated(-0.5), -1);
++        assert_eq!(round_raw_saturated(f64::NAN), 0);
++        assert_eq!(round_raw_saturated(f64::INFINITY), i64::from(i32::MAX));
++        assert_eq!(round_raw_saturated(f64::NEG_INFINITY), i64::from(i32::MIN));
++    }
++
++    #[test]
++    fn public_style_refuses_the_already_floored_border_box_basis() {
++        let border_box = crate::style::Style {
++            flex_basis: crate::style::Dimension::length(5.0),
++            box_sizing: BoxSizing::BorderBox,
++            ..Default::default()
++        };
++        assert_eq!(declared_base(&border_box, 640), None);
++        let content_box = crate::style::Style {
++            box_sizing: BoxSizing::ContentBox,
++            ..border_box
++        };
++        assert_eq!(declared_base(&content_box, 640), Some(960));
++    }
++
++    #[test]
++    fn large_opposite_margins_do_not_hide_cursor_precision_loss() {
++        let row = [Item {
++            margin: 0,
++            margin_budget: MAX_UNITS + 1,
++            ..item(0, 1.0, 1.0, 0, None)
++        }];
++        assert!(!input_budget(&row, 6400, 0));
++    }
++}
+--- a/src/tree/traits.rs
++++ b/src/tree/traits.rs
+@@ -260,6 +260,31 @@
+ 
+     /// Get the child's styles
+     fn get_flexbox_child_style(&self, child_node_id: NodeId) -> Self::FlexboxItemStyle<'_>;
++
++    /// Trusted context policy. Keep it immutable for a cache epoch, or genuinely
++    /// invalidate affected caches before it changes. Style getters alone do not
++    /// establish original-unit/cascade eligibility for a native host.
++    #[cfg(feature = "css-unit-flex")]
++    fn flex_allocation_policy(&self, _node_id: NodeId) -> crate::style::FlexAllocationPolicy {
++        crate::style::FlexAllocationPolicy::Floating
++    }
++
++    /// Observe this pre-cross-size stage, before any refused fallback runs.
++    /// `derived_inputs` is compute_preliminary's styled/derived input, NOT the
++    /// original caller/cache request. Neither original request nor native epoch
++    /// is carried by this API. Native certification is BLOCKED until an adapter
++    /// binds both full requests, source/cache epoch and completed layout success.
++    /// Do not mutate styles or reenter layout. Missing/refused/old receipts never
++    /// imply support, and a cached layout needs its original matched receipt.
++    #[cfg(feature = "css-unit-flex")]
++    fn record_flex_allocation_outcome(
++        &mut self,
++        _node_id: NodeId,
++        _derived_inputs: LayoutInput,
++        _outcome: crate::style::FlexAllocationOutcome,
++    ) {
++    }
++
+ }
+ 
+ #[cfg(feature = "grid")]
+--- a/src/style/flex.rs
++++ b/src/style/flex.rs
+@@ -1,6 +1,28 @@
+ //! Style types for Flexbox layout
+ use super::{AlignContent, AlignItems, AlignSelf, CoreStyle, Dimension, JustifyContent, LengthPercentage, Style};
+ use crate::geometry::Size;
++
++/// A trusted layout-context choice, never an author CSS property.
++#[cfg(feature = "css-unit-flex")]
++#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
++pub enum FlexAllocationPolicy {
++    /// Existing Taffy allocation, including all default/static callers.
++    #[default]
++    Floating,
++    /// Experimental exact-input physical-row allocation; unsupported lines refuse.
++    CssPixels64NoWrap,
++}
++
++/// Main-axis stage result, never a completed layout/capture certificate.
++#[cfg(feature = "css-unit-flex")]
++#[derive(Copy, Clone, PartialEq, Eq, Debug)]
++pub enum FlexAllocationOutcome {
++    /// All pre-cross-size allocation checks passed and targets were applied.
++    Applied,
++    /// Request refused BEFORE the unchanged floating fallback runs.
++    /// No completed fallback or CSS64 capability may be inferred here.
++    Refused,
++}
+ 
+ /// The set of styles required for a Flexbox container
+ pub trait FlexboxContainerStyle: CoreStyle {
+--- a/src/style/mod.rs
++++ b/src/style/mod.rs
+@@ -20,6 +20,8 @@
+ pub use self::block::{BlockContainerStyle, BlockItemStyle, TextAlign};
+ #[cfg(feature = "flexbox")]
+ pub use self::flex::{FlexDirection, FlexWrap, FlexboxContainerStyle, FlexboxItemStyle};
++#[cfg(feature = "css-unit-flex")]
++pub use self::flex::{FlexAllocationOutcome, FlexAllocationPolicy};
+ #[cfg(feature = "grid")]
+ pub(crate) use self::grid::{GenericGridPlacement, OriginZeroGridPlacement};
+ #[cfg(feature = "grid")]
+--- /dev/null
++++ b/LICENSE.md
+@@ -0,0 +1,25 @@
++# License
++
++The copyright of all contributions to this open source software library remains with the original authors, who by contributing grant others a license to freely use, share and modify their work under the MIT license below.
++
++This library was forked from the [`stretch`](https://github.com/vislyhq/stretch) crate under the MIT License, which was copyright 2018 Visly Inc.
++
++## MIT License
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+--- /dev/null
++++ b/LICENSE-CHROMIUM
+@@ -0,0 +1,27 @@
++// Copyright 2015 The Chromium Authors
++//
++// Redistribution and use in source and binary forms, with or without
++// modification, are permitted provided that the following conditions are
++// met:
++//
++//    * Redistributions of source code must retain the above copyright
++// notice, this list of conditions and the following disclaimer.
++//    * Redistributions in binary form must reproduce the above
++// copyright notice, this list of conditions and the following disclaimer
++// in the documentation and/or other materials provided with the
++// distribution.
++//    * Neither the name of Google LLC nor the names of its
++// contributors may be used to endorse or promote products derived from
++// this software without specific prior written permission.
++//
++// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+--- /dev/null
++++ b/NOTICE
+@@ -0,0 +1,16 @@
++Taffy 0.8.3 retains its original MIT notices in LICENSE.md.
++The experimental css_units.rs allocator is adapted from Chromium 158.0.8127.88.
++Copyright 2024 The Chromium Authors. See LICENSE-CHROMIUM.
++
++Package-relative source/license provenance: FLEX-CSS64-PROVENANCE.json.
++This package file is explicitly included by Cargo.toml; no local review folder is needed.
++
++Pinned allocator source:
++https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/core/layout/flex/line_flexer.cc
++SHA256 8864e994ebecfe5994609501ab33720d898058e334164a0d61f10be7d37d225f
++
++Pinned LayoutUnit source:
++https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/platform/geometry/layout_unit.h
++SHA256 82b5a64cdeb776e35d3b742e659bfe59c14916a2ca573fa68aebb57273014582
++
++No claim is made that this uncompiled prototype is accepted upstream or published.
+--- /dev/null
++++ b/FLEX-CSS64-PROVENANCE.json
+@@ -0,0 +1,54 @@
++{
++  "scope": "Uncompiled optional private CSS64 allocator prototype; no published/native certification claim",
++  "taffy": {
++    "version": "0.8.3",
++    "archiveUrl": "https://static.crates.io/crates/taffy/taffy-0.8.3.crate",
++    "archiveSha256": "7aaef0ac998e6527d6d0d5582f7e43953bb17221ac75bb8eb2fcc2db3396db1c",
++    "vcsCommit": "a31a40b47e6b0856fe49f59de9110bc7f7102b03",
++    "patchBaseMember": "taffy-0.8.3/Cargo.toml",
++    "normalizedManifestSha256": "d2a36845293848faec6bf06788b4b7f612d34ae53a9cface9fda730d8bb91538"
++  },
++  "chromium": {
++    "version": "158.0.8127.88",
++    "sources": [
++      {
++        "url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/core/layout/flex/line_flexer.cc?format=TEXT",
++        "sha256": "8864e994ebecfe5994609501ab33720d898058e334164a0d61f10be7d37d225f",
++        "upstreamFile": "line_flexer.cc"
++      },
++      {
++        "url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/core/layout/flex/line_flexer.h?format=TEXT",
++        "sha256": "b488ee409d2b7fc389ecf1d56773a757596092ee0e204d7d118101da4e9cc01d",
++        "upstreamFile": "line_flexer.h"
++      },
++      {
++        "url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/core/layout/flex/flex_item.h?format=TEXT",
++        "sha256": "46a70120cba46ed43a4778436c33ea484d710da2e63e4a69f2bfd9fc0b731e0e",
++        "upstreamFile": "flex_item.h"
++      },
++      {
++        "url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/third_party/blink/renderer/platform/geometry/layout_unit.h?format=TEXT",
++        "sha256": "82b5a64cdeb776e35d3b742e659bfe59c14916a2ca573fa68aebb57273014582",
++        "upstreamFile": "layout_unit.h"
++      }
++    ],
++    "sourceNote": "Immutable external upstream source URLs/hashes; raw C++ source is not required as a local package path."
++  },
++  "licenses": [
++    {
++      "packagePath": "LICENSE.md",
++      "sha256": "a7083ef3dd41a65eeb2162c2c091b0082e2724fb4c6ed029b363c7840d244ecd",
++      "gitBlobSha1": "d45edd34912e6f6339bdce580c0c6c0300c4f6f6",
++      "url": "https://github.com/DioxusLabs/taffy/blob/v0.8.3/LICENSE.md",
++      "bytes": 1420
++    },
++    {
++      "packagePath": "LICENSE-CHROMIUM",
++      "sha256": "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b",
++      "gitBlobSha1": "2249a28657f86c645f8978b75babc1bd52aca318",
++      "url": "https://github.com/chromium/chromium/blob/158.0.8127.88/LICENSE",
++      "bytes": 1536
++    }
++  ],
++  "receiptBoundary": "Callback has only derived solve LayoutInput. Original full cache request, source/cache epoch and completed success are NOT supplied. Production opt-in/certification is blocked until an adapter provides and matches all of them."
++}

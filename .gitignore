@@ -39,3 +39,7 @@ mutants.out.old/
 
 # Local LLVM coverage profiles.
 *.profraw
+
+# Generated from the pinned owned Taffy source.
+crates/turbo-dom-taffy/crate/
+crates/turbo-dom-taffy/.download/

@@ -2040,7 +2040,46 @@ fn literal_flex_factor(style: &ComputedStyle, name: &str, default: f64) -> Optio
     }
 }
 
-fn literal_flex_basis(style: &ComputedStyle, width: f32) -> Option<f32> {
+// A rounded declaration must not become proof of an exact containing axis.
+fn percentage_row_axis(value: &str) -> Option<f32> {
+    let used = literal_nonnegative_px(value)?;
+    let value = value.trim();
+    let exact = value
+        .strip_suffix("px")
+        .unwrap_or(value)
+        .parse::<f64>()
+        .ok()?;
+    (f64::from(used) == exact).then_some(used)
+}
+
+// This row proof has a definite, edge-free main axis. Resolve percentages
+// against that whole axis, before subtracting gutters for flex distribution.
+fn percentage_row_literal(value: &str) -> Option<f32> {
+    if !finite_css_signed_length(value, true) {
+        return None;
+    }
+    let crate::layout::value::LengthPct::Pct(percent) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
+    else {
+        return None;
+    };
+    let literal = value.trim().strip_suffix('%')?.parse::<f64>().ok()?;
+    (literal == f64::from(percent)).then_some(percent)
+}
+
+fn percentage_row_basis(value: &str, parent_width: Option<f32>) -> Option<f32> {
+    let percent = percentage_row_literal(value)?;
+    let width = parent_width?;
+    let exact = f64::from(percent) / 100.0 * f64::from(width);
+    let used = percent / 100.0 * width;
+    // Match native f32 evaluation and Blink's 1/64px grid without rounding proof.
+    (percent >= 0.0
+        && exact <= 1_000_000.0
+        && (exact * 64.0).fract() == 0.0
+        && f64::from(used) == exact)
+        .then_some(used)
+}
+
+fn literal_flex_basis(style: &ComputedStyle, width: f32, parent_width: Option<f32>) -> Option<f32> {
     match style.get("flex-basis") {
         None => Some(width),
         Some(value) if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") => {
@@ -2057,7 +2096,7 @@ fn literal_flex_basis(style: &ComputedStyle, width: f32) -> Option<f32> {
                 _ => None,
             }
         }
-        _ => None,
+        Some(value) => percentage_row_basis(value, parent_width),
     }
 }
 
@@ -2070,6 +2109,7 @@ fn literal_flex_inputs(
     let mut flex_sizes = Vec::new();
     let mut grows = Vec::new();
     let mut shrinks = Vec::new();
+    let parent_width = element.style.get("width").and_then(percentage_row_axis);
     for (node, (width, _)) in element.children.iter().zip(sizes) {
         let StyledNode::Element(child) = node else {
             return None;
@@ -2082,7 +2122,7 @@ fn literal_flex_inputs(
         }
         grows.push(literal_flex_factor(&child.style, "flex-grow", 0.0)?);
         shrinks.push(literal_flex_factor(&child.style, "flex-shrink", 1.0)?);
-        let basis = literal_flex_basis(&child.style, *width)?;
+        let basis = literal_flex_basis(&child.style, *width, parent_width)?;
         flex_sizes.push(f64::from(basis));
     }
     Some((flex_sizes, grows, shrinks))
@@ -5847,6 +5887,76 @@ mod tests {
     }
 
     #[test]
+    fn percentage_row_basis_uses_definite_inner_width_before_gap_distribution() {
+        let a = StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:25%", vec![]));
+        let b = StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![]));
+        let row = styled_box("display:flex;width:100px;column-gap:20px", vec![a, b]);
+        // The 80px distributable space excludes the gap. Percentage bases do not.
+        assert_eq!(
+            literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]),
+            Some(vec![25.0, 50.0])
+        );
+    }
+
+    #[test]
+    fn percentage_row_basis_axis_rejects_lost_literal_precision() {
+        for (text, expected) in [
+            ("100px", Some(100.0)),
+            (" 100PX ", None),
+            ("0", Some(0.0)),
+            ("1e2px", Some(100.0)),
+            ("99.999999999999px", None),
+            ("100.000000000001px", None),
+            ("1e-100px", None),
+            ("100%", None),
+            ("auto", None),
+        ] {
+            assert_eq!(percentage_row_axis(text), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn percentage_row_basis_requires_literal_exact_bounded_definite_axis() {
+        for (value, width, expected) in [
+            ("25%", Some(100.0), Some(25.0)),
+            ("25%", Some(1.0 / 64.0), None),
+            ("150%", Some(80.0), Some(120.0)),
+            ("12.5%", Some(128.0), Some(16.0)),
+            ("100%", Some(1_000_000.0), Some(1_000_000.0)),
+            ("50%", Some(0.0), Some(0.0)),
+            ("25%", None, None),
+            ("25%\u{b}", Some(100.0), None),
+            ("10px", Some(100.0), None),
+            ("wat", Some(100.0), None),
+            ("-25%", Some(100.0), None),
+            ("200%", Some(1_000_000.0), None),
+            ("33.333%", Some(100.0), None),
+            ("24.999999999999%", Some(100.0), None),
+            ("0.1%", Some(1000.0), None),
+            ("300%", Some(100_000.0 + 1.0 / 64.0), None),
+        ] {
+            assert_eq!(
+                percentage_row_basis(value, width),
+                expected,
+                "{value}: {width:?}"
+            );
+        }
+        let mut row = styled_box(
+            "display:flex;width:100px",
+            vec![
+                StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![])),
+                StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![])),
+            ],
+        );
+        assert_eq!(
+            literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]),
+            Some(vec![40.0, 40.0])
+        );
+        row.style.remove("width");
+        assert_eq!(literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]), None);
+    }
+
+    #[test]
     fn literal_flex_allocation_rejects_unproved_factors_and_basis() {
         let a = StyledNode::Element(styled_box("width:20px;height:10px", vec![]));
         let b = StyledNode::Element(styled_box("width:40px;height:10px", vec![]));
@@ -6758,11 +6868,11 @@ mod tests {
             Some(0.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0, None),
             Some(20.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0, None),
             Some(0.0)
         );
         for value in ["4097px", "0.01px", "1%", "-1px"] {
@@ -6777,7 +6887,7 @@ mod tests {
             Some(16.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0, None),
             None
         );
     }
