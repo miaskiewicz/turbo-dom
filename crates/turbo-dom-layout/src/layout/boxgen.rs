@@ -30,6 +30,10 @@ pub(crate) struct NativeTopLayerBox {
     pub backdrop: bool,
     pub host_rank: Option<usize>,
     pub ranks_applied: bool,
+    /// Host-certified backdrop kind, propagated from the owner's style to both
+    /// the owner box and its backdrop sibling. `None` when the host supplied
+    /// only a rank. This is derived evidence, not a browser paint claim.
+    pub backdrop_kind: Option<crate::NativeTopLayerBackdrop>,
 }
 
 /// A box in the layout tree.
@@ -2495,21 +2499,24 @@ fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
     for (ordinal, mut element) in layer.into_iter().enumerate() {
         let owner = element.node_id;
         let host_rank = element.style.native_top_layer_order();
+        let backdrop_kind = element.style.native_top_layer_backdrop();
         element.native_top_layer = Some(NativeTopLayerBox {
             ordinal,
             owner,
             backdrop: false,
             host_rank,
             ranks_applied,
+            backdrop_kind,
         });
         element.style.set("z-index", TOP_LAYER_Z.to_string());
-        let mut backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
+        let mut backdrop = backdrop_box(ids.alloc(), backdrop_kind);
         backdrop.native_top_layer = Some(NativeTopLayerBox {
             ordinal,
             owner,
             backdrop: true,
             host_rank,
             ranks_applied,
+            backdrop_kind,
         });
         for b in [backdrop, element] {
             // `root` is `build_flow`'s result (`build_root`, the only caller), which is
