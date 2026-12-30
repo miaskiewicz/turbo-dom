@@ -4,6 +4,9 @@ use crate::layout_snapshot::{
     GeometryKind, LayoutSnapshot, Rect, SnapshotFragment, SourceId, SourceKind,
 };
 
+mod buffered;
+pub use buffered::{element_geometry_into, ElementGeometrySummary, GeometryReadError};
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct ClientMetrics {
