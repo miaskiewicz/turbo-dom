@@ -243,5 +243,6 @@
   "scripts/flex-basis-content-chrome-control.mjs": "fc715744ead0ddb38debd683ade7f0905e68c90c89b0deba719e1e15221c1c01",
   "scripts/individual-transform-props-chrome-control.mjs": "ba5fe508b6efa5842cf56116fc0e23e3306275785250da2af1520599f3dc4b5e",
   "scripts/document-write-streams-chrome-control.mjs": "a8f140cfe7c2ca249381dbb03c7155dfcb6a1174e723c11ea186b5421af2a39e",
-  "scripts/svg-smil-sampling-chrome-control.mjs": "da94638f93b0ff97ed065a342c4ca8b32aa5c3d89f69c9541bd36047c979bcee"
+  "scripts/svg-smil-sampling-chrome-control.mjs": "da94638f93b0ff97ed065a342c4ca8b32aa5c3d89f69c9541bd36047c979bcee",
+  "scripts/preserve-3d-nested-chrome-control.mjs": "ac82bf9e0d12148e9eb92071884817ed916334f395f5772aa14a2c30e6d8e247"
 }

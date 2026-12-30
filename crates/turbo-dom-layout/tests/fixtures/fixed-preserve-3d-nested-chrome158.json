@@ -1,0 +1,200 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    400,
+    400
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "ac82bf9e0d12148e9eb92071884817ed916334f395f5772aa14a2c30e6d8e247",
+  "cases": [
+    {
+      "id": "preserve3d-rotateZ-planar",
+      "owner": "transform:rotate(45deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        31.514719009399414,
+        38.48528289794922,
+        21.21320152282715,
+        21.21320343017578
+      ]
+    },
+    {
+      "id": "preserve3d-translate-planar",
+      "owner": "transform:translate(10px,20px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "preserve3d-scale-planar",
+      "owner": "transform:scale(2,3);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        51,
+        40,
+        30
+      ]
+    },
+    {
+      "id": "preserve3d-rotate3d-z-axis",
+      "owner": "transform:rotate3d(0,0,1,30deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        35.83012771606445,
+        38.56217956542969,
+        22.320507049560547,
+        18.66025161743164
+      ]
+    },
+    {
+      "id": "preserve3d-scale3d-unit-z",
+      "owner": "transform:scale3d(2,3,1);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        51,
+        40,
+        30
+      ]
+    },
+    {
+      "id": "preserve3d-translate3d-zero-z",
+      "owner": "transform:translate3d(5px,7px,0px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        44,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "preserve3d-chain-2-planar",
+      "owner": "transform:rotate(30deg);transform-style:preserve-3d;transform-origin:0 0",
+      "middle": "transform:translate(10px,20px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        34.490379333496094,
+        60.882686614990234,
+        22.320510864257812,
+        18.66025161743164
+      ]
+    },
+    {
+      "id": "preserve3d-chain-3-planar",
+      "owner": "transform:rotate(30deg);transform-style:preserve-3d;transform-origin:0 0",
+      "middle": "transform:scale(2);transform-style:preserve-3d;transform-origin:0 0",
+      "inner": "transform:translate(5px,10px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        30.32050895690918,
+        69.44486236572266,
+        44.641014099121094,
+        37.32051086425781
+      ]
+    },
+    {
+      "id": "preserve3d-flat-mid-chain",
+      "owner": "transform:rotate(45deg);transform-style:preserve-3d;transform-origin:0 0",
+      "middle": "transform:translate(10px,20px);transform-style:flat;transform-origin:0 0",
+      "inner": "transform:rotate(30deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        17.802288055419922,
+        57.85456466674805,
+        14.835636138916016,
+        21.90670394897461
+      ]
+    },
+    {
+      "id": "flat-outer-preserve3d-mid-planar",
+      "owner": "transform:rotate(30deg);transform-style:flat;transform-origin:0 0",
+      "middle": "transform:scale(2);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        31.660253524780273,
+        47.12435531616211,
+        44.641014099121094,
+        37.32050704956055
+      ]
+    },
+    {
+      "id": "preserve3d-rotateY-rejected",
+      "owner": "transform:rotateY(45deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        43.5355339050293,
+        37,
+        14.142135620117188,
+        10
+      ]
+    },
+    {
+      "id": "preserve3d-rotateX-rejected",
+      "owner": "transform:rotateX(45deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45,
+        34.94974899291992,
+        20,
+        7.071067810058594
+      ]
+    },
+    {
+      "id": "preserve3d-chain-x-rotation-rejected",
+      "owner": "transform:rotate(30deg);transform-style:preserve-3d;transform-origin:0 0",
+      "middle": "transform:rotateX(45deg);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        38.31972122192383,
+        36.78660583496094,
+        20.856040954589844,
+        16.12372589111328
+      ]
+    },
+    {
+      "id": "preserve3d-perspective-rejected",
+      "owner": "transform:perspective(500px) translate3d(0px,0px,50px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45.55555725097656,
+        37.77777862548828,
+        22.22222137451172,
+        11.11111068725586
+      ]
+    },
+    {
+      "id": "preserve3d-translate3d-nonzero-z",
+      "owner": "transform:translate3d(0px,0px,100px);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "preserve3d-scale3d-nonunit-z",
+      "owner": "transform:scale3d(1,1,2);transform-style:preserve-3d;transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    }
+  ]
+}
