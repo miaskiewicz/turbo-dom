@@ -998,6 +998,19 @@ impl AdmittedBlobImage {
     }
 }
 
+/// Chrome 158 `CanvasImageSource` parity for a network image response
+/// (miaskiewicz/turbo-dom#673). Accepts the same admitted kinds as the
+/// `blob:` URL registry — `image/png` with the PNG magic signature and
+/// `image/svg+xml` under the static-SVG contract — so a network-sourced
+/// `<img>` decodes through the shared image layer.
+///
+/// `cors_tainted` propagates from the network loader's response; the
+/// caller applies it to the resulting canvas.
+#[must_use]
+pub fn admits_network_response(mime: &str, bytes: &[u8]) -> Option<AdmittedBlobImage> {
+    admits_blob_mime_bytes(mime, bytes)
+}
+
 fn decode_jpeg(bytes: &[u8]) -> Option<RasterImage> {
     let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(bytes));
     decoder.read_info().ok()?;
@@ -1589,6 +1602,14 @@ mod format_tests {
         assert_eq!(png.bytes(), TINY_PNG);
         let svg = admits_blob_mime_bytes("image/svg+xml", TINY_SVG).unwrap();
         assert_eq!(svg.bytes(), TINY_SVG);
+    }
+
+    #[test]
+    fn admits_network_response_mirrors_blob_admission() {
+        assert!(admits_network_response("image/png", TINY_PNG).is_some());
+        assert!(admits_network_response("image/svg+xml", TINY_SVG).is_some());
+        assert!(admits_network_response("text/plain", TINY_PNG).is_none());
+        assert!(admits_network_response("image/png", b"not a png").is_none());
     }
 
     #[test]
