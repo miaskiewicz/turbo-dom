@@ -15,6 +15,7 @@
 
 #[cfg(test)]
 mod caret_inline_provenance_tests;
+pub mod container_queries;
 pub(crate) mod fixed_containing;
 pub mod transform_origin;
 pub use transform_origin::{
