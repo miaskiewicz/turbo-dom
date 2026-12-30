@@ -45,6 +45,7 @@ macro_rules! ext {
 pub mod browser_env;
 pub mod css_snapshot;
 pub mod frame_census_host;
+pub mod image_srcset;
 #[cfg(feature = "native-entry-profile")]
 pub mod native_entry_profile;
 pub mod timezone;

@@ -2799,6 +2799,7 @@ dependencies = [
  "cssparser",
  "encoding_rs",
  "gif 0.14.2",
+ "image",
  "kurbo",
  "lightningcss",
  "proc-macro2",
