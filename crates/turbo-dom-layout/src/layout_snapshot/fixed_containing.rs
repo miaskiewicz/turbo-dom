@@ -28,6 +28,10 @@ struct Scope {
     // Propagates to descendants so a `writing-mode: vertical-rl` on a fixed
     // leaf — inherited or explicit — does not re-trip `complex_layout`.
     vertical_rl_owner: bool,
+    // Set once an owner is admitted by `safe_vertical_lr_transformed_owner`.
+    // Propagates to descendants so a `writing-mode: vertical-lr` on a fixed
+    // leaf — inherited or explicit — does not re-trip `complex_layout`.
+    vertical_lr_owner: bool,
 }
 
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
@@ -148,6 +152,7 @@ pub(super) fn validate(
             parent_grid: false,
             vertical_child: false,
             vertical_rl_owner: false,
+            vertical_lr_owner: false,
         },
         &safe_descendants,
         planar_too_large,
@@ -559,6 +564,7 @@ fn validate_element(
         safe_flex,
     );
     let vertical_rl_owner = vertical_rl_child_scope(element, display, scope);
+    let vertical_lr_owner = vertical_lr_child_scope(element, display, scope);
     validate_nodes(
         &element.children,
         Scope {
@@ -586,6 +592,7 @@ fn validate_element(
             parent_column: column_scope_parent(element, display),
             vertical_child: vertical::scope_owner(element, scope),
             vertical_rl_owner,
+            vertical_lr_owner,
         },
         safe_descendants,
         planar_too_large,
@@ -634,10 +641,13 @@ fn layout_complex_here(
     scope: Scope,
 ) -> bool {
     breaks_vertical_rl_owner(element, scope)
+        || breaks_vertical_lr_owner(element, scope)
         || (complex_layout(&element.style, display)
             && !vertical::scope_box(element, scope)
             && !safe_vertical_rl_transformed_owner(element, display)
-            && !inside_vertical_rl_owner(element, scope))
+            && !inside_vertical_rl_owner(element, scope)
+            && !safe_vertical_lr_transformed_owner(element, display)
+            && !inside_vertical_lr_owner(element, scope))
 }
 
 fn vertical_rl_child_scope(
@@ -680,6 +690,52 @@ fn breaks_vertical_rl_owner(element: &crate::style::StyledElement, scope: Scope)
     let writing_mode_breaks = style
         .get("writing-mode")
         .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-rl"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| !value.trim().eq_ignore_ascii_case("ltr"));
+    writing_mode_breaks || direction_breaks
+}
+
+fn vertical_lr_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.vertical_lr_owner || safe_vertical_lr_transformed_owner(element, display)
+}
+
+// Inside an admitted vertical-lr owner, a descendant that inherits (or
+// re-declares) `writing-mode: vertical-lr` with no inverting `direction: rtl`
+// is NOT what `complex_layout` was guarding against — the physical insets
+// are still resolved in the owner's local frame. An explicit different
+// writing-mode on a descendant drops out of the scope and is rejected by
+// `breaks_vertical_lr_owner` below.
+fn inside_vertical_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_lr_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_matches = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("vertical-lr"));
+    let direction_ltr = style
+        .get("direction")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("ltr"));
+    writing_mode_matches && direction_ltr
+}
+
+// An explicit writing-mode that differs from the admitted owner's
+// `vertical-lr`, or a direction flip to `rtl`, drops the descendant out of
+// the proven profile. The resulting mixed-flow layout has not been
+// verified — reject it explicitly.
+fn breaks_vertical_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_lr_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-lr"));
     let direction_breaks = style
         .get("direction")
         .is_some_and(|value| !value.trim().eq_ignore_ascii_case("ltr"));
@@ -1215,6 +1271,30 @@ fn safe_vertical_rl_transformed_owner(
         display,
         Display::Block | Display::Flex | Display::Grid
     );
+    writing_mode
+        && direction_ltr
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
+// Narrow admission: a block owner that lays its block axis left-to-right
+// in the vertical dimension while keeping `direction: ltr`. Used only to
+// override `complex_layout` when the owner also establishes a transformed
+// fixed containing block; physical `top` / `left` insets on a fixed
+// descendant then map the same way as under `horizontal-tb`.
+fn safe_vertical_lr_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("vertical-lr"));
+    let direction_ltr = style
+        .get("direction")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("ltr"));
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
     writing_mode
         && direction_ltr
         && block_display
@@ -7997,6 +8077,98 @@ mod tests {
         assert!(!vertical_rl_child_scope(&plain, Display::Block, scope_default));
         // Inside an already-admitted scope, every element propagates.
         assert!(vertical_rl_child_scope(&plain, Display::Block, scope_in));
+    }
+
+    #[test]
+    fn vertical_lr_transformed_owner_admits_only_block_flex_grid_with_ltr_and_2d_transform() {
+        let base = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+            vec![],
+        );
+        assert!(safe_vertical_lr_transformed_owner(&base, Display::Block));
+        for (css, display, expected) in [
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::Flex,
+                true,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::Grid,
+                true,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::InlineBlock,
+                false,
+            ),
+            (
+                "display:inline-flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::InlineFlex,
+                false,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert_eq!(
+                safe_vertical_lr_transformed_owner(&el, display),
+                expected,
+                "{css}"
+            );
+        }
+        for css in [
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr;direction:rtl",
+            "display:block;width:100px;height:80px;writing-mode:vertical-lr",
+            "display:block;width:100px;transform:translate(1px,2px);writing-mode:vertical-lr",
+        ] {
+            assert!(
+                !safe_vertical_lr_transformed_owner(&styled_box(css, vec![]), Display::Block),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn vertical_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_rtl() {
+        let child = styled_box("display:block", vec![]);
+        let scope_in = Scope {
+            vertical_lr_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        assert!(inside_vertical_lr_owner(&child, scope_in));
+        assert!(!inside_vertical_lr_owner(&child, scope_out));
+        assert!(!breaks_vertical_lr_owner(&child, scope_in));
+        assert!(!breaks_vertical_lr_owner(&child, scope_out));
+        let keep = styled_box("display:block;writing-mode:vertical-lr;direction:ltr", vec![]);
+        assert!(inside_vertical_lr_owner(&keep, scope_in));
+        assert!(!breaks_vertical_lr_owner(&keep, scope_in));
+        for css in [
+            "writing-mode:horizontal-tb",
+            "writing-mode:vertical-rl",
+            "direction:rtl",
+        ] {
+            let bad = styled_box(&format!("display:block;{css}"), vec![]);
+            assert!(!inside_vertical_lr_owner(&bad, scope_in), "{css}");
+            assert!(breaks_vertical_lr_owner(&bad, scope_in), "{css}");
+            assert!(!breaks_vertical_lr_owner(&bad, scope_out), "{css} outside");
+        }
+    }
+
+    #[test]
+    fn vertical_lr_child_scope_propagates_scope_or_elects_admitted_owner() {
+        let owner_css = "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr";
+        let owner = styled_box(owner_css, vec![]);
+        let plain = styled_box("display:block", vec![]);
+        let scope_default = Scope::default();
+        let scope_in = Scope {
+            vertical_lr_owner: true,
+            ..Scope::default()
+        };
+        assert!(vertical_lr_child_scope(&owner, Display::Block, scope_default));
+        assert!(!vertical_lr_child_scope(&plain, Display::Block, scope_default));
+        assert!(vertical_lr_child_scope(&plain, Display::Block, scope_in));
     }
 }
 
