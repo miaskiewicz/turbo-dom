@@ -955,6 +955,8 @@ impl LayoutSnapshot {
     #[must_use]
     pub fn prev_focusable(&self, from: SourceId) -> Option<SourceId> {
         tab_order::prev_before(&self.tab_order, from)
+    }
+
     /// Effective `aria-hidden` state for the given captured source.
     ///
     /// Returns [`AriaHidden::Visible`] when the source is unknown or when no
