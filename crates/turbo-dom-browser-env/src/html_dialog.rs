@@ -34,6 +34,14 @@ fn set_modal(node: Handle, value: bool) {
         dom.dialog.modal.retain(|entry| *entry != node);
         if value {
             dom.dialog.modal.push(node);
+            // Mirror into the rtdom modal-dialog stack with chronology
+            // (miaskiewicz/turbo-dom#670). `push_modal_dialog` is idempotent — a
+            // dialog already in the stack keeps its earlier `sequence`, so the
+            // observable "dialog B is in front of dialog A" ordering survives a
+            // transient retain-and-reinsert of the same node.
+            dom.tree.push_modal_dialog(node);
+        } else {
+            dom.tree.pop_modal_dialog(node);
         }
         dom.reconcile_top_layer();
     });
@@ -63,18 +71,29 @@ pub(super) fn disconnect(root: Handle, include_root: bool) {
             .as_mut()
             .expect("the dialog removing steps run inside a DOM scope");
         let tree = &dom.tree;
+        let mut removed: Vec<Handle> = Vec::new();
         dom.dialog.modal.retain(|&entry| {
             let (mut previous, mut current) = (None, Some(entry));
             while let Some(node) = current {
                 if node == root {
-                    return !(include_root
+                    let keep = !(include_root
                         || previous.is_some_and(|child| tree.parent(child) == Some(root)));
+                    if !keep {
+                        removed.push(entry);
+                    }
+                    return keep;
                 }
                 previous = Some(node);
                 current = tree.parent(node).or_else(|| tree.shadow_host(node));
             }
             true
         });
+        // Mirror the dialog removing steps into rtdom's modal-dialog chronology
+        // (miaskiewicz/turbo-dom#670): each dialog that leaves the document leaves
+        // the top layer. Later entries keep their original sequences.
+        for node in removed {
+            dom.tree.pop_modal_dialog(node);
+        }
         dom.reconcile_top_layer();
     });
 }
