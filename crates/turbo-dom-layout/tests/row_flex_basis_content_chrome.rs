@@ -42,6 +42,56 @@ fn render_item(index: usize, item: &Value) -> String {
     format!("<div data-cid=\"item{index}\" style=\"{style}\"></div>")
 }
 
+fn case_skipped(items: &[Value]) -> bool {
+    items
+        .iter()
+        .any(|it| it["content"].as_str().is_some_and(|c| !c.is_ascii()))
+}
+
+fn case_tolerance(items: &[Value]) -> f64 {
+    let has_text_or_box = items
+        .iter()
+        .any(|it| it["content"].as_str().is_some_and(|c| c != "empty"));
+    if has_text_or_box { 2.0 } else { 0.5 }
+}
+
+fn build_case_html(parent: &Value, items: &[Value]) -> String {
+    let width = parent["width"].as_u64().unwrap();
+    let height = parent["height"].as_u64().unwrap();
+    let gap = parent["gap"].as_u64().unwrap();
+    let item_html: String = items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| render_item(i, item))
+        .collect();
+    format!(
+        "<!doctype html><html><body style=\"margin:0;padding:0;font-family:'Inter';font-size:16px;line-height:1.5\">\
+<div data-cid=\"r\" style=\"display:flex;flex-direction:row;width:{width}px;height:{height}px;column-gap:{gap}px;align-items:stretch;justify-content:flex-start\">{item_html}</div>\
+</body></html>"
+    )
+}
+
+fn compare_rect(
+    got: (f32, f32, f32, f32),
+    want: &Value,
+    label: &str,
+    tolerance: f64,
+    failures: &mut Vec<String>,
+) {
+    let axes = [
+        (f64::from(got.0), want[0].as_f64()),
+        (f64::from(got.1), want[1].as_f64()),
+        (f64::from(got.2), want[2].as_f64()),
+        (f64::from(got.3), want[3].as_f64()),
+    ];
+    for (axis, (g, w)) in axes.into_iter().enumerate() {
+        let Some(w) = w else { continue };
+        if (g - w).abs() > tolerance {
+            failures.push(format!("{label} axis {axis}: {g} vs Chrome {w}"));
+        }
+    }
+}
+
 #[test]
 fn row_flex_basis_content_matches_chrome158() {
     let control: Value = serde_json::from_str(CONTROL).unwrap();
@@ -51,47 +101,13 @@ fn row_flex_basis_content_matches_chrome158() {
     let cases = control["cases"].as_array().unwrap();
     assert!(cases.len() >= 16, "fixture must cover at least 16 cases");
     for case in cases {
-        let parent = &case["parent"];
-        let width = parent["width"].as_u64().unwrap();
-        let height = parent["height"].as_u64().unwrap();
-        let gap = parent["gap"].as_u64().unwrap();
         let items = case["items"].as_array().unwrap();
-        // Content-basis empty items (no text / no boxes) are admitted to the
-        // fixed-containing fast path (basis = 0). Cases containing text or
-        // nested boxes fall through to the full layout engine; its text
-        // shaping is close but not Chrome-byte-exact (sub-pixel glyph widths
-        // differ), so loosen the tolerance for them. Text admission in the
-        // fast path needs the shaper threaded in — a separate increment.
-        let has_text_or_box = items.iter().any(|it| {
-            it["content"]
-                .as_str()
-                .is_some_and(|c| c != "empty")
-        });
-        // CJK text falls back to a host-provided CJK face in Chrome and to
-        // the fixture Inter (no CJK glyphs) here; width drift there is pure
-        // font-fallback, not a layout gap. Skip those cases from this test.
-        let has_cjk = items.iter().any(|it| {
-            it["content"]
-                .as_str()
-                .is_some_and(|c| !c.is_ascii())
-        });
-        if has_cjk {
+        if case_skipped(items) {
             continue;
         }
-        let tolerance = if has_text_or_box { 2.0 } else { 0.5 };
-        let item_html: String = items
-            .iter()
-            .enumerate()
-            .map(|(i, item)| render_item(i, item))
-            .collect();
-        // The Chrome fixture renders every item as an immediate flex-row child
-        // of a definite-size parent. The html body is zero-margin so each
-        // item's x/y matches Chrome's viewport-relative rect.
-        let html = format!(
-            "<!doctype html><html><body style=\"margin:0;padding:0;font-family:'Inter';font-size:16px;line-height:1.5\">\
-<div data-cid=\"r\" style=\"display:flex;flex-direction:row;width:{width}px;height:{height}px;column-gap:{gap}px;align-items:stretch;justify-content:flex-start\">{item_html}</div>\
-</body></html>"
-        );
+        let tolerance = case_tolerance(items);
+        let parent = &case["parent"];
+        let html = build_case_html(parent, items);
         let tree = parse_html_tree(&html);
         let laid = with_fractional_css_geometry(|| {
             layout_boxes_tree(
@@ -106,30 +122,17 @@ fn row_flex_basis_content_matches_chrome158() {
         });
         let case_index = case["index"].as_i64().unwrap_or(-1);
         let find = |cid: &str| laid.iter().find(|b| b.cid == cid);
-        if let Some(parent_box) = find("r") {
-            for (axis, (got, want)) in [
-                (parent_box.x, parent["rects"]["parent"][0].as_f64()),
-                (parent_box.y, parent["rects"]["parent"][1].as_f64()),
-                (parent_box.width, parent["rects"]["parent"][2].as_f64()),
-                (parent_box.height, parent["rects"]["parent"][3].as_f64()),
-            ]
-            .into_iter()
-            .map(|(g, w)| (f64::from(g), w))
-            .enumerate()
-            {
-                let Some(want) = want else {
-                    continue;
-                };
-                if (got - want).abs() > tolerance {
-                    failures.push(format!(
-                        "case {case_index} parent axis {axis}: {got} vs Chrome {want}"
-                    ));
-                }
-            }
-        } else {
+        let Some(parent_box) = find("r") else {
             failures.push(format!("case {case_index} missing parent box (cid='r')"));
             continue;
-        }
+        };
+        compare_rect(
+            (parent_box.x, parent_box.y, parent_box.width, parent_box.height),
+            &parent["rects"]["parent"],
+            &format!("case {case_index} parent"),
+            tolerance,
+            &mut failures,
+        );
         let rect_items = case["rects"]["items"].as_array().unwrap();
         for (index, want_rect) in rect_items.iter().enumerate() {
             let cid = format!("item{index}");
@@ -137,23 +140,13 @@ fn row_flex_basis_content_matches_chrome158() {
                 failures.push(format!("case {case_index} missing {cid}"));
                 continue;
             };
-            for (axis, (got, want)) in [
-                (item_box.x, want_rect[0].as_f64()),
-                (item_box.y, want_rect[1].as_f64()),
-                (item_box.width, want_rect[2].as_f64()),
-                (item_box.height, want_rect[3].as_f64()),
-            ]
-            .into_iter()
-            .map(|(g, w)| (f64::from(g), w))
-            .enumerate()
-            {
-                let Some(want) = want else { continue };
-                if (got - want).abs() > tolerance {
-                    failures.push(format!(
-                        "case {case_index} {cid} axis {axis}: {got} vs Chrome {want}"
-                    ));
-                }
-            }
+            compare_rect(
+                (item_box.x, item_box.y, item_box.width, item_box.height),
+                want_rect,
+                &format!("case {case_index} {cid}"),
+                tolerance,
+                &mut failures,
+            );
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

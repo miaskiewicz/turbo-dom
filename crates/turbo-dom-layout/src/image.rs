@@ -1672,17 +1672,23 @@ mod format_tests {
             ..PngScan::default()
         };
         assert!(admits_sixteen_bit(&rgb_alpha));
-        // Grey-alpha 16 (4) and indexed16 (3, not spec-valid) stay rejected.
-        // An IHDR-less scan admits by default so the rest of the decode
-        // pipeline can refuse it on its own terms.
-        for ct in [3u8, 4] {
-            let scan = PngScan {
-                bit_depth: Some(16),
-                color_type: Some(ct),
-                ..PngScan::default()
-            };
-            assert!(!admits_sixteen_bit(&scan), "ct={ct}");
-        }
+        // GA16 (4) admits with or without tRNS (partial-alpha path routes via
+        // STRIP_16 byte-exact with Chrome 158; turbo-dom#673 wave 12).
+        let ga = PngScan {
+            bit_depth: Some(16),
+            color_type: Some(4),
+            ..PngScan::default()
+        };
+        assert!(admits_sixteen_bit(&ga));
+        // Indexed16 (3, not spec-valid) stays rejected. An IHDR-less scan
+        // admits by default so the rest of the decode pipeline can refuse
+        // it on its own terms.
+        let indexed = PngScan {
+            bit_depth: Some(16),
+            color_type: Some(3),
+            ..PngScan::default()
+        };
+        assert!(!admits_sixteen_bit(&indexed));
         assert!(admits_sixteen_bit(&PngScan::default()));
     }
 
