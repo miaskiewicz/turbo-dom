@@ -47,6 +47,7 @@ pub mod svg_path_length;
 pub mod svg_pattern_transform;
 pub mod svg_smil;
 mod svg_text;
+pub mod svg_text_anchor;
 mod svg_textpath;
 
 use std::collections::HashMap;
@@ -677,6 +678,12 @@ fn snapshot_with_optional_layers<T>(
         &style.tree,
         capture,
         &styled,
+    ));
+    snapshot.set_svg_text_anchor(svg_text_anchor::collect(
+        style,
+        capture,
+        &styled,
+        inputs.fonts,
     ));
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
     Ok((snapshot, collected))
