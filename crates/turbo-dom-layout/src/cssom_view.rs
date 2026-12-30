@@ -11,6 +11,7 @@
 //! [`composition::Composition`] graph.
 pub mod composition;
 pub mod hit;
+pub mod hit_cross_frame;
 pub mod inline;
 pub mod metrics;
 pub mod range;
