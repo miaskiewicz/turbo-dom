@@ -238,5 +238,6 @@
   "scripts/png-rgba16-partial-alpha-chrome-control.mjs": "d62a2c23353a6c6fa17916a7ee569aa982067f8b264f6af1879d92402180b491",
   "scripts/png-gray16-indexed-trns-chrome-control.mjs": "09939c2f362547d26853b6d136c30613a2384cb72d3d9435d3ba9e29ccebfdbd",
   "scripts/transform-origin-chains-chrome-control.mjs": "94f9dd6cea6631c2d6967890bd6f657d0d0e8d57c0c2b698de3d7c132264086a",
-  "scripts/flex-basis-content-chrome-control.mjs": "fc715744ead0ddb38debd683ade7f0905e68c90c89b0deba719e1e15221c1c01"
+  "scripts/flex-basis-content-chrome-control.mjs": "fc715744ead0ddb38debd683ade7f0905e68c90c89b0deba719e1e15221c1c01",
+  "scripts/individual-transform-props-chrome-control.mjs": "ba5fe508b6efa5842cf56116fc0e23e3306275785250da2af1520599f3dc4b5e"
 }
