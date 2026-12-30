@@ -255,5 +255,6 @@
   "scripts/gif-animated-chrome-control.mjs": "abb97467e97c899997a9751c6d127613f27da95d499ec23ade3ddbef81dba440",
   "scripts/canvas-conic-gradient-chrome-control.mjs": "ef6d5a4b37db9698fcd076d7218baf1e7a13315577edaa096fa2a7f79140931e",
   "scripts/svg-pattern-transform-chrome-control.mjs": "d0590bfadfd54ef9087ee7108fe570a2fd64c0dcd013e81c50cd10111b53b148",
-  "scripts/avif-high-bit-chrome-control.mjs": "c836530f8285d83a8e3a277e7f8fd7ae9f7e42471647c613a250977361b61cd3"
+  "scripts/avif-high-bit-chrome-control.mjs": "c836530f8285d83a8e3a277e7f8fd7ae9f7e42471647c613a250977361b61cd3",
+  "scripts/canvas-filter-chain-chrome-control.mjs": "188848557759e26e151adfbc13adca3342b826adaff1f1dd3f4021215ecea1a4"
 }
