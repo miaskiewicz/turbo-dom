@@ -1,0 +1,675 @@
+{
+  "browser": "158.0.8127.88",
+  "fontSha256": "9caef765d2e891c10dd73658894f01e660fe0c1c83e0bda7d6edf561d8f623d4",
+  "cases": [
+    {
+      "name": "baseline-ab-tspan-cd",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "subStringLengthFull": 55.59375,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.703125,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "text-origin-shift",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "subStringLengthFull": 55.59375,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.703125,
+      "bbox": [
+        50,
+        82,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 50,
+          "startY": 100,
+          "endX": 64.453125,
+          "endY": 100,
+          "extentX": 50,
+          "extentY": 82,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 64.4375,
+          "startY": 100,
+          "endX": 77.796875,
+          "endY": 100,
+          "extentX": 64.4375,
+          "extentY": 82,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 77.796875,
+          "startY": 100,
+          "endX": 91.140625,
+          "endY": 100,
+          "extentX": 77.796875,
+          "extentY": 82,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 91.125,
+          "startY": 100,
+          "endX": 105.59375,
+          "endY": 100,
+          "extentX": 91.125,
+          "extentY": 82,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            77.796875,
+            82,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "font-size-16",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 44.46875,
+      "subStringLengthFull": 44.46875,
+      "subStringLengthFirstTwo": 22.234375,
+      "subStringLengthAcrossBoundary": 21.359375,
+      "bbox": [
+        10,
+        16,
+        44.46875,
+        17
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 21.5625,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 16,
+          "extentWidth": 11.5625,
+          "extentHeight": 17
+        },
+        {
+          "startX": 21.546875,
+          "startY": 30,
+          "endX": 32.234375,
+          "endY": 30,
+          "extentX": 21.546875,
+          "extentY": 16,
+          "extentWidth": 10.6875,
+          "extentHeight": 17
+        },
+        {
+          "startX": 32.234375,
+          "startY": 30,
+          "endX": 42.90625,
+          "endY": 30,
+          "extentX": 32.234375,
+          "extentY": 16,
+          "extentWidth": 10.671875,
+          "extentHeight": 17
+        },
+        {
+          "startX": 42.90625,
+          "startY": 30,
+          "endX": 54.46875,
+          "endY": 30,
+          "extentX": 42.90625,
+          "extentY": 16,
+          "extentWidth": 11.5625,
+          "extentHeight": 17
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            32.234375,
+            16,
+            22.234375,
+            17
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "multi-tspan",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "subStringLengthFull": 55.59375,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.6875,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.453125,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.453125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.140625,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.140625,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            24.453125,
+            12,
+            13.34375,
+            22
+          ],
+          "numChars": 1
+        },
+        {
+          "id": "s2",
+          "bbox": [
+            51.140625,
+            12,
+            14.453125,
+            22
+          ],
+          "numChars": 1
+        }
+      ]
+    },
+    {
+      "name": "tspan-only-single-child",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "subStringLengthFull": 55.578125,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.6875,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.78125,
+          "startY": 30,
+          "endX": 51.125,
+          "endY": 30,
+          "extentX": 37.78125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.109375,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.109375,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            10,
+            12,
+            55.578125,
+            22
+          ],
+          "numChars": 4
+        }
+      ]
+    },
+    {
+      "name": "baseline-ab-tspan-cd-size-10",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 27.8125,
+      "subStringLengthFull": 27.8125,
+      "subStringLengthFirstTwo": 13.90625,
+      "subStringLengthAcrossBoundary": 13.359375,
+      "bbox": [
+        10,
+        21,
+        27.8125,
+        11
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 17.234375,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 21,
+          "extentWidth": 7.234375,
+          "extentHeight": 11
+        },
+        {
+          "startX": 17.21875,
+          "startY": 30,
+          "endX": 23.90625,
+          "endY": 30,
+          "extentX": 17.21875,
+          "extentY": 21,
+          "extentWidth": 6.6875,
+          "extentHeight": 11
+        },
+        {
+          "startX": 23.90625,
+          "startY": 30,
+          "endX": 30.578125,
+          "endY": 30,
+          "extentX": 23.90625,
+          "extentY": 21,
+          "extentWidth": 6.671875,
+          "extentHeight": 11
+        },
+        {
+          "startX": 30.5625,
+          "startY": 30,
+          "endX": 37.8125,
+          "endY": 30,
+          "extentX": 30.5625,
+          "extentY": 21,
+          "extentWidth": 7.25,
+          "extentHeight": 11
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            23.90625,
+            21,
+            13.90625,
+            11
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "trailing-text-after-tspan",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "subStringLengthFull": 55.59375,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.6875,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.453125,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.453125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            24.453125,
+            12,
+            13.34375,
+            22
+          ],
+          "numChars": 1
+        }
+      ]
+    },
+    {
+      "name": "leading-tspan-trailing-text",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "subStringLengthFull": 55.59375,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.703125,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            10,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "text-only-no-tspan",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "subStringLengthFull": 55.578125,
+      "subStringLengthFirstTwo": 27.796875,
+      "subStringLengthAcrossBoundary": 26.6875,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.78125,
+          "startY": 30,
+          "endX": 51.125,
+          "endY": 30,
+          "extentX": 37.78125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.109375,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.109375,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": []
+    },
+    {
+      "name": "differing-font-family-rejected",
+      "admissible": false,
+      "numChars": 2,
+      "computedTextLength": 26.46875,
+      "subStringLengthFull": 26.46875,
+      "subStringLengthFirstTwo": 26.46875,
+      "subStringLengthAcrossBoundary": null,
+      "bbox": [
+        10,
+        12,
+        26.46875,
+        24
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.453125,
+          "startY": 30,
+          "endX": 36.46875,
+          "endY": 30,
+          "extentX": 24.453125,
+          "extentY": 13,
+          "extentWidth": 12.015625,
+          "extentHeight": 23
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            24.453125,
+            13,
+            12.015625,
+            23
+          ],
+          "numChars": 1
+        }
+      ]
+    }
+  ]
+}
