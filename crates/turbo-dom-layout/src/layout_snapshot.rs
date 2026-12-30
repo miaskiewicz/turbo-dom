@@ -458,6 +458,8 @@ impl LayoutSnapshot {
         >,
     ) {
         self.svg_animated_lengths = values;
+    }
+
     /// Chrome 158's `SVGPathElement.getTotalLength()` for `source`. Returns the
     /// total arc length in user units when the element is a live `<path>` with
     /// a parseable `d` attribute, `None` otherwise
@@ -469,6 +471,8 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_svg_path_length(&mut self, values: BTreeMap<SourceId, f64>) {
         self.svg_path_length = values;
+    }
+
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
     /// (document-local seconds). Returns the per-attribute sampled values when
     /// the target has at least one admitted animation that contributes at `t`,

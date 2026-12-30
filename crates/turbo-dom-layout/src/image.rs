@@ -657,20 +657,17 @@ fn read_png_chunk(tag: &[u8], len: usize, range: PngChunkRange, bytes: &[u8], sc
 /// input is grey-alpha 8, which [`PngFrame::to_rgba8`] already replicates
 /// into straight-alpha RGBA via [`gray_rgba`], byte-identical with Chrome
 /// 158's PNG decoder output.
-fn admits_sixteen_bit(scan: &PngScan) -> bool {
-    match (scan.bit_depth, scan.color_type) {
-        (Some(16), Some(2)) => !scan.trns_seen,
-        (Some(16), Some(4 | 6)) => true,
-/// 16-bit admission (turbo-dom#673 batch 2 widened in wave 4): Gray16 opaque
-/// (`color type 0` without `tRNS`), RGB16 without `tRNS` (`color type 2`) and
-/// RGBA16 (`color type 6`) admit. Gray16 with a `tRNS` key, grey-alpha 16,
+/// 16-bit admission (turbo-dom#673 batch 2 wave 4 + rgba16 partial-alpha):
+/// Gray16 opaque (`color type 0` without `tRNS`), RGB16 opaque without
+/// `tRNS` (`color type 2`), GA16 (`color type 4`, partial alpha) and
+/// RGBA16 (`color type 6`, partial alpha) admit. Gray16 with a `tRNS` key,
 /// indexed16 (not spec-valid but handled defensively) and RGB16 with a
 /// `tRNS` key stay rejected before the png crate sees them. 8-bit (and
 /// lower) inputs are always admitted at this gate.
 fn admits_sixteen_bit(scan: &PngScan) -> bool {
     match (scan.bit_depth, scan.color_type) {
         (Some(16), Some(0 | 2)) => !scan.trns_seen,
-        (Some(16), Some(6)) => true,
+        (Some(16), Some(4 | 6)) => true,
         (Some(16), _) => false,
         _ => true,
     }
