@@ -9732,6 +9732,186 @@ mod tests {
             }
         }
     }
+
+    // Mirror of `scripts/flex-percentage-basis-chrome-control.mjs`'s scenarios
+    // array. Each entry is `(basis%, grow, shrink)` per item; owner is item 0.
+    // Kept small by expanding runs through helper constructors below.
+    fn percent_basis_scenarios() -> Vec<Vec<(f32, u32, u32)>> {
+        fn uniform(count: usize, basis: f32, grow: u32, shrink: u32) -> Vec<(f32, u32, u32)> {
+            (0..count).map(|_| (basis, grow, shrink)).collect()
+        }
+        vec![
+            vec![(25.0, 0, 0), (25.0, 0, 0)],
+            vec![(25.0, 1, 0), (25.0, 1, 0)],
+            vec![(50.0, 0, 0), (50.0, 0, 0)],
+            vec![(25.0, 0, 0), (25.0, 0, 0), (25.0, 0, 0)],
+            vec![(50.0, 0, 0), (25.0, 0, 0), (25.0, 0, 0)],
+            uniform(4, 10.0, 0, 0),
+            uniform(4, 25.0, 0, 0),
+            uniform(4, 10.0, 1, 0),
+            uniform(4, 50.0, 0, 1),
+            uniform(5, 20.0, 0, 0),
+            uniform(8, 10.0, 0, 0),
+            uniform(8, 10.0, 1, 0),
+            uniform(8, 25.0, 0, 1),
+            uniform(10, 10.0, 0, 0),
+            uniform(16, 5.0, 0, 0),
+            uniform(16, 5.0, 1, 0),
+        ]
+    }
+
+    // Reconstruct one probe case: 400 px row, owner is item 0 with
+    // `transform:translate(1px,2px)` and a fixed descendant. Siblings are
+    // plain divs. Each item carries literal `width:40px;height:40px` plus
+    // the scenario's percentage basis / grow / shrink longhands.
+    fn percent_basis_row(
+        scenario: &[(f32, u32, u32)],
+        direction: &str,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(scenario.len());
+        for (i, (basis, grow, shrink)) in scenario.iter().enumerate() {
+            let base = format!(
+                "display:block;width:40px;height:40px;\
+                 flex-basis:{basis}%;flex-grow:{grow};flex-shrink:{shrink}"
+            );
+            if i == 0 {
+                let owned = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owned,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let parent_css = format!(
+            "display:flex;flex-direction:{direction};width:400px;height:40px"
+        );
+        styled_box(&parent_css, children)
+    }
+
+    #[test]
+    fn row_flex_percentage_basis_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 2..=16 items with
+        // `flex-basis:<percent>` on both `row` and `row-reverse` — must be
+        // admitted, and every per-item allocated width must match Chrome's
+        // reported layout rectangle to within 1/64 px.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-percentage-basis-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-percentage-basis-chrome-control.mjs"
+                ))
+            )
+        );
+        let scenarios = percent_basis_scenarios();
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), scenarios.len() * 2);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario_idx = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let scenario = &scenarios[scenario_idx];
+            let row = percent_basis_row(scenario, direction);
+            assert!(
+                safe_multi_row_parent(&row),
+                "{direction} scenario {scenario_idx}: percentage basis must admit"
+            );
+            let sizes = vec![(40.0f32, 40.0f32); scenario.len()];
+            let widths = literal_flex_widths(&row, 400.0, &sizes)
+                .expect("literal_flex_widths admits percentage basis");
+            let chrome_items = case["initial"]["items"].as_array().unwrap();
+            assert_eq!(widths.len(), chrome_items.len());
+            for (i, (got, chrome)) in widths.iter().zip(chrome_items).enumerate() {
+                let chrome_width = chrome[2].as_f64().unwrap();
+                assert!(
+                    (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                    "{direction} scenario {scenario_idx} item {i}: \
+                     width {got} vs Chrome {chrome_width}"
+                );
+            }
+        }
+    }
+
+    fn mixed_percent_wrap_row(
+        count: usize,
+        basis_at: impl Fn(usize) -> String,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(count);
+        for i in 0..count {
+            let basis = basis_at(i);
+            let base = format!(
+                "display:block;width:40px;height:40px;{basis};flex-grow:0;flex-shrink:0"
+            );
+            if i == 0 {
+                let owned = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owned,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        styled_box(
+            "display:flex;flex-wrap:wrap;flex-direction:row;\
+             width:400px;height:80px;align-content:flex-start",
+            children,
+        )
+    }
+
+    #[test]
+    fn row_flex_percentage_basis_rejects_wrap_with_mixed_px_and_percent() {
+        // Wrap resolves a percentage basis against the first-line main size,
+        // which the pure path cannot compute without laying every prior line
+        // out: percent 10 of 400 px answers 40 px whether or not it still
+        // fits, and Chrome would recompute it against a shorter first line
+        // once items wrap. 4..=8 items mixing literal `px` and `%` basis
+        // prove the wrapping admission stays narrow; a pure-`px` wrap row
+        // of the same count still admits, so the narrowing is deliberate.
+        for count in 4..=8 {
+            let mixed = mixed_percent_wrap_row(count, |i| {
+                if i.is_multiple_of(2) {
+                    "flex-basis:20px".to_string()
+                } else {
+                    "flex-basis:10%".to_string()
+                }
+            });
+            assert!(
+                !safe_wrapping_flex_parent(&mixed),
+                "wrap row with mixed px + percent basis must stay rejected \
+                 ({count} items)"
+            );
+            // Dropping the percentages leaves every proof input literal px:
+            // the wrap admission accepts the same row shape. So the
+            // rejection above hinges on the mixed percentage basis, not on
+            // the owner, the fixed descendant, or the wrap profile itself.
+            let pure_px = mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
+            assert!(
+                safe_wrapping_flex_parent(&pure_px),
+                "wrap row with pure px basis admits the baseline shape \
+                 ({count} items)"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
