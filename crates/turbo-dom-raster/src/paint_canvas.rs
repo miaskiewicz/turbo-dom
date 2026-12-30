@@ -10,7 +10,6 @@ use tiny_skia::{BlendMode, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transfo
 use turbo_dom_layout::text::FontRegistry;
 use turbo_dom_layout::Rgba;
 
-#[cfg(all(target_os = "macos", feature = "coretext"))]
 use crate::canvas_ops::State;
 use crate::canvas_ops::{self, CanvasBackend, Matrix, Op, Pattern, SubPath};
 
@@ -420,22 +419,40 @@ impl CanvasBackend for SkiaCanvas {
         ]);
     }
 
-    // Text: on macOS with `coretext`, rasterize glyphs through CoreText/CoreGraphics (Chrome's
-    // glyph stack) and composite onto the pixmap — so getImageData over text matches a real Mac
-    // Chrome. Falls back to the vector glyph trace for a scaled/rotated CTM the CoreText path
-    // doesn't handle, and for an `@font-face` face of the caller's registry (CoreText knows
-    // installed families only); off-macOS or without the feature the trait default (that same
-    // trace) fills text.
-    #[cfg(all(target_os = "macos", feature = "coretext"))]
+    // Text: Chrome 158 rasters canvas text through Skia with quarter-pixel X phases
+    // and a whole-pixel baseline snap. A fractional origin takes the subpixel admission
+    // (miaskiewicz/turbo-dom#672) when the CTM is identity+translate, so the fractional
+    // origin lands byte-exact without rounding; an integer origin keeps the existing
+    // fast path (CoreText on macOS with `coretext`, else the vector glyph trace).
     fn fill_text(&mut self, st: &State, text: &str, x: f32, y: f32, color: Rgba) {
-        let web =
-            canvas_ops::resolve_face(st.fonts, &st.font_families, st.font_weight, st.font_italic)
-                .is_web_font();
-        if !web && crate::paint_canvas_coretext::render_text(&mut self.pm, st, text, x, y, color) {
+        if color.a == 0 {
             return;
+        }
+        if is_subpixel_text_origin(x, y) && st.ctm_is_translate() {
+            canvas_subpixel_text::fill(&mut self.pm, st, text, x, y, color);
+            return;
+        }
+        #[cfg(all(target_os = "macos", feature = "coretext"))]
+        {
+            let web = canvas_ops::resolve_face(
+                st.fonts,
+                &st.font_families,
+                st.font_weight,
+                st.font_italic,
+            )
+            .is_web_font();
+            if !web
+                && crate::paint_canvas_coretext::render_text(&mut self.pm, st, text, x, y, color)
+            {
+                return;
+            }
         }
         self.fill(&canvas_ops::glyph_subpaths(st, text, x, y), color);
     }
+
+    // `strokeText` keeps the trait default: the vector trace carries the fractional
+    // `(x, y)` through its glyph pen without rounding, so a non-integer origin needs no
+    // admission override (miaskiewicz/turbo-dom#672).
 
     fn fill_pattern(&mut self, subs: &[SubPath], pattern: &Pattern, ctm: Matrix, alpha: f32) {
         self.pattern(subs, pattern, ctm, alpha, None);
@@ -504,6 +521,66 @@ impl CanvasBackend for SkiaCanvas {
                 None,
             );
         }
+    }
+}
+
+/// A canvas `fillText` origin whose fractional parts make Skia's subpixel glyph
+/// phases observable: at least one of `(x, y)` is non-integer. The integer-origin
+/// fast path (byte-identical to the previous release's paint) stays on CoreText or
+/// the default glyph trace.
+fn is_subpixel_text_origin(x: f32, y: f32) -> bool {
+    x.fract() != 0.0 || y.fract() != 0.0
+}
+
+mod canvas_subpixel_text {
+    use super::{canvas_ops, State};
+    use crate::glyph::{outline_face, trace_glyph, Pen};
+    use crate::glyph_raster;
+    use tiny_skia::{Pixmap, Transform};
+    use turbo_dom_layout::Rgba;
+
+    /// Paint `text` at a fractional canvas baseline `(x, y)` through the Chrome 158
+    /// Skia subpixel glyph raster: Blink's 16.16 word-by-word pen (no kerning pair
+    /// crosses a space), each glyph's fractional pen carried through
+    /// [`glyph_raster::canvas_pen_transform`] to a quarter-pixel X phase and a
+    /// whole-pixel baseline Y, and the run filled through the same coverage path
+    /// HTML text uses — the one place every Chrome glyph pixel oracle anchors to
+    /// (miaskiewicz/turbo-dom#266, #331, #672). `ctm` must be identity+translate;
+    /// the caller guards this.
+    pub(super) fn fill(pm: &mut Pixmap, st: &State, text: &str, x: f32, y: f32, color: Rgba) {
+        let face = canvas_ops::resolve_face(
+            st.fonts,
+            &st.font_families,
+            st.font_weight,
+            st.font_italic,
+        );
+        let units = f32::from(face.units_per_em());
+        let scale = st.font_px / units;
+        let ttf = outline_face(&face);
+        let d = glyph_raster::dilation(st.font_px);
+        let xf = Transform::from_translate(st.ctm.0[4], st.ctm.0[5]);
+        let mut outline = glyph_raster::Outline::new();
+        let mut pen_x = f64::from(x);
+        for word in canvas_ops::canvas_words(text) {
+            let glyphs = face.shape(word);
+            let advances = face.blink_advances(&glyphs, st.font_px, 1.0);
+            for (g, advance) in glyphs.iter().zip(advances) {
+                let pen = Pen {
+                    origin_x: pen_x as f32 + g.x_offset as f32 * scale,
+                    baseline_y: y - g.y_offset as f32 * scale,
+                    scale,
+                };
+                outline.set_transform(glyph_raster::canvas_pen_transform(
+                    xf,
+                    (pen.origin_x, pen.baseline_y),
+                    st.font_px,
+                ));
+                trace_glyph(&ttf, g.glyph_id, pen, &mut outline);
+                pen_x += advance;
+            }
+        }
+        outline.embolden(d);
+        glyph_raster::fill(pm, &outline, color, st.font_px);
     }
 }
 
