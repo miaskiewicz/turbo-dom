@@ -253,5 +253,6 @@
   "scripts/aria-hidden-propagation-chrome-control.mjs": "24dc8d4d5270c91f5b66b1daaa87e69b4dc7aa596d8121374683cfe7be867d10",
   "scripts/svg-matrix-ops-chrome-control.mjs": "c2c7bbae4bf6a51425c9fb34fafdf49d5126b73bcb44dc1bbb7f37eb58fd7399",
   "scripts/gif-animated-chrome-control.mjs": "abb97467e97c899997a9751c6d127613f27da95d499ec23ade3ddbef81dba440",
-  "scripts/canvas-conic-gradient-chrome-control.mjs": "ef6d5a4b37db9698fcd076d7218baf1e7a13315577edaa096fa2a7f79140931e"
+  "scripts/canvas-conic-gradient-chrome-control.mjs": "ef6d5a4b37db9698fcd076d7218baf1e7a13315577edaa096fa2a7f79140931e",
+  "scripts/svg-pattern-transform-chrome-control.mjs": "d0590bfadfd54ef9087ee7108fe570a2fd64c0dcd013e81c50cd10111b53b148"
 }
