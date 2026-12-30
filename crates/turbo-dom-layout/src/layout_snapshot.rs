@@ -433,6 +433,29 @@ impl LayoutSnapshot {
         self.svg_ctm = values;
     }
 
+    /// 2D affine inverse of the CTM Chrome 158's `DOMMatrix.inverse()` would
+    /// produce for `source`. Returns `None` when the element has no composed
+    /// CTM (same shape as [`LayoutSnapshot::svg_ctm`]) or when the CTM is
+    /// singular (|det| < [`crate::live::svg_matrix_ops::SINGULAR_DETERMINANT_FLOOR`]).
+    #[must_use]
+    pub fn svg_matrix_inverse(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_ctm(source)
+            .and_then(|m| crate::live::svg_matrix_ops::inverse(&m))
+    }
+
+    /// CSS Transforms 1 §B.2 2D unmatrix decomposition of the CTM for
+    /// `source` (translate / rotate / scale / skew), matching the shape
+    /// Blink's `TransformationMatrix::Decompose2D` returns. `None` when the
+    /// element has no composed CTM.
+    #[must_use]
+    pub fn svg_matrix_decompose(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_matrix_ops::MatrixDecomposition> {
+        self.svg_ctm(source)
+            .map(|m| crate::live::svg_matrix_ops::decompose(&m))
+    }
+
     /// Chrome 158 `SVGAnimatedLength` reflection for `source.attr`, if the
     /// capture path produced one (the attribute is one of
     /// [`crate::live::svg_animated_length::SVG_LENGTH_ATTRS`], the element is

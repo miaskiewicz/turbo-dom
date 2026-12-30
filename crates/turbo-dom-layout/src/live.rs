@@ -42,6 +42,7 @@ mod style;
 pub mod svg_animated_length;
 mod svg_cssom;
 mod svg_ctm;
+pub mod svg_matrix_ops;
 pub mod svg_path_length;
 pub mod svg_smil;
 mod svg_text;
