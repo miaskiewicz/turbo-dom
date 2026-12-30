@@ -63,8 +63,14 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 let valid = match chunk[17] {
                     0 => matches!(chunk[16], 1 | 2 | 4 | 8 | 16),
                     3 => matches!(chunk[16], 1 | 2 | 4 | 8),
-                    4 => matches!(chunk[16], 8 | 16),
-                    2 | 6 => chunk[16] == 8,
+                    // RGBA16 (colour type 6, bit depth 16) joined the admitted
+                    // set in the #673 partial-alpha slice: the shared decoder's
+                    // `STRIP_16` reduces each 16-bit sample to its high byte so
+                    // Chrome 158's PNG decoder output round-trips byte-exactly,
+                    // including partial per-pixel alpha. GA16 (colour type 4,
+                    // bit depth 16) is admitted on the same path.
+                    2 => chunk[16] == 8,
+                    4 | 6 => matches!(chunk[16], 8 | 16),
                     _ => false,
                 };
                 if !valid || chunk[18..20] != [0, 0] || chunk[20] > 1 {
@@ -130,8 +136,9 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
         return Err("broken");
     }
     // The shared decoder sets `Transformations::STRIP_16`, so samples are
-    // 8-bit for every admitted colour type. Gray16/grayAlpha16/indexed16 are
-    // rejected at admission and never reach here (#673 wave-3 PNG 16-bit).
+    // 8-bit for every admitted colour type. 16-bit admission here matches
+    // the shared `admits_sixteen_bit` gate: RGB16 (no `tRNS`), GA16 and
+    // RGBA16 pass (STRIP_16 high bytes), Gray16 and indexed16 are rejected.
     let mut rgba = frame.to_rgba8();
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {
@@ -344,6 +351,56 @@ mod boundary_tests {
             write!(url, "%{byte:02X}").unwrap();
         }
         url
+    }
+
+    /// Byte-exact Chrome 158 parity for partial-alpha 16-bit PNGs.
+    /// The fixture `tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
+    /// pins every RGBA byte. V8-free: exercises `decode` straight.
+    #[test]
+    fn partial_alpha_sixteen_bit_pngs_decode_byte_exact_with_chrome_158() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/png_rgba16_partial_alpha_chrome158.json"
+        ))
+        .unwrap();
+        let cases = fixture["cases"].as_array().expect("cases");
+        assert!(cases.len() >= 8, "slice requires >=8 cases");
+        let mut rgba16_seen = 0;
+        let mut ga16_seen = 0;
+        for case in cases {
+            let id = case["id"].as_str().expect("id");
+            let colour_type = case["colorType"].as_u64().expect("colorType");
+            let width = case["width"].as_u64().expect("width") as u32;
+            let height = case["height"].as_u64().expect("height") as u32;
+            let b64 = case["pngBase64"].as_str().expect("pngBase64");
+            let data_url = format!("data:image/png;base64,{b64}");
+            let (dw, dh, rgba) =
+                decode(&data_url).unwrap_or_else(|e| panic!("{id}: decode rejected ({e})"));
+            assert_eq!((dw, dh), (width, height), "{id} size");
+            let expected: Vec<u8> = case["chromeRgba"]
+                .as_array()
+                .expect("chromeRgba")
+                .iter()
+                .map(|v| v.as_u64().expect("u8") as u8)
+                .collect();
+            assert_eq!(rgba, expected, "{id} rgba");
+            // Partial alpha: every sample's high byte != 255 for at least one
+            // pixel's alpha and != 0 everywhere (the slice's scope).
+            let mut has_partial = false;
+            for px in rgba.chunks_exact(4) {
+                assert!(px[3] != 0, "{id}: zero alpha is out of slice scope");
+                if px[3] != 255 {
+                    has_partial = true;
+                }
+            }
+            assert!(has_partial, "{id}: no partial-alpha pixels (slice scope)");
+            match colour_type {
+                6 => rgba16_seen += 1,
+                4 => ga16_seen += 1,
+                other => panic!("{id}: unexpected colour type {other}"),
+            }
+        }
+        assert!(rgba16_seen >= 4, "need multiple RGBA16 cases");
+        assert!(ga16_seen >= 4, "need multiple GA16 cases");
     }
 
     #[test]
