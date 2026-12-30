@@ -23,6 +23,7 @@ pub use transform_origin::{
 };
 pub mod individual_transforms;
 pub mod perspective;
+pub mod will_change_promotion;
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,

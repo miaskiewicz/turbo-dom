@@ -1,0 +1,289 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "58717864660928877a6e3910661f76991a855014680ede049fb57342df372dfc",
+  "cases": [
+    {
+      "id": "transform-alone",
+      "value": "transform",
+      "promoted": true,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "opacity-alone",
+      "value": "opacity",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "filter-alone",
+      "value": "filter",
+      "promoted": true,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "perspective-alone",
+      "value": "perspective",
+      "promoted": true,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "clip-path-alone",
+      "value": "clip-path",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "mask-alone",
+      "value": "mask",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "isolation-alone",
+      "value": "isolation",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "combo-transform-opacity",
+      "value": "transform, opacity",
+      "promoted": true,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "combo-filter-perspective",
+      "value": "filter, perspective",
+      "promoted": true,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "auto",
+      "value": "auto",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "scroll-position",
+      "value": "scroll-position",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "contents",
+      "value": "contents",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "unknown-ident",
+      "value": "foo",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "auto-then-transform",
+      "value": "auto, transform",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "scroll-position-then-opacity",
+      "value": "scroll-position, opacity",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "scroll-position-then-contents",
+      "value": "scroll-position, contents",
+      "promoted": false,
+      "ownerRect": [
+        40,
+        30,
+        100,
+        80
+      ],
+      "fixedRect": [
+        5,
+        7,
+        20,
+        10
+      ]
+    }
+  ]
+}
