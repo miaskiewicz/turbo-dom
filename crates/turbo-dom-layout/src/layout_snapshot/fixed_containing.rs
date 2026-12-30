@@ -2445,10 +2445,39 @@ fn wrapping_effects_safe(style: &ComputedStyle) -> bool {
         .any(|name| style.get(name).is_some()))
 }
 
+// Wrapping row flex admits 2..=8 items under the legacy profile and extends to
+// 9..=16 only when every child carries a literal flex-grow/flex-shrink/
+// flex-basis longhand. The per-line distribution path in `wrapping_line_widths`
+// already reuses `literal_flex_widths` on each wrapped row, so a line's
+// distribution is independent of how many lines the container holds. The
+// column-wrap and intrinsic-basis paths keep their own caps; only the gated
+// literal-factor profile is widened here.
+const WRAPPING_ROW_FLEX_MAX_ITEMS: usize = 16;
+const WRAPPING_ROW_FLEX_LEGACY_CAP: usize = 8;
+
+fn wrapping_child_has_literal_factor(child: &crate::style::StyledElement) -> bool {
+    ["flex-grow", "flex-shrink", "flex-basis"]
+        .into_iter()
+        .any(|name| child.style.get(name).is_some())
+}
+
+fn wrapping_count_safe(element: &crate::style::StyledElement) -> bool {
+    let count = element.children.len();
+    if !(2..=WRAPPING_ROW_FLEX_MAX_ITEMS).contains(&count) {
+        return false;
+    }
+    if count <= WRAPPING_ROW_FLEX_LEGACY_CAP {
+        return true;
+    }
+    element.children.iter().all(|node| {
+        matches!(node, StyledNode::Element(child) if wrapping_child_has_literal_factor(child))
+    })
+}
+
 fn wrapping_style_safe(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
     if display_of(style) != Display::Flex
-        || !(2..=8).contains(&element.children.len())
+        || !wrapping_count_safe(element)
         || !style.has_cascade_provenance()
         || style.get("-internal-flex-gap-uncertain").is_some()
         || style.get("flex-flow").is_some()
@@ -7681,9 +7710,11 @@ mod tests {
     }
 
     #[test]
-    fn row_flex_wrap_still_capped_at_eight_items() {
-        // Wrapping path has its own cap; raising the nowrap row cap must not
-        // widen it.
+    fn row_flex_multi_row_parent_wrap_profile_stays_capped() {
+        // The `safe_multi_row_parent` wrap profile only admits 2..=3 uniform
+        // items stacked vertically (its own narrow proof). Widening the
+        // `safe_wrapping_flex_parent` literal-factor cap must not back-door
+        // the multi-row-parent wrap profile for 9+ items.
         let mut row = many_item_row(9, 20.0);
         row.style.set("flex-wrap", "wrap".into());
         row.style.set("width", "180px".into());
@@ -7696,7 +7727,147 @@ mod tests {
         }
         assert!(
             !safe_multi_row_parent(&row),
-            "wrapping row above eight items stays unsupported"
+            "multi-row-parent wrap stays unsupported above its own cap"
+        );
+    }
+
+    fn wrapped_literal_row(count: usize) -> crate::style::StyledElement {
+        // flex-wrap row flex with literal factors. Fixed four items per line
+        // on a 240 px container, 60 px basis — every partial last line
+        // distributes to widths that stay on the 1/64 px grid. Container
+        // height fits exactly `count.div_ceil(4)` lines of 40 px.
+        const PER_ROW: usize = 4;
+        const ITEM_W: f32 = 60.0;
+        const ITEM_H: f32 = 40.0;
+        const CONTAINER_W: f32 = ITEM_W * PER_ROW as f32;
+        let container_h = ITEM_H * count.div_ceil(PER_ROW) as f32;
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner_style = format!(
+            "display:block;width:{ITEM_W}px;height:{ITEM_H}px;\
+             transform:translate(1px,2px);flex-grow:1;flex-basis:{ITEM_W}px"
+        );
+        let owner = StyledNode::Element(styled_box(&owner_style, vec![fixed]));
+        let child_style = format!(
+            "display:block;width:{ITEM_W}px;height:{ITEM_H}px;flex-grow:1;flex-basis:{ITEM_W}px"
+        );
+        let mut children = vec![owner];
+        for _ in 1..count {
+            children.push(StyledNode::Element(styled_box(&child_style, vec![])));
+        }
+        styled_box(
+            &format!(
+                "display:flex;flex-wrap:wrap;width:{CONTAINER_W}px;height:{container_h}px;\
+                 align-content:flex-start"
+            ),
+            children,
+        )
+    }
+
+    #[test]
+    fn wrapping_flex_literal_factors_admit_nine_through_sixteen_items() {
+        for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
+            let row = wrapped_literal_row(count);
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{count} wrapped items with literal flex factors must admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_rejects_seventeen_items_even_with_literal_factors() {
+        let count = WRAPPING_ROW_FLEX_MAX_ITEMS + 1;
+        let row = wrapped_literal_row(count);
+        assert!(
+            !safe_wrapping_flex_parent(&row),
+            "{count} wrapped items with literal flex factors must stay rejected"
+        );
+    }
+
+    #[test]
+    fn wrapping_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+        for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
+            let mut row = wrapped_literal_row(count);
+            // Strip every literal flex longhand; counts above the legacy cap
+            // require at least one longhand per item.
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+            }
+            assert!(
+                !safe_wrapping_flex_parent(&row),
+                "{count} wrapped items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_legacy_cap_admits_without_literal_factors() {
+        // Legacy 2..=8 wrap path still admits without any literal longhand.
+        for count in 2..=WRAPPING_ROW_FLEX_LEGACY_CAP {
+            let mut row = wrapped_literal_row(count);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+            }
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{count} wrapped items under the legacy cap must still admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_single_literal_longhand_admits_above_legacy_cap() {
+        // Any one of flex-grow / flex-shrink / flex-basis on each child
+        // satisfies the admission gate for counts 9..=16.
+        for longhand in ["flex-grow", "flex-shrink", "flex-basis"] {
+            let mut row = wrapped_literal_row(10);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+                let value = if longhand == "flex-basis" {
+                    "60px".to_string()
+                } else {
+                    "1".to_string()
+                };
+                child.style.set(longhand, value);
+            }
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "ten wrapped items with only `{longhand}` set must admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_missing_literal_factor_on_one_item_rejects() {
+        // Gate is per-child: a single bare item among nine must reject.
+        let mut row = wrapped_literal_row(9);
+        let StyledNode::Element(stripped) = &mut row.children[4] else {
+            unreachable!()
+        };
+        stripped.style.remove("flex-grow");
+        stripped.style.remove("flex-shrink");
+        stripped.style.remove("flex-basis");
+        assert!(
+            !safe_wrapping_flex_parent(&row),
+            "one item without any literal factor must break the admission"
         );
     }
 
