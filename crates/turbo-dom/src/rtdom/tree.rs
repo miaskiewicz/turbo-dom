@@ -588,6 +588,10 @@ mod custom_states;
 
 #[path = "custom_element_state.rs"]
 mod custom_element_state;
+#[path = "frame_census.rs"]
+mod frame_census;
+#[path = "frame_census_stub_host.rs"]
+pub mod frame_census_stub_host;
 #[path = "fullscreen_state.rs"]
 mod fullscreen_state;
 #[path = "hover_state.rs"]
@@ -598,6 +602,11 @@ mod modal_dialog_state;
 mod popover_state;
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
+pub use frame_census::{
+    FrameCensus, FrameCensusEntry, FrameClip, FrameEpoch, FrameId, FrameRegistrationError,
+    FrameStatus, FrameUpdate, Origin,
+};
+pub use frame_census_stub_host::{FrameCensusStubHost, FrameEvent, FrameEventOutcome};
 pub use popover_state::PopoverKind;
 
 #[path = "storage.rs"]
@@ -722,6 +731,23 @@ pub struct Tree {
     /// calls [`Self::blob_registry_mut`] — zero overhead for documents that
     /// never touch a `blob:` URL.
     blob_registry: super::blob_registry::BlobRegistry,
+    /// The host-attested frame census with its monotonic lifecycle epoch
+    /// (`frame_census.rs`, miaskiewicz/turbo-dom#670 wave 5). Held in an
+    /// `Arc` so a layout snapshot capture is a cheap reference bump. A
+    /// fresh document starts with the root frame alone.
+    frame_census: std::sync::Arc<frame_census::FrameCensus>,
+    /// Next id [`Tree::register_frame`] hands out. `0` is reserved for the
+    /// root frame, so this starts at `1`. Strictly monotonic for the
+    /// lifetime of the document; a removed frame's id is never reissued.
+    next_frame_id: u64,
+    /// Next value the [`FrameEpoch`] counter will advance to on the next
+    /// mutation. Starts at `0`; the initial epoch is `FrameEpoch(0)` and
+    /// the first mutation lifts it to `FrameEpoch(1)`.
+    next_frame_epoch: u64,
+    /// Which owner element each registered frame belongs to. Released on
+    /// [`Tree::remove_frame`] so the owning element can be re-registered
+    /// after the host rebuilds the frame.
+    frame_owners: FxHashMap<Handle, frame_census::FrameId>,
 }
 
 /// The boolean IDL form-state properties whose selector semantics can diverge from the
@@ -906,6 +932,10 @@ impl Tree {
             popover_stack: Vec::new(),
             next_popover_sequence: 0,
             blob_registry: super::blob_registry::BlobRegistry::new(),
+            frame_census: std::sync::Arc::new(frame_census::FrameCensus::new()),
+            next_frame_id: 1,
+            next_frame_epoch: 0,
+            frame_owners: FxHashMap::default(),
         }
     }
 

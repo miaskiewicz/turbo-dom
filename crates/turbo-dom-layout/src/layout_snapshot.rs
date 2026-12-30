@@ -93,6 +93,8 @@ mod modal_dialog_backdrop;
 pub use modal_dialog_backdrop::{
     ModalDialogBackdropEvidence, ModalDialogBackdropPair, ModalDialogBackdropUnavailable,
 };
+mod frame_census;
+pub use frame_census::FramePlaceholder;
 mod metrics;
 mod paint_metadata;
 mod paint_stack;
@@ -319,6 +321,11 @@ pub struct LayoutSnapshot {
     /// 2 hint, mirroring [`turbo_dom::PopoverKind`] as `u8`). Preserved across
     /// later tree mutations.
     popover_stack: Vec<(SourceId, u64, u8)>,
+    /// The host-attested frame census with its monotonic lifecycle epoch at
+    /// capture time (miaskiewicz/turbo-dom#670 wave 5). Captured only on
+    /// live-tree paths that plumb it from the native `Tree`; static/styled-tree
+    /// snapshots see the fresh `FrameCensus::new()` default (root entry only).
+    frame_census: std::sync::Arc<turbo_dom::FrameCensus>,
 }
 
 impl LayoutSnapshot {
@@ -436,6 +443,18 @@ impl LayoutSnapshot {
 
     pub(crate) fn set_popover_stack(&mut self, stack: Vec<(SourceId, u64, u8)>) {
         self.popover_stack = stack;
+    }
+
+    /// The host-attested frame census captured at snapshot time, with the
+    /// document's monotonic lifecycle epoch. A browserless/static capture
+    /// returns the fresh `FrameCensus::new()` default (root frame only).
+    #[must_use]
+    pub fn frame_census(&self) -> &std::sync::Arc<turbo_dom::FrameCensus> {
+        &self.frame_census
+    }
+
+    pub(crate) fn set_frame_census(&mut self, census: std::sync::Arc<turbo_dom::FrameCensus>) {
+        self.frame_census = census;
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -1400,6 +1419,7 @@ fn capture_styled_with_plan(
         sticky,
         modal_dialog_stack: Vec::new(),
         popover_stack: Vec::new(),
+        frame_census: std::sync::Arc::new(turbo_dom::FrameCensus::new()),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;

@@ -653,6 +653,8 @@ fn snapshot_with_optional_layers<T>(
             })
             .collect(),
     );
+    // Same one-time capture for the host-attested frame census (#670 wave 5).
+    snapshot.set_frame_census(style.tree.tree.frame_census());
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     snapshot.set_svg_text_simple(svg_text::collect(
         style,
