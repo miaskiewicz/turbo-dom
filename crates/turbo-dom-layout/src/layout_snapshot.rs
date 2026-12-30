@@ -97,6 +97,11 @@ pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
+pub mod scroll_restriction;
+pub use scroll_restriction::{
+    ContainFlags, OverscrollBehavior, ScrollContainment, ScrollEdges, ScrollSnapType, SnapAxis,
+    SnapStrictness,
+};
 pub(crate) mod sources;
 mod svg_viewports;
 pub(crate) mod text;
@@ -287,6 +292,9 @@ pub struct LayoutSnapshot {
     list_markers: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
+    /// Pure scroll / overscroll / snap / contain style per identity
+    /// (miaskiewicz/turbo-dom#670).
+    scroll_containment: BTreeMap<SourceId, ScrollContainment>,
 }
 
 impl LayoutSnapshot {
@@ -354,6 +362,15 @@ impl LayoutSnapshot {
         source: SourceId,
     ) -> Option<&(NodeId, crate::layout::sticky::StickyConstraint)> {
         self.sticky.get(&source)
+    }
+
+    /// The pure scroll-containment style this source authored
+    /// (miaskiewicz/turbo-dom#670): axis-wise overscroll chaining, snap type,
+    /// scroll padding / margin and `contain` axes. Absent when the identity
+    /// walk exceeded its budget.
+    #[must_use]
+    pub fn scroll_containment(&self, source: SourceId) -> Option<&ScrollContainment> {
+        self.scroll_containment.get(&source)
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -1152,6 +1169,7 @@ fn capture_styled_with_plan(
         unsupported_inline_sources,
         list_markers,
         sticky,
+        scroll_containment: scroll_restriction::collect(styled, identities),
     };
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
