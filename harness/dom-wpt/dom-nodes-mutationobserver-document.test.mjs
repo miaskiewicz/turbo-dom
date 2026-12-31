@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { runPerUrlSelection } from "./per-url-runner.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slug = "dom-nodes-mutationobserver-document";
@@ -50,5 +51,46 @@ test(`[dom-wpt batch 16] ${slug} host-gap baseline is sealed (no lane silently i
 			"UNSUPPORTED",
 			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
 		);
+	}
+});
+
+// turbo-dom-browser-env drives this test end-to-end (parser-driven
+// MutationObserver dispatch simulation in the parity_probe async probe). The
+// rust lanes have no entry in baseline.lanes (that section is npm-only —
+// `native-*` / `wasm-*`), so they live under `rustBrowserEnvLanes` and we
+// gate them live here.
+test(`[dom-wpt batch 16] ${slug} rust/browser-env lanes match the live runner`, async (t) => {
+	const rustLanes = baseline.rustBrowserEnvLanes;
+	assert.ok(rustLanes, "baseline.rustBrowserEnvLanes must be present");
+	for (const laneId of Object.keys(rustLanes)) {
+		await t.test(laneId, async () => {
+			const expected = rustLanes[laneId];
+			if (String(expected.status).toUpperCase() !== "PASS") return;
+			const result = await runPerUrlSelection(
+				join(here, `${slug}.selection.json`),
+				{ lane: laneId },
+			);
+			assert.equal(
+				result.status,
+				"PASS",
+				`rust lane ${laneId} expected PASS but runner returned ${result.status}: ${result.reason ?? JSON.stringify(result.subtests?.slice(0, 2))}`,
+			);
+			if (Array.isArray(expected.expectedSubtests)) {
+				const got = result.subtests.map((s) => s.name).sort();
+				const want = expected.expectedSubtests.slice().sort();
+				assert.deepEqual(
+					got,
+					want,
+					`subtest names drift: got ${JSON.stringify(got)}`,
+				);
+				for (const s of result.subtests) {
+					assert.equal(
+						s.status,
+						0,
+						`subtest ${s.name} not PASS: ${s.message}`,
+					);
+				}
+			}
+		});
 	}
 });

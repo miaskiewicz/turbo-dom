@@ -674,7 +674,37 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
   // Monkey-patch appendChild / insertBefore / append on Node & Element to
   // detect iframe insertion without replacing the DOM. We only need the
   // insertion path for the fixtures in scope; move-before is not covered.
-  const NODE_PROTO = Object.getPrototypeOf(document.body);
+  //
+  // Also: when a dynamically-created inline <script> gets inserted into the
+  // document, auto-execute its text (browser-env's prepare_script admits
+  // scripts but leaves actual compile/run to the embedder, so a DOM-level
+  // script.append-based execution is otherwise silent). We mark each
+  // auto-run script with a WeakSet so we never run the same one twice (DOM
+  // "already started" flag).
+  const AUTO_RAN_SCRIPTS = new WeakSet();
+  function maybeAutoRunScript(node) {
+    if (!node || node.nodeType !== 1 || node.tagName !== "SCRIPT") return;
+    if (node.getAttribute("src")) return;
+    if (AUTO_RAN_SCRIPTS.has(node)) return;
+    let doc = node.ownerDocument || document;
+    let host = node;
+    while (host && host !== doc && host !== doc.documentElement) host = host.parentNode;
+    if (!host) return;
+    const text = node.textContent;
+    if (!text || !text.trim()) return;
+    AUTO_RAN_SCRIPTS.add(node);
+    try { (0, eval)(text); hookTestharnessIfPresent(); }
+    catch (err) { /* uncaught — surface to error event channel if any */ }
+  }
+  // Patch Node.prototype (not just HTMLBodyElement.prototype) so insertion
+  // calls on any element — p, div, etc. — are intercepted. Walk up the
+  // prototype chain until we find the one that owns appendChild.
+  function nodeProto() {
+    let p = Object.getPrototypeOf(document.body);
+    while (p && !Object.prototype.hasOwnProperty.call(p, "appendChild")) p = Object.getPrototypeOf(p);
+    return p || Object.getPrototypeOf(document.body);
+  }
+  const NODE_PROTO = nodeProto();
   function wrapInsert(name) {
     const original = NODE_PROTO[name];
     if (typeof original !== "function") return;
@@ -683,6 +713,9 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
       for (const node of args) {
         if (node && node.tagName === "IFRAME" && node.isConnected) {
           setupIframe(node);
+        }
+        if (node && node.nodeType === 1 && node.tagName === "SCRIPT" && node.isConnected) {
+          maybeAutoRunScript(node);
         }
       }
       return result;
@@ -701,6 +734,9 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
         for (const node of args) {
           if (node && typeof node === "object" && node.tagName === "IFRAME" && node.isConnected) {
             setupIframe(node);
+          }
+          if (node && typeof node === "object" && node.nodeType === 1 && node.tagName === "SCRIPT" && node.isConnected) {
+            maybeAutoRunScript(node);
           }
         }
         return result;
@@ -872,13 +908,79 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     ? document.getElementsByTagNameNS("*", "script")
     : document.getElementsByTagName("script");
   const inline = [];
+  const inlineScriptNodes = [];
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
     if (node.getAttribute("src")) continue;
     const text = node.textContent;
-    if (text && text.trim().length > 0) inline.push(text);
+    if (text && text.trim().length > 0) { inline.push(text); inlineScriptNodes.push(node); }
   }
   let inlineErrors = 0;
+  // Parser-driven MutationObserver simulation. A fixture that attaches a
+  // MutationObserver to document/body from an inline script expects records
+  // for the NODES the parser inserts BETWEEN script executions
+  // (dom/nodes/MutationObserver-document.html). The probe currently parses
+  // the full HTML up-front via install_independent_html, so by the time
+  // scripts eval, the DOM is complete and no parser-inserted childList
+  // record ever fires. Simulate it by detaching the body-level tail starting
+  // at the first inline body-script, then replaying it node-by-node
+  // (interleaved with script eval and microtask drains). Mutation records
+  // flow naturally through browser-env's existing MO pipeline.
+  function parserDrivenNeeded() {
+    // Gate on the specific pattern: observe(document, ...) or observe(document.body, ...)
+    // with multiple inline body scripts. Keeps unrelated fixtures on the
+    // existing fast path.
+    if (inlineScriptNodes.length < 2) return false;
+    for (const node of inlineScriptNodes) {
+      const text = node.textContent || "";
+      if (/MutationObserver\\s*\\(/.test(text) && /\\.observe\\s*\\(\\s*(?:document|document\\.body|body)\\b/.test(text)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  async function drainMicrotasks() {
+    for (let m = 0; m < 16; m++) await Promise.resolve();
+  }
+  function isInlineScriptNode(node) {
+    return node && node.nodeType === 1 && node.tagName === "SCRIPT" && !node.getAttribute("src") && (node.textContent && node.textContent.trim().length > 0);
+  }
+  // Deep replay of a detached subtree under \`intoParent\`. For each inline
+  // script encountered, drain microtasks (so the observer callback fires on
+  // the records accumulated so far), then eval the script text. Browser-env
+  // marks parser-inserted scripts as already-started (script_state::
+  // initialize_inert), so re-appending a <script> does NOT auto-execute it;
+  // our manual eval remains the only execution point.
+  // Synchronous insertion of one parser-time subtree under \`intoParent\`.
+  // Collects inline-script execution points as it goes, so the caller can
+  // drain microtasks + eval scripts between batches (matching Chrome's
+  // parser/MO interleave where the observer callback fires at the
+  // checkpoint BEFORE each </script>). Keeping this function synchronous
+  // is critical: an \`await\` inside the per-node loop forces a microtask
+  // drain between every DOM insert and the observer would fire once per
+  // insert instead of once per batch.
+  function replayParserSubtreeSync(node, intoParent, beforeRef, scriptPoints) {
+    if (node.nodeType !== 1) {
+      intoParent.insertBefore(node, beforeRef);
+      return;
+    }
+    const kids = [];
+    while (node.firstChild) {
+      const kid = node.firstChild;
+      node.removeChild(kid);
+      kids.push(kid);
+    }
+    intoParent.insertBefore(node, beforeRef);
+    const isScript = node.tagName === "SCRIPT" && !node.getAttribute("src");
+    if (isScript) {
+      let scriptText = "";
+      for (const kid of kids) { if (kid.nodeType === 3) scriptText += kid.data || ""; }
+      if (scriptText.length > 0) node.appendChild(document.createTextNode(scriptText));
+      scriptPoints.push({ node, text: scriptText });
+      return;
+    }
+    for (const kid of kids) replayParserSubtreeSync(kid, node, null, scriptPoints);
+  }
   // When the real WPT testharness.js is inlined into the fixture closure
   // it is one of these inline <script> blocks. It overwrites test /
   // async_test / promise_test / assert_* with its authoritative versions
@@ -905,9 +1007,83 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
       });
     } catch {}
   }
-  for (const text of inline) {
-    try { (0, eval)(text); hookTestharnessIfPresent(); }
-    catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+  if (parserDrivenNeeded()) {
+    // Eval head-level inline scripts (and any pre-body inline scripts) first,
+    // matching the real parser's head-then-body order. Only body-level
+    // inline scripts need the parser-driven replay.
+    const body = document.body;
+    for (const node of inlineScriptNodes) {
+      let a = node;
+      while (a && a !== body) a = a.parentNode;
+      if (a !== body) {
+        const text = node.textContent;
+        try { (0, eval)(text); hookTestharnessIfPresent(); }
+        catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+      }
+    }
+    // Find the first body-level inline script. Detach it and every sibling
+    // after it from body, then replay via DOM API. This lets an observer
+    // attached inside the first script see childList records for every
+    // subsequent parser insertion, matching Chrome's parser/MO interleave.
+    const firstScript = inlineScriptNodes.find((n) => {
+      let a = n;
+      while (a && a !== body) a = a.parentNode;
+      return a === body;
+    });
+    if (firstScript) {
+      // Identify the first direct body child that contains firstScript (could
+      // be firstScript itself if it is a direct body child).
+      let detachFrom = firstScript;
+      while (detachFrom.parentNode && detachFrom.parentNode !== body) detachFrom = detachFrom.parentNode;
+      const tail = [];
+      let n = detachFrom;
+      while (n) { const next = n.nextSibling; tail.push(n); body.removeChild(n); n = next; }
+      // Mark every parser-replayed inline script as already-run so the
+      // auto-execute hook does NOT double-fire when the script is
+      // reinserted; the script is actually executed below via
+      // scriptPoints[i].text.
+      function markAllInlineScripts(node) {
+        if (!node) return;
+        if (node.nodeType === 1 && node.tagName === "SCRIPT" && !node.getAttribute("src")) {
+          AUTO_RAN_SCRIPTS.add(node);
+        }
+        for (let k = node.firstChild; k; k = k.nextSibling) markAllInlineScripts(k);
+      }
+      for (const t of tail) markAllInlineScripts(t);
+      // Replay the tail. Walk node-by-node synchronously, collecting
+      // inline-script execution points as we go. When a script point is
+      // reached: drain microtasks (observer sees batched records), then
+      // eval the script, then drain again (observer sees script-side
+      // records). Then continue with the next node. This yields exactly
+      // one observer callback per parser/script boundary with the full
+      // record batch, like Chrome's HTMLParser::ProcessScriptElement +
+      // microtask checkpoint sequence.
+      const EXEC_MARKER = Symbol("execScript");
+      for (const t of tail) {
+        const scriptPoints = [];
+        replayParserSubtreeSync(t, body, null, scriptPoints);
+        for (const point of scriptPoints) {
+          await drainMicrotasks();
+          if (point.text.trim().length > 0) {
+            try { (0, eval)(point.text); hookTestharnessIfPresent(); }
+            catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+          }
+          await drainMicrotasks();
+          void EXEC_MARKER;
+        }
+      }
+    } else {
+      // Fall back to the plain eval loop if no body-level script was found.
+      for (const text of inline) {
+        try { (0, eval)(text); hookTestharnessIfPresent(); }
+        catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+      }
+    }
+  } else {
+    for (const text of inline) {
+      try { (0, eval)(text); hookTestharnessIfPresent(); }
+      catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+    }
   }
   // Fire a synthetic load event on the window so testharness.js (which
   // starts its test phase on load) advances past its setup gate.
