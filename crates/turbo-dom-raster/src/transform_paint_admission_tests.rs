@@ -97,6 +97,12 @@ fn affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry() {
             );
         }
         assert!(prepared.svg_region(rect).is_err());
+        // Transforms that project to a planar 2D affine (matrix3d identity
+        // here) succeed snapshot capture: scene construction stays source-
+        // driven and the paint-producing APIs separately reject the lossy
+        // 3D transform. Non-planar depth transforms with a position:fixed
+        // descendant still refuse the whole snapshot (fixed containing
+        // block mismatch).
         let imported = PreparedPaintScene::from_html(
             &html,
             "",
@@ -107,22 +113,48 @@ fn affine_flat_3d_prepared_original_groups_reject_every_actual_paint_entry() {
             &ImageAssets::new(),
             &ScreenshotOptions::default(),
         );
-        let expected_factory_error = if transform.starts_with("matrix3d") {
-            "3D transform group paint unavailable"
-        } else {
-            "fixed descendants of transformed ancestors require an unsupported containing block"
+        let transparent = crate::Rgba {
+            r: 0,
+            g: 0,
+            b: 0,
+            a: 0,
         };
-        assert_eq!(
-            imported.err().unwrap(),
-            crate::SceneSourceError::Capture(expected_factory_error.into())
-        );
+        if transform.starts_with("matrix3d") {
+            let scene = imported.unwrap();
+            assert_eq!(
+                scene
+                    .screenshot(320, 240, transparent, 1.0)
+                    .unwrap()
+                    .png()
+                    .err()
+                    .as_deref(),
+                Some("3D transform group paint unavailable"),
+                "{transform}"
+            );
+        } else {
+            assert_eq!(
+                imported.err().unwrap(),
+                crate::SceneSourceError::Capture(
+                    "fixed descendants of transformed ancestors require an unsupported containing block".into()
+                ),
+                "{transform}"
+            );
+        }
+        // Direct snapshot handoff: scene construction stays source-driven;
+        // the paint-producing APIs separately reject lossy 3D transforms.
         let captured = live_snapshot(transform);
         assert!(captured.has_unavailable_3d_transform_paint());
+        let scene_new =
+            PreparedPaintScene::new(captured, crate::PaintSceneResources::default()).unwrap();
         assert_eq!(
-            PreparedPaintScene::new(captured, crate::PaintSceneResources::default())
+            scene_new
+                .screenshot(320, 240, transparent, 1.0)
+                .unwrap()
+                .png()
                 .err()
                 .as_deref(),
-            Some("3D transform group paint unavailable")
+            Some("3D transform group paint unavailable"),
+            "{transform}"
         );
     }
 }

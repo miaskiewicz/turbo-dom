@@ -111,9 +111,26 @@ pub(super) fn owner(style: &ComputedStyle) -> bool {
         && crate::layout::value::flat_origin_supported(style, DEFAULT_FONT_SIZE)
 }
 
-fn owner_element(element: &crate::StyledElement) -> bool {
+pub(super) fn owner_element(element: &crate::StyledElement) -> bool {
     matches!(&element.tag,crate::Tag::Html(name) if !matches!(name.as_str(),"br"|"img"|"input"|"button"|"iframe"|"video"|"audio"|"canvas"|"object"|"embed"|"textarea"|"select"|"meter"|"progress"))
         && owner(&element.style)
+}
+
+// Structural owner candidacy for depth-scope admission: checks only the
+// element's own tag + box geometry + transform-origin / flat-origin validity,
+// without requiring cascade provenance or the HTML-clip reference a real
+// cascade stamps on. Used by `verify_depth_scope` to tell "could have been a
+// flat-3D owner but wasn't admitted by the forest-level walk" (admit the
+// depth) from "cannot be a flat-3D owner at all" (reject, matching the
+// existing clamped / origin flat-3D contracts).
+pub(super) fn structurally_owner(element: &crate::StyledElement) -> bool {
+    matches!(&element.tag,crate::Tag::Html(name) if !matches!(name.as_str(),"br"|"img"|"input"|"button"|"iframe"|"video"|"audio"|"canvas"|"object"|"embed"|"textarea"|"select"|"meter"|"progress"))
+        && owner_box(&element.style)
+        && element
+            .style
+            .get("transform-origin")
+            .is_none_or(css_whitespace_only)
+        && crate::layout::value::flat_origin_supported(&element.style, DEFAULT_FONT_SIZE)
 }
 
 fn input_sizes(roots: usize, identities: usize) -> bool {

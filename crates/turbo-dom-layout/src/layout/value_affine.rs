@@ -72,7 +72,7 @@ pub(super) fn raw_embedded_matrix_list(value: &str, fs: f32) -> Option<RawTransf
 fn function(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 6]> {
     match name {
         "translate" | "translatex" | "translatey" | "translate3d" => {
-            translate(name, args, fs, size)
+            Some(translate(name, args, fs, size))
         }
         "scale" | "scale3d" | "scalex" | "scaley" => Some(scale(name, args)),
         "rotate" | "rotatez" => Some(rotation(args)),
@@ -99,10 +99,13 @@ fn length(value: Option<&&str>, fs: f32, basis: f32) -> f64 {
         .and_then(|value| value.resolve(basis))
         .map_or(0.0, f64::from)
 }
-fn translate(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 6]> {
-    if name == "translate3d" && length(args.get(2), fs, 0.0) != 0.0 {
-        return None;
-    }
+fn translate(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> [f64; 6] {
+    // `translate3d(x, y, z)` with a finite z translates along the z-axis; with
+    // no perspective in scope that has no visible effect, so the 2D affine is
+    // exactly `translate(x, y)` (CSS Transforms 2 §3.2). The paint path
+    // separately flags any 3D-form transform as lossy
+    // (`has_unavailable_3d_transform_paint`); here we keep the (x, y) affine
+    // so geometry stays sound, matching Chrome without perspective.
     let mut out = IDENTITY;
     if name == "translatey" {
         out[5] = length(args.first(), fs, size[1]);
@@ -110,7 +113,7 @@ fn translate(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64;
         out[4] = length(args.first(), fs, size[0]);
         out[5] = length(args.get(1), fs, size[1]);
     }
-    Some(out)
+    out
 }
 fn scale(name: &str, args: &[&str]) -> [f64; 6] {
     let x = number(args, 0, 1.0);
@@ -286,6 +289,9 @@ mod tests {
             "rotate(10)",
             "rotate()",
             "translate3d(2px,3px,0)",
+            // A finite z folds to the (x, y) affine without perspective
+            // (matches Chrome's observed projection).
+            "translate3d(2px,3px,1px)",
             "scale()",
             "translate(foo,0)",
         ] {
@@ -295,7 +301,6 @@ mod tests {
             "none",
             "",
             "unknown(1)",
-            "translate3d(2px,3px,1px)",
             "matrix(2,3)",
             "matrix(foo,0,0,1,0,0)",
         ] {

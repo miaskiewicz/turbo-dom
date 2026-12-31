@@ -521,10 +521,25 @@ fn safe_grid_certificate_parent(element: &crate::style::StyledElement, display: 
             .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
 }
 
-fn verify_depth_scope(style: &ComputedStyle, scope: Scope) -> Result<(), SnapshotError> {
+fn verify_depth_scope(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+) -> Result<(), SnapshotError> {
+    let style = &element.style;
+    // A depth transform in a non-flat-3D scope is only an
+    // `UnsupportedFixedContainingBlock` hazard when the element itself cannot
+    // structurally be a flat-3D owner (e.g. auto size, bad origin, non-owner
+    // display). When it *would* qualify as a flat-3D owner but the forest-
+    // level `flat3d::enabled` rejected it (budget, source-identity mismatch,
+    // non-depth siblings etc.), downstream code handles the depth: either the
+    // 2D-equivalent projection applies (translate3d with any finite z folds
+    // to the `(x, y)` affine with no visible effect, matching Chrome) or the
+    // paint path separately marks the element lossy
+    // (`has_unavailable_3d_transform_paint`).
     if !scope.flat_3d
         && flat3d::uses_depth(style)
         && (establishes_transform(style) || flat3d::functions(style))
+        && !flat3d::structurally_owner(element)
     {
         return Err(SnapshotError::UnsupportedFixedContainingBlock);
     }
@@ -552,7 +567,7 @@ fn validate_element(
     if display == Display::None {
         return Ok(());
     }
-    verify_depth_scope(&element.style, scope)?;
+    verify_depth_scope(element, scope)?;
     let scope = top_layer_scope(element, scope);
     let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
     let relative_grid = scope.parent_grid && safe_inferred_grid_item(element);

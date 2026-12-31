@@ -1027,15 +1027,12 @@ fn double_precision_used_transforms_follow_real_image_fragments_once_and_keep_le
     assert_eq!(native.native_world_transform(usize::MAX), None);
 }
 
-// v0.9.0 follow-up: legacy float translation for non-perspective z translation
-// currently trips SnapshotError::UnsupportedFixedContainingBlock in
-// fixed_flat3d::uses_depth. The test documents the intended degrade: a bare
-// translate3d(x,y,z) with no perspective in scope should keep the legacy float
-// (x,y) translation. Fixing it needs the uses_depth / planar_depth check to
-// treat non-zero z as planar when no perspective is active — deferred to v0.9.0
-// so the v0.8.12 release gate stays unblocked.
+// A bare `translate3d(x, y, z)` with no perspective in scope keeps the
+// legacy float (x, y) translation. Fixed in the v0.8.12 release gate by
+// admitting planar-only `translate3d` through `verify_depth_scope` (when the
+// element itself would qualify as a flat-3D owner) and folding the z axis
+// to the 2D affine in `value_affine::translate`.
 #[test]
-#[ignore = "v0.9.0: non-perspective translate3d(z) degrade — see follow-up issue"]
 fn legacy_float_translation_is_retained_for_nonperspective_z_translation() {
     let native = capture(
         &[element(
