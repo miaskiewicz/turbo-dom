@@ -1,0 +1,15 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_javascripturi",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html",
+    "url": "/dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html",
+    "wrapper": "plain HTML + testharness.js"
+  },
+  "sourceSha256": "afdce9ffd2ae5b069c3f37640b2a2e5f57cfb512d2984ce8cf32d4da1976127f",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-contentType/contentType/contenttype_javascripturi.html",
+  "requires": [
+    "javascript: URL iframe navigation"
+  ]
+}

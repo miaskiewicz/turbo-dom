@@ -1,0 +1,16 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_css",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-contentType/contentType/contenttype_css.html",
+    "url": "/dom/nodes/Document-contentType/contentType/contenttype_css.html",
+    "wrapper": "plain HTML + testharness.js"
+  },
+  "sourceSha256": "ff725bc4ba9720e4cea18285fc63470e28ec18f43f6b153877cdcb78f59f15dc",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-contentType/contentType/contenttype_css.html",
+  "requires": [
+    "iframe content-document load",
+    "wptserve text/css MIME inheritance"
+  ]
+}

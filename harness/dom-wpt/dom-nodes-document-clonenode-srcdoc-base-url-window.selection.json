@@ -1,0 +1,16 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-clonenode-srcdoc-base-url-window",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-cloneNode-srcdoc-base-url.window.js",
+    "url": "/dom/nodes/Document-cloneNode-srcdoc-base-url.window.html",
+    "wrapper": "WPT window.js (testharness wrapper)"
+  },
+  "sourceSha256": "6eb9c729dac1de52024b3cade001c2a666185edd4e27dd0ce8ada0dd911cbed4",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-cloneNode-srcdoc-base-url.window.js",
+  "requires": [
+    "iframe.srcdoc navigation",
+    "Document.baseURI inheritance in about:srcdoc"
+  ]
+}
