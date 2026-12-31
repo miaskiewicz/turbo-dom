@@ -1,0 +1,49 @@
+{
+	"url": "/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html",
+	"slug": "dom-events-scrolling-scroll-events-fired-once-per-frame-across-display-none",
+	"chrome": {
+		"version": "158.0.8127.88",
+		"browserVersion": "158.0.8127.88",
+		"executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+	},
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"observation": {
+		"harnessStatus": "OK",
+		"tests": [
+			{
+				"name": "Only one scroll event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)Passassert_equals(1, 1, \"Should get exactly one scroll event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)"
+			},
+			{
+				"name": "assert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(1, 1, \"Should get exactly one scroll event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "Only one scrollend event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)Passassert_equals(1, 1, \"Should get exactly one scrollend event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)"
+			},
+			{
+				"name": "assert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(1, 1, \"Should get exactly one scrollend event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)",
+				"status": "Pass",
+				"message": ""
+			}
+		]
+	},
+	"verdict": "PASS",
+	"xfailInOracle": false,
+	"sourceProbe": "scripts/dom-wpt-batch-31-chrome-control.mjs",
+	"combinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json"
+}

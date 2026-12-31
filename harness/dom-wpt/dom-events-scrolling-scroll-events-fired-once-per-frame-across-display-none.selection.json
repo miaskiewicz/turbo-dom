@@ -1,0 +1,16 @@
+{
+	"slug": "dom-events-scrolling-scroll-events-fired-once-per-frame-across-display-none",
+	"url": "/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html",
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"sourceSha256": "ae3bbd57d4b9888474bfa0f3af65c1efe1439559fc41f44819c214fcb2bdc122",
+	"sourceGitBlob": "634853a0ef49223c343eb874c057a1130f2240e2",
+	"resources": {
+		"harness/dom-wpt/wpt-resources/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html": "634853a0ef49223c343eb874c057a1130f2240e2",
+		"harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+		"harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+		"harness/dom-wpt/wpt-resources/dom/events/scrolling/scroll_support.js": "1aeb558f507f83fea8dc9b3addd68cf1c1edfac7"
+	},
+	"batch": 31,
+	"sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json",
+	"taskNote": "The parent's URL list named ...scroll-events-fired-once-per-frame-across-display-locks.html which does not exist at WPT rev e4262470e942d456c363f674c6b5eec749845aca. The closest (and conceptually equivalent: same 'only one scroll event per frame') test at the pinned rev is -across-display-none.html; it was substituted here and recorded against Chrome 158."
+}

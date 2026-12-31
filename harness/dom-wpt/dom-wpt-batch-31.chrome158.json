@@ -1,0 +1,259 @@
+{
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"chrome": {
+		"version": "158.0.8127.88",
+		"browserVersion": "158.0.8127.88",
+		"executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+	},
+	"playwright": {
+		"version": "1.64.1-flashwright.12"
+	},
+	"scope": "turbo-dom WPT batch 31 (8 URLs: dom/events/scrolling — scroll-event dispatch to element, iframe and cross-origin frames; scroll-event non-dispatch on ancestor style changes and descendant display:none; scroll-offset persistence across display:none). Several URLs depend on testdriver.js wptrunner integration (user-gesture scroll, cross-origin host-info .sub); the static server cannot satisfy those and Chrome's observation is recorded as returned (TIMEOUT / failing subtests), never fabricated. Harness + per-row status scraped from testharness-rendered #summary + table#results.",
+	"urls": [
+		"/dom/events/scrolling/scroll-event-fired-to-element.html",
+		"/dom/events/scrolling/scroll-event-fired-to-iframe.html",
+		"/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html",
+		"/dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html",
+		"/dom/events/scrolling/save-iframe-scroll-offset-when-display-none.html",
+		"/dom/events/scrolling/scroll-cross-origin-iframes.html",
+		"/dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html",
+		"/dom/events/scrolling/iframe-chains.html"
+	],
+	"observations": {
+		"/dom/events/scrolling/scroll-event-fired-to-element.html": {
+			"harnessStatus": "OK",
+			"tests": [
+				{
+					"name": "scrollTop and scrollLeft should fire scroll event.",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:32:3)Passassert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:36:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:38:3)Passassert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:42:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:32:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:36:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:38:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:42:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "scrollTop and scrollLeft being set with the same value.",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:51:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:54:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:51:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:54:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "scrollTop and scrollLeft being set with invalid scroll offset.",
+					"status": "Pass",
+					"message": "Asserts runNo asserts ran"
+				},
+				{
+					"name": "scrollTop and scrollLeft when scrolling above maximum offset.",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:78:3)Passassert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:82:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:84:3)Passassert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:88:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:78:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:82:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:84:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:88:3)",
+					"status": "Pass",
+					"message": ""
+				}
+			]
+		},
+		"/dom/events/scrolling/scroll-event-fired-to-iframe.html": {
+			"harnessStatus": "OK",
+			"tests": [
+				{
+					"name": "scrollX and scrollY should fire scroll event.",
+					"status": "Fail",
+					"message": "promise_test: Unhandled rejection with value: \"No scroll event received for target [object Window]\"Error\n    at get_stack (http://127.0.0.1:54461/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54461/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54461/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54461/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54461/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54461/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:39:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:39:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "scrollX and scrollY being set with the same value.",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:59:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:62:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:59:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:62:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "scrollX and scrollY being set with invalid scroll Scroll.",
+					"status": "Pass",
+					"message": "Asserts runNo asserts ran"
+				},
+				{
+					"name": "scrollX and scrollY when scrolling above maximum Scroll.",
+					"status": "Fail",
+					"message": "promise_test: Unhandled rejection with value: \"No scroll event received for target [object Window]\"Error\n    at get_stack (http://127.0.0.1:54461/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54461/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54461/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54461/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54461/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54461/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:89:3)"
+				},
+				{
+					"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:89:3)",
+					"status": "Pass",
+					"message": ""
+				}
+			]
+		},
+		"/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html": {
+			"harnessStatus": "OK",
+			"tests": [
+				{
+					"name": "Only one scroll event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)Passassert_equals(1, 1, \"Should get exactly one scroll event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)"
+				},
+				{
+					"name": "assert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(1, 1, \"Should get exactly one scroll event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "Only one scrollend event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)Passassert_equals(1, 1, \"Should get exactly one scrollend event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)"
+				},
+				{
+					"name": "assert_equals(20, 20)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:44:5)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(1, 1, \"Should get exactly one scrollend event\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html:48:5)",
+					"status": "Pass",
+					"message": ""
+				}
+			]
+		},
+		"/dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html": {
+			"harnessStatus": "OK",
+			"tests": [
+				{
+					"name": "Setting and removing 'overflow' on an ancestor fires no scroll event.",
+					"status": "Pass",
+					"message": "Asserts runPassassert_equals(50, 50, \"scrollTop while the ancestor is a scroll container\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:30:3)Passassert_equals(50, 50, \"scrollTop once the ancestor is a block again\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:33:3)Passassert_equals(50, 50, \"scrollTop after the toggle\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:39:3)Passassert_equals(0, 0, \"no scroll event for a toggle that did not scroll anything\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:40:3)"
+				},
+				{
+					"name": "assert_equals(50, 50, \"scrollTop while the ancestor is a scroll container\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:30:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(50, 50, \"scrollTop once the ancestor is a block again\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:33:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(50, 50, \"scrollTop after the toggle\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:39:3)",
+					"status": "Pass",
+					"message": ""
+				},
+				{
+					"name": "assert_equals(0, 0, \"no scroll event for a toggle that did not scroll anything\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:40:3)",
+					"status": "Pass",
+					"message": ""
+				}
+			]
+		},
+		"/dom/events/scrolling/save-iframe-scroll-offset-when-display-none.html": {
+			"harnessStatus": "Timeout",
+			"tests": [
+				{
+					"name": "Ensure that the scroll position is not lost when the local iframe is set to display:none and shown again.",
+					"status": "Timeout",
+					"message": "Test timed outAsserts runNo asserts ran"
+				},
+				{
+					"name": "Ensure that the scroll position is not lost when the remote iframe is set to display:none and shown again.",
+					"status": "Not Run",
+					"message": "Asserts runNo asserts ran"
+				}
+			]
+		},
+		"/dom/events/scrolling/scroll-cross-origin-iframes.html": {
+			"harnessStatus": "Timeout",
+			"tests": [
+				{
+					"name": "Verify sibling cross-origin iframes can wheel-scroll.",
+					"status": "Timeout",
+					"message": "Test timed outAsserts runNo asserts ran"
+				}
+			]
+		},
+		"/dom/events/scrolling/input-text-scroll-event-when-using-arrow-keys.html": {
+			"harnessStatus": "Timeout",
+			"tests": [
+				{
+					"name": "Scroll event fired for <input> element.",
+					"status": "Timeout",
+					"message": "Test timed outAsserts runNo asserts ran"
+				},
+				{
+					"name": "Scroll event fired for <textarea> element.",
+					"status": "Not Run",
+					"message": "Asserts runNo asserts ran"
+				}
+			]
+		},
+		"/dom/events/scrolling/iframe-chains.html": {
+			"harnessStatus": "OK",
+			"tests": [
+				{
+					"name": "Wheel scroll in iframe chains to containing element.",
+					"status": "Fail",
+					"message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54461/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54461/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54461/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54461/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54461/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54461/resources/testharness.js:2916:35Asserts runNo asserts ran"
+				}
+			]
+		}
+	}
+}

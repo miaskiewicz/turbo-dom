@@ -1,0 +1,15 @@
+{
+	"slug": "dom-events-scrolling-scroll-event-fired-to-element",
+	"url": "/dom/events/scrolling/scroll-event-fired-to-element.html",
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"sourceSha256": "d6600cd062aadf00ce86434e499a3356fbfc2dccc93b12c2767264ceb28d689d",
+	"sourceGitBlob": "3484a2ec92b2bd8faa1d5147568f13a83b8c59d9",
+	"resources": {
+		"harness/dom-wpt/wpt-resources/dom/events/scrolling/scroll-event-fired-to-element.html": "3484a2ec92b2bd8faa1d5147568f13a83b8c59d9",
+		"harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+		"harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+		"harness/dom-wpt/wpt-resources/dom/events/scrolling/scroll_support.js": "1aeb558f507f83fea8dc9b3addd68cf1c1edfac7"
+	},
+	"batch": 31,
+	"sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json"
+}
