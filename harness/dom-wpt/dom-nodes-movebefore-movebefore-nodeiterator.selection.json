@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 21,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+  "source": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+  "sourceGitBlob": "fc8492a52ed2f312fc886b55a626c1d17f32783e",
+  "sourceSha256": "b3ef362c0fa7a2e5c51aef25c9542103f69f848d0067eb7a933430350a33857f",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+  "hostGroups": [
+    "dom-tree-mutations",
+    "layout-side-effects"
+  ],
+  "prerequisites": [
+    "Actual moveBefore() behaviour across in-flow / out-of-flow / shadow layout; node-identity, event-order and layout-detach semantics preserved as a real browser would.",
+    "Live layout and style recalculation driven by a real rendering engine; no synthetic box substitution."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+      "gitBlob": "fc8492a52ed2f312fc886b55a626c1d17f32783e",
+      "sha256": "b3ef362c0fa7a2e5c51aef25c9542103f69f848d0067eb7a933430350a33857f"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

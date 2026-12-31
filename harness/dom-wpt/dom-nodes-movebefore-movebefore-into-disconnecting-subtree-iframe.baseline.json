@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 21,
+  "url": "/dom/nodes/moveBefore/moveBefore-into-disconnecting-subtree-iframe.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    }
+  }
+}
