@@ -1,0 +1,20 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeBinary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "chromeVersion": "158.0.8127.88",
+  "playwrightVersion": "1.64.1-flashwright.12",
+  "url": "/dom/nodes/moveBefore/nonce.html",
+  "subtests": [
+    {
+      "name": "Element nonce content attribute is not cleared after move",
+      "status": 1,
+      "message": "assert_equals: expected \"\" but got \"8IBTHwOdqNKAWeKl7plt8g==\"",
+      "stack": "    at Test.<anonymous> (http://wpt.local/dom/nodes/moveBefore/nonce.html:22:3)\n    at Test.step (http://wpt.local/resources/testharness.js:2869:25)\n    at test (http://wpt.local/resources/testharness.js:633:30)\n    at http://wpt.local/dom/nodes/moveBefore/nonce.html:10:1"
+    }
+  ],
+  "overall": {
+    "status": 0,
+    "message": null
+  },
+  "consoleErrors": []
+}

@@ -1,0 +1,21 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/nonce.html",
+  "source": "dom/nodes/moveBefore/nonce.html",
+  "sourceSha256": "181e2cbbeb1431084e4689b797b22ada4b23830357da4191280cf1bb3ebc87e3",
+  "sourceGitBlob": "50bbdca2ecd510720cba09ade9f8f14a0d06c952",
+  "resourceClosure": [
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  ],
+  "fullTransitiveClosureSealed": true,
+  "closureNote": "Only inline <script> + the two pinned harness resources. link[rel=help|author] is documentation, not a resource."
+}
