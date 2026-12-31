@@ -15,12 +15,12 @@
   },
   "lanes": {
     "npm/native/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/spec needs: XHTML/XML parser emitting ProcessingInstruction nodes with target/data; ProcessingInstruction interface in global. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
     },
     "npm/native/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/chrome-158 needs: XHTML/XML parser emitting ProcessingInstruction nodes with target/data; ProcessingInstruction interface in global. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
     },
     "npm/wasm/spec": {
       "status": "UNSUPPORTED",
