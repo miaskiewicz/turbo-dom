@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 22,
+  "url": "/dom/nodes/moveBefore/preserve-render-blocking-style.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    }
+  }
+}
