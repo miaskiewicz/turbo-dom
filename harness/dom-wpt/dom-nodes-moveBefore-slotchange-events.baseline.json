@@ -14,12 +14,50 @@
   "sourceSha256": "73bc575c5d95eccaf5b76d68f1014b62e304270af1fab97f6dbb13580c65522f",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+      "status": "FAIL",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/4 subtests PASS. 4/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Moving default content into a slot fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving default content out of a slot fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving a slottable into and out out of a custom element fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving a slot runs the assign slottables algorithm",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+      "status": "FAIL",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/4 subtests PASS. 4/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Moving default content into a slot fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving default content out of a slot fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving a slottable into and out out of a custom element fires 'slotchange' event",
+          "status": 1
+        },
+        {
+          "name": "Moving a slot runs the assign slottables algorithm",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +68,26 @@
       "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 4/4 subtests PASS",
+      "subtests": [
+        "Moving default content into a slot fires 'slotchange' event",
+        "Moving default content out of a slot fires 'slotchange' event",
+        "Moving a slottable into and out out of a custom element fires 'slotchange' event",
+        "Moving a slot runs the assign slottables algorithm"
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 4/4 subtests PASS",
+      "subtests": [
+        "Moving default content into a slot fires 'slotchange' event",
+        "Moving default content out of a slot fires 'slotchange' event",
+        "Moving a slottable into and out out of a custom element fires 'slotchange' event",
+        "Moving a slot runs the assign slottables algorithm"
+      ]
     }
   }
 }

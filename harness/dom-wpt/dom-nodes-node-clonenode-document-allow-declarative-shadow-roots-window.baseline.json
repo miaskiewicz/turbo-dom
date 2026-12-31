@@ -24,14 +24,18 @@
       "hostGapExplanation": "Calls `document.cloneNode(document)` and then `doc.write('<div><template shadowrootmode=open>test</template></div>')` and asserts the resulting document has a declarative shadow root. The npm runtime does not clone Document nodes through cloneNode and has no `document.write` ingress; turbo-dom-browser-env has no `document.write` either. Source URL is a WPT `.window.js` served as `.window.html`; probe wraps it with the standard testharness template."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode() and document's allow declarative shadow roots"
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode() and document's allow declarative shadow roots"
+      ]
     }
   },
   "chromeOracleVerdict": "PASS",

@@ -77,12 +77,18 @@
       "failingTests": []
     },
     "rust-browser-env-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "Moving an object element does not crash"
+      ]
     },
     "rust-browser-env-chrome": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "Moving an object element does not crash"
+      ]
     }
   }
 }

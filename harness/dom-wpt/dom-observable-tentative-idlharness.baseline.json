@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "IDL harness for the Observable interface; needs WebIDLParser.js + idlharness.js and a Window/Document realm that exposes Observable/Subscriber with the tentative observable.tentative IDL slurped in. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "idl_test setup",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "IDL harness for the Observable interface; needs WebIDLParser.js + idlharness.js and a Window/Document realm that exposes Observable/Subscriber with the tentative observable.tentative IDL slurped in. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "idl_test setup",
+          "status": 1
+        }
+      ]
     }
   }
 }

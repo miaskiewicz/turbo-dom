@@ -11,14 +11,112 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry stability across .value/selection mutations on <input>/<textarea>; needs the OpaqueRange geometry API plus real inline layout invalidation on text-field value changes. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 2/12 subtests PASS. 10/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Input live insertion/deletion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Textarea interior deletion & insertion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (input)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (input)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (input)",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (textarea)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses selection (input explicit)",
+          "status": 1
+        },
+        {
+          "name": "Insert newline via setRangeText expands geometry vertically",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry stability across .value/selection mutations on <input>/<textarea>; needs the OpaqueRange geometry API plus real inline layout invalidation on text-field value changes. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 2/12 subtests PASS. 10/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Input live insertion/deletion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Textarea interior deletion & insertion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (input)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (input)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (input)",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (textarea)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses selection (input explicit)",
+          "status": 1
+        },
+        {
+          "name": "Insert newline via setRangeText expands geometry vertically",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +129,112 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry stability across .value/selection mutations on <input>/<textarea>; needs the OpaqueRange geometry API plus real inline layout invalidation on text-field value changes. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/12 subtests PASS. 9/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Input live insertion/deletion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Textarea interior deletion & insertion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (input)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (input)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (input)",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (textarea)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses selection (input explicit)",
+          "status": 0
+        },
+        {
+          "name": "Insert newline via setRangeText expands geometry vertically",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry stability across .value/selection mutations on <input>/<textarea>; needs the OpaqueRange geometry API plus real inline layout invalidation on text-field value changes. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/12 subtests PASS. 9/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Input live insertion/deletion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Textarea interior deletion & insertion adjustments",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (input)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (input)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (input)",
+          "status": 1
+        },
+        {
+          "name": "Insertion inside expands width (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Shrink/grow end offset clamping (textarea)",
+          "status": 0
+        },
+        {
+          "name": "Tail deletion clamps end offset (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Deletion collapses selection (input explicit)",
+          "status": 0
+        },
+        {
+          "name": "Insert newline via setRangeText expands geometry vertically",
+          "status": 1
+        }
+      ]
     }
   }
 }

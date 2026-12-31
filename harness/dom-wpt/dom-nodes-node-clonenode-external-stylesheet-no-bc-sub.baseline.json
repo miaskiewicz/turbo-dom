@@ -11,14 +11,18 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode on a stylesheet link in a browsing-context-less document"
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode on a stylesheet link in a browsing-context-less document"
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +35,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     }
   }
 }

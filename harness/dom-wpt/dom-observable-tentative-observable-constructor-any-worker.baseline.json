@@ -7,11 +7,11 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression \u2014 fail the gate",
-    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
-    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
-    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit"
   },
   "lanes": {
     "node/worker-threads": {
@@ -258,12 +258,368 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 34/44 subtests PASS. 10/44 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Observable constructor",
+          "status": 1
+        },
+        {
+          "name": "subscribe() can be called with no arguments",
+          "status": 0
+        },
+        {
+          "name": "Subscriber interface is not constructible",
+          "status": 1
+        },
+        {
+          "name": "Subscribe with just a function as the next handler",
+          "status": 0
+        },
+        {
+          "name": "Observable constructor calls initializer on subscribe",
+          "status": 0
+        },
+        {
+          "name": "Observable error path called synchronously",
+          "status": 0
+        },
+        {
+          "name": "Subscriber must have receiver",
+          "status": 0
+        },
+        {
+          "name": "Subscriber next & error must recieve argument",
+          "status": 0
+        },
+        {
+          "name": "Subscriber complete() will set active to false, and abort signal",
+          "status": 0
+        },
+        {
+          "name": "Subscriber active is readonly",
+          "status": 0
+        },
+        {
+          "name": "Subscriber signal is readonly",
+          "status": 0
+        },
+        {
+          "name": "Observable should error if initializer throws",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive after complete()",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive after error()",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive when aborted signal is passed in",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#signal is not the same AbortSignal as the one passed into `subscribe()`",
+          "status": 0
+        },
+        {
+          "name": "Subscription does not emit values after completion",
+          "status": 0
+        },
+        {
+          "name": "Subscription does not emit values after error",
+          "status": 0
+        },
+        {
+          "name": "Completing or nexting a subscriber after an error does nothing",
+          "status": 0
+        },
+        {
+          "name": "Errors pushed to the subscriber that are not handled by the subscription are reported to the global",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown in the initializer that are not handled by the subscription are reported to the global",
+          "status": 1
+        },
+        {
+          "name": "Subscription reports errors that are pushed after subscriber is closed by completion",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by completion are reported",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by error are reported",
+          "status": 1
+        },
+        {
+          "name": "Errors pushed by initializer function after subscriber is closed by error are reported",
+          "status": 1
+        },
+        {
+          "name": "Subscriber#complete() cannot re-entrantly invoke itself",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#error() cannot re-entrantly invoke itself",
+          "status": 0
+        },
+        {
+          "name": "Unsubscription lifecycle",
+          "status": 0
+        },
+        {
+          "name": "Teardowns are called in upstream->downstream order on consumer-initiated unsubscription",
+          "status": 0
+        },
+        {
+          "name": "Teardowns are called in downstream->upstream order on consumer-initiated unsubscription with pre-aborted Signal",
+          "status": 0
+        },
+        {
+          "name": "Producer-initiated unsubscription in a downstream Observable fires abort events before each teardown, in downstream->upstream order",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#error() value is stored as Subscriber's AbortSignal's reason",
+          "status": 0
+        },
+        {
+          "name": "Aborting a subscription should stop emitting values",
+          "status": 0
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, initializer throws error",
+          "status": 1
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, subscriber pushes error",
+          "status": 1
+        },
+        {
+          "name": "Teardown should be called when subscription is aborted",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by completion",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber pushing an error",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber throwing error",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called synchronously during addTeardown() if the subscription is inactive",
+          "status": 0
+        },
+        {
+          "name": "Multiple subscriptions share the same producer and teardown runs only after last subscription abort",
+          "status": 0
+        },
+        {
+          "name": "New subscription after complete creates new producer",
+          "status": 0
+        },
+        {
+          "name": "Teardown runs after last unsubscribe regardless of unsubscription order",
+          "status": 0
+        },
+        {
+          "name": "Subscriber iterates over a snapshot of its internal observers",
+          "status": 0
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 34/44 subtests PASS. 10/44 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Observable constructor",
+          "status": 1
+        },
+        {
+          "name": "subscribe() can be called with no arguments",
+          "status": 0
+        },
+        {
+          "name": "Subscriber interface is not constructible",
+          "status": 1
+        },
+        {
+          "name": "Subscribe with just a function as the next handler",
+          "status": 0
+        },
+        {
+          "name": "Observable constructor calls initializer on subscribe",
+          "status": 0
+        },
+        {
+          "name": "Observable error path called synchronously",
+          "status": 0
+        },
+        {
+          "name": "Subscriber must have receiver",
+          "status": 0
+        },
+        {
+          "name": "Subscriber next & error must recieve argument",
+          "status": 0
+        },
+        {
+          "name": "Subscriber complete() will set active to false, and abort signal",
+          "status": 0
+        },
+        {
+          "name": "Subscriber active is readonly",
+          "status": 0
+        },
+        {
+          "name": "Subscriber signal is readonly",
+          "status": 0
+        },
+        {
+          "name": "Observable should error if initializer throws",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive after complete()",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive after error()",
+          "status": 0
+        },
+        {
+          "name": "Subscription is inactive when aborted signal is passed in",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#signal is not the same AbortSignal as the one passed into `subscribe()`",
+          "status": 0
+        },
+        {
+          "name": "Subscription does not emit values after completion",
+          "status": 0
+        },
+        {
+          "name": "Subscription does not emit values after error",
+          "status": 0
+        },
+        {
+          "name": "Completing or nexting a subscriber after an error does nothing",
+          "status": 0
+        },
+        {
+          "name": "Errors pushed to the subscriber that are not handled by the subscription are reported to the global",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown in the initializer that are not handled by the subscription are reported to the global",
+          "status": 1
+        },
+        {
+          "name": "Subscription reports errors that are pushed after subscriber is closed by completion",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by completion are reported",
+          "status": 1
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by error are reported",
+          "status": 1
+        },
+        {
+          "name": "Errors pushed by initializer function after subscriber is closed by error are reported",
+          "status": 1
+        },
+        {
+          "name": "Subscriber#complete() cannot re-entrantly invoke itself",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#error() cannot re-entrantly invoke itself",
+          "status": 0
+        },
+        {
+          "name": "Unsubscription lifecycle",
+          "status": 0
+        },
+        {
+          "name": "Teardowns are called in upstream->downstream order on consumer-initiated unsubscription",
+          "status": 0
+        },
+        {
+          "name": "Teardowns are called in downstream->upstream order on consumer-initiated unsubscription with pre-aborted Signal",
+          "status": 0
+        },
+        {
+          "name": "Producer-initiated unsubscription in a downstream Observable fires abort events before each teardown, in downstream->upstream order",
+          "status": 0
+        },
+        {
+          "name": "Subscriber#error() value is stored as Subscriber's AbortSignal's reason",
+          "status": 0
+        },
+        {
+          "name": "Aborting a subscription should stop emitting values",
+          "status": 0
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, initializer throws error",
+          "status": 1
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, subscriber pushes error",
+          "status": 1
+        },
+        {
+          "name": "Teardown should be called when subscription is aborted",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by completion",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber pushing an error",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber throwing error",
+          "status": 0
+        },
+        {
+          "name": "Teardowns should be called synchronously during addTeardown() if the subscription is inactive",
+          "status": 0
+        },
+        {
+          "name": "Multiple subscriptions share the same producer and teardown runs only after last subscription abort",
+          "status": 0
+        },
+        {
+          "name": "New subscription after complete creates new producer",
+          "status": 0
+        },
+        {
+          "name": "Teardown runs after last unsubscribe regardless of unsubscription order",
+          "status": 0
+        },
+        {
+          "name": "Subscriber iterates over a snapshot of its internal observers",
+          "status": 0
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",

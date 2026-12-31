@@ -22,12 +22,32 @@
       "reason": "src/runtime: no nested iframe/Window/Document hierarchy; about:blank base URL inheritance from a container document to a child document is not modelled."
     },
     "rust/browser-env/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "browser-env has initial about:blank origin inheritance for auxiliary WindowProxy (crates/turbo-dom-browser-env/src/auxiliary_contexts.rs) but no snapshot-vs-live baseURI distinction for a nested iframe."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "about:blank base URL is not live",
+          "status": 2
+        },
+        {
+          "name": "about:srcdoc base URL is not live",
+          "status": 2
+        }
+      ]
     },
     "rust/browser-env/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "browser-env has initial about:blank origin inheritance for auxiliary WindowProxy (crates/turbo-dom-browser-env/src/auxiliary_contexts.rs) but no snapshot-vs-live baseURI distinction for a nested iframe."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "about:blank base URL is not live",
+          "status": 2
+        },
+        {
+          "name": "about:srcdoc base URL is not live",
+          "status": 2
+        }
+      ]
     }
   },
   "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",

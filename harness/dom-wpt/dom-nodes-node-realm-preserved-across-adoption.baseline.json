@@ -31,14 +31,26 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and asserts adopted-node realm preservation across an iframe contentWindow. Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "Built-in element keeps its creation realm after adoption",
+        "Text node keeps its creation realm after adoption",
+        "Comment node keeps its creation realm after adoption",
+        "createElement()d element keeps its creation realm after adoption",
+        "Never-wrapped descendant keeps its creation realm after adoption"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and asserts adopted-node realm preservation across an iframe contentWindow. Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 5/5 subtests PASS",
+      "subtests": [
+        "Built-in element keeps its creation realm after adoption",
+        "Text node keeps its creation realm after adoption",
+        "Comment node keeps its creation realm after adoption",
+        "createElement()d element keeps its creation realm after adoption",
+        "Never-wrapped descendant keeps its creation realm after adoption"
+      ]
     }
   }
 }

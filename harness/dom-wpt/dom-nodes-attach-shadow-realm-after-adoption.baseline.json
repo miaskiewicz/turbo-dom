@@ -31,14 +31,26 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Exercises whatwg/dom#977: shadow root is created in the host's node document realm, not the realm running attachShadow(). Needs real multi-realm iframes with separate HTMLElement/Element/ShadowRoot and a custom element registry. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "Precondition (built-in host): node document and relevant realm differ after adoption",
+        "attachShadow() on an adopted built-in host: shadow root uses the node document realm",
+        "Precondition (custom element host): node document and relevant realm differ after adoption",
+        "attachShadow() on an adopted custom element host: shadow root uses the node document realm",
+        "attachShadow() invoked via another realm's method uses the node document realm"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Exercises whatwg/dom#977: shadow root is created in the host's node document realm, not the realm running attachShadow(). Needs real multi-realm iframes with separate HTMLElement/Element/ShadowRoot and a custom element registry. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 5/5 subtests PASS",
+      "subtests": [
+        "Precondition (built-in host): node document and relevant realm differ after adoption",
+        "attachShadow() on an adopted built-in host: shadow root uses the node document realm",
+        "Precondition (custom element host): node document and relevant realm differ after adoption",
+        "attachShadow() on an adopted custom element host: shadow root uses the node document realm",
+        "attachShadow() invoked via another realm's method uses the node document realm"
+      ]
     }
   }
 }

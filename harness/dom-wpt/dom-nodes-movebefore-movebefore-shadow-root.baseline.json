@@ -31,14 +31,48 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts moveBefore semantics across real shadow roots and iframe content documents loaded from /resources/blank.html; npm Document has no auxiliary frame host and no cross-realm moveBefore, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() is allowed in ShadowRoots (i.e., connected DocumentFragments)",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() into ShadowRoot, shadow host, and <slot> invalidates style and detaches unslotted elements",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() preserves active fallback state and invalidates style across same-task slot roundtrips",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of a subtree across trees detaches assigned nodes only for slots in the source TreeScope",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts moveBefore semantics across real shadow roots and iframe content documents loaded from /resources/blank.html; npm Document has no auxiliary frame host and no cross-realm moveBefore, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() is allowed in ShadowRoots (i.e., connected DocumentFragments)",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() into ShadowRoot, shadow host, and <slot> invalidates style and detaches unslotted elements",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() preserves active fallback state and invalidates style across same-task slot roundtrips",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of a subtree across trees detaches assigned nodes only for slots in the source TreeScope",
+          "status": 1
+        }
+      ]
     }
   }
 }

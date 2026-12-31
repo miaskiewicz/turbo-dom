@@ -11,14 +11,40 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 1/3 subtests PASS. 2/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() of element with ::first-letter into display:none updates cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of element with ::first-letter into visible container reattaches cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of child text span out of ::first-letter container updates ::first-letter",
+          "status": 0
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 1/3 subtests PASS. 2/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() of element with ::first-letter into display:none updates cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of element with ::first-letter into visible container reattaches cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of child text span out of ::first-letter container updates ::first-letter",
+          "status": 0
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +57,40 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/3 subtests PASS. 2/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() of element with ::first-letter into display:none updates cleanly",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() of element with ::first-letter into visible container reattaches cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of child text span out of ::first-letter container updates ::first-letter",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/3 subtests PASS. 2/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() of element with ::first-letter into display:none updates cleanly",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() of element with ::first-letter into visible container reattaches cleanly",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of child text span out of ::first-letter container updates ::first-letter",
+          "status": 1
+        }
+      ]
     }
   }
 }

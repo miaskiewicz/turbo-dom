@@ -4,14 +4,36 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Only one scroll event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+          "status": 1
+        },
+        {
+          "name": "Only one scrollend event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+          "status": 1
+        }
+      ]
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Only one scroll event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+          "status": 1
+        },
+        {
+          "name": "Only one scrollend event fires when scrolling, toggling display: none, and scrolling again in the same frame",
+          "status": 1
+        }
+      ]
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",

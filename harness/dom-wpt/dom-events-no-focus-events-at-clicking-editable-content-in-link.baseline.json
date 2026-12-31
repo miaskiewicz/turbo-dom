@@ -31,14 +31,32 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Click editable element in link",
+          "status": 1
+        },
+        {
+          "name": "Click editable link",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Click editable element in link",
+          "status": 1
+        },
+        {
+          "name": "Click editable link",
+          "status": 1
+        }
+      ]
     }
   }
 }

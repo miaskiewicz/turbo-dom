@@ -24,14 +24,36 @@
       "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "<input> element does not fire change event upon DOM removal",
+          "status": 1
+        },
+        {
+          "name": "<textarea> element does not fire change event upon DOM removal",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "<input> element does not fire change event upon DOM removal",
+          "status": 1
+        },
+        {
+          "name": "<textarea> element does not fire change event upon DOM removal",
+          "status": 1
+        }
+      ]
     }
   },
   "chromeOracleVerdict": "FAIL",

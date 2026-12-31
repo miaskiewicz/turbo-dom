@@ -31,14 +31,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() on a cross-document target node"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() on a cross-document target node"
+      ]
     }
   }
 }

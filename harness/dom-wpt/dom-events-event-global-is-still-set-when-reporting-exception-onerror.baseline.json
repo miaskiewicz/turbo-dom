@@ -30,12 +30,26 @@
       "note": "Same."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "Cross-realm Function construction + per-realm window.event invariant not retained as positive host controls."
+      "status": "FAIL",
+      "note": "Cross-realm Function construction + per-realm window.event invariant not retained as positive host controls.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.onerror handler restores window.event after it reports an exception",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "Same."
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.onerror handler restores window.event after it reports an exception",
+          "status": 1
+        }
+      ]
     }
   }
 }

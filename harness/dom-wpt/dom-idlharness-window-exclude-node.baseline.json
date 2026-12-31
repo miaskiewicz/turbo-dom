@@ -24,14 +24,28 @@
       "hostGapExplanation": "IDL harness for the DOM Node-exclude variant (?exclude=Node); needs wpt serve to generate the .window.html wrapper from dom/idlharness.window.js, resources/WebIDLParser.js, resources/idlharness.js, common/subset-tests-by-key.js and a Window realm exposing the DOM and fullscreen IDL (with html IDL untested). No turbo-dom lane ships a WebIDL harness; the probe's static server cannot vendor it either so the Chrome 158 oracle returns an ERROR / 404 and is pinned xfailInOracle=true."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-unsupp",
-      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     }
   },
   "chromeOracleVerdict": "FAIL",

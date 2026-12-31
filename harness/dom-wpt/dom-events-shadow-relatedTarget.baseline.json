@@ -30,12 +30,22 @@
       "note": "no <script> executor + focus/blur path does not perform shadow retargeting (window-capture or AT_TARGET)."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 2/2 subtests PASS",
+      "subtests": [
+        "relatedTarget should not leak at capturing phase, at window object.",
+        "relatedTarget should not leak at target."
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 2/2 subtests PASS",
+      "subtests": [
+        "relatedTarget should not leak at capturing phase, at window object.",
+        "relatedTarget should not leak at target."
+      ]
     }
   }
 }

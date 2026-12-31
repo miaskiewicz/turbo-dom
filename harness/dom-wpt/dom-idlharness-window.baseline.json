@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "IDL harness for the DOM Node interface variant (include=Node); needs wpt serve to generate the .window.html wrapper from the .window.js source, resources/WebIDLParser.js, resources/idlharness.js, common/subset-tests-by-key.js and a Window realm exposing the DOM and fullscreen IDL (with html IDL untested). Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "IDL harness for the DOM Node interface variant (include=Node); needs wpt serve to generate the .window.html wrapper from the .window.js source, resources/WebIDLParser.js, resources/idlharness.js, common/subset-tests-by-key.js and a Window realm exposing the DOM and fullscreen IDL (with html IDL untested). Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     }
   }
 }

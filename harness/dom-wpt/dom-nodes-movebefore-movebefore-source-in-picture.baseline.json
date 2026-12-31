@@ -31,14 +31,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <source> and <img> with <picture> defers source selection until post-move"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <source> and <img> with <picture> defers source selection until post-move"
+      ]
     }
   }
 }

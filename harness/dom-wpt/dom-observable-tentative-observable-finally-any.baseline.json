@@ -7,38 +7,60 @@
   "lanes": {
     "chrome-158-oracle": {
       "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
       "subtests": []
     },
     "npm-native-spec": {
       "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
       "subtests": []
     },
     "npm-native-chrome-158": {
       "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
       "subtests": []
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
       "subtests": []
     },
     "npm-wasm-chrome-158": {
       "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 10/10 subtests PASS",
+      "subtests": [
+        "finally(): Mirrors all values and completions from source",
+        "finally(): Mirrors all values and errors from the source",
+        "finally(): Callback handler fires BEFORE the source observable completes",
+        "finally(): Callback handler fires BEFORE the source observable errors",
+        "finally(): Handlers run in composition order",
+        "finally(): Errors thrown in the finally handler (during Subscriber#error()) are reported to the global immediately",
+        "finally(): Errors thrown in the finally handler (during Subscriber#complete()) are reported to the global immediately",
+        "finally(): Callback is run if consumer aborts the subscription",
+        "finally(): Callback is run before next inner subscription in flatMap()",
+        "finally(): Callback is run before next inner subscription in switchMap()"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires the Observable host surface \u2014 the `Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async spec plumbing \u2014 plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 10/10 subtests PASS",
+      "subtests": [
+        "finally(): Mirrors all values and completions from source",
+        "finally(): Mirrors all values and errors from the source",
+        "finally(): Callback handler fires BEFORE the source observable completes",
+        "finally(): Callback handler fires BEFORE the source observable errors",
+        "finally(): Handlers run in composition order",
+        "finally(): Errors thrown in the finally handler (during Subscriber#error()) are reported to the global immediately",
+        "finally(): Errors thrown in the finally handler (during Subscriber#complete()) are reported to the global immediately",
+        "finally(): Callback is run if consumer aborts the subscription",
+        "finally(): Callback is run before next inner subscription in flatMap()",
+        "finally(): Callback is run before next inner subscription in switchMap()"
+      ]
     }
   }
 }

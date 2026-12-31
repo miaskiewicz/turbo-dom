@@ -22,12 +22,56 @@
       "reason": "src/runtime: no about:blank base URL inheritance to a child iframe; no cloneNode across a secondary Document realm."
     },
     "rust/browser-env/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "same inheritance-across-clones gap as the relative variant."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 4/5 subtests PASS. 1/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "An about:blank document inherits the initiator base URL",
+          "status": 0
+        },
+        {
+          "name": "Deep clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Shallow clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document after detaching the source",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document with a <base>",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "same inheritance-across-clones gap as the relative variant."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 4/5 subtests PASS. 1/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "An about:blank document inherits the initiator base URL",
+          "status": 0
+        },
+        {
+          "name": "Deep clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Shallow clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document after detaching the source",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document with a <base>",
+          "status": 1
+        }
+      ]
     }
   },
   "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",

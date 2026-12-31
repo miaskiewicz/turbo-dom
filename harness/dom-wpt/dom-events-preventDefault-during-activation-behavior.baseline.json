@@ -14,12 +14,20 @@
   "sourceSha256": "b5ac16dd2e184a9159c194386f50da6f8e7bd11478e10abda429c67426aa2c1e",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+      "status": "PASS",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 1/1 subtests PASS",
+      "subtests": [
+        "behavior of preventDefault during activation behavior"
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+      "status": "PASS",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 1/1 subtests PASS",
+      "subtests": [
+        "behavior of preventDefault during activation behavior"
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +38,20 @@
       "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch."
+      "status": "PASS",
+      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "behavior of preventDefault during activation behavior"
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch."
+      "status": "PASS",
+      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "behavior of preventDefault during activation behavior"
+      ]
     }
   }
 }

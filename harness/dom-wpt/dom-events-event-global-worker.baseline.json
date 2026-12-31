@@ -7,14 +7,14 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression \u2014 fail the gate",
-    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
-    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
-    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
-    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
-    "FAIL -> PASS": "improvement \u2014 update baseline in same commit",
-    "FAIL -> row rename / reorder": "regression \u2014 fail the gate"
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
   },
   "lanes": {
     "node/worker-threads": {
@@ -51,12 +51,24 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "There's no self.event (that's why we call it window.event) in workers",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "There's no self.event (that's why we call it window.event) in workers",
+          "status": 1
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",

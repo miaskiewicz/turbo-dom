@@ -14,12 +14,26 @@
   "sourceSha256": "85dfe7848ad22ba2b7915a252adee969e0781a33b67c0cd6c63c7a56c815c350",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+      "status": "FAIL",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting a modal dialog, the dialog should stay modal",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+      "status": "FAIL",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting a modal dialog, the dialog should stay modal",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +44,20 @@
       "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting a modal dialog, the dialog should stay modal"
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting a modal dialog, the dialog should stay modal"
+      ]
     }
   }
 }

@@ -30,12 +30,26 @@
       "note": "no <script> executor + XMLHttpRequest responseType='document' XML-parse into a Document is not implemented by the fetch-shim XHR."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "XHR - retrieve HTML document: document.contentType === 'application/xml'",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "XHR - retrieve HTML document: document.contentType === 'application/xml'",
+          "status": 1
+        }
+      ]
     }
   }
 }

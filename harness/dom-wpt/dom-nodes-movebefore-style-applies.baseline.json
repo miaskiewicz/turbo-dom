@@ -11,14 +11,18 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a data: stylesheet still applies after the owning <link> is moveBefore()'d; npm has no data: stylesheet fetch or author-origin style application, browser-env has no data:text/css loader driving getComputedStyle, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 1/1 subtests PASS",
+      "subtests": [
+        "Moving a style inside the document should not affect whether it's applied"
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a data: stylesheet still applies after the owning <link> is moveBefore()'d; npm has no data: stylesheet fetch or author-origin style application, browser-env has no data:text/css loader driving getComputedStyle, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 1/1 subtests PASS",
+      "subtests": [
+        "Moving a style inside the document should not affect whether it's applied"
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +35,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a data: stylesheet still applies after the owning <link> is moveBefore()'d; npm has no data: stylesheet fetch or author-origin style application, browser-env has no data:text/css loader driving getComputedStyle, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "Moving a style inside the document should not affect whether it's applied"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a data: stylesheet still applies after the owning <link> is moveBefore()'d; npm has no data: stylesheet fetch or author-origin style application, browser-env has no data:text/css loader driving getComputedStyle, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "Moving a style inside the document should not affect whether it's applied"
+      ]
     }
   }
 }

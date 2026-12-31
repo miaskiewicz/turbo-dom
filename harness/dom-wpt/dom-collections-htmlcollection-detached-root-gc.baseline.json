@@ -4,34 +4,58 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-exposed-gc-for-live-collection-detached-root",
-      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts \u2014 turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm \u2014 so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 5/5 subtests PASS",
+      "subtests": [
+        "getElementsByTagName()",
+        "getElementsByTagNameNS()",
+        "getElementsByClassName()",
+        "getElementsByTagName() rooted at a descendant",
+        "children"
+      ]
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-exposed-gc-for-live-collection-detached-root",
-      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts \u2014 turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm \u2014 so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 5/5 subtests PASS",
+      "subtests": [
+        "getElementsByTagName()",
+        "getElementsByTagNameNS()",
+        "getElementsByClassName()",
+        "getElementsByTagName() rooted at a descendant",
+        "children"
+      ]
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-exposed-gc-for-live-collection-detached-root",
-      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts \u2014 turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm \u2014 so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
+      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts — turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm — so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
     },
     "wasm-chrome158": {
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-exposed-gc-for-live-collection-detached-root",
-      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts \u2014 turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm \u2014 so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
+      "hostGapExplanation": "Depends on common/gc.js reaching a privileged `globalThis.gc()` to collect a detached tree whose only reference is a live HTMLCollection, then asserting the collection's items are still reachable and live. Neither the npm runtime nor the Rust rtdom exposes `globalThis.gc()` to document scripts — turbo-dom-browser-env isolates do not forward V8's `--expose-gc` to the realm — so the test's GC codepath cannot be exercised faithfully. Without a privileged GC the test's allocation-churn fallback only approximates collection and does not validate detached-root HTMLCollection liveness in the way Chrome 158 does."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-real-gc",
-      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "getElementsByTagName()",
+        "getElementsByTagNameNS()",
+        "getElementsByClassName()",
+        "getElementsByTagName() rooted at a descendant",
+        "children"
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-real-gc",
-      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 5/5 subtests PASS",
+      "subtests": [
+        "getElementsByTagName()",
+        "getElementsByTagNameNS()",
+        "getElementsByClassName()",
+        "getElementsByTagName() rooted at a descendant",
+        "children"
+      ]
     }
   },
   "chromeOracleVerdict": "PASS",

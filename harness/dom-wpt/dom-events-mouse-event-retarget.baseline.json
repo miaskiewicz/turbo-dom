@@ -101,12 +101,24 @@
       ]
     },
     "rust-browser-env-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": 1
+        }
+      ]
     },
     "rust-browser-env-chrome": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": 1
+        }
+      ]
     }
   }
 }

@@ -31,14 +31,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "Custom document.contentType === 'text/html' when explicitly set to this value and an attempt is made to override this value in an HTML meta header"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "Custom document.contentType === 'text/html' when explicitly set to this value and an attempt is made to override this value in an HTML meta header"
+      ]
     }
   }
 }

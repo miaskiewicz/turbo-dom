@@ -22,12 +22,24 @@
       "reason": "src/runtime has no HTTP fetch, no iframe navigation, no server redirect follow; `iframe.contentDocument.URL` cannot reflect a server redirect."
     },
     "rust/browser-env/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "browser-env has no HTTP client and no wpt-serve .py handler integration; iframe.src assignments do not trigger an HTTP fetch/redirect, so the redirected Document.URL case cannot be exercised."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Document.URL with redirect",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "browser-env has no HTTP client and no wpt-serve .py handler integration; iframe.src assignments do not trigger an HTTP fetch/redirect, so the redirected Document.URL case cannot be exercised."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Document.URL with redirect",
+          "status": 1
+        }
+      ]
     }
   },
   "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",

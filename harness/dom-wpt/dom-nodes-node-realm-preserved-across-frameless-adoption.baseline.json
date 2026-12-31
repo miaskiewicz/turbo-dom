@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and asserts realm preservation of nodes adopted from a frameless parser document into the main realm. Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 4/4 subtests PASS",
+      "subtests": [
+        "Built-in element from a frameless document keeps its creation realm after adoption",
+        "Text node from a frameless document keeps its creation realm after adoption",
+        "Comment node from a frameless document keeps its creation realm after adoption",
+        "Never-wrapped descendant from a frameless document keeps its creation realm after adoption"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and asserts realm preservation of nodes adopted from a frameless parser document into the main realm. Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 4/4 subtests PASS",
+      "subtests": [
+        "Built-in element from a frameless document keeps its creation realm after adoption",
+        "Text node from a frameless document keeps its creation realm after adoption",
+        "Comment node from a frameless document keeps its creation realm after adoption",
+        "Never-wrapped descendant from a frameless document keeps its creation realm after adoption"
+      ]
     }
   }
 }

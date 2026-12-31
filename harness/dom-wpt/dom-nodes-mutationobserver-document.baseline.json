@@ -4,14 +4,52 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-parser-driven-mutation-observer",
-      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch."
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "parser insertion mutations",
+          "status": 1
+        },
+        {
+          "name": "parser script insertion mutation",
+          "status": 1
+        },
+        {
+          "name": "removal of parent during parsing",
+          "status": 1
+        },
+        {
+          "name": "setup test",
+          "status": 0
+        }
+      ]
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-parser-driven-mutation-observer",
-      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch."
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "parser insertion mutations",
+          "status": 1
+        },
+        {
+          "name": "parser script insertion mutation",
+          "status": 1
+        },
+        {
+          "name": "removal of parent during parsing",
+          "status": 1
+        },
+        {
+          "name": "setup test",
+          "status": 0
+        }
+      ]
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",

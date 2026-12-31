@@ -4,14 +4,60 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-cross-realm-iframe-objects",
-      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "NodeFilter is cross-realm plain object without 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with non-callable 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with revoked Proxy as 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm non-callable revoked Proxy",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm callable revoked Proxy",
+          "status": 1
+        }
+      ]
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-cross-realm-iframe-objects",
-      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "NodeFilter is cross-realm plain object without 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with non-callable 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with revoked Proxy as 'acceptNode' property",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm non-callable revoked Proxy",
+          "status": 1
+        },
+        {
+          "name": "NodeFilter is cross-realm callable revoked Proxy",
+          "status": 1
+        }
+      ]
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",

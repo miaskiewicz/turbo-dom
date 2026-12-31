@@ -14,12 +14,74 @@
   "sourceSha256": "dd10ec1c87e24904cff8eaffdaf7ac2f3f763e4d20ddee1fbabca6331db8c07b",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+      "status": "FAIL",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 6/7 subtests PASS. 1/7 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "the disconnected/connected callbacks should be called when no other callback is defined",
+          "status": 0
+        },
+        {
+          "name": "the element should stay connected during the callbacks",
+          "status": 0
+        },
+        {
+          "name": "When connectedMoveCallback is defined, it is called instead of disconnectedCallback/connectedCallback",
+          "status": 0
+        },
+        {
+          "name": "Reactions to atomic move are called in order of element, not in order of operation",
+          "status": 0
+        },
+        {
+          "name": "When connectedCallback is not defined, no crash",
+          "status": 0
+        },
+        {
+          "name": "When disconnectedCallback is not defined, no crash",
+          "status": 0
+        },
+        {
+          "name": "connectedMove runs when custom element is nested within a shadow root",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+      "status": "FAIL",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 6/7 subtests PASS. 1/7 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "the disconnected/connected callbacks should be called when no other callback is defined",
+          "status": 0
+        },
+        {
+          "name": "the element should stay connected during the callbacks",
+          "status": 0
+        },
+        {
+          "name": "When connectedMoveCallback is defined, it is called instead of disconnectedCallback/connectedCallback",
+          "status": 0
+        },
+        {
+          "name": "Reactions to atomic move are called in order of element, not in order of operation",
+          "status": 0
+        },
+        {
+          "name": "When connectedCallback is not defined, no crash",
+          "status": 0
+        },
+        {
+          "name": "When disconnectedCallback is not defined, no crash",
+          "status": 0
+        },
+        {
+          "name": "connectedMove runs when custom element is nested within a shadow root",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +92,32 @@
       "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 7/7 subtests PASS",
+      "subtests": [
+        "the disconnected/connected callbacks should be called when no other callback is defined",
+        "the element should stay connected during the callbacks",
+        "When connectedMoveCallback is defined, it is called instead of disconnectedCallback/connectedCallback",
+        "Reactions to atomic move are called in order of element, not in order of operation",
+        "When connectedCallback is not defined, no crash",
+        "When disconnectedCallback is not defined, no crash",
+        "connectedMove runs when custom element is nested within a shadow root"
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "PASS",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 7/7 subtests PASS",
+      "subtests": [
+        "the disconnected/connected callbacks should be called when no other callback is defined",
+        "the element should stay connected during the callbacks",
+        "When connectedMoveCallback is defined, it is called instead of disconnectedCallback/connectedCallback",
+        "Reactions to atomic move are called in order of element, not in order of operation",
+        "When connectedCallback is not defined, no crash",
+        "When disconnectedCallback is not defined, no crash",
+        "connectedMove runs when custom element is nested within a shadow root"
+      ]
     }
   }
 }
