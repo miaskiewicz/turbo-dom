@@ -11,14 +11,24 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +41,32 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        },
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a <link rel=stylesheet blocking=render> stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery of resources/green.css to sequence stylesheet load vs. first paint, missing here. npm has no render-blocking stylesheet scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        },
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     }
   }
 }

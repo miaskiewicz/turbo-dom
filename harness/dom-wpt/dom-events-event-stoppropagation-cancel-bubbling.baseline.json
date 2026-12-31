@@ -131,12 +131,41 @@
       ]
     },
     "rust-browser-env-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "stopPropagation in a capture handler on Element cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on Document cancels bubble handlers on the same target"
+      ]
     },
     "rust-browser-env-chrome": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/5 subtests PASS. 3/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "stopPropagation in a capture handler on Element cancels bubble handlers on the same target",
+          "status": 0
+        },
+        {
+          "name": "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on Document cancels bubble handlers on the same target",
+          "status": 0
+        }
+      ]
     }
   }
 }

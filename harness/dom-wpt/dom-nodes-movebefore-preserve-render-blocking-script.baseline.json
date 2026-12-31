@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a script with blocking=render stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery to sequence script load vs. rAF, missing here. npm has no render-blocking scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts a script with blocking=render stays render-blocking after moveBefore(); needs wptserve `?pipe=trickle(d1)` delivery to sequence script load vs. rAF, missing here. npm has no render-blocking scheduler, browser-env has no WPT-server pipe, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "A moved script should keep its render-blocking state",
+          "status": 1
+        }
+      ]
     }
   }
 }

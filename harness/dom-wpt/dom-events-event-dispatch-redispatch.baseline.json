@@ -31,14 +31,48 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires DOMContentLoaded / load trusted-event dispatch-flag semantics plus wpt testdriver.js Actions for a trusted pointerdown / click, which no turbo-dom lane drives today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 2/4 subtests PASS. 2/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Redispatching DOMContentLoaded event after being dispatched",
+          "status": 1
+        },
+        {
+          "name": "Synthesizing click on button...",
+          "status": 0
+        },
+        {
+          "name": "Redispatching mouseup event whose default action dispatches a click event",
+          "status": 1
+        },
+        {
+          "name": "Redispatching event which is being dispatched",
+          "status": 0
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires DOMContentLoaded / load trusted-event dispatch-flag semantics plus wpt testdriver.js Actions for a trusted pointerdown / click, which no turbo-dom lane drives today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/4 subtests PASS. 2/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Redispatching DOMContentLoaded event after being dispatched",
+          "status": 1
+        },
+        {
+          "name": "Synthesizing click on button...",
+          "status": 0
+        },
+        {
+          "name": "Redispatching mouseup event whose default action dispatches a click event",
+          "status": 1
+        },
+        {
+          "name": "Redispatching event which is being dispatched",
+          "status": 0
+        }
+      ]
     }
   }
 }

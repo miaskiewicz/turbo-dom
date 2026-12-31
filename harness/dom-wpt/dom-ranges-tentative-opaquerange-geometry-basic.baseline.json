@@ -11,14 +11,128 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Measures OpaqueRange.getBoundingClientRect on text inputs/textareas with monospace layout; needs font metrics, inline layout and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/14 subtests PASS. 14/14 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Collapsed caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (input)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (input)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (input)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (textarea)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (textarea)",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Measures OpaqueRange.getBoundingClientRect on text inputs/textareas with monospace layout; needs font metrics, inline layout and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/14 subtests PASS. 14/14 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Collapsed caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (input)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (input)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (input)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (textarea)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (textarea)",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +145,128 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Measures OpaqueRange.getBoundingClientRect on text inputs/textareas with monospace layout; needs font metrics, inline layout and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 2/14 subtests PASS. 12/14 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Collapsed caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (input)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (input)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (input)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (input)",
+          "status": 0
+        },
+        {
+          "name": "Collapsed caret geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (textarea)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (textarea)",
+          "status": 0
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Measures OpaqueRange.getBoundingClientRect on text inputs/textareas with monospace layout; needs font metrics, inline layout and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/14 subtests PASS. 12/14 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Collapsed caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (input)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (input)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (input)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (input)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (input)",
+          "status": 0
+        },
+        {
+          "name": "Collapsed caret geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Simple selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Geometry empty after control removal (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret at start/middle/end (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Full selection bounding box inside element (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Backwards offsets collapse (textarea)",
+          "status": 1
+        },
+        {
+          "name": "display:none empty geometry (textarea)",
+          "status": 0
+        }
+      ]
     }
   }
 }

@@ -24,14 +24,52 @@
       "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-no-completion",
-      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "scrollX and scrollY should fire scroll event.",
+          "status": 1
+        },
+        {
+          "name": "scrollX and scrollY being set with the same value.",
+          "status": 1
+        },
+        {
+          "name": "scrollX and scrollY being set with invalid scroll Scroll.",
+          "status": 0
+        },
+        {
+          "name": "scrollX and scrollY when scrolling above maximum Scroll.",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/probe-no-completion",
-      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "scrollX and scrollY should fire scroll event.",
+          "status": 1
+        },
+        {
+          "name": "scrollX and scrollY being set with the same value.",
+          "status": 1
+        },
+        {
+          "name": "scrollX and scrollY being set with invalid scroll Scroll.",
+          "status": 0
+        },
+        {
+          "name": "scrollX and scrollY when scrolling above maximum Scroll.",
+          "status": 1
+        }
+      ]
     }
   },
   "chromeOracleVerdict": "FAIL",

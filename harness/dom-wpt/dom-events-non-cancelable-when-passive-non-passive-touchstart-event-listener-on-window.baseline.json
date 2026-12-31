@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "non-passive touchstart event listener on window",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "non-passive touchstart event listener on window",
+          "status": 1
+        }
+      ]
     }
   }
 }

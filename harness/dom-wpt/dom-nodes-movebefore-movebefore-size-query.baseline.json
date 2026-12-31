@@ -4,14 +4,28 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-movebefore-dom-atomic-move",
-      "hostGapExplanation": "The WPT test exercises moveBefore() with CSS container-type: size and size container queries, asserting that moved elements pick up / drop container matching across the atomic move. turbo-dom does not implement moveBefore() nor size container queries, so nothing in a turbo-dom lane observes the invalidation sequence. Oracle captures real Chrome 158 behaviour."
+      "hostGapExplanation": "The WPT test exercises moveBefore() with CSS container-type: size and size container queries, asserting that moved elements pick up / drop container matching across the atomic move. turbo-dom does not implement moveBefore() nor size container queries, so nothing in a turbo-dom lane observes the invalidation sequence. Oracle captures real Chrome 158 behaviour.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() between different size containers invalidates target",
+          "status": 1
+        }
+      ]
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "hostGap": "host-gap/no-movebefore-dom-atomic-move",
-      "hostGapExplanation": "The WPT test exercises moveBefore() with CSS container-type: size and size container queries, asserting that moved elements pick up / drop container matching across the atomic move. turbo-dom does not implement moveBefore() nor size container queries, so nothing in a turbo-dom lane observes the invalidation sequence. Oracle captures real Chrome 158 behaviour."
+      "hostGapExplanation": "The WPT test exercises moveBefore() with CSS container-type: size and size container queries, asserting that moved elements pick up / drop container matching across the atomic move. turbo-dom does not implement moveBefore() nor size container queries, so nothing in a turbo-dom lane observes the invalidation sequence. Oracle captures real Chrome 158 behaviour.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() between different size containers invalidates target",
+          "status": 1
+        }
+      ]
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",

@@ -11,14 +11,24 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() correctly updates the computed lang for moved nodes",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() correctly updates the computed lang for moved nodes",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +41,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() correctly updates the computed lang for moved nodes"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() correctly updates the computed lang for moved nodes"
+      ]
     }
   }
 }

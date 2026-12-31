@@ -31,14 +31,56 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() into a disconnecting subtree disconnects moved iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of wrapper containing iframe into disconnecting subtree disconnects iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() re-validates preconditions if disconnecting moved iframe mutates DOM",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() into shadow tree inside disconnecting subtree disconnects moved iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() uses updated document if disconnecting moved iframe adopts both nodes",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() into a disconnecting subtree disconnects moved iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() of wrapper containing iframe into disconnecting subtree disconnects iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() re-validates preconditions if disconnecting moved iframe mutates DOM",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() into shadow tree inside disconnecting subtree disconnects moved iframe",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() uses updated document if disconnecting moved iframe adopts both nodes",
+          "status": 1
+        }
+      ]
     }
   }
 }

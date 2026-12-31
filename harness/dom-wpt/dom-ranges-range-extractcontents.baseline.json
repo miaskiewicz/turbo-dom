@@ -32,14 +32,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Range mutation grid: loads two sibling iframes, replaces each iframe's contentDocument with a parsed test fixture, sets iframe.contentWindow.setupRangeTests() globals, runs the spec algorithm on one side and the implementation on the other, then diffs their serialised DOM. The grid fires hundreds to thousands of subtests. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Range mutation grid: loads two sibling iframes, replaces each iframe's contentDocument with a parsed test fixture, sets iframe.contentWindow.setupRangeTests() globals, runs the spec algorithm on one side and the implementation on the other, then diffs their serialised DOM. The grid fires hundreds to thousands of subtests. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
     }
   }
 }

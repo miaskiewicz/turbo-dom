@@ -24,16 +24,30 @@
       "hostGapExplanation": "Exercises `Element.prototype.moveBefore` with `:active` style updates driven by `test_driver.Actions()` pointer gestures. No turbo-dom lane implements the moveBefore atomic-move algorithm (DOM spec addition) or the hit-test / `:active` style retargeting it requires, and the probe's static server does not ship the testdriver bridge the test leans on."
     },
     "rust/browser-env/Spec": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS.",
       "hostGap": "host-gap/no-testdriver-pointer-actions",
-      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Releasing the pointer after moving the pressed element clears :active everywhere",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "UNSUPPORTED",
+      "verdict": "FAIL",
       "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL.",
       "hostGap": "host-gap/no-testdriver-pointer-actions",
-      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Releasing the pointer after moving the pressed element clears :active everywhere",
+          "status": 1
+        }
+      ]
     }
   },
   "chromeOracleVerdict": "FAIL",

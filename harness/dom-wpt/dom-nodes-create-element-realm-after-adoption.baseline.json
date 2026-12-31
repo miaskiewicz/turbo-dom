@@ -31,14 +31,26 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Covers https://dom.spec.whatwg.org/#create-an-element-internal: parsing via innerHTML on an adopted shadow root creates elements/custom elements in the node document realm, not the setter's realm. Needs multi-realm customElements and HTMLParagraphElement. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "Precondition: the host's node document and relevant realm differ after adoption",
+        "Built-in element: innerHTML creates it in the node document's realm",
+        "Built-in element: the created element's realm is independent of the setter's realm",
+        "Custom element: innerHTML upgrades it using the node document's registry",
+        "Custom element: the registry used is independent of the setter's realm"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Covers https://dom.spec.whatwg.org/#create-an-element-internal: parsing via innerHTML on an adopted shadow root creates elements/custom elements in the node document realm, not the setter's realm. Needs multi-realm customElements and HTMLParagraphElement. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 5/5 subtests PASS",
+      "subtests": [
+        "Precondition: the host's node document and relevant realm differ after adoption",
+        "Built-in element: innerHTML creates it in the node document's realm",
+        "Built-in element: the created element's realm is independent of the setter's realm",
+        "Custom element: innerHTML upgrades it using the node document's registry",
+        "Custom element: the registry used is independent of the setter's realm"
+      ]
     }
   }
 }

@@ -30,12 +30,50 @@
       "note": "Same."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "Same fully-active-lifecycle gap as the adopted-node case."
+      "status": "FAIL",
+      "note": "Same fully-active-lifecycle gap as the adopted-node case.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Function callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "handleEvent() callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "Event handler attribute set to a function from a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Listener added from a removed iframe, with a fully active target and callback",
+          "status": 0
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "Same."
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Function callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "handleEvent() callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "Event handler attribute set to a function from a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Listener added from a removed iframe, with a fully active target and callback",
+          "status": 0
+        }
+      ]
     }
   }
 }

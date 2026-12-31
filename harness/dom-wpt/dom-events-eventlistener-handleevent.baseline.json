@@ -77,12 +77,46 @@
       "failingTests": []
     },
     "rust-browser-env-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 6/6 subtests PASS",
+      "subtests": [
+        "calls `handleEvent` method of `EventListener`",
+        "performs `Get` every time event is dispatched",
+        "doesn't call `handleEvent` method on callable `EventListener`",
+        "rethrows errors when getting `handleEvent`",
+        "throws if `handleEvent` is falsy and not callable",
+        "throws if `handleEvent` is thruthy and not callable"
+      ]
     },
     "rust-browser-env-chrome": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 4/6 subtests PASS. 2/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "calls `handleEvent` method of `EventListener`",
+          "status": 0
+        },
+        {
+          "name": "performs `Get` every time event is dispatched",
+          "status": 0
+        },
+        {
+          "name": "doesn't call `handleEvent` method on callable `EventListener`",
+          "status": 0
+        },
+        {
+          "name": "rethrows errors when getting `handleEvent`",
+          "status": 0
+        },
+        {
+          "name": "throws if `handleEvent` is falsy and not callable",
+          "status": 1
+        },
+        {
+          "name": "throws if `handleEvent` is thruthy and not callable",
+          "status": 1
+        }
+      ]
     }
   }
 }

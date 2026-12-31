@@ -7,11 +7,11 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression \u2014 fail the gate",
-    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
-    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
-    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit"
   },
   "lanes": {
     "node/worker-threads": {
@@ -68,12 +68,64 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 5/6 subtests PASS. 1/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "forEach(): Visitor callback called synchronously for each value",
+          "status": 0
+        },
+        {
+          "name": "Errors thrown by Observable reject the returned promise",
+          "status": 0
+        },
+        {
+          "name": "Errors pushed by Observable reject the returned promise",
+          "status": 0
+        },
+        {
+          "name": "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
+          "status": 0
+        },
+        {
+          "name": "forEach() promise resolves with undefined",
+          "status": 0
+        },
+        {
+          "name": "forEach visitor callback rejection microtask ordering",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 5/6 subtests PASS. 1/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "forEach(): Visitor callback called synchronously for each value",
+          "status": 0
+        },
+        {
+          "name": "Errors thrown by Observable reject the returned promise",
+          "status": 0
+        },
+        {
+          "name": "Errors pushed by Observable reject the returned promise",
+          "status": 0
+        },
+        {
+          "name": "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
+          "status": 0
+        },
+        {
+          "name": "forEach() promise resolves with undefined",
+          "status": 0
+        },
+        {
+          "name": "forEach visitor callback rejection microtask ordering",
+          "status": 1
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",

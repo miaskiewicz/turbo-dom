@@ -11,14 +11,120 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry across soft/hard line breaks in <textarea>; needs line box breaking, caret geometry and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/13 subtests PASS. 13/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "OpaqueRange on first line of multiline textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on second line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on third line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange spanning newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange after leading newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange at exact newline boundary resolves to correct line",
+          "status": 1
+        },
+        {
+          "name": "Partial hard-newline selection in textarea",
+          "status": 1
+        },
+        {
+          "name": "Full multiline selection containing a blank line has non-zero geometry",
+          "status": 1
+        },
+        {
+          "name": "Soft-wrapped long single line in textarea",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret across newline parity in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on text after consecutive newlines",
+          "status": 1
+        },
+        {
+          "name": "Cross-line range produces multiple client rects",
+          "status": 1
+        },
+        {
+          "name": "Trailing newline range has non-zero geometry",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry across soft/hard line breaks in <textarea>; needs line box breaking, caret geometry and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/13 subtests PASS. 13/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "OpaqueRange on first line of multiline textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on second line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on third line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange spanning newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange after leading newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange at exact newline boundary resolves to correct line",
+          "status": 1
+        },
+        {
+          "name": "Partial hard-newline selection in textarea",
+          "status": 1
+        },
+        {
+          "name": "Full multiline selection containing a blank line has non-zero geometry",
+          "status": 1
+        },
+        {
+          "name": "Soft-wrapped long single line in textarea",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret across newline parity in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on text after consecutive newlines",
+          "status": 1
+        },
+        {
+          "name": "Cross-line range produces multiple client rects",
+          "status": 1
+        },
+        {
+          "name": "Trailing newline range has non-zero geometry",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +137,120 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry across soft/hard line breaks in <textarea>; needs line box breaking, caret geometry and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/13 subtests PASS. 12/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "OpaqueRange on first line of multiline textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on second line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on third line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange spanning newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange after leading newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange at exact newline boundary resolves to correct line",
+          "status": 1
+        },
+        {
+          "name": "Partial hard-newline selection in textarea",
+          "status": 1
+        },
+        {
+          "name": "Full multiline selection containing a blank line has non-zero geometry",
+          "status": 1
+        },
+        {
+          "name": "Soft-wrapped long single line in textarea",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret across newline parity in textarea",
+          "status": 0
+        },
+        {
+          "name": "OpaqueRange on text after consecutive newlines",
+          "status": 1
+        },
+        {
+          "name": "Cross-line range produces multiple client rects",
+          "status": 1
+        },
+        {
+          "name": "Trailing newline range has non-zero geometry",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Tests OpaqueRange geometry across soft/hard line breaks in <textarea>; needs line box breaking, caret geometry and the OpaqueRange geometry API against real CSS layout. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/13 subtests PASS. 12/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "OpaqueRange on first line of multiline textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on second line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange on third line of textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange spanning newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange after leading newline in textarea",
+          "status": 1
+        },
+        {
+          "name": "OpaqueRange at exact newline boundary resolves to correct line",
+          "status": 1
+        },
+        {
+          "name": "Partial hard-newline selection in textarea",
+          "status": 1
+        },
+        {
+          "name": "Full multiline selection containing a blank line has non-zero geometry",
+          "status": 1
+        },
+        {
+          "name": "Soft-wrapped long single line in textarea",
+          "status": 1
+        },
+        {
+          "name": "Collapsed caret across newline parity in textarea",
+          "status": 0
+        },
+        {
+          "name": "OpaqueRange on text after consecutive newlines",
+          "status": 1
+        },
+        {
+          "name": "Cross-line range produces multiple client rects",
+          "status": 1
+        },
+        {
+          "name": "Trailing newline range has non-zero geometry",
+          "status": 1
+        }
+      ]
     }
   }
 }

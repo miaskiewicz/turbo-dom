@@ -30,12 +30,66 @@
       "note": "Same."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "browser-env has per-iframe HTMLDocument but shares V8 Context; cross-realm constructor identity not provisioned."
+      "status": "FAIL",
+      "note": "browser-env has per-iframe HTMLDocument but shares V8 Context; cross-realm constructor identity not provisioned.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event for constructors from another global: EventTarget",
+          "status": 1
+        },
+        {
+          "name": "window.event for constructors from another global: XMLHttpRequest",
+          "status": 1
+        },
+        {
+          "name": "window.event and element from another document",
+          "status": 1
+        },
+        {
+          "name": "window.event and moving an element post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "window.event should not be affected by nodes moving post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "Listener from a different global",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "Same."
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event for constructors from another global: EventTarget",
+          "status": 1
+        },
+        {
+          "name": "window.event for constructors from another global: XMLHttpRequest",
+          "status": 1
+        },
+        {
+          "name": "window.event and element from another document",
+          "status": 1
+        },
+        {
+          "name": "window.event and moving an element post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "window.event should not be affected by nodes moving post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "Listener from a different global",
+          "status": 1
+        }
+      ]
     }
   }
 }

@@ -30,12 +30,26 @@
       "note": "Same."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "note": "browser-env frame navigation + beforeunload lifecycle not provisioned."
+      "status": "FAIL",
+      "note": "browser-env frame navigation + beforeunload lifecycle not provisioned.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event is still set when 'beforeunload' result is coerced to string",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "Same."
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event is still set when 'beforeunload' result is coerced to string",
+          "status": 1
+        }
+      ]
     }
   }
 }

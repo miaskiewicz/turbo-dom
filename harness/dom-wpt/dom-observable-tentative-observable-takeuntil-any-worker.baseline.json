@@ -98,12 +98,112 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 6/12 subtests PASS. 6/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "takeUntil subscribes to notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier error() unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: notifier throw Error unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits a value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits error",
+          "status": 1
+        },
+        {
+          "name": "takeUntil() mirrors the source Observable until its first next() value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil()'s AbortSignal unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil subscribes to source Observable and mirrors it uninterrupted",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: source is uninterrupted when notifier completes, even synchronously",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: notifier calls `Subscriber#error()` twice; second goes to global error handler",
+          "status": 2
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 6/12 subtests PASS. 6/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "takeUntil subscribes to notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier error() unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: notifier throw Error unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits a value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits error",
+          "status": 1
+        },
+        {
+          "name": "takeUntil() mirrors the source Observable until its first next() value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil()'s AbortSignal unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil subscribes to source Observable and mirrors it uninterrupted",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: source is uninterrupted when notifier completes, even synchronously",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: notifier calls `Subscriber#error()` twice; second goes to global error handler",
+          "status": 2
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",

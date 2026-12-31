@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and mixes nodes across two iframe realms (#a / #b) during adoption. Needs two independent cross-realm iframe contentWindows. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 4/4 subtests PASS",
+      "subtests": [
+        "Element parsed into an adopted container takes the node-document realm, not the container's creation realm",
+        "Text parsed into an adopted container takes the node-document realm, not the container's creation realm",
+        "Never-wrapped node keeps its creation realm across multiple adoptions",
+        "Custom element parsed into an adopted container uses the node-document realm and registry"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Loads /resources/testharness(report).js and mixes nodes across two iframe realms (#a / #b) during adoption. Needs two independent cross-realm iframe contentWindows. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 4/4 subtests PASS",
+      "subtests": [
+        "Element parsed into an adopted container takes the node-document realm, not the container's creation realm",
+        "Text parsed into an adopted container takes the node-document realm, not the container's creation realm",
+        "Never-wrapped node keeps its creation realm across multiple adoptions",
+        "Custom element parsed into an adopted container uses the node-document realm and registry"
+      ]
     }
   }
 }

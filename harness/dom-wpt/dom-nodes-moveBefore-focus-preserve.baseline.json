@@ -14,12 +14,58 @@
   "sourceSha256": "b96948223893d007e7c1c467a2246a65fa0c76a1e8ef13856f61c21399ea9661",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + no rAF-backed rendering tick, so focus-fixup rules do not run; selection preservation across moveBefore not implemented."
+      "status": "FAIL",
+      "note": "no <script> executor + no rAF-backed rendering tick, so focus-fixup rules do not run; selection preservation across moveBefore not implemented.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 2/5 subtests PASS. 3/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() preserves focus when the focused element remains focusable",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() preserves focus and a backward selection in a text input",
+          "status": 0
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into an inert subtree",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into a hidden parent",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + no rAF-backed rendering tick, so focus-fixup rules do not run; selection preservation across moveBefore not implemented."
+      "status": "FAIL",
+      "note": "no <script> executor + no rAF-backed rendering tick, so focus-fixup rules do not run; selection preservation across moveBefore not implemented.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 2/5 subtests PASS. 3/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() preserves focus when the focused element remains focusable",
+          "status": 0
+        },
+        {
+          "name": "moveBefore() preserves focus and a backward selection in a text input",
+          "status": 0
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into an inert subtree",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into a hidden parent",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +76,58 @@
       "note": "no <script> executor + no rAF-backed rendering tick, so focus-fixup rules do not run; selection preservation across moveBefore not implemented."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() preserves focus when the focused element remains focusable",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() preserves focus and a backward selection in a text input",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into an inert subtree",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into a hidden parent",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/5 subtests PASS. 5/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore() preserves focus when the focused element remains focusable",
+          "status": 1
+        },
+        {
+          "name": "moveBefore() preserves focus and a backward selection in a text input",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into an inert subtree",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves the focused element into a hidden parent",
+          "status": 1
+        },
+        {
+          "name": "Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent",
+          "status": 1
+        }
+      ]
     }
   }
 }

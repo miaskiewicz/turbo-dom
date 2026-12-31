@@ -76,12 +76,64 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/6 subtests PASS. 3/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "find(): Promise resolves with the first value that passes the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Promise resolves with undefined if no value passes the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Promise rejects with the error emitted from the source Observable",
+          "status": 1
+        },
+        {
+          "name": "find(): Promise rejects with any error thrown from the predicate",
+          "status": 1
+        },
+        {
+          "name": "find(): Passes the index of the value to the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Rejects with AbortError when the signal is aborted",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/6 subtests PASS. 3/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "find(): Promise resolves with the first value that passes the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Promise resolves with undefined if no value passes the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Promise rejects with the error emitted from the source Observable",
+          "status": 1
+        },
+        {
+          "name": "find(): Promise rejects with any error thrown from the predicate",
+          "status": 1
+        },
+        {
+          "name": "find(): Passes the index of the value to the predicate",
+          "status": 0
+        },
+        {
+          "name": "find(): Rejects with AbortError when the signal is aborted",
+          "status": 1
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",

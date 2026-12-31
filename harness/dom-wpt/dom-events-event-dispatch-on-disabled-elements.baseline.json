@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires the full Chrome 156/158 trusted-input pipeline (user-agent click synthesis against disabled form controls with correct activation gating) plus wpt testdriver.js / testdriver-vendor.js for Actions, which no turbo-dom lane ships today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 4/4 subtests PASS",
+      "subtests": [
+        "Can dispatch untrusted 'click' Events at disabled HTML elements.",
+        "Can dispatch untrusted Events at disabled HTML elements.",
+        "Can dispatch CustomEvents at disabled HTML elements.",
+        "Calling click() on disabled elements must not dispatch events."
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires the full Chrome 156/158 trusted-input pipeline (user-agent click synthesis against disabled form controls with correct activation gating) plus wpt testdriver.js / testdriver-vendor.js for Actions, which no turbo-dom lane ships today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 4/4 subtests PASS",
+      "subtests": [
+        "Can dispatch untrusted 'click' Events at disabled HTML elements.",
+        "Can dispatch untrusted Events at disabled HTML elements.",
+        "Can dispatch CustomEvents at disabled HTML elements.",
+        "Calling click() on disabled elements must not dispatch events."
+      ]
     }
   }
 }

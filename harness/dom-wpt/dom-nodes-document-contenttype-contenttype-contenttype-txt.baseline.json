@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts iframe.contentDocument.contentType is text/plain. npm Document carries no response Content-Type; browser-env needs fetch-backed Document; Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "TXT document.contentType === 'text/plain'",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts iframe.contentDocument.contentType is text/plain. npm Document carries no response Content-Type; browser-env needs fetch-backed Document; Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "TXT document.contentType === 'text/plain'",
+          "status": 1
+        }
+      ]
     }
   }
 }

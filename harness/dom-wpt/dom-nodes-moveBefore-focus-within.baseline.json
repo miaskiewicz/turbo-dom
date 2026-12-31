@@ -14,12 +14,58 @@
   "sourceSha256": "7eaadc36235fcd265a6891a6270a7e59bfd735f8b09df948f437e17386a85456",
   "lanes": {
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+      "status": "FAIL",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 1/5 subtests PASS. 4/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "focus-within should be updated when reparenting focused element directly",
+          "status": 1
+        },
+        {
+          "name": "focus-within should be updated when reparenting an element that has focus within",
+          "status": 1
+        },
+        {
+          "name": "focus-within should remain the same when moving to the same parent",
+          "status": 0
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to an inert subtree",
+          "status": 1
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to a subtree that would become inert via style",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+      "status": "FAIL",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 1/5 subtests PASS. 4/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "focus-within should be updated when reparenting focused element directly",
+          "status": 1
+        },
+        {
+          "name": "focus-within should be updated when reparenting an element that has focus within",
+          "status": 1
+        },
+        {
+          "name": "focus-within should remain the same when moving to the same parent",
+          "status": 0
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to an inert subtree",
+          "status": 1
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to a subtree that would become inert via style",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -30,12 +76,58 @@
       "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
     },
     "rust-spec": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "focus-within should be updated when reparenting focused element directly",
+          "status": 0
+        },
+        {
+          "name": "focus-within should be updated when reparenting an element that has focus within",
+          "status": 0
+        },
+        {
+          "name": "focus-within should remain the same when moving to the same parent",
+          "status": 0
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to an inert subtree",
+          "status": 1
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to a subtree that would become inert via style",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome-158": {
-      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
-      "note": "pending scoped expansion controller."
+      "status": "FAIL",
+      "note": "pending scoped expansion controller.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "focus-within should be updated when reparenting focused element directly",
+          "status": 0
+        },
+        {
+          "name": "focus-within should be updated when reparenting an element that has focus within",
+          "status": 0
+        },
+        {
+          "name": "focus-within should remain the same when moving to the same parent",
+          "status": 0
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to an inert subtree",
+          "status": 1
+        },
+        {
+          "name": ":focus-within should be eventually up to date when moving to a subtree that would become inert via style",
+          "status": 1
+        }
+      ]
     }
   }
 }

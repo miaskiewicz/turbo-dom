@@ -121,12 +121,20 @@
       ]
     },
     "rust-browser-env-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 2/2 subtests PASS",
+      "subtests": [
+        "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+        "Synchronous script execution in SVGScriptElement during moveBefore should be blocked"
+      ]
     },
     "rust-browser-env-chrome": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 2/2 subtests PASS",
+      "subtests": [
+        "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+        "Synchronous script execution in SVGScriptElement during moveBefore should be blocked"
+      ]
     }
   }
 }

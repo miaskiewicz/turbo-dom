@@ -22,12 +22,208 @@
       "reason": "Same npm/wasm runtime gap; oracle contract selection does not supply the missing namespaced-attribute surfaces."
     },
     "rust/browser-env/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "crates/turbo-dom-browser-env binds the rtdom tree to V8 Element but does not expose setAttributeNodeNS or createAttributeNS on the Element/Document V8 prototypes, and the HTMLElement.style getter returns a CSSStyleDeclaration that is not live-bound to a null-namespace 'style' attribute changed via setAttributeNS; the shadow-DOM slot-name assignment also reads only the null-namespace 'slot' attribute via rtdom. Lane cannot execute until these V8 bindings and slot/attr paths land."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 8/24 subtests PASS. 16/24 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "append a namespaced style attribute preserves HTML inline style",
+          "status": 0
+        },
+        {
+          "name": "append a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced style attribute preserves HTML inline style",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "remove a namespaced style attribute preserves HTML inline style",
+          "status": 0
+        },
+        {
+          "name": "remove a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced style attribute preserves HTML inline style",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "append a namespaced style attribute preserves SVG inline style",
+          "status": 0
+        },
+        {
+          "name": "append a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced style attribute preserves SVG inline style",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "remove a namespaced style attribute preserves SVG inline style",
+          "status": 0
+        },
+        {
+          "name": "remove a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced style attribute preserves SVG inline style",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "A namespaced slot attribute does not assign a slot",
+          "status": 1
+        },
+        {
+          "name": "A namespaced src attribute does not navigate an iframe",
+          "status": 1
+        },
+        {
+          "name": "A namespaced src attribute does not prepare a script",
+          "status": 0
+        },
+        {
+          "name": "A namespaced type attribute does not change an input's state",
+          "status": 1
+        },
+        {
+          "name": "A namespaced selected attribute does not change an option's selectedness",
+          "status": 0
+        },
+        {
+          "name": "A namespaced multiple attribute does not reset a select",
+          "status": 0
+        },
+        {
+          "name": "A namespaced size attribute does not reset a select",
+          "status": 0
+        },
+        {
+          "name": "A namespaced open attribute does not fire a toggle event",
+          "status": 1
+        }
+      ]
     },
     "rust/browser-env/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Same rust/browser-env runtime gap as rust/browser-env/spec; the Chrome 158 oracle contract records what browsers do, not what the host supports."
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 8/24 subtests PASS. 16/24 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "append a namespaced style attribute preserves HTML inline style",
+          "status": 0
+        },
+        {
+          "name": "append a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced style attribute preserves HTML inline style",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "remove a namespaced style attribute preserves HTML inline style",
+          "status": 0
+        },
+        {
+          "name": "remove a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced style attribute preserves HTML inline style",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced event handler attribute preserves an HTML event handler",
+          "status": 1
+        },
+        {
+          "name": "append a namespaced style attribute preserves SVG inline style",
+          "status": 0
+        },
+        {
+          "name": "append a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced style attribute preserves SVG inline style",
+          "status": 1
+        },
+        {
+          "name": "change a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "remove a namespaced style attribute preserves SVG inline style",
+          "status": 0
+        },
+        {
+          "name": "remove a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced style attribute preserves SVG inline style",
+          "status": 1
+        },
+        {
+          "name": "replace a namespaced event handler attribute preserves an SVG event handler",
+          "status": 1
+        },
+        {
+          "name": "A namespaced slot attribute does not assign a slot",
+          "status": 1
+        },
+        {
+          "name": "A namespaced src attribute does not navigate an iframe",
+          "status": 1
+        },
+        {
+          "name": "A namespaced src attribute does not prepare a script",
+          "status": 0
+        },
+        {
+          "name": "A namespaced type attribute does not change an input's state",
+          "status": 1
+        },
+        {
+          "name": "A namespaced selected attribute does not change an option's selectedness",
+          "status": 0
+        },
+        {
+          "name": "A namespaced multiple attribute does not reset a select",
+          "status": 0
+        },
+        {
+          "name": "A namespaced size attribute does not reset a select",
+          "status": 0
+        },
+        {
+          "name": "A namespaced open attribute does not fire a toggle event",
+          "status": 1
+        }
+      ]
     }
   },
   "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",

@@ -11,14 +11,24 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting an open popover, it shouldn't be closed automatically",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting an open popover, it shouldn't be closed automatically",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +41,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting an open popover, it shouldn't be closed automatically"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting an open popover, it shouldn't be closed automatically"
+      ]
     }
   }
 }

@@ -11,14 +11,64 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Checks OpaqueRange geometry under visibility/overflow/clipping and complex control layouts; needs the full CSS visibility+overflow+clip-path pipeline and the OpaqueRange geometry API. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Bidirectional mixed text full selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (input)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Bidirectional mixed text full selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (textarea)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (textarea)",
+          "status": 1
+        }
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "Checks OpaqueRange geometry under visibility/overflow/clipping and complex control layouts; needs the full CSS visibility+overflow+clip-path pipeline and the OpaqueRange geometry API. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Bidirectional mixed text full selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (input)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Bidirectional mixed text full selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (textarea)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (textarea)",
+          "status": 1
+        }
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +81,64 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Checks OpaqueRange geometry under visibility/overflow/clipping and complex control layouts; needs the full CSS visibility+overflow+clip-path pipeline and the OpaqueRange geometry API. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Bidirectional mixed text full selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (input)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Bidirectional mixed text full selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (textarea)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (textarea)",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Checks OpaqueRange geometry under visibility/overflow/clipping and complex control layouts; needs the full CSS visibility+overflow+clip-path pipeline and the OpaqueRange geometry API. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Bidirectional mixed text full selection geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (input)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (input)",
+          "status": 1
+        },
+        {
+          "name": "Bidirectional mixed text full selection geometry (textarea)",
+          "status": 1
+        },
+        {
+          "name": "Surrogate pair width normalization invariants (textarea)",
+          "status": 1
+        },
+        {
+          "name": "visibility:hidden caret geometry (textarea)",
+          "status": 1
+        }
+      ]
     }
   }
 }

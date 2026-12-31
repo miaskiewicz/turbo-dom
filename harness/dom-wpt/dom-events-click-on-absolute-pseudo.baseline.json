@@ -31,14 +31,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires layout + hit-testing for absolutely positioned `::before` / `::after` pseudo-elements plus wpt testdriver.js Actions for a trusted pointerMove/down/up against a specific pseudo paint rectangle, which no turbo-dom lane ships today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Click on pseudo-element that disappears on mousedown",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Requires layout + hit-testing for absolutely positioned `::before` / `::after` pseudo-elements plus wpt testdriver.js Actions for a trusted pointerMove/down/up against a specific pseudo paint rectangle, which no turbo-dom lane ships today; the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Click on pseudo-element that disappears on mousedown",
+          "status": 1
+        }
+      ]
     }
   }
 }

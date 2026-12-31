@@ -11,14 +11,18 @@
       "subtests": []
     },
     "npm-native-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <legend> into content-visibility: hidden keeps old <fieldset> style updates working"
+      ]
     },
     "npm-native-chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <legend> into content-visibility: hidden keeps old <fieldset> style updates working"
+      ]
     },
     "npm-wasm-spec": {
       "status": "UNSUPPORTED",
@@ -31,14 +35,18 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <legend> into content-visibility: hidden keeps old <fieldset> style updates working"
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "moveBefore() PASS/FAIL capture deferred per the WPT Batch 21 brief (probe + oracle scheduled; wptserve + Chrome 158 execution not run in this inventory commit). PLAN noRuntimeOrChromeCapture=true.",
-      "subtests": []
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <legend> into content-visibility: hidden keeps old <fieldset> style updates working"
+      ]
     }
   }
 }

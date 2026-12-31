@@ -32,14 +32,24 @@
       "subtests": []
     },
     "rust-spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Crash regression test: needs a top-level HTML Document host that owns a nested browsing context (iframe contentDocument + window.open popup) with document.body adoption across realms. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Check that removing a node and then adopting its parent into a different window/document doesn't crash.",
+          "status": 1
+        }
+      ]
     },
     "rust-chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Crash regression test: needs a top-level HTML Document host that owns a nested browsing context (iframe contentDocument + window.open popup) with document.body adoption across realms. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
-      "subtests": []
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Check that removing a node and then adopting its parent into a different window/document doesn't crash.",
+          "status": 1
+        }
+      ]
     }
   }
 }
