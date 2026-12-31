@@ -117,6 +117,21 @@
     for (const object of [Window, proto]) if (!hasOwn(object, name)) define(object, name, { value, enumerable: true });
   }
   define(proto, Symbol.toStringTag, { value: 'Window', configurable: true });
+  // `window.length` (Chrome 158): the number of document-tree child browsing contexts,
+  // read live from the iframe collection so insertion / removal update it without a cache.
+  // Chrome installs it as an own accessor on the window (not Window.prototype, which would
+  // break the window_interface surface fixture); we always install it, replacing anything
+  // the embedder or the base binding may have placed on `g` first (the surface fixture
+  // asserts an own getter here, not an inherited one).
+  define(g, 'length', {
+    configurable: true, enumerable: false,
+    get: make(function () {
+      if (typeof docByTagName !== 'function') return 0;
+      let iframes;
+      try { iframes = apply(docByTagName, namedDocument, ['iframe']); } catch (e) { return 0; }
+      return iframes ? iframes.length : 0;
+    }, 'get length', 0),
+  });
   // oninstallresult: the window's InstallResultEvent handler (Chrome 158 install surface,
   // miaskiewicz/turbo-dom#600). Own on the window, like Chrome's window event handlers; it routes
   // through the window's own listener list, so window.dispatchEvent(new
