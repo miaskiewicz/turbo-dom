@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-exposed-gc-and-iframe-contentwindow",
       "hostGapExplanation": "Needs a privileged `globalThis.gc()` plus a working `iframe.contentWindow` to adopt an element created in another realm's Document across GC and assert `getAttributeNode` still returns the realm's `Attr`. The npm runtime has no exposed GC and no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document. The Rust rtdom has no GC root pinning for Attr identity across a forced collection either."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-real-gc",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-real-gc",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
     }
   },
   "chromeOracleVerdict": "PASS",

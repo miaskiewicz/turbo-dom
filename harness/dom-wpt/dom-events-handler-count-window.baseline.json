@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-testdriver-pointer-actions",
       "hostGapExplanation": "Relies on `test_driver.Actions()` to synthesize real pointer events over the testdriver WebDriver bridge; the probe's static server does not satisfy it, so `test_driver` is undefined and the promise_tests throw before dispatch. The npm JS runtime and rtdom both lack a WebDriver-backed `test_driver` surface; no turbo-dom lane simulates synthetic input."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
     }
   },
   "chromeOracleVerdict": "FAIL",

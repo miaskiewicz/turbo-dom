@@ -1,30 +1,40 @@
 {
-	"url": "/dom/events/scrolling/scroll-cross-origin-iframes.html",
-	"slug": "dom-events-scrolling-scroll-cross-origin-iframes",
-	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
-	"lanes": {
-		"native-spec": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"native-chrome158": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"wasm-spec": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"wasm-chrome158": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		}
-	},
-	"chromeOracleVerdict": "FAIL",
-	"xfailInOracle": true,
-	"xfailReason": "Test times out in Chrome 158: requires `.sub` host-info substitution for cross-origin iframe src plus testdriver.js wptrunner integration for the wheel gesture (`new test_driver.Actions()`). The pinned static server provides neither; recorded faithfully."
+  "url": "/dom/events/scrolling/scroll-cross-origin-iframes.html",
+  "slug": "dom-events-scrolling-scroll-cross-origin-iframes",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Test times out in Chrome 158: requires `.sub` host-info substitution for cross-origin iframe src plus testdriver.js wptrunner integration for the wheel gesture (`new test_driver.Actions()`). The pinned static server provides neither; recorded faithfully."
 }

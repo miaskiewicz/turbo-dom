@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-iframe-contentdocument",
       "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": 2,
+      "note": "2/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": 2,
+      "note": "2/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome TURBO_DOM_WPT_CHROME_VERSION=158."
     }
   },
   "chromeOracleVerdict": "PASS",

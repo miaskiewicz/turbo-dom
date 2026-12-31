@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-top-level-xml-document-ingress",
       "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "1/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "1/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome TURBO_DOM_WPT_CHROME_VERSION=158."
     }
   },
   "chromeOracleVerdict": "FAIL",

@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-movebefore-and-no-computed-aria-role",
       "hostGapExplanation": "Relies on `Element.prototype.moveBefore` plus `test_driver.get_computed_role` (the ARIA computed-role WebDriver endpoint). No turbo-dom lane implements moveBefore or an accessibility tree that returns the WAI-ARIA computed role; the probe's static server cannot serve testdriver either."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
     }
   },
   "chromeOracleVerdict": "FAIL",

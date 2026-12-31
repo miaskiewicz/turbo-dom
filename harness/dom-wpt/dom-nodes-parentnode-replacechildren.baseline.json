@@ -666,6 +666,14 @@
           "message": null
         }
       ]
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "31/31 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "28/31 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 3 FAIL."
     }
   }
 }

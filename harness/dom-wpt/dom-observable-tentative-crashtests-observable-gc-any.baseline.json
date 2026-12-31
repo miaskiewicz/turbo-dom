@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-whatwg-observable-and-exposed-gc",
       "hostGapExplanation": "Needs the WHATWG Observable spec (`Observable`, `.toArray()`, `.forEach()`, `.first()`, `.last()`, `.some()`, `.every()`, `.find()`) plus a privileged `globalThis.gc()` to prove that a chain's trailing operator does not crash when the owning Observable is collected mid-subscription. Neither the npm runtime nor the Rust rtdom implements the Observable interface, and neither exposes GC to the realm."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-real-gc",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-real-gc",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host provides no real garbage collector; /common/gc.js falls back to allocation churn, so a probe-side PASS may reflect the fallback path succeeding accidentally, not the GC-liveness semantics the fixture is written to probe. Kept UNSUPPORTED per the don't-fabricate-results policy (same reason already recorded for native-spec / native-chrome158)."
     }
   },
   "chromeOracleVerdict": "PASS",

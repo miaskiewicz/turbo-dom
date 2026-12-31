@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
       "hostGapExplanation": "The WPT test drives wheel + arrow-key input through testdriver's Actions API and awaits a UA scrollend event. The npm runtime doesn't fire UA scroll/scrollend from CSSOM-View scroll mutations (honest geometry, no raf-synced input/compositor pipeline); browser-env on both V8 bindings doesn't fire them either, and the tests also lean on testdriver's synthetic input RPC. The Chrome 158 oracle times out awaiting scrollend after keyboard arrow input that testdriver-vendor.js cannot synthesize."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
     }
   },
   "chromeOracleVerdict": "FAIL",

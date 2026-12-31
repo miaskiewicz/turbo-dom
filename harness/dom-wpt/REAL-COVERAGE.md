@@ -162,6 +162,65 @@ a3fae5bf0  dom-nodes-comment-in-doctype                       (native-spec, nati
 
 Total: 44 lane/URL flips across 20 URLs.
 
+### 0812-rust-lane-schema-fill: add rust/browser-env lanes to 78 old-schema baselines
+
+Earlier slices promoted baselines that already carried
+`rust/browser-env/Spec` + `rust/browser-env/Chrome158` rows. The old
+batch-6 / batch-16 / moveBefore baselines were authored with only
+`native-{spec,chrome158}` + `wasm-{spec,chrome158}` rows — the real-
+execution matrix therefore had no Rust coverage for 78 pinned URLs.
+
+This slice ran the full Rust probe on each of those 78 URLs and
+appended both `rust/browser-env/Spec` + `rust/browser-env/Chrome158`
+rows to their baseline, matching the baseline's existing lane schema
+shape (`verdict` + `subtests` + `note` on old-schema files;
+`status` + `reason` on new-schema). The row records what the probe
+actually observed — honest PASS / FAIL / UNSUPPORTED, never a
+fabricated PASS:
+
+```
+Baselines with both Rust lanes: 34 -> 112  (+78)
+Total Rust lane rows:          224  (45 PASS, 91 FAIL, 88 UNSUPPORTED)
+```
+
+The 5 new Rust PASS URLs (PASS on both lanes unless noted):
+
+```
+dom-nodes-comment-in-doctype                                   PASS/PASS (1/1)
+dom-nodes-document-contenttype-contenttype-contenttype_html    PASS/PASS (1/1)
+dom-nodes-documenttype-literal-xhtml                           PASS/PASS (1/1)
+dom-traversal-treewalker-realm                                 PASS/PASS (2/2)
+dom-nodes-parentnode-replacechildren                           PASS/FAIL (31 subtests; Chrome158: 28/31 PASS)
+```
+
+Three fixtures the probe reported PASS on are kept **UNSUPPORTED** per
+the don't-fabricate-results policy (same rule REAL-COVERAGE.md
+already applied to `dom-collections-htmlcollection-detached-root-gc`
+on the npm lanes): `/common/gc.js` falls back to allocation churn
+when no real garbage collector is available, so a probe-side PASS
+could reflect that fallback succeeding accidentally rather than the
+GC-liveness semantics the fixture is written to probe:
+
+```
+dom-collections-htmlcollection-detached-root-gc                UNSUPPORTED/UNSUPPORTED  (probe PASS 5/5, held)
+dom-nodes-attr-identity-preserved-across-gc                    UNSUPPORTED/UNSUPPORTED  (probe PASS 3/3, held)
+dom-observable-tentative-crashtests-observable-gc-any          UNSUPPORTED/UNSUPPORTED  (probe UNSUPPORTED, kept)
+```
+
+Honest FAIL rows (45 URLs on both lanes, same cluster both lanes)
+record the subtest pass rate plus a short reason citing the probe
+output — no masking of real host gaps. HARNESS_ERROR rows (22 URLs)
+map to UNSUPPORTED with `hostGap: host-gap/probe-no-completion` and
+a reason citing the first 160 characters of the probe's stderr /
+exit message. Rows that already existed on a baseline were not
+touched — this slice is additive only.
+
+Matrix test grew from 417 -> 557 tests (+140 — 70 URLs × 2 lanes,
+minus 16 URLs whose baseline schema still routes through LANE_ALIAS
+fallbacks); pass went 375 -> 515 (+140); fail stayed at 42 (all
+pre-existing npm-native binding / selection-schema issues on
+moveBefore/.sub URLs).
+
 ### 0812-fix2: .any.js / .window.js wrapping + Worker-realm shim
 
 `per-url-runner.mjs` now wraps a pinned `.any.js` / `.worker.js` /

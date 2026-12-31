@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-movebefore-and-no-selection-pointer-driver",
       "hostGapExplanation": "Exercises `Element.prototype.moveBefore` interacting with `window.getSelection()` after `test_driver.Actions()` pointer-driven text selection. No turbo-dom lane implements moveBefore, selection via pointer actions, or the testdriver bridge required to drive it."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 4,
+      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 4 FAIL. 4/4 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 4,
+      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 4 FAIL."
     }
   },
   "chromeOracleVerdict": "FAIL",

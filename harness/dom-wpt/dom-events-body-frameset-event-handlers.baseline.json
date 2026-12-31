@@ -1006,6 +1006,14 @@
           "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
         }
       ]
+    },
+    "rust/browser-env/Spec": {
+      "status": "FAIL",
+      "reason": "24/48 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 24 FAIL. 24/48 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "24/48 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 24 FAIL."
     }
   }
 }

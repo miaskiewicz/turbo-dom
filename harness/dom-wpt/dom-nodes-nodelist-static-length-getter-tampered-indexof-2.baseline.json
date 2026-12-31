@@ -84,6 +84,14 @@
         "harness-error"
       ],
       "note": "Timing-sensitive: this fixture is a 1e5-iteration NodeList micro-benchmark upstream. Under the npm runtime it runs through a Proxy-backed NodeList so wall-clock drifts around the 60 s WPT \"long\" cap. The gate accepts {complete,timeout,harness-error} for this lane; it still fails on genuine crashes or on a `complete` run whose subtest status disagrees with the row below."
+    },
+    "rust/browser-env/Spec": {
+      "status": "FAIL",
+      "reason": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
     }
   }
 }

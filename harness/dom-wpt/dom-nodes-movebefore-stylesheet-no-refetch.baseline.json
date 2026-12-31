@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-network-fetch+no-performance-resource-timing",
       "hostGapExplanation": "No fetch sink: <link rel=stylesheet> does not initiate a fetch, no load/error event fires through the network, and performance.getEntriesByName returns [] (JS runtime stub) or is absent (bare rtdom). The test awaits a stylesheet load event and asserts on PerformanceResourceTiming count."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
     }
   },
   "chromeOracleVerdict": "PASS",
