@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "url": "/dom/nodes/node-creation-realm.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": false,
+  "status": "UNSUPPORTED",
+  "reason": "Capture deferred per PLAN.noRuntimeOrChromeCapture=true. Capture becomes possible once a wptserve-compatible host + real cross-realm iframe contentWindow are available.",
+  "subtests": []
+}
