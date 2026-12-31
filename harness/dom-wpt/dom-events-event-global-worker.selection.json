@@ -1,0 +1,61 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/events/event-global.worker.html",
+  "slug": "dom-events-event-global-worker",
+  "wave": 4,
+  "batch": 41,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/events/event-global.worker.js",
+    "variant": "event-global.worker.html",
+    "generator": "wpt serve .worker.js -> .worker.html wrapper (plain Dedicated Worker)"
+  },
+  "sourcePath": "dom/events/event-global.worker.js",
+  "sourceGitBlob": "116cf32932bd8dd0efba8b56a573028a9770d07b",
+  "sourceSha256": "054dffbb9dfa4aa10aa3dd19236cf3c3b337ebbab5ec922ca97d3243df6bbf53",
+  "hostNeeds": [
+    "ES2022 worker global with `importScripts('/resources/testharness.js')` (plain-worker.js wpt variant)",
+    "self + GLOBAL.isWorker() === true (classic Dedicated Worker, not .any.js)",
+    "self.event is undefined inside a Worker (no `window.event` equivalent)"
+  ],
+  "testAssertions": [
+    "The dispatched Event is passed to the listener as `e`; `self.event` remains undefined in both the top-level scope and inside the listener"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/event-global.worker.js",
+      "resource": "wpt-resources/dom/events/event-global.worker.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "116cf32932bd8dd0efba8b56a573028a9770d07b",
+      "sha256": "054dffbb9dfa4aa10aa3dd19236cf3c3b337ebbab5ec922ca97d3243df6bbf53"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ],
+  "notes": "Plain `.worker.js` wpt variant (not generated from `.any.js`); loads directly via `importScripts('/resources/testharness.js')` + `done()`."
+}

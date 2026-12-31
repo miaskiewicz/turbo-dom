@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.chrome.v1",
+  "url": "/dom/events/EventTarget-constructible.any.worker.html",
+  "slug": "dom-events-eventtarget-constructible-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "probe": "scripts/dom-wpt-worker-batch-41-chrome-control.mjs",
+  "recordedAt": "2026-12-31T00:00:00.000Z",
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": "OK",
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "A constructed EventTarget can be used as expected",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "A constructed EventTarget implements dispatch correctly",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "EventTarget can be subclassed",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "consoleLog": [],
+  "pageErrors": []
+}

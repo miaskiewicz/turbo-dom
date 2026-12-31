@@ -1,0 +1,60 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/events/EventTarget-constructible.any.worker.html",
+  "slug": "dom-events-eventtarget-constructible-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/events/EventTarget-constructible.any.js",
+    "variant": "EventTarget-constructible.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/events/EventTarget-constructible.any.js",
+  "sourceGitBlob": "4125d23f0c965066c91d95c9ba83ac711fdabbc3",
+  "sourceSha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e",
+  "hostNeeds": [
+    "ES2022 worker global with constructible `new EventTarget()` and CustomEvent",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "EventTarget subclassing preserves the dispatch contract across add/remove/dispatch"
+  ],
+  "testAssertions": [
+    "Three test rows cover: counting dispatches after add/remove, event.target/currentTarget/composedPath lifecycle in a once:true listener, and subclassing with sugar methods"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/EventTarget-constructible.any.js",
+      "resource": "wpt-resources/dom/events/EventTarget-constructible.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "4125d23f0c965066c91d95c9ba83ac711fdabbc3",
+      "sha256": "f345e70db0bfcfe8a6a5e0ba4251ad55c79ce6955998991243d6e3277b80ae0e"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/events/EventTarget-addEventListener.any.worker.html",
+  "slug": "dom-events-eventtarget-addeventlistener-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/events/EventTarget-addEventListener.any.js",
+    "variant": "EventTarget-addEventListener.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/events/EventTarget-addEventListener.any.js",
+  "sourceGitBlob": "e22da4aff850a2f0042c5ecda4c844cc1852f2ec",
+  "sourceSha256": "7045782f35952ce90ee537a23a8e19b8623c03c2e42714c2097102b2a029783e",
+  "hostNeeds": [
+    "ES2022 worker global with constructible `new EventTarget()`",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "addEventListener tolerates null-listener invocations in all three flag forms"
+  ],
+  "testAssertions": [
+    "addEventListener('x', null, flag) returns undefined for flag \u2208 {false, true, absent}"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/EventTarget-addEventListener.any.js",
+      "resource": "wpt-resources/dom/events/EventTarget-addEventListener.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "e22da4aff850a2f0042c5ecda4c844cc1852f2ec",
+      "sha256": "7045782f35952ce90ee537a23a8e19b8623c03c2e42714c2097102b2a029783e"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

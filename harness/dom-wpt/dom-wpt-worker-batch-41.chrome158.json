@@ -1,0 +1,2304 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT Worker-lane batch 41: 8 URLs (positions 9-16 of PLAN.json.unselectedAfterThisPlan.worker, skipped by batch 35). Harness + per-row status scraped from testharness-rendered #summary + table#results against a real dedicated worker loading each pinned source.",
+  "urls": [
+    "/dom/events/Event-isTrusted.any.worker.html",
+    "/dom/events/EventTarget-add-remove-listener.any.worker.html",
+    "/dom/events/EventTarget-addEventListener.any.worker.html",
+    "/dom/events/EventTarget-constructible.any.worker.html",
+    "/dom/events/EventTarget-removeEventListener.any.worker.html",
+    "/dom/events/event-global.worker.html",
+    "/dom/idlharness.serviceworker.any.worker.html",
+    "/dom/idlharness.sharedworker.any.worker.html"
+  ],
+  "observations": {
+    "/dom/events/Event-isTrusted.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Event-isTrusted",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/EventTarget-add-remove-listener.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Removing an event listener without explicit capture arg should succeed",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/EventTarget-addEventListener.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Adding a null event listener should succeed",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/EventTarget-constructible.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "A constructed EventTarget can be used as expected",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "A constructed EventTarget implements dispatch correctly",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget can be subclassed",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/EventTarget-removeEventListener.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "removing a null event listener should succeed",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/event-global.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "There's no self.event (that's why we call it window.event) in workers",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/idlharness.serviceworker.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "idl_test setup",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "idl_test validation",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window: original interface defined",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Document: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Element: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Document[2]: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window[2]: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes NonElementParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment includes NonElementParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes DocumentOrShadowRoot: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ShadowRoot includes DocumentOrShadowRoot: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes NonDocumentTypeChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData includes NonDocumentTypeChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentType includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes Slottable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Text includes Slottable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes XPathEvaluatorBase: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathEvaluator includes XPathEvaluatorBase: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes ElementContentEditable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes HTMLOrSVGOrMathMLElement: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowOrWorkerGlobalScope: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes AnimationFrameProvider: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowSessionStorage: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowLocalStorage: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute target",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute srcElement",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute currentTarget",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation composedPath()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant NONE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant NONE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant CAPTURING_PHASE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant CAPTURING_PHASE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant AT_TARGET on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant AT_TARGET on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant BUBBLING_PHASE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant BUBBLING_PHASE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute eventPhase",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation stopPropagation()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute cancelBubble",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation stopImmediatePropagation()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute bubbles",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute cancelable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute returnValue",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation preventDefault()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute defaultPrevented",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute composed",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute timeStamp",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation initEvent(DOMString, optional boolean, optional boolean)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event must be primary interface of new Event(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new Event(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"type\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"target\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"srcElement\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"currentTarget\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"composedPath()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"NONE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"CAPTURING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"AT_TARGET\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"BUBBLING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"eventPhase\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"stopPropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"cancelBubble\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"stopImmediatePropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"bubbles\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"cancelable\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"returnValue\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"preventDefault()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"defaultPrevented\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"composed\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must have own property \"isTrusted\"",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"timeStamp\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"initEvent(DOMString, optional boolean, optional boolean)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: calling initEvent(DOMString, optional boolean, optional boolean) on new Event(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: attribute detail",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: operation initCustomEvent(DOMString, optional boolean, optional boolean, optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent must be primary interface of new CustomEvent(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new CustomEvent(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: new CustomEvent(\"foo\") must inherit property \"detail\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: new CustomEvent(\"foo\") must inherit property \"initCustomEvent(DOMString, optional boolean, optional boolean, optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: calling initCustomEvent(DOMString, optional boolean, optional boolean, optional any) on new CustomEvent(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"type\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"target\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"srcElement\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"currentTarget\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"composedPath()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"NONE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"CAPTURING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"AT_TARGET\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"BUBBLING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"eventPhase\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"stopPropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"cancelBubble\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"stopImmediatePropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"bubbles\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"cancelable\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"returnValue\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"preventDefault()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"defaultPrevented\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"composed\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must have own property \"isTrusted\"",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"timeStamp\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"initEvent(DOMString, optional boolean, optional boolean)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: calling initEvent(DOMString, optional boolean, optional boolean) on new CustomEvent(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation dispatchEvent(Event)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget must be primary interface of new EventTarget()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new EventTarget()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"dispatchEvent(Event)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling dispatchEvent(Event) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventListener interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: attribute signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: operation abort(optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController must be primary interface of new AbortController()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new AbortController()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: new AbortController() must inherit property \"signal\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: new AbortController() must inherit property \"abort(optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: calling abort(optional any) on new AbortController() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation abort(optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation timeout(unsigned long long)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute aborted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute reason",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation throwIfAborted()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute onabort",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal must be primary interface of new AbortController().signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new AbortController().signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"abort(optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling abort(optional any) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"timeout(unsigned long long)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling timeout(unsigned long long) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"any(sequence<AbortSignal>)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling any(sequence<AbortSignal>) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"aborted\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"reason\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"throwIfAborted()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"onabort\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"dispatchEvent(Event)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling dispatchEvent(Event) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeList interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLCollection interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "MutationObserver interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "MutationRecord interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Node interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XMLDocument interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DOMImplementation interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentType interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ShadowRoot interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NamedNodeMap interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Attr interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Text interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CDATASection interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ProcessingInstruction interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Comment interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbstractRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "StaticRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Range interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeIterator interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "TreeWalker interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DOMTokenList interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathResult interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathExpression interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathNSResolver interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathEvaluator interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XSLTProcessor interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/idlharness.sharedworker.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "idl_test setup",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "idl_test validation",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window: original interface defined",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Document: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Element: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Document[2]: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Partial interface Window[2]: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes NonElementParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment includes NonElementParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes DocumentOrShadowRoot: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ShadowRoot includes DocumentOrShadowRoot: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes ParentNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes NonDocumentTypeChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData includes NonDocumentTypeChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentType includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData includes ChildNode: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element includes Slottable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Text includes Slottable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes XPathEvaluatorBase: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathEvaluator includes XPathEvaluatorBase: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes ElementContentEditable: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLElement includes HTMLOrSVGOrMathMLElement: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes GlobalEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowEventHandlers: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowOrWorkerGlobalScope: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes AnimationFrameProvider: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowSessionStorage: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Window includes WindowLocalStorage: member names are unique",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute target",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute srcElement",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute currentTarget",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation composedPath()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant NONE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant NONE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant CAPTURING_PHASE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant CAPTURING_PHASE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant AT_TARGET on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant AT_TARGET on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant BUBBLING_PHASE on interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: constant BUBBLING_PHASE on interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute eventPhase",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation stopPropagation()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute cancelBubble",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation stopImmediatePropagation()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute bubbles",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute cancelable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute returnValue",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation preventDefault()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute defaultPrevented",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute composed",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: attribute timeStamp",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: operation initEvent(DOMString, optional boolean, optional boolean)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event must be primary interface of new Event(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new Event(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"type\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"target\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"srcElement\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"currentTarget\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"composedPath()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"NONE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"CAPTURING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"AT_TARGET\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"BUBBLING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"eventPhase\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"stopPropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"cancelBubble\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"stopImmediatePropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"bubbles\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"cancelable\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"returnValue\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"preventDefault()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"defaultPrevented\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"composed\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must have own property \"isTrusted\"",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"timeStamp\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new Event(\"foo\") must inherit property \"initEvent(DOMString, optional boolean, optional boolean)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: calling initEvent(DOMString, optional boolean, optional boolean) on new Event(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: attribute detail",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: operation initCustomEvent(DOMString, optional boolean, optional boolean, optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent must be primary interface of new CustomEvent(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new CustomEvent(\"foo\")",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: new CustomEvent(\"foo\") must inherit property \"detail\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: new CustomEvent(\"foo\") must inherit property \"initCustomEvent(DOMString, optional boolean, optional boolean, optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CustomEvent interface: calling initCustomEvent(DOMString, optional boolean, optional boolean, optional any) on new CustomEvent(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"type\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"target\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"srcElement\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"currentTarget\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"composedPath()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"NONE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"CAPTURING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"AT_TARGET\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"BUBBLING_PHASE\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"eventPhase\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"stopPropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"cancelBubble\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"stopImmediatePropagation()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"bubbles\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"cancelable\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"returnValue\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"preventDefault()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"defaultPrevented\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"composed\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must have own property \"isTrusted\"",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"timeStamp\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: new CustomEvent(\"foo\") must inherit property \"initEvent(DOMString, optional boolean, optional boolean)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Event interface: calling initEvent(DOMString, optional boolean, optional boolean) on new CustomEvent(\"foo\") with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: operation dispatchEvent(Event)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget must be primary interface of new EventTarget()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new EventTarget()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new EventTarget() must inherit property \"dispatchEvent(Event)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling dispatchEvent(Event) on new EventTarget() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventListener interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: attribute signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: operation abort(optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController must be primary interface of new AbortController()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new AbortController()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: new AbortController() must inherit property \"signal\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: new AbortController() must inherit property \"abort(optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortController interface: calling abort(optional any) on new AbortController() with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface object length",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface object name",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object's \"constructor\" property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: existence and properties of interface prototype object's @@unscopables property",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation abort(optional any)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation timeout(unsigned long long)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation any(sequence<AbortSignal>)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute aborted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute reason",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: operation throwIfAborted()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: attribute onabort",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal must be primary interface of new AbortController().signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Stringification of new AbortController().signal",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"abort(optional any)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling abort(optional any) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"timeout(unsigned long long)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling timeout(unsigned long long) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"any(sequence<AbortSignal>)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: calling any(sequence<AbortSignal>) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"aborted\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"reason\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"throwIfAborted()\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbortSignal interface: new AbortController().signal must inherit property \"onabort\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling addEventListener(DOMString, EventListener?, optional (AddEventListenerOptions or boolean)) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean))\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling removeEventListener(DOMString, EventListener?, optional (EventListenerOptions or boolean)) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: new AbortController().signal must inherit property \"dispatchEvent(Event)\" with the proper type",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "EventTarget interface: calling dispatchEvent(Event) on new AbortController().signal with too few arguments must throw TypeError",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeList interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "HTMLCollection interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "MutationObserver interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "MutationRecord interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Node interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Document interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XMLDocument interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DOMImplementation interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentType interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DocumentFragment interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ShadowRoot interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Element interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NamedNodeMap interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Attr interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CharacterData interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Text interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "CDATASection interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "ProcessingInstruction interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Comment interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "AbstractRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "StaticRange interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Range interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeIterator interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "TreeWalker interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "DOMTokenList interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathResult interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathExpression interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathNSResolver interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XPathEvaluator interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "XSLTProcessor interface: existence and properties of interface object",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    }
+  }
+}
