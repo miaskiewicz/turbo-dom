@@ -1,0 +1,56 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-35.selection.v1",
+  "url": "/dom/observable/tentative/observable-takeUntil.any.worker.html",
+  "slug": "dom-observable-tentative-observable-takeuntil-any-worker",
+  "wave": 4,
+  "batch": 35,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/observable/tentative/observable-takeUntil.any.js",
+    "variant": "observable-takeUntil.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/observable/tentative/observable-takeUntil.any.js",
+  "sourceGitBlob": "c71f92e276a0f0bb6fbc1753eaad2a1bc21f92d3",
+  "sourceSha256": "eda6ea28dd0c00f80a356e72f52fac7f643ce5ed1793f128478e5f112fb7a5b6",
+  "hostNeeds": [
+    "ES2022 global scope",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "setTimeout-driven async_test step_timeout scheduler"
+  ],
+  "resources": [
+    {
+      "literal": "dom/observable/tentative/observable-takeUntil.any.js",
+      "resource": "wpt-resources/dom/observable/tentative/observable-takeUntil.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "c71f92e276a0f0bb6fbc1753eaad2a1bc21f92d3",
+      "sha256": "eda6ea28dd0c00f80a356e72f52fac7f643ce5ed1793f128478e5f112fb7a5b6"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

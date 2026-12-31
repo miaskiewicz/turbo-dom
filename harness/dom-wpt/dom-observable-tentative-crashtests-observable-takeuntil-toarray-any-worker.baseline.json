@@ -1,0 +1,58 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-35.baseline.v1",
+  "url": "/dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.worker.html",
+  "slug": "dom-observable-tentative-crashtests-observable-takeuntil-toarray-any-worker",
+  "wave": 4,
+  "batch": 35,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Batch 35 Worker lane: runWorkerLaneFromResource('dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.js') executes the pinned .any.js body inside a Node worker_threads Worker with the shim's testharness surface on self. Observed 0/1 subtests PASS; 1 FAIL (self.Observable is not a global of Node's worker_threads host, so the Observable-backed subtests throw at construction).",
+      "subtests": [
+        {
+          "name": "takeUntil correctly passes error on inner observable to outer observables",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  }
+}
