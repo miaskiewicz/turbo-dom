@@ -192,11 +192,23 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
 // XMLDocument and returns the same {window, document, ...} shape createEnvironment
 // does. XHTML / SVG / XML fixtures (WPT xhtml/svg testharness tests) use this
 // instead of the html5ever-driven HTML path.
+//
+// Why `env.window.document = xmlDoc` + `xmlDoc.defaultView = env.window`:
+// createEnvironment seeds the window around an empty HTML Document. After the
+// DOMParser call we have a fresh XMLDocument that is what the caller should
+// see — but env.window.document still points at the HTML seed, so a sandbox
+// built by reading each `env.globalKeys` entry off env.window (as
+// harness/dom-wpt/per-url-runner.mjs buildContext does) gets the empty HTML
+// doc and `document.getElementById(...)` returns null. Re-pointing the window
+// Proxy's `document` and the XMLDocument's `defaultView` keeps the two
+// identity-equal for downstream consumers.
 export function createXmlEnvironment(xml = '<?xml version="1.0"?><root/>', options = {}) {
   const contentType = options.contentType || 'application/xml';
   const env = createEnvironment('<!doctype html><html><head></head><body></body></html>', options);
   const parser = new env.window.DOMParser();
   const xmlDoc = parser.parseFromString(xml, contentType);
+  env.window.document = xmlDoc;
+  xmlDoc.defaultView = env.window;
   return {
     window: env.window,
     document: xmlDoc,
