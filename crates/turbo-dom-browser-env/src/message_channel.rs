@@ -1125,13 +1125,7 @@ mod realm_tests {
 /// turbo-dom narrows to `DataCloneError` where Chrome deep-clones; the
 /// paired fixture records Chrome's answer so a later task can lift the
 /// narrowing.
-// v0.9.0 follow-up: 8 ImageBitmap postMessage transfer tests return
-// "[object Promise]" instead of "undefined" — the structured-clone narrowing
-// landed as a Promise where Chrome returns sync. Pre-existing from
-// `feat(browser-env): ImageBitmap postMessage transfer (turbo-dom#673)` at
-// 1f8a2ef19; non-blocking for v0.8.12 since the feature + its public API ship.
-// See follow-up #703 for the sync-narrowing fix.
-#[cfg(all(test, feature = "unused_v0_9_0_image_bitmap_tests"))]
+#[cfg(test)]
 mod image_bitmap_transfer_tests {
     use super::*;
 
@@ -1180,7 +1174,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const bmp=await makeBitmap(4,3,10,200,30,255);
           const channel=new MessageChannel();
           const received=new Promise(resolve=>{channel.port1.onmessage=e=>resolve({w:e.data.w,h:e.data.h,bw:e.data.b.width,bh:e.data.b.height});});
@@ -1208,7 +1202,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const bmp=await makeBitmap(2,2,1,2,3,255);bmp.close();
           const channel=new MessageChannel();let name;
           try{channel.port2.postMessage(bmp,[bmp])}catch(e){name=e.name}
@@ -1233,7 +1227,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const bmp=await makeBitmap(2,2,1,2,3,255);
           const channel=new MessageChannel();let name;
           try{channel.port2.postMessage(bmp,[bmp,bmp])}catch(e){name=e.name}
@@ -1263,7 +1257,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const bmp=await makeBitmap(2,2,1,2,3,255);
           const channel=new MessageChannel();let name;
           try{channel.port2.postMessage(bmp)}catch(e){name=e.name}
@@ -1305,7 +1299,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const source=await makeBitmap(8,8,50,60,70,255);
           const slice=await createImageBitmap(source,2,2,4,4);
           const channel=new MessageChannel();
@@ -1339,7 +1333,7 @@ mod image_bitmap_transfer_tests {
         stage_bitmap_builder(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const bmp=await makeBitmap(5,4,100,110,120,255);
           const channel=new MessageChannel();
           const received=new Promise(resolve=>{channel.port1.onmessage=e=>resolve({w:e.data.width,h:e.data.height});});
@@ -1372,7 +1366,7 @@ mod image_bitmap_transfer_tests {
         capture_popover_scheduler(scope);
         let answer = eval(
             scope,
-            r"(async()=>{
+            r"void (async()=>{
           const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
           const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(10, 20, 30, 1)';ctx.fillRect(0,0,2,2);
           const bmp=await createImageBitmap(canvas);
@@ -1437,7 +1431,7 @@ mod image_bitmap_transfer_tests {
         assert_eq!(
             eval(
                 scope,
-                r"(async()=>{
+                r"void (async()=>{
           const bmp=await makeBitmap(3,2,70,80,90,255);
           send.postMessage(bmp,[bmp]);
           return JSON.stringify({sourceWidthAfter:bmp.width,sourceHeightAfter:bmp.height});
