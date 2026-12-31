@@ -1,0 +1,28 @@
+{
+  "schema": "dom-wpt/chrome/1",
+  "slug": "dom-events-event-global-is-still-set-when-reporting-exception-onerror",
+  "url": "/dom/events/event-global-is-still-set-when-reporting-exception-onerror.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executable": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "pinOracleProbes": "scripts/agent/chrome-oracle-probes.json",
+    "pinnedMetadata": "scripts/agent/chrome-oracle-pin.json"
+  },
+  "wptserveBindingProvisioned": false,
+  "status": "PASS",
+  "note": "Captured via scripts/dom-wpt-batch-09-chrome-control.mjs over the sealed wpt-resources/ tree served from a single-origin localhost HTTP server, run through scripts/agent/record-chrome-control.sh. The probe arms an add_completion_callback and resolves on testharness completion.",
+  "subtests": [
+    {
+      "name": "window.onerror handler restores window.event after it reports an exception",
+      "status": 0,
+      "message": null
+    }
+  ],
+  "harnessStatus": {
+    "status": 0,
+    "message": null
+  },
+  "probe": "scripts/dom-wpt-batch-09-chrome-control.mjs"
+}

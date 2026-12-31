@@ -1,0 +1,53 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-eventlistener-incumbent-global-2.sub",
+  "url": "/dom/events/EventListener-incumbent-global-2.sub.html",
+  "sourceFile": "dom/events/EventListener-incumbent-global-2.sub.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks",
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "metaHarness": null,
+  "needs": [
+    "same wptserve multi-origin provisioning as -1.sub.html",
+    "a cross-realm Function object as the listener (`frames[0].getTheListener()`)"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/EventListener-incumbent-global-2.sub.html",
+      "sha256": "adfe7f7179351926f3bbc779d4871686a8ce8df1d5cf2595aa2c1849ae3d7b14",
+      "gitBlob": "4433c098d75c58c1c6cec4d4613d43a17c566d01",
+      "bytes": 615
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/EventListener-incumbent-global-subframe-2.sub.html",
+      "sha256": "f052fd6ff7c6d1c5897c26c4e3dfc939d6fb2b749d3f0bd73a7dc5f63bee8f44",
+      "gitBlob": "9c7235e2ad435885c9bff4c18eb7c6e2d9d77529",
+      "bytes": 475
+    },
+    {
+      "path": "dom/events/EventListener-incumbent-global-subsubframe.sub.html",
+      "sha256": "11d4495492a01ef82e8067afc9e77e00d5eff2eea92f9a790a206a04869e6665",
+      "gitBlob": "dd683f6f65f89f097ca70594e4a02c2027fdb66b",
+      "bytes": 489
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": true,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md"
+}

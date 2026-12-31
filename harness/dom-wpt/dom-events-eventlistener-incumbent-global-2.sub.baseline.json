@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-eventlistener-incumbent-global-2.sub",
+  "url": "/dom/events/EventListener-incumbent-global-2.sub.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "adfe7f7179351926f3bbc779d4871686a8ce8df1d5cf2595aa2c1849ae3d7b14",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same as -1.sub.html."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    }
+  }
+}

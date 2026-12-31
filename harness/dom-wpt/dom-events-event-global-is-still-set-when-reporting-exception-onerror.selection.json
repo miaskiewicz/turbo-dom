@@ -1,0 +1,49 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-event-global-is-still-set-when-reporting-exception-onerror",
+  "url": "/dom/events/event-global-is-still-set-when-reporting-exception-onerror.html",
+  "sourceFile": "dom/events/event-global-is-still-set-when-reporting-exception-onerror.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks",
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "metaHarness": null,
+  "needs": [
+    "two iframes, each a distinct realm",
+    "`new frames[0].Function(...)` constructs Function objects IN frame 0's realm",
+    "synchronous ErrorEvent dispatch triggering top window.onerror, which (as a frames[0].Function) runs in frame 0's realm and throws, which triggers top.frames[0].onerror (a frames[1].Function)",
+    "window.event is PER-REALM across re-entrant onerror calls"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/event-global-is-still-set-when-reporting-exception-onerror.html",
+      "sha256": "7cdcf30dc08dbb86172479e7cf9dc6b4087636aade61a23aad56a62b2ded9e48",
+      "gitBlob": "ceaac4fe2b2408e3ac06ab5191fee8f1573294e6",
+      "bytes": 1721
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/resources/empty-document.html",
+      "sha256": "46b12f16295ca1e336720f37f5873dbb616002ca0d860c0e8a08aa912dc4b2d2",
+      "gitBlob": "b9cd130a07f77ee1a54f4bf54df54dc126fec1ee",
+      "bytes": 46
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md"
+}

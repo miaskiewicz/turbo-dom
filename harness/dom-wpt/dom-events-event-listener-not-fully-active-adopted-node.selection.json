@@ -1,0 +1,55 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-event-listener-not-fully-active-adopted-node",
+  "url": "/dom/events/event-listener-not-fully-active-adopted-node.html",
+  "sourceFile": "dom/events/event-listener-not-fully-active-adopted-node.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks",
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "metaHarness": null,
+  "needs": [
+    "distinct iframe realm (addSrcFrame -> resources/not-fully-active-frame.html) that creates frameAPI.createElement, frameAPI.createEventTarget",
+    "iframe removal must mark its Document as NOT fully active",
+    "adoption retains the element's CREATION realm separate from its OWNER document",
+    "event dispatch must consult the OWNER document's global fully-active state (per dom.spec.whatwg.org#concept-event-listener-inner-invoke and whatwg/dom#1084)"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/event-listener-not-fully-active-adopted-node.html",
+      "sha256": "90cc8ea5fca278b9e8912038193e8e8f62e26bdd57bf5f61bea75318b81288c8",
+      "gitBlob": "0e5642f2e6a3eb267a4b8ad7e486578ed6ed03d9",
+      "bytes": 5155
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/resources/not-fully-active-helpers.js",
+      "sha256": "6576255280fe3743aae996e592ed96ef123dabf7caed74a64d44d7f16fdaf3e0",
+      "gitBlob": "820fa01a8afcbaeec11293fb6dda4fff2a093554",
+      "bytes": 1205
+    },
+    {
+      "path": "dom/events/resources/not-fully-active-frame.html",
+      "sha256": "4154d6b2fb93fdf036e2e0d6ece4d0b4b5b3d75d4117bbc012178d81d66858b2",
+      "gitBlob": "526bc935310eb860e559ec85aea92fca31b0c830",
+      "bytes": 619
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md"
+}
