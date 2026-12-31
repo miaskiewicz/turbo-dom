@@ -1,0 +1,66 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-37.chrome.v1",
+  "url": "/dom/observable/tentative/observable-flatMap.any.worker.html",
+  "slug": "dom-observable-tentative-observable-flatmap-any-worker",
+  "wave": 4,
+  "batch": 37,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "probe": "scripts/dom-wpt-worker-batch-37-chrome-control.mjs",
+  "recordedAt": "2026-12-31T00:00:00.000Z",
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": "OK",
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "flatMap(): Flattens simple source Observable properly",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): Returned Observable passes through source Observable errors",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): result Observable does not complete until source and inner Observables all complete",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "consoleLog": [],
+  "pageErrors": []
+}

@@ -1,0 +1,96 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-37.chrome.v1",
+  "url": "/dom/observable/tentative/observable-inspect.any.worker.html",
+  "slug": "dom-observable-tentative-observable-inspect-any-worker",
+  "wave": 4,
+  "batch": 37,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "probe": "scripts/dom-wpt-worker-batch-37-chrome-control.mjs",
+  "recordedAt": "2026-12-31T00:00:00.000Z",
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": "OK",
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "inspect(): Provides a pre-subscription subscribe callback",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): ObserverCallback passed in",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "consoleLog": [],
+  "pageErrors": []
+}

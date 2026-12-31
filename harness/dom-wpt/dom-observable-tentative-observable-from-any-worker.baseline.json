@@ -1,0 +1,535 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-37.baseline.v1",
+  "url": "/dom/observable/tentative/observable-from.any.worker.html",
+  "slug": "dom-observable-tentative-observable-from-any-worker",
+  "wave": 4,
+  "batch": 37,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Pilot Worker lane: runWorkerLaneFromResource('dom/observable/tentative/observable-from.any.js') executes the pinned .any.js body inside a Node worker_threads Worker with the shim's testharness surface on self. The WHATWG Observable host surface (`Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async plumbing) is not exposed by Node 24's ES2022 Worker global, so every observable subtest settles FAIL with 'Observable is not defined' (or related ReferenceErrors); the baseline pins each one row-for-row so a later host surface addition flips them individually without masking regressions.",
+      "subtests": [
+        {
+          "name": "from(): Observable.from() is a function",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Failed conversions",
+          "status": "FAIL",
+          "message": "Number cannot convert to an Observable: wrong error type: ReferenceError"
+        },
+        {
+          "name": "from(): Given an observable, it returns that exact observable",
+          "status": "FAIL",
+          "message": "target.when is not a function"
+        },
+        {
+          "name": "from(): Given an array",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Iterable converts to Observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (one observable)",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable",
+          "status": "FAIL",
+          "message": "expected true, got false"
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable AFTER SUBSCRIBE throws",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] returns null AFTER SUBSCRIBE throws",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] is not cached",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (many observables)",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): [Symbol.iterator] next() throws error",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Observable that implements @@iterator protocol gets converted as an Observable, not iterator",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Promise that implements @@iterator protocol gets converted as an iterable, not Promise",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Rethrows the error when Converting an object whose @@iterator method *getter* throws an error",
+          "status": "FAIL",
+          "message": "expected {} but got {}"
+        },
+        {
+          "name": "from(): Async iterable protocol null, converts as iterator",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Sync iterable multiple in-flight subscriptions",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Errors thrown in Symbol.asyncIterator() are propagated synchronously",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Aborting sync iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Sync iterable: `Iterator#return()` must return an Object, or an error is thrown",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Generator finally block runs when subscription is aborted",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Generator finally block run when Observable completes",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Generator finally block run when Observable errors",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Sync iterable: error thrown from IteratorRecord#return() can be synchronously caught",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Subscribing to an iterable Observable with an aborted signal does not call next()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): When iterable conversion aborts the subscription, next() is never called",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Abort after complete does NOT call IteratorRecord#return()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Invalid async iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Invalid iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "from(): Converts Promise to Observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Converts rejected Promise to Observable. No `unhandledrejection` event when error is handled by subscription",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "from(): Rejections not handled by subscription are reported to the global, and still not sent as an unhandledrejection event",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "from(): Promise whose [Symbol.iterator] returns null converts as Promise",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Asynchronous iterable multiple in-flight subscriptions",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Asynchronous generator conversion: can only be used once",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Promise-wrapping semantics of IteratorResult interface",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() GETTER are propagated in a microtask",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() are propagated in a microtask",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Aborting async iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Async iterable: `Iterator#return()` must return an Object, or a Promise rejects asynchronously",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion, with synchronous iterable fallback",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Async generator finally block run when subscription is aborted",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Async generator finally block runs when Observable completes",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Async generator finally block run when Observable errors",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Async iterable: error thrown from IteratorRecord#return() is wrapped in rejected Promise",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "from(): Aborting an async iterable subscription stops subsequent next() calls, but old next() Promise reactions are web-observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "No error is reported when aborting a subscription to a sync iterator that has no `return()` implementation",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "FAIL",
+      "reason": "47/48 testharness subtests PASS on Chrome 158.0.8127.88; Chrome itself reports one failing subtest at this WPT revision \u2014 pinned here so turbo-dom cannot silently flip it against a different oracle environment",
+      "subtests": [
+        {
+          "name": "from(): Observable.from() is a function",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Failed conversions",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Given an observable, it returns that exact observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Given an array",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Iterable converts to Observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (one observable)",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable AFTER SUBSCRIBE throws",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] returns null AFTER SUBSCRIBE throws",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] is not cached",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (many observables)",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): [Symbol.iterator] next() throws error",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Converts Promise to Observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Converts rejected Promise to Observable. No `unhandledrejection` event when error is handled by subscription",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Rejections not handled by subscription are reported to the global, and still not sent as an unhandledrejection event",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Observable that implements @@iterator protocol gets converted as an Observable, not iterator",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Promise that implements @@iterator protocol gets converted as an iterable, not Promise",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Promise whose [Symbol.iterator] returns null converts as Promise",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Rethrows the error when Converting an object whose @@iterator method *getter* throws an error",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async iterable protocol null, converts as iterator",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Asynchronous iterable multiple in-flight subscriptions",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Sync iterable multiple in-flight subscriptions",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Asynchronous generator conversion: can only be used once",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Promise-wrapping semantics of IteratorResult interface",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Errors thrown in Symbol.asyncIterator() are propagated synchronously",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() GETTER are propagated in a microtask",
+          "status": "FAIL",
+          "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"Error: next error\"] length 1    at Test.<anonymous> (http://127.0.0.1:58604/dom/observable/tentative/observable-from.any.js:888:3)\n    at Test.step (http://127.0.0.1:58604/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58604/resources/testharness.js:738:36\n    at new Promise (<anonymous>)\n    at http://127.0.0.1:58604/resources/testharness.js:737:20"
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() are propagated in a microtask",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Aborting sync iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Aborting async iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Sync iterable: `Iterator#return()` must return an Object, or an error is thrown",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async iterable: `Iterator#return()` must return an Object, or a Promise rejects asynchronously",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion, with synchronous iterable fallback",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Generator finally block runs when subscription is aborted",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Generator finally block run when Observable completes",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Generator finally block run when Observable errors",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async generator finally block run when subscription is aborted",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async generator finally block runs when Observable completes",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async generator finally block run when Observable errors",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Sync iterable: error thrown from IteratorRecord#return() can be synchronously caught",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Async iterable: error thrown from IteratorRecord#return() is wrapped in rejected Promise",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Subscribing to an iterable Observable with an aborted signal does not call next()",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): When iterable conversion aborts the subscription, next() is never called",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Aborting an async iterable subscription stops subsequent next() calls, but old next() Promise reactions are web-observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "from(): Abort after complete does NOT call IteratorRecord#return()",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "Invalid async iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "Invalid iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "No error is reported when aborting a subscription to a sync iterator that has no `return()` implementation",
+          "status": "PASS",
+          "message": null
+        }
+      ]
+    }
+  }
+}

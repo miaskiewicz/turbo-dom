@@ -1,0 +1,115 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-37.baseline.v1",
+  "url": "/dom/observable/tentative/observable-filter.any.worker.html",
+  "slug": "dom-observable-tentative-observable-filter-any-worker",
+  "wave": 4,
+  "batch": 37,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Pilot Worker lane: runWorkerLaneFromResource('dom/observable/tentative/observable-filter.any.js') executes the pinned .any.js body inside a Node worker_threads Worker with the shim's testharness surface on self. The WHATWG Observable host surface (`Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async plumbing) is not exposed by Node 24's ES2022 Worker global, so every observable subtest settles FAIL with 'Observable is not defined' (or related ReferenceErrors); the baseline pins each one row-for-row so a later host surface addition flips them individually without masking regressions.",
+      "subtests": [
+        {
+          "name": "filter(): Returned Observable filters out results based on predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "filter(): Passes complete() through from source Observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "filter(): Passes error() through from source Observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "filter(): Index is passed correctly to predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "6/6 testharness subtests PASS on Chrome 158.0.8127.88",
+      "subtests": [
+        {
+          "name": "filter(): Returned Observable filters out results based on predicate",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "filter(): Passes complete() through from source Observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "filter(): Passes error() through from source Observable",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+          "status": "PASS",
+          "message": null
+        },
+        {
+          "name": "filter(): Index is passed correctly to predicate",
+          "status": "PASS",
+          "message": null
+        }
+      ]
+    }
+  }
+}

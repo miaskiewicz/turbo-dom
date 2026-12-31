@@ -1,0 +1,48 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-37.selection.v1",
+  "url": "/dom/observable/tentative/observable-flatMap.any.worker.html",
+  "slug": "dom-observable-tentative-observable-flatmap-any-worker",
+  "wave": 4,
+  "batch": 37,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/observable/tentative/observable-flatMap.any.js",
+    "variant": "observable-flatMap.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/observable/tentative/observable-flatMap.any.js",
+  "sourceGitBlob": "7cbfa6cb604393f5e716cb75fcab5a581983a11e",
+  "sourceSha256": "50f851b069dedfd0b94b2e77108cf6350d3b6b9d5a137ad86f1a9b66d8820edc",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/observable/tentative/observable-flatMap.any.js",
+  "hostNeeds": [
+    "ES2022 Worker global scope",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "WHATWG Observable host surface: `Observable` constructor, `subscribe`, `Observable.from`, operator bodies (filter / finally / find / first / flatMap / forEach / inspect)",
+    "setTimeout-driven async_test step_timeout scheduler"
+  ],
+  "resources": [
+    {
+      "path": "dom/observable/tentative/observable-flatMap.any.js",
+      "literal": "dom/observable/tentative/observable-flatMap.any.js",
+      "resource": "wpt-resources/dom/observable/tentative/observable-flatMap.any.js",
+      "gitBlob": "7cbfa6cb604393f5e716cb75fcab5a581983a11e",
+      "sha256": "50f851b069dedfd0b94b2e77108cf6350d3b6b9d5a137ad86f1a9b66d8820edc"
+    },
+    {
+      "path": "resources/testharness.js",
+      "literal": "resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "literal": "resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
