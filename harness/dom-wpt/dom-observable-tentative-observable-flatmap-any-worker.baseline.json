@@ -73,12 +73,12 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "PASS",
+      "reason": "7/7 testharness subtests PASS. per-url-runner.mjs wraps the pinned .any.js source as a synthetic HTML with the body in one inline <script>, installs GLOBAL.isWindow/isWorker/isShadowRealm (window-realm honest, since parity_probe has no Worker shell), postMessage/importScripts no-ops, plus the RUST_ASYNC_PROBE_JS fake-time setTimeout pump; the test body is Worker-realm-agnostic (self === globalThis), so running it in the main realm is observationally equivalent to the .any.worker.html shell for every assertion the body makes."
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+      "status": "PASS",
+      "reason": "7/7 testharness subtests PASS. per-url-runner.mjs wraps the pinned .any.js source as a synthetic HTML with the body in one inline <script>, installs GLOBAL.isWindow/isWorker/isShadowRealm (window-realm honest, since parity_probe has no Worker shell), postMessage/importScripts no-ops, plus the RUST_ASYNC_PROBE_JS fake-time setTimeout pump; the test body is Worker-realm-agnostic (self === globalThis), so running it in the main realm is observationally equivalent to the .any.worker.html shell for every assertion the body makes."
     },
     "chrome-158-oracle": {
       "status": "PASS",

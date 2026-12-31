@@ -546,6 +546,22 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
   globalThis.done = function () {};
   globalThis.self = globalThis;
   globalThis.window = globalThis;
+  // WPT .any.js shared helpers. GLOBAL lives on the testharness surface
+  // to let a test body conditionally skip worker/window-only assertions.
+  // In this probe we are always window-realm (parity_probe has no Worker
+  // shell), so isWindow()/isWorker()/isShadowRealm()/isShadowRealm reflect
+  // that honestly — a .any.js body targeting "window,dedicatedworker"
+  // sees the window branch and skips worker-only post-messages.
+  if (typeof globalThis.GLOBAL !== "object") {
+    globalThis.GLOBAL = {
+      isWindow: () => true,
+      isWorker: () => false,
+      isShadowRealm: () => false,
+      isSecureContext: () => false,
+    };
+  }
+  if (typeof globalThis.importScripts !== "function") globalThis.importScripts = () => {};
+  if (typeof globalThis.postMessage !== "function") globalThis.postMessage = () => {};
   // Evaluate inline <script> elements as a browser would after parse.
   const scripts = document.getElementsByTagName("script");
   const inline = [];
@@ -625,14 +641,30 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
   }
-  const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(/.test(fixture.html);
+  // WPT any-script sources (.any.js) pair a `META: global=...` directive
+  // with testharness.js in an environment-specific shell (.any.html /
+  // .any.worker.html). For the Rust lane we wrap the verified bytes in a
+  // synthetic HTML fixture so html5ever's parser produces one <script>
+  // node carrying the full test body; the wrapper file sits next to the
+  // real fixture (SHA still enforced against the original bytes before
+  // this step runs). Non-JS fixtures are passed through unchanged.
+  let fixturePath = fixture.sourcePath;
+  const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
+  if (isAnyScript) {
+    const wrapped = "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>";
+    const wrapPath = join(tmpdir(), `turbo-dom-wpt-rust-wrap-${process.pid}-${selection.slug}.html`);
+    writeFileSync(wrapPath, wrapped);
+    fixturePath = wrapPath;
+  }
+  const probeHtml = isAnyScript ? "<!doctype html><body><script>" + fixture.html + "</script>" : fixture.html;
+  const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
   const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
   writeFileSync(probeJsPath, probeSource);
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixturePath], {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },

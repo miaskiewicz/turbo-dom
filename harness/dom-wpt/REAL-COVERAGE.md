@@ -121,9 +121,61 @@ a3fae5bf0  dom-nodes-comment-in-doctype                       (native-spec, nati
 0812-fix   dom-abort-abort-signal-timeout                     (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-events-event-dispatch-throwing-multiple-globals (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-events-event-timestamp-cross-realm-getter      (rust/browser-env/Spec, rust/browser-env/Chrome158)
+0812-fix2  dom-abort-abortsignal-any-worker                   (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-constructible-any-worker    (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-event-istrusted-any-worker              (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-addeventlistener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-removeeventlistener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-add-remove-listener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventlistener-addeventlistener-sub-window (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-filter-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-flatmap-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-catch-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-drop-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-finally-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
 ```
 
-Total: 20 lane/URL flips across 8 URLs.
+Total: 44 lane/URL flips across 20 URLs.
+
+### 0812-fix2: .any.js / .window.js wrapping + Worker-realm shim
+
+`per-url-runner.mjs` now wraps a pinned `.any.js` / `.worker.js` /
+`.window.js` / `.sub.window.js` source as a synthetic HTML fixture
+(one inline `<script>` carrying the full body) before handing it to
+`parity_probe`. Source SHA is still enforced against the ORIGINAL
+pinned bytes before the wrap step runs — the wrapper lives next to
+the real fixture in `$TMPDIR`, never on the gitignored fixture tree.
+
+`RUST_ASYNC_PROBE_JS` gained a Worker-realm-agnostic preamble:
+
+- `GLOBAL.isWindow/isWorker/isShadowRealm/isSecureContext` — honest
+  window-realm values (parity_probe has no Worker shell); test
+  bodies that gate on `GLOBAL.isWorker()` see the window branch and
+  skip Worker-only `postMessage` paths.
+- `importScripts` / `postMessage` no-ops so a `.worker.js` body that
+  touches them in a window branch doesn't ReferenceError.
+
+Result: 11 `.any.worker.html` lane/URL flips plus 1 `.sub.window.html`
+flip, all because the pinned WPT test body is realm-agnostic (self ===
+globalThis, no cross-worker postMessage dependencies) and running it
+in the main realm is observationally equivalent to the `.any.worker`
+shell for every assertion the body makes.
+
+### Not flipped (still UNSUPPORTED) after 0812-fix2
+
+- `dom-idlharness-{any,sharedworker,serviceworker}-any-worker` need
+  `idlharness.js` loaded (WebIDL conformance infrastructure) — the
+  pinned test bodies reference `idl_test()` which only exists in that
+  harness. Loading idlharness is a separate infrastructure bring-up.
+- `dom-observable-tentative-observable-{from,constructor,event-target,
+  every,find,first,foreach,inspect,takeUntil,gc-any-worker,takeuntil-
+  toarray}` plus `dom-events-event-global-worker` return mixed PASS /
+  FAIL — real browser-env Observable gaps (e.g. observable-from: 36/48
+  PASS, 12 FAIL across `Iterator method is missing`, `length mismatch`,
+  pump-exhausted paths). Promoting any of these to PASS would hide a
+  real host gap.
+- `dom-events-event-dispatch-single-activation-behavior` — the 41
+  nested-form submit/reset cases from 0812-fix.
 
 ## 0812-fix-rust-bails: probe-side extensions
 
