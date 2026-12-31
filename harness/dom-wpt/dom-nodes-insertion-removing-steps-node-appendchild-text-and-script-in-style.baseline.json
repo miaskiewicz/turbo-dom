@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 18,
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-text-and-script-in-style.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts live-DOM script-element execution with order against inserted <script>/<iframe>/<style>/mutation-observer siblings. npm + rust runtimes do not execute inserted scripts, instantiate frames, or run DOM-insertion side effects; browser-env needs a full script loader + layout driver. Chrome 158 capture deferred per PLAN (noRuntimeOrChromeCapture=true) until insertion-removing-steps execution lands.",
+      "subtests": []
+    }
+  }
+}
