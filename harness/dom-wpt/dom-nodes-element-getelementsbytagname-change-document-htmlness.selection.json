@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+  "source": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+  "sourceGitBlob": "c41ee2e87713bdd4e8da84f7c4a96f208ff2a0f3",
+  "sourceSha256": "62a1b42dc4fd93a993575a8823f5797b61833977e0428665f03d887c21fa6405",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+  "hostGroups": [
+    "frames-navigation"
+  ],
+  "prerequisites": [
+    "Real same-origin iframe navigation and load, XML document realm, and a top-level document whose getElementsByTagName cache is live after cross-document moves."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess.html",
+      "gitBlob": "c41ee2e87713bdd4e8da84f7c4a96f208ff2a0f3",
+      "sha256": "62a1b42dc4fd93a993575a8823f5797b61833977e0428665f03d887c21fa6405"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "path": "dom/nodes/Element-getElementsByTagName-change-document-HTMLNess-iframe.xml",
+      "gitBlob": "f3f286eafc9c7138f37da2bc8ec3efd25d385e6b",
+      "sha256": "9bd4e7da69e147e60c9d5d9124a0c57ef34363668a3b97e42c618d0756eafb7e"
+    }
+  ]
+}

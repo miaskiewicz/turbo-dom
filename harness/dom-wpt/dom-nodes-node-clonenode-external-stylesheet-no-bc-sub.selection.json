@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html",
+  "source": "dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html",
+  "sourceGitBlob": "bce6074aad3d446234c6dd79e2b1bc4b5104740c",
+  "sourceSha256": "bcdeda5e19c6c205d1058407ba9042e333ee0a0463860ca9d7fd129069cafedb",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html",
+  "hostGroups": [
+    "frames-navigation"
+  ],
+  "prerequisites": [
+    "document.implementation.createHTMLDocument producing a browsing-context-less document whose cloneNode(true) survives an absolute-URL external <link rel=stylesheet>. Regression gate for jsdom/jsdom#2497."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html",
+      "gitBlob": "bce6074aad3d446234c6dd79e2b1bc4b5104740c",
+      "sha256": "bcdeda5e19c6c205d1058407ba9042e333ee0a0463860ca9d7fd129069cafedb"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
