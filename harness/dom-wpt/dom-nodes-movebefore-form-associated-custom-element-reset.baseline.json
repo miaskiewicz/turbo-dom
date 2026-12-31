@@ -1,0 +1,128 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/form-associated-custom-element-reset.html",
+  "laneContract": {
+    "lanes": [
+      "native-spec",
+      "native-chrome-158",
+      "wasm-spec",
+      "wasm-chrome-158"
+    ],
+    "parserSelection": "TURBO_DOM_PARSER environment variable per lane process; lane-runner refuses when not explicit.",
+    "unsupportedPolicy": "FAIL is NEVER relabeled UNSUPPORTED. moveBefore IS implemented by both the native and WASM parser-backed runtimes; no API gap for this URL."
+  },
+  "lanes": {
+    "native-spec": {
+      "parserMode": "native",
+      "conformance": "spec",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "native-chrome-158": {
+      "parserMode": "native",
+      "conformance": "chrome-158",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-spec": {
+      "parserMode": "wasm",
+      "conformance": "spec",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-chrome-158": {
+      "parserMode": "wasm",
+      "conformance": "chrome-158",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    }
+  }
+}

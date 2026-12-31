@@ -1,0 +1,38 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeBinary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "chromeVersion": "158.0.8127.88",
+  "playwrightVersion": "1.64.1-flashwright.12",
+  "url": "/dom/nodes/moveBefore/form-associated-custom-element-reset.html",
+  "subtests": [
+    {
+      "name": "Moving a non-form ID match updates custom control form owners in a document",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    }
+  ],
+  "overall": {
+    "status": 0,
+    "message": null
+  },
+  "consoleErrors": []
+}
