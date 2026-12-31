@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "wpt-batch-04",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "selectionSha256": "c4f2b589f8c845682853f119d2c0efbc9bf3af73bb0ff6a9aebcb44e3bf94e69",
+  "variants": 8,
+  "resources": 12,
+  "origin": {
+    "wave": "v0.8.12 WPT expansion wave 1",
+    "planBatchIndex": 3,
+    "handoffPlan": ".evidence/release-0.8.12/handoff-wpt-expansion-plan/PLAN.json"
+  },
+  "files": {
+    "selection.json": {
+      "sha256": "c4f2b589f8c845682853f119d2c0efbc9bf3af73bb0ff6a9aebcb44e3bf94e69",
+      "bytes": 1198
+    },
+    "resources.json": {
+      "sha256": "a7b3a42703936c99681b760bc8e99ee5b883dc02569b763dc478567f566ee3aa",
+      "bytes": 1337
+    },
+    "WPT-LICENSE.md": {
+      "sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570",
+      "bytes": 1500
+    }
+  }
+}
