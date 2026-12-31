@@ -350,3 +350,85 @@ fn named_frame_0812_retirement_and_index_overflow_do_not_replay_old_names() {
 fn named_frame_adoption_0812_rejects_an_old_owner_with_the_same_generation() {
     check_window_css_0812_control(4, include_str!("window_named_frame_adoption_0812_probe.js"));
 }
+
+/// Chrome 158 WindowProxy indexed getter + `window.length` (miaskiewicz/turbo-dom gap):
+/// `window.frames[i]` / `window[i]` return the i-th document-tree child browsing context's
+/// WindowProxy (same reference as `iframe.contentWindow`), and `window.length` is the count
+/// of iframes in tree order. Tree-order reindexes on insertion / removal.
+#[test]
+fn indexed_frames_track_tree_order_and_length() {
+    crate::browser_env::tests::init_v8();
+    for mode in [DomConformance::Chrome158, DomConformance::Spec] {
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::set_dom_conformance(scope, mode);
+        crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+        assert_eq!(
+            page(
+                scope,
+                r#"
+                  const rows=[];
+                  rows.push(['empty length', window.length===0]);
+                  rows.push(['empty index', window[0]===undefined]);
+                  rows.push(['empty frames self', window.frames===window]);
+                  const a=document.createElement('iframe');document.body.append(a);
+                  const b=document.createElement('iframe');document.body.append(b);
+                  const aw=a.contentWindow,bw=b.contentWindow;
+                  rows.push(['one+one length', window.length===2]);
+                  rows.push(['index 0 is a', window[0]===aw]);
+                  rows.push(['index 1 is b', window[1]===bw]);
+                  rows.push(['frames shortcut', window.frames[0]===aw&&window.frames[1]===bw]);
+                  rows.push(['past end', window[2]===undefined]);
+                  rows.push(['in operator', 0 in window && 1 in window && !(2 in window)]);
+                  // Swap tree order: remove then reinsert so iframes become [b, a]. The
+                  // iframe's browsing context is discarded on remove — reinsertion makes
+                  // a fresh contentWindow — so re-read bw after the move.
+                  b.remove();document.body.insertBefore(b,a);
+                  const bw2=b.contentWindow;
+                  rows.push(['reordered 0', window[0]===bw2]);
+                  rows.push(['reordered 1', window[1]===aw]);
+                  a.remove();
+                  rows.push(['after remove length', window.length===1]);
+                  rows.push(['after remove index 0', window[0]===bw2]);
+                  rows.push(['after remove index 1', window[1]===undefined]);
+                  b.remove();
+                  rows.push(['all removed length', window.length===0]);
+                  const id=document.createElement('div');id.id='5';document.body.append(id);
+                  rows.push(['named fallback', window[5]===id]);
+                  return rows.map(r=>r[1]).every(Boolean)?'pass':JSON.stringify(rows);
+                "#
+            ),
+            "pass",
+            "{mode:?}"
+        );
+        reset();
+    }
+}
+
+/// `window.length` is a getter-only accessor (Chrome 158 WindowProxy): a page assignment
+/// is a silent no-op in sloppy mode and a TypeError in strict mode.
+#[test]
+fn window_length_is_getter_only() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body>");
+    assert_eq!(
+        page(
+            scope,
+            r#"
+              const desc=Object.getOwnPropertyDescriptor(window,'length');
+              if(typeof desc.get!=='function'||desc.set!==undefined)return 'bad descriptor';
+              const strictSet=new Function("'use strict';window.length=7");
+              let threw=false;try{strictSet()}catch(e){threw=e instanceof TypeError}
+              return threw&&window.length===0?'pass':'no throw';
+            "#
+        ),
+        "pass"
+    );
+    reset();
+}

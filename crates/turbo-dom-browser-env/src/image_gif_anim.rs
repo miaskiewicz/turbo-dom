@@ -25,6 +25,7 @@ use turbo_dom_layout::image::decode_data_url;
 /// One decoded animated-GIF frame. `rgba` is the full logical-screen
 /// composited RGBA buffer that the viewer sees at this frame index.
 #[derive(Debug)]
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub(crate) struct AnimFrame {
     /// Delay in centiseconds (hundredths of a second) as stored in the
     /// graphic control extension, GIF89a \u00a723.
@@ -43,6 +44,7 @@ pub(crate) struct AnimFrame {
 ///   0 means "infinite").
 /// - `Some(n >= 1)` is a finite number of repetitions past the first pass.
 #[derive(Debug)]
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub(crate) struct AnimDecoded {
     pub(crate) width: u16,
     pub(crate) height: u16,

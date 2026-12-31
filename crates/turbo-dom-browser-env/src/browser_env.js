@@ -7401,7 +7401,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
       if(nativeFrame){
-        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'];
+        // `length` is an own getter installed by window_interface.js on every native realm's window
+        // (Chrome 158 WindowProxy `length`), so Object.assign-copying `length: 0` would hit a
+        // getter-only property in strict mode and throw. The native realm's own getter reads the
+        // iframe count from its own document, which is what we want.
+        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent','length'];
         for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
       $O.assign(childWin,frameMembers);
