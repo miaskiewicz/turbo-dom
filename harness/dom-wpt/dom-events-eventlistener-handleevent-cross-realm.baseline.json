@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-eventlistener-handleevent-cross-realm",
+  "url": "/dom/events/EventListener-handleEvent-cross-realm.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "d8980df24be09305fccc37c74e6845288feb8a0f89cad31dad8ecda38b3d8798",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "npm iframe stub reuses host window; `new eventListenerGlobalObject.Object` and `eventListenerGlobalObject.TypeError` resolve to HOST realm constructors. Cross-realm TypeError identity cannot be modeled honestly."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same as spec lane: iframe stub shares the host realm."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "WASM parser lane has no bearing on realm count; same limitation."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "browser-env iframe reuses the surrounding V8 Isolate; a genuine second Context with its OWN TypeError is not retained as a positive host control for this URL."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "Same as rust-spec."
+    }
+  }
+}

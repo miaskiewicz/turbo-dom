@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-event-global-is-still-set-when-coercing-beforeunload-result",
+  "url": "/dom/events/event-global-is-still-set-when-coercing-beforeunload-result.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "4190c122470d63f601e1d9a330bdf3a7d01bb55f4464865e1b8413f141046783",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "iframe.contentWindow.location.href is a no-op stub; beforeunload lifecycle not modeled."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "note": "browser-env frame navigation + beforeunload lifecycle not provisioned."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    }
+  }
+}
