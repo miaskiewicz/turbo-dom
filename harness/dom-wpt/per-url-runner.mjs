@@ -279,11 +279,24 @@ const RUST_SYNC_PROBE_JS = `(() => {
   let subtestCtr = 0;
   function test(fn, name) {
     const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    const cleanups = [];
     try {
-      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
+      fn({
+        step_func: (f) => f,
+        step_func_done: (f) => f,
+        add_cleanup: (fn) => { if (typeof fn === "function") cleanups.push(fn); },
+        done: () => {},
+      });
       subtests.push({ name: label, status: 0, message: null });
     } catch (error) {
       subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
+    } finally {
+      // Run t.add_cleanup fns in reverse registration order, like testharness.js.
+      // Previously a no-op, so prior tests' document mutations leaked into later
+      // tests and broke any assertion over document-scope queries (e.g. duplicate
+      // #id blockers surviving from test 1 into test 3 of
+      // form-associated-custom-element-reset).
+      for (let i = cleanups.length - 1; i >= 0; i--) { try { cleanups[i](); } catch {} }
     }
   }
   function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
