@@ -33,6 +33,7 @@ mod canvas_image_data;
 /// only; the op-replay path in `paint_canvas` keeps its own copies while
 /// that file is contested.
 pub mod canvas_imagedata;
+mod canvas_image_smoothing;
 mod canvas_ops;
 mod capture_geometry;
 #[cfg(test)]
@@ -223,6 +224,25 @@ pub use paint_canvas::{
     conic_gradient_sample, parse_canvas_filter_chain, CanvasConicGradient, CanvasFilter,
     Rgba8Buffer,
 };
+/// Replay the `drawImage` smoothing-quality slice ([`canvas_image_smoothing`]) into
+/// straight-alpha RGBA8 (top-left origin, tightly packed), the byte layout
+/// `getImageData` returns. Scoped to the integer 4x downsample onto a transparent
+/// canvas (turbo-dom#672 wave 4); every other shape returns `Err`. The caller
+/// routes `drawImage` here when it detects `imageSmoothingEnabled = true` and a
+/// `low`/`medium`/`high` quality; see the module doc for the admission rules.
+pub fn canvas_ops_rgba_draw_image(
+    width: u32,
+    height: u32,
+    ops_json: &str,
+) -> Result<Vec<u8>, String> {
+    let (w, h) = (width.max(1), height.max(1));
+    if canvas_too_large(w, h) {
+        return Err(format!(
+            "canvas {w}x{h} exceeds Chrome's maximum canvas area"
+        ));
+    }
+    canvas_image_smoothing::canvas_ops_rgba_draw_image(w, h, ops_json)
+}
 /// Chrome's maximum canvas area (268,435,456 pixels: 16384 x 16384, 32768 x 8192). A larger
 /// canvas is blank in Chrome (`toDataURL()` is `data:,`); replaying it would allocate
 /// gigabytes, so it is an `Err`.

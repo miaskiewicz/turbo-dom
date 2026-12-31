@@ -15,6 +15,7 @@
   "scripts/canvas-pattern-nonuniform-scale-chrome-control.mjs": "eeff63871ecf406829a5c74e831e719a3f81e5c4f744563713958f18e7ad5872",
   "scripts/dialog-backdrop-paint-order-chrome-control.mjs": "c9048770758da0b653d9a0c1e083f4c0661c77e690e10e97c7d88e798f3a3fe8",
   "scripts/canvas-pattern-smooth-partial-no-repeat-chrome-control.mjs": "b51aa771ce7346d34804ccd83ef6a11d6e711722d7debb432c22fa9387862a3f",
+  "scripts/canvas-image-smoothing-chrome-control.mjs": "526974640d363e76ee82507344579a4563670cf1fa587780e829a0fd38e91ce1",
   "scripts/canvas-pattern-smoothing-chrome-control.mjs": "13e15021fc612ff6b0fa3085da0ecc22369241c6caa6eab746afa667a813ea23",
   "scripts/fixed-flex-column-many-items-chrome-control.mjs": "11b75539cd0e6ffe57d8e78a4223903efd23f0b412f4e44b8ca5dc37a0e61094",
   "scripts/fixed-flex-order-chrome-control.mjs": "0880d4170cc4a6d495eb790e23b2b576b650a98a2b733394e7619d230efd2e59",
