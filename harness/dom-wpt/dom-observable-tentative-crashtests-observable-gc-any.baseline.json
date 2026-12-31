@@ -1,0 +1,29 @@
+{
+  "url": "/dom/observable/tentative/crashtests/observable-gc.any.html",
+  "slug": "dom-observable-tentative-crashtests-observable-gc-any",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-whatwg-observable-and-exposed-gc",
+      "hostGapExplanation": "Needs the WHATWG Observable spec (`Observable`, `.toArray()`, `.forEach()`, `.first()`, `.last()`, `.some()`, `.every()`, `.find()`) plus a privileged `globalThis.gc()` to prove that a chain's trailing operator does not crash when the owning Observable is collected mid-subscription. Neither the npm runtime nor the Rust rtdom implements the Observable interface, and neither exposes GC to the realm."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-whatwg-observable-and-exposed-gc",
+      "hostGapExplanation": "Needs the WHATWG Observable spec (`Observable`, `.toArray()`, `.forEach()`, `.first()`, `.last()`, `.some()`, `.every()`, `.find()`) plus a privileged `globalThis.gc()` to prove that a chain's trailing operator does not crash when the owning Observable is collected mid-subscription. Neither the npm runtime nor the Rust rtdom implements the Observable interface, and neither exposes GC to the realm."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-whatwg-observable-and-exposed-gc",
+      "hostGapExplanation": "Needs the WHATWG Observable spec (`Observable`, `.toArray()`, `.forEach()`, `.first()`, `.last()`, `.some()`, `.every()`, `.find()`) plus a privileged `globalThis.gc()` to prove that a chain's trailing operator does not crash when the owning Observable is collected mid-subscription. Neither the npm runtime nor the Rust rtdom implements the Observable interface, and neither exposes GC to the realm."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-whatwg-observable-and-exposed-gc",
+      "hostGapExplanation": "Needs the WHATWG Observable spec (`Observable`, `.toArray()`, `.forEach()`, `.first()`, `.last()`, `.some()`, `.every()`, `.find()`) plus a privileged `globalThis.gc()` to prove that a chain's trailing operator does not crash when the owning Observable is collected mid-subscription. Neither the npm runtime nor the Rust rtdom implements the Observable interface, and neither exposes GC to the realm."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

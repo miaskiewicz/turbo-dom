@@ -1,0 +1,205 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "jsFlags": "--expose-gc"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 33 (3 URLs: live HTMLCollection over a detached GCed tree, Attr node identity across GC + iframe-realm adoption, WHATWG Observable GC crashtests). Chrome launched with --js-flags=--expose-gc so self.gc() resolves to real V8 GC (common/gc.js fallback path is bypassed). Harness + per-row status scraped from testharness-rendered #summary + table#results.",
+  "urls": [
+    "/dom/collections/HTMLCollection-detached-root-gc.html",
+    "/dom/nodes/attr-identity-preserved-across-gc.html",
+    "/dom/observable/tentative/crashtests/observable-gc.any.html"
+  ],
+  "observations": {
+    "/dom/collections/HTMLCollection-detached-root-gc.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "getElementsByTagName()",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+        },
+        {
+          "name": "assert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "getElementsByTagNameNS()",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+        },
+        {
+          "name": "assert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "getElementsByClassName()",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <div><span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+        },
+        {
+          "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_not_equals(Element node <div><span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "getElementsByTagName() rooted at a descendant",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+        },
+        {
+          "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "children",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+        },
+        {
+          "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/attr-identity-preserved-across-gc.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Attr node of a connected element",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:19:3)"
+        },
+        {
+          "name": "assert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:19:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Attr node of a disconnected element",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:27:3)"
+        },
+        {
+          "name": "assert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:27:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Attr node obtained before adoption keeps its realm",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:36:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:36:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/crashtests/observable-gc.any.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "toArray(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "forEach(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "first(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "last(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "some(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "every(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "find(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "reduce(): does not crash on observable being GCed",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        }
+      ]
+    }
+  }
+}

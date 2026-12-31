@@ -1,0 +1,120 @@
+{
+  "url": "/dom/collections/HTMLCollection-detached-root-gc.html",
+  "slug": "dom-collections-htmlcollection-detached-root-gc",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "jsFlags": "--expose-gc"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "getElementsByTagName()",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+      },
+      {
+        "name": "assert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "getElementsByTagNameNS()",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+      },
+      {
+        "name": "assert_equals(2, 2, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(3, 3, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "getElementsByClassName()",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <div><span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+      },
+      {
+        "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_not_equals(Element node <div><span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "getElementsByTagName() rooted at a descendant",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+      },
+      {
+        "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "children",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)Passassert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)Passassert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)"
+      },
+      {
+        "name": "assert_equals(3, 3, \"length after GC\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:33:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_not_equals(Element node <span class=\"c\"><b class=\"c\"></b><b class=\"c\"></b><i></i>..., null, \"first item is still in its tree\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:35:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(4, 4, \"collection is still live\")\n    at Test.<anonymous> ( /dom/collections/HTMLCollection-detached-root-gc.html:39:5)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-33-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-33.chrome158.json"
+}
