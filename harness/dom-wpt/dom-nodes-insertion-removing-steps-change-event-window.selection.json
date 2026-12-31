@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-insertion-removing-steps-change-event-window",
+  "url": "/dom/nodes/insertion-removing-steps/change-event.window.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "46607a4cbb03e51b4e81d312a23e583aa2ec8119f5479b889ddb94feffdd84fc",
+  "sourceGitBlob": "a22079f571df2b1390da2637d844927ded10d810",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/insertion-removing-steps/change-event.window.js": "a22079f571df2b1390da2637d844927ded10d810",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 26,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}

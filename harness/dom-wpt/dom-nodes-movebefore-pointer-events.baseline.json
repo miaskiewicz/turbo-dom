@@ -1,0 +1,30 @@
+{
+  "url": "/dom/nodes/moveBefore/pointer-events.html",
+  "slug": "dom-nodes-movebefore-pointer-events",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Probe's static server does not serve the WPT testdriver bridge (testdriver.js / testdriver-vendor.js / testdriver-actions.js); every URL in this batch references `test_driver` for pointer / send_keys / get_computed_role, so the Chrome 158 oracle fails via `test_driver is not defined` / `Timeout` without the WebDriver bridge. Recorded as xfail so a later turbo-dom change cannot silently pass against an oracle environment that never ran the test as WPT intended."
+}

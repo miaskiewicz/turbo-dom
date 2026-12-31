@@ -1,0 +1,32 @@
+{
+  "url": "/dom/events/handler-count.html?window",
+  "slug": "dom-events-handler-count-window",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "Error",
+    "tests": [
+      {
+        "name": "Test addEventListener/removeEventListener on the window.",
+        "status": "Timeout",
+        "message": "Test timed outAsserts runNo asserts ran"
+      },
+      {
+        "name": "Test setting onanimationstart handler on the window.",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      }
+    ],
+    "pageErrors": [
+      "test_driver is not defined"
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-26-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}

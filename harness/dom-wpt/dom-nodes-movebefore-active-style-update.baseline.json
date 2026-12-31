@@ -1,0 +1,30 @@
+{
+  "url": "/dom/nodes/moveBefore/active-style-update.html",
+  "slug": "dom-nodes-movebefore-active-style-update",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-testdriver-actions",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` with `:active` style updates driven by `test_driver.Actions()` pointer gestures. No turbo-dom lane implements the moveBefore atomic-move algorithm (DOM spec addition) or the hit-test / `:active` style retargeting it requires, and the probe's static server does not ship the testdriver bridge the test leans on."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-testdriver-actions",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` with `:active` style updates driven by `test_driver.Actions()` pointer gestures. No turbo-dom lane implements the moveBefore atomic-move algorithm (DOM spec addition) or the hit-test / `:active` style retargeting it requires, and the probe's static server does not ship the testdriver bridge the test leans on."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-testdriver-actions",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` with `:active` style updates driven by `test_driver.Actions()` pointer gestures. No turbo-dom lane implements the moveBefore atomic-move algorithm (DOM spec addition) or the hit-test / `:active` style retargeting it requires, and the probe's static server does not ship the testdriver bridge the test leans on."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-testdriver-actions",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` with `:active` style updates driven by `test_driver.Actions()` pointer gestures. No turbo-dom lane implements the moveBefore atomic-move algorithm (DOM spec addition) or the hit-test / `:active` style retargeting it requires, and the probe's static server does not ship the testdriver bridge the test leans on."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Probe's static server does not serve the WPT testdriver bridge (testdriver.js / testdriver-vendor.js / testdriver-actions.js); every URL in this batch references `test_driver` for pointer / send_keys / get_computed_role, so the Chrome 158 oracle fails via `test_driver is not defined` / `Timeout` without the WebDriver bridge. Recorded as xfail so a later turbo-dom change cannot silently pass against an oracle environment that never ran the test as WPT intended."
+}
