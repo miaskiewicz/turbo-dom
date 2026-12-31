@@ -1,0 +1,28 @@
+{
+  "url": "/dom/nodes/Comment-in-doctype.xhtml",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "XML: Comment in doctype internal subset",
+        "status": "Fail",
+        "message": "assert_equals: expected DocumentType node but got Comment node <!--x-->    at Test.<anonymous> (http://127.0.0.1:52830/dom/nodes/Comment-in-doctype.xhtml:10:9)\n    at Test.step (http://127.0.0.1:52830/resources/testharness.js:2869:25)\n    at test (http://127.0.0.1:52830/resources/testharness.js:633:30)\n    at http://127.0.0.1:52830/dom/nodes/Comment-in-doctype.xhtml:9:7Asserts runFailassert_equals(Comment node <!--x-->, DocumentType node)\n    at Test.<anonymous> ( /dom/nodes/Comment-in-doctype.xhtml:10:9)"
+      },
+      {
+        "name": "assert_equals(Comment node <!--x-->, DocumentType node)\n    at Test.<anonymous> ( /dom/nodes/Comment-in-doctype.xhtml:10:9)",
+        "status": "Fail",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-06-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-06.chrome158.json"
+}

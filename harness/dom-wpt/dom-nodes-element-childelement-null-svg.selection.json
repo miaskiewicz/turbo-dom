@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-element-childelement-null-svg",
+  "url": "/dom/nodes/Element-childElement-null-svg.svg",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "3d2283232c6a67654cbce0902cfbfa86d0be902580fa602958c394a70b0059ae",
+  "sourceGitBlob": "388482874b183055e00e26fa44c8de276eec1f76",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/Element-childElement-null-svg.svg": "388482874b183055e00e26fa44c8de276eec1f76",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 6,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-06.chrome158.json"
+}

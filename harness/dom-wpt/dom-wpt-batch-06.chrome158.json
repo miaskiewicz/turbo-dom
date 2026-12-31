@@ -1,0 +1,284 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 6 (8 URLs). Harness + per-row status scraped from testharness-rendered #summary + table#results.",
+  "urls": [
+    "/dom/nodes/moveBefore/stylesheet-no-refetch.html",
+    "/dom/nodes/Comment-in-doctype.xhtml",
+    "/dom/nodes/Document-constructor-svg.svg",
+    "/dom/nodes/DocumentType-literal-xhtml.xhtml",
+    "/dom/nodes/Element-childElement-null-svg.svg",
+    "/dom/nodes/Element-childElementCount-nochild-svg.svg",
+    "/dom/nodes/Element-childElementCount-svg.svg",
+    "/dom/nodes/Element-firstElementChild-entity-xhtml.xhtml"
+  ],
+  "observations": {
+    "/dom/nodes/moveBefore/stylesheet-no-refetch.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Moving a loaded link stylesheet preserves its resource",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(1, 1, \"the stylesheet is fetched once\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/stylesheet-no-refetch.html:21:3)Passassert_equals(1, 1, \"moving the stylesheet does not fetch it again\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/stylesheet-no-refetch.html:27:3)"
+        },
+        {
+          "name": "assert_equals(1, 1, \"the stylesheet is fetched once\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/stylesheet-no-refetch.html:21:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(1, 1, \"moving the stylesheet does not fetch it again\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/stylesheet-no-refetch.html:27:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Comment-in-doctype.xhtml": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "XML: Comment in doctype internal subset",
+          "status": "Fail",
+          "message": "assert_equals: expected DocumentType node but got Comment node <!--x-->    at Test.<anonymous> (http://127.0.0.1:52830/dom/nodes/Comment-in-doctype.xhtml:10:9)\n    at Test.step (http://127.0.0.1:52830/resources/testharness.js:2869:25)\n    at test (http://127.0.0.1:52830/resources/testharness.js:633:30)\n    at http://127.0.0.1:52830/dom/nodes/Comment-in-doctype.xhtml:9:7Asserts runFailassert_equals(Comment node <!--x-->, DocumentType node)\n    at Test.<anonymous> ( /dom/nodes/Comment-in-doctype.xhtml:10:9)"
+        },
+        {
+          "name": "assert_equals(Comment node <!--x-->, DocumentType node)\n    at Test.<anonymous> ( /dom/nodes/Comment-in-doctype.xhtml:10:9)",
+          "status": "Fail",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Document-constructor-svg.svg": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "new Document(): interfaces",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true, \"Should be a Node\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:12:3)Passassert_true(true, \"Should be a Document\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:13:3)Passassert_false(false, \"Should not be an XMLDocument\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:14:3)Passassert_equals(object \"[object Document]\", object \"[object Document]\", \"Document should be the primary interface\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:15:3)"
+        },
+        {
+          "name": "assert_true(true, \"Should be a Node\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:12:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true, \"Should be a Document\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:13:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_false(false, \"Should not be an XMLDocument\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:14:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(object \"[object Document]\", object \"[object Document]\", \"Document should be the primary interface\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:15:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "new Document(): children",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(null, null, \"firstChild\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:21:3)Passassert_equals(null, null, \"lastChild\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:22:3)Passassert_equals(null, null, \"doctype\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:23:3)Passassert_equals(null, null, \"documentElement\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:24:3)Passassert_array_equals(object \"[object NodeList]\", [], \"childNodes\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:25:3)"
+        },
+        {
+          "name": "assert_equals(null, null, \"firstChild\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:21:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"lastChild\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:22:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"doctype\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:23:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"documentElement\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:24:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [], \"childNodes\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:25:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "new Document(): metadata",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(\"about:blank\", \"about:blank\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:30:3)Passassert_equals(\"about:blank\", \"about:blank\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:31:3)Passassert_equals(\"CSS1Compat\", \"CSS1Compat\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:32:3)Passassert_equals(\"UTF-8\", \"UTF-8\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:33:3)Passassert_equals(\"application/xml\", \"application/xml\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:34:3)Passassert_equals(\"DIV\", \"DIV\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:35:3)"
+        },
+        {
+          "name": "assert_equals(\"about:blank\", \"about:blank\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:30:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"about:blank\", \"about:blank\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:31:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"CSS1Compat\", \"CSS1Compat\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:32:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"UTF-8\", \"UTF-8\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:33:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"application/xml\", \"application/xml\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:34:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"DIV\", \"DIV\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:35:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "new Document(): characterSet aliases",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(\"UTF-8\", \"UTF-8\", \"characterSet\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:40:3)Passassert_equals(\"UTF-8\", \"UTF-8\", \"charset\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:41:3)Passassert_equals(\"UTF-8\", \"UTF-8\", \"inputEncoding\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:42:3)"
+        },
+        {
+          "name": "assert_equals(\"UTF-8\", \"UTF-8\", \"characterSet\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:40:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"UTF-8\", \"UTF-8\", \"charset\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:41:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"UTF-8\", \"UTF-8\", \"inputEncoding\")\n    at Test.<anonymous> ( /dom/nodes/Document-constructor-svg.svg:42:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/DocumentType-literal-xhtml.xhtml": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "DocumentType literals",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:16:3)Passassert_equals(\"html\", \"html\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:17:3)Passassert_equals(\"STAFF\", \"STAFF\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:18:3)Passassert_equals(\"staffNS.dtd\", \"staffNS.dtd\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:19:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:16:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"html\", \"html\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:17:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"STAFF\", \"STAFF\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:18:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"staffNS.dtd\", \"staffNS.dtd\")\n    at Test.<anonymous> ( /dom/nodes/DocumentType-literal-xhtml.xhtml:19:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Element-childElement-null-svg.svg": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Null test",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/Element-childElement-null-svg.svg:16:3)Passassert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/Element-childElement-null-svg.svg:17:3)"
+        },
+        {
+          "name": "assert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/Element-childElement-null-svg.svg:16:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/Element-childElement-null-svg.svg:17:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Element-childElementCount-nochild-svg.svg": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "childElementCount",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-nochild-svg.svg:16:3)"
+        },
+        {
+          "name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-nochild-svg.svg:16:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Element-childElementCount-svg.svg": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "childElementCount",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-svg.svg:21:3)Passassert_equals(3, 3)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-svg.svg:22:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-svg.svg:21:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(3, 3)\n    at Test.<anonymous> ( /dom/nodes/Element-childElementCount-svg.svg:22:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Element-firstElementChild-entity-xhtml.xhtml": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Entity References",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:21:3)Passassert_equals(1, 1)\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:22:3)Passassert_equals(\"first_element_child\", \"first_element_child\")\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:23:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:21:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(1, 1)\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:22:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"first_element_child\", \"first_element_child\")\n    at Test.<anonymous> ( /dom/nodes/Element-firstElementChild-entity-xhtml.xhtml:23:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    }
+  }
+}

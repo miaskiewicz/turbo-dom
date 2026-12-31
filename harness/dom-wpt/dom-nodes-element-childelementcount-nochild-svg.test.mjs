@@ -1,0 +1,60 @@
+// Auto-generated for turbo-dom WPT batch 6 (dom-nodes-element-childelementcount-nochild-svg).
+// Checks the sealed baseline JSON matches the Chrome 158 shared control: PASS stays PASS,
+// any drift fails the gate. Updating the baseline must happen in the same commit as any
+// code change that moves a lane out of UNSUPPORTED.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const slug = "dom-nodes-element-childelementcount-nochild-svg";
+const url = "/dom/nodes/Element-childElementCount-nochild-svg.svg";
+
+const selection = JSON.parse(
+	await readFile(join(here, `${slug}.selection.json`), "utf8"),
+);
+const baseline = JSON.parse(
+	await readFile(join(here, `${slug}.baseline.json`), "utf8"),
+);
+const chrome = JSON.parse(
+	await readFile(join(here, `${slug}.chrome.json`), "utf8"),
+);
+const combined = JSON.parse(
+	await readFile(join(here, `dom-wpt-batch-06.chrome158.json`), "utf8"),
+);
+
+test(`[dom-wpt batch 6] ${slug} selection + Chrome 158 agree`, () => {
+	assert.equal(selection.url, url);
+	assert.equal(baseline.url, url);
+	assert.equal(chrome.url, url);
+	assert.equal(
+		selection.wptRevision,
+		"e4262470e942d456c363f674c6b5eec749845aca",
+	);
+	assert.equal(chrome.chrome.version, "158.0.8127.88");
+	const obs = combined.observations[url];
+	assert.ok(obs, "observation present in combined Chrome control");
+	assert.deepEqual(obs, chrome.observation);
+	assert.equal(baseline.chromeOracleVerdict, chrome.verdict);
+	assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
+});
+
+test(`[dom-wpt batch 6] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
+	const lanes = Object.values(baseline.lanes);
+	assert.ok(lanes.length === 4, "four lanes");
+	for (const lane of lanes) {
+		assert.equal(
+			lane.verdict,
+			"UNSUPPORTED",
+			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
+		);
+		assert.equal(
+			lane.hostGap,
+			selection.url === "/dom/nodes/moveBefore/stylesheet-no-refetch.html"
+				? "host-gap/no-network-fetch+no-performance-resource-timing"
+				: "host-gap/no-top-level-xml-document-ingress",
+		);
+	}
+});

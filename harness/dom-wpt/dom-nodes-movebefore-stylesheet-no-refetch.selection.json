@@ -1,0 +1,15 @@
+{
+  "slug": "dom-nodes-movebefore-stylesheet-no-refetch",
+  "url": "/dom/nodes/moveBefore/stylesheet-no-refetch.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "4cc10741c30c316a931f24f8762e2c707d1e801a672c5419b21864c06fd6bd7a",
+  "sourceGitBlob": "2677d7e53d797729a184cda1b3bd51f48b2080eb",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/stylesheet-no-refetch.html": "2677d7e53d797729a184cda1b3bd51f48b2080eb",
+    "harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/resources/stylesheet-cascade-blue.css": "bbff6ec8273cdfbb07a0a8de541f29584734abd0",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 6,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-06.chrome158.json"
+}
