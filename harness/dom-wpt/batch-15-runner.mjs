@@ -1,5 +1,5 @@
 // Shared gate for the per-URL batch-15 WPT-conformance tests under
-// harness/dom-wpt/dom-nodes-*crash.test.mjs.
+// harness/dom-wpt/dom-{nodes,ranges,traversal}-*.test.mjs.
 //
 // For each URL the three sibling pinned docs
 //   <slug>.selection.json  — URL identity + pinned source + resource closure
@@ -10,13 +10,12 @@
 //     and its git blob + sha256 match
 //   * baseline-drift: every lane's status is the one pinned in baseline.json
 //     (UNSUPPORTED today; once a lane moves beyond, add its runner here)
-//   * oracle contract: a deferred Chrome 158 oracle is valid only while
-//     every baseline lane is UNSUPPORTED; a captured oracle pins the
-//     per-URL status from dom-wpt-batch-15.chrome158.json.
+//   * oracle contract: a captured Chrome 158 oracle must agree with the
+//     combined control (dom-wpt-batch-15.chrome158.json); a deferred oracle
+//     is valid only while every baseline lane is UNSUPPORTED.
 //
 // Run-ephemeral per-lane logs land under target/wpt-runs/batch-15/, already
-// covered by the existing /target gitignore rule. The adapters do not write
-// anywhere else.
+// covered by the existing /target gitignore rule.
 
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
@@ -55,9 +54,6 @@ function checkBaselineLane(laneName, laneBaseline) {
     assert.deepEqual(laneBaseline.subtests, [], `UNSUPPORTED lane ${laneName} must pin no subtests`);
     return;
   }
-  // PASS / FAIL stays as pinned until a baseline + fix land together; the
-  // real per-lane adapter attaches here (none needed while every baseline
-  // row is UNSUPPORTED). Keep this branch loud until an adapter exists.
   throw new Error(`lane ${laneName} baseline status ${status} has no runner yet; add one in batch-15-runner.mjs before setting this baseline`);
 }
 
@@ -88,8 +84,6 @@ export function runPinnedGate(testFileUrl, slug) {
         `oracle for ${slug} is deferred but baseline has non-UNSUPPORTED lanes; capture Chrome 158 first`);
       return;
     }
-    // When captured, the Chrome 158 shared control must carry the same
-    // per-slug observation the per-URL file pins.
     const combined = readJson(resolve(here, `dom-wpt-batch-15.chrome158.json`));
     const perUrl = combined.perUrl?.[slug];
     assert.ok(perUrl, `combined chrome-158 control missing perUrl.${slug}`);

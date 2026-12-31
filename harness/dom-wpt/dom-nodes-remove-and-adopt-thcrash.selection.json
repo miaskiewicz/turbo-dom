@@ -7,14 +7,14 @@
   "sourceGitBlob": "d37015ec9f923bfc74319631723defa0b222654d",
   "sourceSha256": "53a8e03237e37d8c8da77f6c2d075c20644298d00cb657db1ff0fcf96bff8450",
   "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/remove-and-adopt-thcrash.html",
-  "kind": "harness",
   "hostGroups": [
     "crash-regression",
     "browsing-context-teardown"
   ],
   "prerequisites": [
-    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+    "Top-level HTML Document host with nested iframe content-document realm and window.open popup realm."
   ],
+  "summary": "Chrome crash regression for removing a node + adopting into another window.open'd document.",
   "resources": [
     {
       "path": "dom/nodes/remove-and-adopt-thcrash.html",

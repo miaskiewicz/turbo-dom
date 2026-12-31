@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/Range-extractContents.html",
+  "source": "dom/ranges/Range-extractContents.html",
+  "sourceGitBlob": "88f8fa55f8652fc189b4205f83f0b413e4fb7503",
+  "sourceSha256": "396cf82e3cba87928b53262cfe597a1f279f2666707863e89b4cb62b6943fb08",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/ranges/Range-extractContents.html",
+  "hostGroups": [
+    "range-mutation",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "Range extraction, DocumentFragment ownership move, cross-iframe equality."
+  ],
+  "summary": "Range.extractContents() 187-case grid against the spec algorithm via iframe shadow-document pairs.",
+  "resources": [
+    {
+      "path": "dom/ranges/Range-extractContents.html",
+      "gitBlob": "88f8fa55f8652fc189b4205f83f0b413e4fb7503",
+      "sha256": "396cf82e3cba87928b53262cfe597a1f279f2666707863e89b4cb62b6943fb08"
+    },
+    {
+      "path": "dom/common.js",
+      "gitBlob": "97d7da542bc74d6a4c0b60eb84b529d0435908be",
+      "sha256": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"
+    },
+    {
+      "path": "dom/ranges/Range-test-iframe.html",
+      "gitBlob": "f354ff758fca36d9fb156900225f1b33424bff31",
+      "sha256": "5bfe2098d1dcc1ed162310bd544749cbf614b9889a4866ea0994b6e5e20616fc"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
