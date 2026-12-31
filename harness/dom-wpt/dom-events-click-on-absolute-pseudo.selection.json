@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/click-on-absolute-pseudo.html",
+  "source": "dom/events/click-on-absolute-pseudo.html",
+  "sourceGitBlob": "6c572f500983362e84a93e58ac5a74b9db433c69",
+  "sourceSha256": "5ce91ae6a5366b300ab32a7ead5862ca59c98a334c300f90d7fc98827e40bef4",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/click-on-absolute-pseudo.html",
+  "hostGroups": [
+    "layout-style",
+    "trusted-input"
+  ],
+  "prerequisites": [
+    "Layout + hit-testing for absolutely positioned CSS pseudo-elements (`::before` / `::after`) on block containers, with correct pseudo-target reporting on mouseup / click targets.",
+    "wpt testdriver.js Actions for a trusted pointerMove/down/up pair against a specific pseudo-element paint rectangle; every turbo-dom lane is headless without pointer synthesis or Chrome's pseudo hit-test path."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/click-on-absolute-pseudo.html",
+      "gitBlob": "6c572f500983362e84a93e58ac5a74b9db433c69",
+      "sha256": "5ce91ae6a5366b300ab32a7ead5862ca59c98a334c300f90d7fc98827e40bef4"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

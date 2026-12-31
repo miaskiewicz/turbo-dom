@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "url": "/dom/events/Event-dispatch-redispatch.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": false,
+  "status": "UNSUPPORTED",
+  "reason": "Capture deferred per PLAN.noRuntimeOrChromeCapture=true. Chrome 158 cannot be driven against these URLs until wpt serve is available locally (for .window.html / .any.html wrappers and `common/get-host-info.sub.js` template substitution) and the host pipelines for testdriver.js Actions, the Observable host surface, trusted pointer synthesis and pseudo-element hit testing are all available.",
+  "subtests": []
+}
