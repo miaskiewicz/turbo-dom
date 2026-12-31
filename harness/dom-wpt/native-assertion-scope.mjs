@@ -1,4 +1,4 @@
-import next50 from './suites/dom-next50/selection.json' with {type:'json'};
+import next50 from './dom-next50.selection.json' with {type:'json'};
 import {OBSERVER_NEXT50_BLOBS} from './cohorts/observer-next50.mjs';
 import {validNativeAssertionHost,NATIVE_SETUP_SOURCE,NATIVE_SETUP_RESOURCE_SHA256} from './native-assertion-delivery.mjs';
 // Required receipts for the release scope and exact candidate list. No certification.

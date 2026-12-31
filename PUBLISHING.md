@@ -317,7 +317,7 @@ Only notify downstream consumers after actual registry publication is verified.
 
 ## DOM suite on each release
 
-Run the [reusable DOM suite](harness/dom-wpt/suites/dom-401/README.md) from clean
+Run the [reusable DOM suite](harness/dom-wpt/dom-401.README.md) from clean
 release source. Keep its fixed 401-variant list for this release. First check
 local WPT inputs with `npm run conformance:dom:check -- --wpt /path/to/wpt`, then
 prepare and execute the five-run controller via `npm run conformance:dom:release`.

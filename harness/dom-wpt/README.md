@@ -2,7 +2,7 @@
 
 ## Reusable release suite
 
-Run the [DOM 401 release suite](suites/dom-401/README.md) for each release.
+Run the [DOM 401 release suite](dom-401.README.md) for each release.
 Its source/URL list, 455 resource pins and upstream WPT notice live under this
 harness, outside docs. `npm run conformance:dom:check -- --wpt /path/to/wpt`
 checks the local pinned inputs. `npm run conformance:dom:release -- --help`

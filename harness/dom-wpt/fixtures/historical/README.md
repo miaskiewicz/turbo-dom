@@ -9,5 +9,5 @@ packs remain unchanged so their existing hashes and verifiers keep working.
 
 This directory lets the active tests run without a docs tree. WPT source still
 comes from the pinned external checkout. Its notice is retained in
-[WPT-LICENSE.md](../../suites/dom-401/WPT-LICENSE.md); upstream file notices stay
+[WPT-LICENSE.md](../../dom-401.WPT-LICENSE.md); upstream file notices stay
 with the original checkout and any retained original source text.
