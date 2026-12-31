@@ -1,0 +1,63 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-fired-to-document.html",
+  "slug": "dom-events-scrolling-scrollend-event-fired-to-document",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "156.0.8078.4",
+    "executablePath": "/Users/grzegorz/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "Error",
+    "tests": [
+      {
+        "name": "testing, vertical",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:61:7)Passassert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:68:7)"
+      },
+      {
+        "name": "assert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:61:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:68:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "testing, horizontal",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runFailassert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)Passassert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:86:7)Failassert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)Passassert_approx_equals(200, 200, 1, \"target_div should be fully scrolled right\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:93:7)"
+      },
+      {
+        "name": "assert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)",
+        "status": "Fail",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:86:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)",
+        "status": "Fail",
+        "message": ""
+      },
+      {
+        "name": "assert_approx_equals(200, 200, 1, \"target_div should be fully scrolled right\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:93:7)",
+        "status": "Pass",
+        "message": ""
+      }
+    ],
+    "pageErrors": [
+      "AssertionError",
+      "AssertionError"
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-32-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-32.chrome158.json"
+}
