@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "batch": 1,
+  "slug": "dom-nodes-parentnode-replacechildren",
+  "url": "/dom/nodes/ParentNode-replaceChildren.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "fixtureSha256": "7f773653fd6b3e2cdbf2522766f7aefc64de585c43c1d43cecf42811d6e008dc",
+  "scriptClosure": [
+    {
+      "rel": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    {
+      "rel": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    },
+    {
+      "rel": "dom/nodes/pre-insertion-validation-hierarchy.js",
+      "sha256": "bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28",
+      "gitBlob": "7f48bf8c1577af9e8c248d73e01539fd59b40984"
+    }
+  ],
+  "inlineScriptIndex": [
+    {
+      "slot": 0,
+      "name": "resources/testharness.js",
+      "external": true,
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "slot": 1,
+      "name": "resources/testharnessreport.js",
+      "external": true,
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "slot": 2,
+      "name": "dom/nodes/pre-insertion-validation-hierarchy.js",
+      "external": true,
+      "sha256": "bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28"
+    },
+    {
+      "slot": 3,
+      "name": "dom/nodes/ParentNode-replaceChildren.html#inline@330",
+      "external": false,
+      "sha256": "ad6100cc543060bb81e5d5f2f08b1ef55f030a6c4acd3c89b742eaba7e2458be"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome",
+    "npm/wasm/spec",
+    "npm/wasm/chrome"
+  ]
+}
