@@ -1,0 +1,61 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html",
+  "slug": "dom-events-scrolling-scrollend-event-not-fired-on-no-scroll",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "Timeout",
+    "tests": [
+      {
+        "name": "No scroll via wheel on div shouldn't fire scrollend.",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runPassassert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)Passassert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)"
+      },
+      {
+        "name": "assert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "No scroll via keys on div shouldn't fire scrollend.",
+        "status": "Timeout",
+        "message": "Test timed outAsserts runPassassert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)Passassert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)"
+      },
+      {
+        "name": "assert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "No scroll via wheel on document shouldn't fire scrollend.",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "No scroll via keys on document shouldn't fire scrollend.",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Needs wptrunner's testdriver-vendor.js + a real compositor pipeline to synthesize wheel + arrow-key input and the resulting UA scrollend event ordering. Chrome's own harness times out awaiting the second subtest's keyboard input under this probe's static server. Recorded so a later turbo-dom change cannot silently pass this URL against a non-WPT environment.",
+  "sourceProbe": "scripts/dom-wpt-batch-40-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-40.chrome158.json"
+}
