@@ -666,6 +666,10 @@ OWNED="$OWNED cssom_parser_boundary_tests.rs css_policy_boundary_tests.rs frame_
 
 OWNED="$OWNED browser_env/svg_geometry_mac_arm64.rs browser_env/svg_geometry_unsupported.rs"
 
+# v0.8.12 new crate files + 0812 probes
+OWNED="$OWNED counter_math_guards_0812_probe.js css_string_capture_0812_probe.js fixed_static_origin_wpt_tests.rs frame_census_host.rs image_bitmap_transfer.rs image_bitmap_transfer_chrome158.json image_gif_anim.rs image_network_host.rs image_srcset.rs image_webp_anim.rs input_adoption_0812_probe.js iso2022_fatal_recovery_probe.js pi_large_utf16_0812_probe.js pi_large_utf16_edges_0812_probe.js pi_order_large_0812_probe.js range_serialization_0812_probe.js scripting_parse_tests.rs selection_boundaries_0812_probe.js text_decoder_input_0812_probe.js text_decoder_recovery_0812_probe.js token_contains.rs token_contains_0812_probe.js token_contains_tests.rs tokenlist_index_0812_probe.js tokenlist_prototype_0812_probe.js window_named_frame_0812_probe.js window_named_frame_adoption_0812_probe.js window_named_frame_detail_0812_probe.js window_named_frame_order_0812_probe.js xml_entity_limits_0812_probe.js"
+OWNED="$OWNED blob_registry_host.rs counter_math.rs counter_math_0812_probe.js counter_math_0812_tests.rs counter_math_context_0812_probe.js counter_math_descriptor_0812_probe.js counter_math_fonts_0812_probe.js"
+
 work=$(mktemp -d "${TMPDIR:-/tmp}/verify-copied.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 
