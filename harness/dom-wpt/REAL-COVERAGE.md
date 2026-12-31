@@ -100,21 +100,21 @@ DOM spec now reads honestly.)
 Notable Chrome self-non-conforms (count out of total subtests):
 
 ```
-dom-observable-tentative-crashtests-observable-gc-any-worker                     8/8
-dom-events-event-dispatch-single-activation-behavior                             7/132
-dom-nodes-movebefore-selection-preserve                                          6/6
-dom-events-scrolling-scrollend-event-fired-to-document                           4/8
-dom-events-scrolling-scrollend-event-not-fired-on-no-scroll                      4/8
-dom-nodes-mutationobserver-document                                              4/44
-dom-ranges-tentative-opaquerange-update-event-order                              4/4
-dom-events-handler-count-document                                                2/2
-dom-events-handler-count-element                                                 2/2
-dom-events-handler-count-window                                                  2/2
-dom-events-scrolling-input-text-scroll-event-when-using-arrow-keys               2/2
-dom-events-scrolling-save-iframe-scroll-offset-when-display-none                 2/2
-dom-events-scrolling-scroll-event-fired-to-iframe                                2/8
-dom-events-scrolling-scrollend-event-fired-after-snap                            2/2
-dom-nodes-comment-in-doctype                                                     2/2
+  dom-observable-tentative-crashtests-observable-gc-any-worker 8/8
+  dom-events-event-dispatch-single-activation-behavior         7/132
+  dom-nodes-movebefore-selection-preserve                      6/6
+  dom-events-scrolling-scrollend-event-fired-to-document       4/8
+  dom-events-scrolling-scrollend-event-not-fired-on-no-scroll  4/8
+  dom-nodes-mutationobserver-document                          4/44
+  dom-ranges-tentative-opaquerange-update-event-order          4/4
+  dom-nodes-parentnode-replacechildren                         3/31
+  dom-events-handler-count-document                            2/2
+  dom-events-handler-count-element                             2/2
+  dom-events-handler-count-window                              2/2
+  dom-events-scrolling-input-text-scroll-event-when-using-arrow-keys 2/2
+  dom-events-scrolling-save-iframe-scroll-offset-when-display-none 2/2
+  dom-events-scrolling-scroll-event-fired-to-iframe            2/8
+  dom-events-scrolling-scrollend-event-fired-after-snap        2/2
 ```
 
 The scroll / scrollend URLs above whose Chrome self-non-conform count
