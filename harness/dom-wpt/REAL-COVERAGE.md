@@ -80,11 +80,11 @@ fails at oracle time is NOT a turbo-dom regression if turbo-dom
 behaves the same.
 
 ```
-URLs analysed:                                                121
-URLs where Chrome 158 fully conforms to strict DOM spec:       50
-URLs where Chrome 158 does NOT fully conform:                  44
-URLs where the Chrome 158 oracle is DEFERRED / not comparable: 27
-Total non-conforming subtests across non-conforming URLs:      83
+URLs analysed:                                                288
+URLs where Chrome 158 fully conforms to strict DOM spec:       57
+URLs where Chrome 158 does NOT fully conform:                  45
+URLs where the Chrome 158 oracle is DEFERRED / not comparable:186
+Total non-conforming subtests across non-conforming URLs:      86
 ```
 
 (These numbers were previously 4 / 50 / 27 / 242 because the
