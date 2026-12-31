@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "batch": 27,
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-document.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": false,
+  "status": "UNSUPPORTED_PENDING_WPTSERVE",
+  "sourceProbe": "scripts/dom-wpt-batch-27-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-27.chrome158.json",
+  "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+}
