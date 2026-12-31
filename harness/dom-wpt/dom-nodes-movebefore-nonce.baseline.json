@@ -23,7 +23,7 @@
       "subtests": [
         {
           "name": "Element nonce content attribute is not cleared after move",
-          "status": 1
+          "status": 0
         }
       ],
       "runError": null
@@ -39,7 +39,7 @@
       "subtests": [
         {
           "name": "Element nonce content attribute is not cleared after move",
-          "status": 1
+          "status": 0
         }
       ],
       "runError": null
@@ -55,7 +55,7 @@
       "subtests": [
         {
           "name": "Element nonce content attribute is not cleared after move",
-          "status": 1
+          "status": 0
         }
       ],
       "runError": null
@@ -71,7 +71,7 @@
       "subtests": [
         {
           "name": "Element nonce content attribute is not cleared after move",
-          "status": 1
+          "status": 0
         }
       ],
       "runError": null

@@ -4634,7 +4634,22 @@ function finishSingleInsertion(parent,node,ref,kids,i,moving,doc) {
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
   else cssOriginApply(METHOD.touch, parent, [node]);
   if (!moving && hasCeRegistry(doc)) insertedNode(node);
+  if (!moving) clearNonceOnConnect(node);
   if(moQuiet===0)documentExecutionInserted(doc,[node]);
+}
+// HTML [[CryptographicNonce]] — a non-move insertion into a shadow-including
+// document clears the `nonce` content attribute (the slot is kept, but this
+// runtime does not expose scripts so the content attribute is the only read
+// surface we need to match). moveBefore skips this per spec (turbo-dom moveBefore WPT nonce case).
+function clearNonceOnConnect(node) {
+  if (!cssNativeElementBrand(node) || !collectionElementIsHtml(node)) return;
+  const attrs = privateAttributeRows(node);
+  if (attrs === undefined) return;
+  const a = qualifiedAttributeRow(node, attrs, 'nonce');
+  if (!a || a.value === '') return;
+  let root = node; while (privateParent(root)) root = privateParent(root);
+  if (!isRuntimeDocument(root) && !isRuntimeShadowRoot(root)) return;
+  setElementAttributeValue(node, 'nonce', '');
 }
 function insertSingle(parent, node, ref, detached,moving=false) {
   const doc = privateOwner(parent), adopting = privateOwner(node) !== doc;
@@ -4799,8 +4814,10 @@ function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentPar
   const previous = writeBatchInsertion(parent,gone,flat,before);
   const removed = replaceAll ? replaced : gone;
   if (flat.length !== 0 || removed.length !== 0) notifyMutation(parent, 'childList', flat, removed, before, null, null, previous);
+  clearNonceOnConnectBatch(flat);
   documentExecutionInserted(privateOwner(parent),flat);
 }
+function clearNonceOnConnectBatch(nodes) { for (let i = 0; i < nodes.length; i++) clearNonceOnConnect(nodes[i]); }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
 function cloneKids(source, parent, doc,importedRealm) {
