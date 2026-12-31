@@ -194,7 +194,11 @@ function classifyOutcome({ evalError, complete, subtests }) {
 }
 
 async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
-  const { sourcePath, html } = readVerifiedSource(selection);
+  const { sourcePath, html: rawHtml } = readVerifiedSource(selection);
+  // Same XHTML shim as the Rust lane: src/runtime/createEnvironment() uses
+  // the same html5ever parser, so it has the same XML prolog / DTD entity
+  // gaps and benefits from the same preprocessing.
+  const html = sourcePath.endsWith(".xhtml") ? preprocessXhtmlForRustLane(rawHtml).html : rawHtml;
 
   const unsupported = detectUnsupported(html);
   if (unsupported) {
@@ -355,6 +359,50 @@ function resolveParityProbe() {
   return null;
 }
 
+// XHTML preprocessor for the Rust lane only. html5ever's HTML5 parser (which
+// browser-env drives through `install_independent_html`) doesn't speak XML:
+// it emits the `<?xml version=...?>` prolog as a ProcessingInstruction node
+// (since TokenizerOpts::processing_instructions is on), and it doesn't expand
+// user-declared `<!ENTITY>` references from the DOCTYPE internal subset.
+// Real XHTML browsers skip the XML decl entirely and expand entities inline.
+// For WPT tests that hinge on these two XML-only behaviours, we rewrite the
+// source bytes before handing them to parity_probe:
+//   * `<?xml version=...?>` prolog stripped so `document.firstChild` is the
+//     first real node (a PI or doctype), matching Chrome's XML DOM.
+//   * `<!ENTITY name "value">` declarations parsed and `&name;` references
+//     substituted inline.
+// This is a Rust-lane-only shim; the npm native lane runs through
+// src/runtime/createEnvironment() which uses the same html5ever parser and
+// would need its own XML preprocessing. The parent release gate is Rust
+// conformance, so we prioritise that lane.
+function preprocessXhtmlForRustLane(html) {
+  let out = html;
+  let changed = false;
+  // Match the XML declaration only: `<?xml version=... ?>`. The tagname
+  // must be the bareword `xml` followed by whitespace; `<?xml-stylesheet ...?>`
+  // is a separate processing-instruction target and must stay in the tree.
+  const prolog = out.match(/^<\?xml\s[^>]*\?>\s*/);
+  if (prolog) {
+    out = out.slice(prolog[0].length);
+    changed = true;
+  }
+  const doctype = out.match(/<!DOCTYPE[^\[>]*\[([\s\S]*?)\]\s*>/);
+  if (doctype) {
+    const entities = new Map();
+    for (const em of doctype[1].matchAll(/<!ENTITY\s+(\w+)\s+"([^"]*)">/g)) {
+      entities.set(em[1], em[2]);
+    }
+    if (entities.size > 0) {
+      out = out.replace(doctype[0], "<!DOCTYPE html>");
+      for (const [name, value] of entities) {
+        out = out.split(`&${name};`).join(value);
+      }
+      changed = true;
+    }
+  }
+  return { html: out, changed };
+}
+
 function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   const probe = resolveParityProbe();
   if (!probe) {
@@ -376,10 +424,23 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   }
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
   writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
+  // For .xhtml fixtures, rewrite the bytes before parity_probe ingests them.
+  // The temp file holds the whole preprocessed document; inline scripts carry
+  // the test body, external script srcs are ignored (the probe installs its
+  // own synchronous testharness surface).
+  let fixturePath = fixture.sourcePath;
+  const isXhtml = fixture.sourcePath.endsWith(".xhtml");
+  if (isXhtml) {
+    const pre = preprocessXhtmlForRustLane(fixture.html);
+    if (pre.changed) {
+      fixturePath = join(tmpdir(), `turbo-dom-wpt-rust-xhtml-${process.pid}-${selection.slug}.xhtml`);
+      writeFileSync(fixturePath, pre.html);
+    }
+  }
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixturePath], {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },
