@@ -55,6 +55,7 @@ pub enum WebpDispose {
 
 /// One frame of an animated WebP, composited onto the running canvas.
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub struct WebpFrame {
     /// Subframe x-offset into the canvas (even, per WebP spec §4.1).
     pub x_offset: u32,
@@ -77,6 +78,7 @@ pub struct WebpFrame {
 
 /// Decoded animated WebP: canvas metadata plus per-frame composited output.
 #[derive(Debug, Clone)]
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub struct AnimatedWebpFrames {
     /// Canvas width in pixels (from the `VP8X` chunk).
     pub canvas_width: u32,

@@ -28,7 +28,7 @@ pub fn decode_png_data_url(url: &str) -> Result<(u32, u32, Vec<u8>), &'static st
 /// display at this frame index; `dispose` is the GIF89a disposal method
 /// (0 = unspecified, 1 = keep, 2 = restore to background, 3 = restore to
 /// previous); `delay_cs` is the frame delay in centiseconds.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GifAnimFrame {
     pub delay_cs: u16,
     pub dispose: u8,
@@ -38,7 +38,7 @@ pub struct GifAnimFrame {
 /// A decoded animated GIF (turbo-dom#673). `loop_count` encodes the
 /// NETSCAPE 2.0 application extension: `None` = no NETSCAPE block (Blink
 /// plays once); `Some(0)` = infinite; `Some(n >= 1)` = finite repetitions.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GifAnim {
     pub width: u16,
     pub height: u16,
