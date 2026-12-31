@@ -1,13 +1,14 @@
 //! Chrome 158 `CanvasImageSource` parity for 16-bit PNGs (turbo-dom#673 batch 2).
 //!
 //! Scope:
-//! - RGB16 (`color type 2, bit depth 16`) and RGBA16 (`color type 6, bit
-//!   depth 16`) ADMIT, with each sample truncated to its high byte
-//!   (`png::Transformations::STRIP_16`, matching Blink's PNG pipeline).
-//! - Gray16 (`color type 0`), grey-alpha 16 (`color type 4`) and RGB16 carrying
-//!   a `tRNS` chromakey REJECT (this layer does not model Chrome's per-pixel
-//!   `tRNS` key compare yet). The raster entry still lays the box out at the
-//!   image's intrinsic size; the pixel payload is empty.
+//! - Gray16 opaque (`color type 0` without `tRNS`, wave 4 widening), RGB16
+//!   opaque (`color type 2` without `tRNS`), grey-alpha 16 (`color type 4`,
+//!   partial alpha) and RGBA16 (`color type 6`) ADMIT, with each sample
+//!   truncated to its high byte (`png::Transformations::STRIP_16`, matching
+//!   Blink's PNG pipeline).
+//! - RGB16 carrying a `tRNS` chromakey REJECTs (this layer does not model
+//!   Chrome's per-pixel `tRNS` key compare yet). The raster entry still lays
+//!   the box out at the image's intrinsic size; the pixel payload is empty.
 //!
 //! The oracle `tests/fixtures/png_16bit_chrome158.json` is captured straight
 //! from Chrome 158 by `scripts/png-16bit-chrome-control.mjs` and pins both
@@ -43,12 +44,12 @@ fn rgba_array(value: &Value) -> Vec<u8> {
         .collect()
 }
 
-/// Which 16-bit PNGs this layer admits (RGB16, RGBA16 without `tRNS`): must
-/// stay aligned with `turbo_dom_layout::image::admits_sixteen_bit`.
+/// Which 16-bit PNGs this layer admits (Gray16 opaque, RGB16 opaque, GA16,
+/// RGBA16): must stay aligned with `turbo_dom_layout::image::admits_sixteen_bit`.
 fn admits(id: &str) -> bool {
     matches!(
         id,
-        "rgb16_small" | "rgb16_wide" | "rgba16_small" | "rgba16_gradient"
+        "gray16_small" | "rgb16_small" | "rgb16_wide" | "rgba16_small" | "rgba16_gradient"
     )
 }
 
@@ -56,7 +57,7 @@ fn admits(id: &str) -> bool {
 fn every_admitted_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
     let json = fixture();
     let cases = json["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 6, "4 admit + 2 reject");
+    assert_eq!(cases.len(), 6, "5 admit + 1 reject");
     let mut admitted = 0;
     let mut rejected = 0;
     for case in cases {
@@ -89,5 +90,5 @@ fn every_admitted_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
             rejected += 1;
         }
     }
-    assert_eq!((admitted, rejected), (4, 2));
+    assert_eq!((admitted, rejected), (5, 1));
 }
