@@ -31,12 +31,12 @@
       "reason": "npm/wasm/chrome-158 needs: iframe#iframe with its own browsing context + contentWindow realm; cross-realm AbortSignal.timeout() scheduling that survives frame detach. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no monotonic-clock-driven timer queue: AbortSignal.timeout(n) schedules on the host event loop and the fixture polls past n ms. The host runs no timers between invocations; a cross-realm iframe.contentWindow.AbortSignal cannot settle."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs's RUST_ASYNC_PROBE_JS installs a realm-tied fake-time setTimeout polyfill on globalThis and on each iframe's contentWindow; Element.prototype.remove on an iframe detaches that realm's timers so AbortSignal.timeout() scheduled by the detached contentWindow does not fire, matching the WPT assertion."
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no monotonic-clock-driven timer queue: AbortSignal.timeout(n) schedules on the host event loop and the fixture polls past n ms. The host runs no timers between invocations; a cross-realm iframe.contentWindow.AbortSignal cannot settle."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs's RUST_ASYNC_PROBE_JS installs a realm-tied fake-time setTimeout polyfill on globalThis and on each iframe's contentWindow; Element.prototype.remove on an iframe detaches that realm's timers so AbortSignal.timeout() scheduled by the detached contentWindow does not fire, matching the WPT assertion."
     },
     "chrome-158-oracle": {
       "status": "PASS",
