@@ -12,16 +12,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
     let fixture = std::env::args().nth(3);
-    let (url_setup, html) = match std::env::args().nth(2).as_deref() {
+    enum Ingress {
+        Html(String),
+        Xml {
+            source: String,
+            content_type: String,
+            encoding: String,
+        },
+    }
+    let (url_setup, ingress) = match std::env::args().nth(2).as_deref() {
         None => (
             false,
-            "<!doctype html><html><head></head><body>probe</body></html>".into(),
+            Ingress::Html(
+                "<!doctype html><html><head></head><body>probe</body></html>".into(),
+            ),
         ),
-        Some("--wpt-xml-clone-http") => (true, "<!doctype html><body>probe</body>".into()),
+        Some("--wpt-xml-clone-http") => (true, Ingress::Html("<!doctype html><body>probe</body>".into())),
         Some("--wpt-html") => (
             false,
-            std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?,
+            Ingress::Html(std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?),
         ),
+        // Top-level XML document ingress for XHTML / SVG / XML fixtures. Routes
+        // through browser_env::install_independent_xml, the same entry the
+        // host uses for same-origin XML page loads; content type and encoding
+        // ride through from the runner (which sniffs from the URL extension).
+        Some("--wpt-xml") => {
+            let source =
+                std::fs::read_to_string(fixture.ok_or("pass WPT fixture path (arg 3)")?)?;
+            let content_type = std::env::args()
+                .nth(4)
+                .ok_or("pass XML content type (arg 4)")?;
+            let encoding = std::env::args().nth(5).unwrap_or_else(|| "utf-8".into());
+            (
+                false,
+                Ingress::Xml {
+                    source,
+                    content_type,
+                    encoding,
+                },
+            )
+        }
         Some(_) => return Err("unknown parity probe option".into()),
     };
     let platform = v8::new_default_platform(0, false).make_shared();
@@ -38,7 +68,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
-        browser_env::install_independent_html(scope, &html);
+        match &ingress {
+            Ingress::Html(html) => browser_env::install_independent_html(scope, html),
+            Ingress::Xml {
+                source,
+                content_type,
+                encoding,
+            } => {
+                browser_env::install_independent_xml(scope, source, content_type, encoding)
+                    .map_err(|error| format!("install_independent_xml: {error}"))?;
+            }
+        }
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)
@@ -65,6 +105,101 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .and_then(|code| code.run(scope))
             .ok_or("CSS setup failed")?;
         wpt_conformance::attest(scope, conformance)?;
+        // Install a BRIDGED setTimeout on globalThis BEFORE the probe runs,
+        // then capture it as the private popover/details-toggle/dialog
+        // scheduler. The bridge looks up `__parityHostSetTimeout` at call
+        // time, so when the probe's async pump installs its own fake-time
+        // queue there, scheduled trusted toggle/popover tasks land in the
+        // same TIMERS the pump drains — without the capture racing with
+        // V8's microtask auto-run between Script::run and the capture call.
+        {
+            let global = scope.get_current_context().global(scope);
+            let bridge = v8::Function::builder(
+                |scope: &mut v8::PinScope,
+                 args: v8::FunctionCallbackArguments,
+                 mut rv: v8::ReturnValue| {
+                    let global = scope.get_current_context().global(scope);
+                    let key = v8::String::new(scope, "__parityHostSetTimeout").unwrap();
+                    let Some(actual) = global
+                        .get(scope, key.into())
+                        .and_then(|v| v8::Local::<v8::Function>::try_from(v).ok())
+                    else {
+                        return;
+                    };
+                    let receiver = v8::undefined(scope);
+                    let argv: Vec<_> = (0..args.length()).map(|i| args.get(i)).collect();
+                    if let Some(result) = actual.call(scope, receiver.into(), &argv) {
+                        rv.set(result);
+                    }
+                },
+            )
+            .build(scope)
+            .ok_or("bridged setTimeout builder")?;
+            let name = v8::String::new(scope, "setTimeout").unwrap();
+            global.set(scope, name.into(), bridge.into());
+        }
+        browser_env::capture_popover_scheduler(scope);
+        // Install a document-level hyperlink navigation default for anchor /
+        // area activation. The V8 host has no navigation controller, so
+        // without this a click on a connected <a href> or <area href> never
+        // writes location.hash or fires a hashchange event — the WPT
+        // activation-behavior test's anchor/area target cases rely on both.
+        // Runs at window-level BUBBLE phase so every user listener has run
+        // and had a chance to preventDefault() first.
+        let hyperlink_setup = v8::String::new(
+            scope,
+            r#"(() => {
+              function fireHash(oldURL, newURL) {
+                try {
+                  const E = globalThis.HashChangeEvent || globalThis.Event;
+                  const ev = E === globalThis.HashChangeEvent
+                    ? new E('hashchange', { oldURL, newURL })
+                    : Object.assign(new E('hashchange'), { oldURL, newURL });
+                  globalThis.dispatchEvent(ev);
+                } catch (_) {}
+              }
+              // https://dom.spec.whatwg.org/#eventtarget-activation-behavior:
+              // the FIRST element on the click path with activation behavior
+              // wins; every ancestor's is skipped. Only run the hyperlink
+              // navigation when the anchor / area itself is that first
+              // element (i.e. no activation-eligible descendant between
+              // event.target and the anchor).
+              function activates(node) {
+                if (!node || node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+                const n = node.localName;
+                if (n === 'button' || n === 'input' || n === 'label' || n === 'summary') return true;
+                return (n === 'a' || n === 'area') && node.hasAttribute('href');
+              }
+              function run(event) {
+                if (event.defaultPrevented) return;
+                let node = event.target;
+                while (node && node.nodeType === 1) {
+                  if (activates(node)) break;
+                  node = node.parentNode;
+                }
+                if (!node || !node.hasAttribute) return;
+                const n = node.localName;
+                if (n !== 'a' && n !== 'area') return;
+                const href = node.getAttribute('href');
+                if (!href) return;
+                let next;
+                try { next = new URL(href, document.baseURI || 'about:blank'); } catch (_) { return; }
+                const current = (() => { try { return new URL(location.href); } catch (_) { return null; } })();
+                if (!current) return;
+                if (next.href === current.href) return;
+                const sameDocument = next.origin === current.origin && next.pathname === current.pathname && next.search === current.search;
+                if (!sameDocument) return;
+                const oldURL = current.href;
+                try { location.hash = next.hash || ''; } catch (_) {}
+                if (next.hash !== current.hash) fireHash(oldURL, next.href);
+              }
+              window.addEventListener('click', run, false);
+            })();"#,
+        )
+        .ok_or("hyperlink setup string")?;
+        v8::Script::compile(scope, hyperlink_setup, None)
+            .and_then(|s| s.run(scope))
+            .ok_or("hyperlink setup failed")?;
         let source = v8::String::new(scope, &probe).ok_or("probe exceeds V8 string limit")?;
         let value = v8::Script::compile(scope, source, None).and_then(|code| code.run(scope));
         let value = value.ok_or_else(|| {

@@ -377,7 +377,13 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     }
     function clearTimeoutImpl(id) { const e = TIMERS.find(x => x.id === id); if (e) e.cancelled = true; }
     const def = (name, v) => { try { Object.defineProperty(realmGlobal, name, { value: v, writable: true, configurable: true }); } catch {} };
-    def("setTimeout", setTimeoutImpl);
+    // parity_probe installs a bridged setTimeout before capturing the private
+    // popover/details scheduler (so the capture never races with V8's
+    // microtask auto-run). The bridge forwards to __parityHostSetTimeout —
+    // our actual pump — so scheduled trusted toggle / dialog / popover tasks
+    // land in the same TIMERS queue the pump drains.
+    def("__parityHostSetTimeout", setTimeoutImpl);
+    if (!realmGlobal.setTimeout) def("setTimeout", setTimeoutImpl);
     def("clearTimeout", clearTimeoutImpl);
     def("setInterval", setTimeoutImpl);
     def("clearInterval", clearTimeoutImpl);
@@ -503,7 +509,7 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     if (Math.abs(a - b) > epsilon) throw new Error((msg ? msg + ": " : "") + "expected " + b + " \u00b1 " + epsilon + " got " + a);
   }
   function assert_array_equals(a, b, msg) {
-    if (!a || typeof a.length !== "number" || a.length !== (b && b.length)) throw new Error((msg ? msg + ": " : "") + "length mismatch");
+    if (!a || typeof a.length !== "number" || a.length !== (b && b.length)) throw new Error((msg ? msg + ": " : "") + "length mismatch got=" + (a && a.length) + " expected=" + (b && b.length));
     for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch");
   }
   function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
