@@ -35,5 +35,20 @@
     }
   },
   "chromeOracleVerdict": "PASS",
-  "xfailInOracle": false
+  "xfailInOracle": false,
+  "rustLanes": {
+    "note": "Verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "DocumentType literals"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "DocumentType literals"
+      ]
+    }
+  }
 }
