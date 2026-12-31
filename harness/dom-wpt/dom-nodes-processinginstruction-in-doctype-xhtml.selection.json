@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+  "slug": "dom-nodes-processinginstruction-in-doctype-xhtml",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "xml-mime",
+  "mime": "application/xhtml+xml",
+  "xmlParserRequired": true,
+  "sourcePath": "dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+  "sourceGitBlob": "c35e710f9cc81217e6fdddf4ea5b9ee3b5160d3a",
+  "sourceSha256": "f2782bcc2b9e29cc038ede6ac699be56cde8eacdd88ab91aadda24b3151d71d2",
+  "hostNeeds": [
+    "XHTML/XML parser emitting DocumentType + ProcessingInstruction nodes in document order"
+  ],
+  "testAssertions": [
+    "document.documentElement.previousSibling === document.firstChild",
+    "document.firstChild.nodeType === Node.DOCUMENT_TYPE_NODE"
+  ],
+  "resources": [
+    {
+      "literal": "dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+      "resource": "wpt-resources/dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

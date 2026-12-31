@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.baseline.v1",
+  "url": "/dom/events/Event-dispatch-single-activation-behavior.html",
+  "slug": "dom-events-event-dispatch-single-activation-behavior",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+    },
+    "chrome-158-oracle": {
+      "status": "FAIL",
+      "reason": "7/132 testharness subtests failed on Chrome 158.0.8127.88"
+    }
+  }
+}

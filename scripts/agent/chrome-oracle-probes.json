@@ -274,5 +274,6 @@
   "scripts/grid-placement-chrome-control.mjs": "e4066b12ace5e2df396678b142689485d27e76032b649dfa0929daf0a7a65ded",
   "scripts/canvas-filter-chain-chrome-control.mjs": "188848557759e26e151adfbc13adca3342b826adaff1f1dd3f4021215ecea1a4",
   "scripts/canvas-imagedata-premult-chrome-control.mjs": "6702da4a443fbee4828984cce44c36b4abee811f5a9f559bc6ba4af0c20edb88",
-  "scripts/grid-auto-height-chrome-control.mjs": "0d32d1399c6fa9f8095a62c09d4ecaac49e9896dea1815b5cbb28a03abaabfe2"
+  "scripts/grid-auto-height-chrome-control.mjs": "0d32d1399c6fa9f8095a62c09d4ecaac49e9896dea1815b5cbb28a03abaabfe2",
+  "scripts/wpt-batch-08-chrome-control.mjs": "8cc3afa40f4dc5b54ea9bfa790b5bb509d90ca5e716fb3031b884c66ca036d9d"
 }

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "wpt-batch-08",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variants": 8,
+  "hostGroups": ["frames-navigation", "observer-tasks", "realm-owner", "xml-mime"],
+  "slugs": [
+    "dom-nodes-processinginstruction-in-doctype-xhtml",
+    "dom-nodes-processinginstruction-literal-2-xhtml",
+    "dom-abort-abort-signal-timeout",
+    "dom-abort-reason-constructor",
+    "dom-events-event-dispatch-single-activation-behavior",
+    "dom-events-event-dispatch-throwing-multiple-globals",
+    "dom-events-event-timestamp-cross-realm-getter",
+    "dom-events-eventlistener-addeventlistener-sub-window"
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ],
+  "chromeOracleProbe": "scripts/wpt-batch-08-chrome-control.mjs",
+  "chromeOracleCapture": "harness/dom-wpt/wpt-batch-08-chrome158.json",
+  "wptResourcesRoot": "harness/dom-wpt/wpt-resources/",
+  "driftPolicy": "PASS stays PASS; any lane drift fails the gate; improvements update baseline in same commit"
+}

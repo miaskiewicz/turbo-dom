@@ -1,0 +1,48 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/events/Event-dispatch-throwing-multiple-globals.html",
+  "slug": "dom-events-event-dispatch-throwing-multiple-globals",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "realm-owner",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/events/Event-dispatch-throwing-multiple-globals.html",
+  "sourceGitBlob": "a56fdf6af865812e387fc36c4fba94e6118b335a",
+  "sourceSha256": "4ede7579c66a6a6f3a21c2ee5f260fa958f11f5cf26fd225ca82c4c98ebe255e",
+  "hostNeeds": [
+    "iframe#srcdoc with its own browsing context and executable <script>",
+    "cross-realm EventTarget + Event constructors (multiple distinct globals)",
+    "exception-in-listener producing an error event targeted at the listener's global"
+  ],
+  "testAssertions": [
+    "throw in function listener fires error event on listener's own global",
+    "throw in handleEvent-sourced method fires error event on the listener object's own global"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/Event-dispatch-throwing-multiple-globals.html",
+      "resource": "wpt-resources/dom/events/Event-dispatch-throwing-multiple-globals.html",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

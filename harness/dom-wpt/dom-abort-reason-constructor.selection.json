@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/abort/reason-constructor.html",
+  "slug": "dom-abort-reason-constructor",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "frames-navigation",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/abort/reason-constructor.html",
+  "sourceGitBlob": "0515165a0f6788ff66526ff04414040e5d1c61ba",
+  "sourceSha256": "9126ef15cf88759d517d4bfb6ce24b652064d2aaae70fcea9e7067566e382c67",
+  "hostNeeds": [
+    "iframe#iframe with its own browsing context + contentWindow realm",
+    "cross-realm DOMException constructor on the iframe realm"
+  ],
+  "testAssertions": [
+    "aborted.reason.constructor === iframe.contentWindow.DOMException"
+  ],
+  "resources": [
+    {
+      "literal": "dom/abort/reason-constructor.html",
+      "resource": "wpt-resources/dom/abort/reason-constructor.html",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}
