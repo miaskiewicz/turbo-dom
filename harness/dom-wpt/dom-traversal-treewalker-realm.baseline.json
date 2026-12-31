@@ -22,32 +22,23 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-iframe-contentdocument",
       "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
-    },
-    "rust/browser-env/Spec": {
-      "verdict": "PASS",
-      "subtests": 2,
-      "note": "2/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
-    },
-    "rust/browser-env/Chrome158": {
-      "verdict": "PASS",
-      "subtests": 2,
-      "note": "2/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome TURBO_DOM_WPT_CHROME_VERSION=158."
     }
   },
   "chromeOracleVerdict": "PASS",
   "xfailInOracle": false,
-  "rustLanes": {
-    "note": "Verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+  "rustBrowserEnvLanes": {
     "rust/browser-env/Spec": {
-      "verdict": "PASS",
-      "subtests": [
+      "status": "PASS",
+      "reason": "turbo-dom-browser-env drives this test end-to-end via parity_probe: iframe.srcdoc parses into its own contentDocument tree, TreeWalker.nextNode descends into the child document, and walker.currentNode satisfies instanceof i.contentWindow.Node for both the cursor and the acceptNode node.",
+      "expectedSubtests": [
         "Node returned by TreeWalker from different realm",
         "Node returned by TreeWalker from different realm with acceptNode"
       ]
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "PASS",
-      "subtests": [
+      "status": "PASS",
+      "reason": "Same two subtests pass under domConformance=chrome-158; no Chrome-vs-spec divergence in the TreeWalker currentNode cross-realm path.",
+      "expectedSubtests": [
         "Node returned by TreeWalker from different realm",
         "Node returned by TreeWalker from different realm with acceptNode"
       ]

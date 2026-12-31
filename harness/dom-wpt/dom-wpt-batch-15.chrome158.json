@@ -21010,6 +21010,11 @@
         "message": null
       },
       "console": []
+    },
+    "dom-nodes-mutationobserver-nested-crash": {
+      "url": "/dom/nodes/MutationObserver-nested-crash.html",
+      "status": "PASS",
+      "note": "crash-only test: pass = page loaded, no renderer crash observed (reconciled from individual oracle after batch-15 merge)"
     }
   }
 }

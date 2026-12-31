@@ -23,6 +23,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { runPerUrlSelection } from './per-url-runner.mjs';
+
+// Map batch-15 baseline lane names → per-url-runner lane ids.
+const LANE_TO_RUNNER = Object.freeze({
+  'npm-native-spec': 'npm/native/spec',
+  'npm-native-chrome-158': 'npm/native/chrome-158',
+  'rust-spec': 'rust/browser-env/Spec',
+  'rust-chrome158': 'rust/browser-env/Chrome158',
+});
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
@@ -54,7 +63,25 @@ function checkBaselineLane(laneName, laneBaseline) {
     assert.deepEqual(laneBaseline.subtests, [], `UNSUPPORTED lane ${laneName} must pin no subtests`);
     return;
   }
+  if (status === 'PASS') {
+    // PASS lanes must still carry an explanation so the gate is readable.
+    assert.ok(laneBaseline.reason?.length > 0, `PASS lane ${laneName} must carry a reason`);
+    return;
+  }
   throw new Error(`lane ${laneName} baseline status ${status} has no runner yet; add one in batch-15-runner.mjs before setting this baseline`);
+}
+
+async function runLaneAndCheck(slug, selectionPath, laneName, laneBaseline) {
+  const runnerLane = LANE_TO_RUNNER[laneName];
+  if (!runnerLane) return; // not runnable via per-url-runner (e.g. chrome-158-oracle / wasm lanes)
+  const expected = String(laneBaseline.status ?? '').toUpperCase();
+  if (expected !== 'PASS') return; // only enforce PASS baselines live (UNSUPPORTED stays doc-only)
+  const result = await runPerUrlSelection(selectionPath, { lane: runnerLane });
+  assert.equal(result.status, 'PASS',
+    `lane ${laneName} baseline is PASS but runner returned ${result.status}: ${result.reason ?? JSON.stringify(result.subtests?.slice(0, 2))}`);
+  if (laneBaseline.crashOnly) {
+    assert.equal(result.crashOnly, true, `lane ${laneName} baseline says crashOnly but runner did not classify as crash-only`);
+  }
 }
 
 export function runPinnedGate(testFileUrl, slug) {
@@ -72,9 +99,17 @@ export function runPinnedGate(testFileUrl, slug) {
   test(`wpt(batch-15): ${slug} — resource closure`, () => {
     verifyClosure(selection, resourcesRoot);
   });
+  const selectionPath = resolve(here, `${slug}.selection.json`);
   test(`wpt(batch-15): ${slug} — baseline drift`, async (t) => {
     for (const laneName of Object.keys(baseline.lanes)) {
       await t.test(laneName, () => checkBaselineLane(laneName, baseline.lanes[laneName]));
+    }
+  });
+  test(`wpt(batch-15): ${slug} — PASS lanes match the live runner`, async (t) => {
+    for (const laneName of Object.keys(baseline.lanes)) {
+      await t.test(laneName, async () => {
+        await runLaneAndCheck(slug, selectionPath, laneName, baseline.lanes[laneName]);
+      });
     }
   });
   test(`wpt(batch-15): ${slug} — chrome-158 oracle contract`, () => {

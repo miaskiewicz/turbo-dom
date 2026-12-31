@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { runPerUrlSelection } from "./per-url-runner.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slug = "dom-traversal-treewalker-realm";
@@ -42,15 +43,9 @@ test(`[dom-wpt batch 16] ${slug} selection + Chrome 158 agree`, () => {
 });
 
 test(`[dom-wpt batch 16] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
-	// Original batch-16 contract: the four npm lanes (native|wasm x
-	// spec|chrome158) remain UNSUPPORTED. rust/browser-env/* lanes were
-	// added in a later slice (schema-fill) and are allowed to carry a
-	// verified PASS; they go through the rustLanes top-level block
-	// enforcement below and the matrix test's own drift accounting.
-	const npmLaneKeys = ["native-spec", "native-chrome158", "wasm-spec", "wasm-chrome158"];
-	for (const key of npmLaneKeys) {
-		const lane = baseline.lanes[key];
-		assert.ok(lane, `baseline must carry ${key}`);
+	const lanes = Object.values(baseline.lanes);
+	assert.ok(lanes.length === 4, "four lanes");
+	for (const lane of lanes) {
 		assert.equal(
 			lane.verdict,
 			"UNSUPPORTED",
@@ -59,39 +54,41 @@ test(`[dom-wpt batch 16] ${slug} host-gap baseline is sealed (no lane silently i
 	}
 });
 
-
-// --- rust/browser-env lane assertions (CI-safe: no-op when parity_probe
-// is absent from target/release/examples/; otherwise the recorded
-// `rustLanes[lane].subtests` must all PASS). Every binding here is
-// aliased with `__rl_` so this block coexists with the file's own
-// top-of-file imports regardless of their shape.
-import { readFileSync as __rl_readFileSync, writeFileSync as __rl_writeFileSync } from "node:fs";
-import { tmpdir as __rl_tmpdir } from "node:os";
-import { dirname as __rl_dirname, join as __rl_join } from "node:path";
-import { fileURLToPath as __rl_fileURLToPath } from "node:url";
-import __rl_assert from "node:assert/strict";
-import { test as __rl_test } from "node:test";
-import { runPerUrlSelection as __rl_runPerUrlSelection } from "./per-url-runner.mjs";
-
-const __rl_here = __rl_dirname(__rl_fileURLToPath(import.meta.url));
-const __rl_slug = "dom-traversal-treewalker-realm";
-const __rl_selection = JSON.parse(__rl_readFileSync(__rl_join(__rl_here, __rl_slug + ".selection.json"), "utf8"));
-const __rl_baseline = JSON.parse(__rl_readFileSync(__rl_join(__rl_here, __rl_slug + ".baseline.json"), "utf8"));
-const __rl_rust = __rl_baseline.rustLanes ?? {};
-
-for (const __rl_lane of Object.keys(__rl_rust).filter((k) => k.startsWith("rust/browser-env/"))) {
-  __rl_test(`${__rl_slug} — ${__rl_lane}`, async () => {
-    const scratch = __rl_join(__rl_tmpdir(), `turbo-dom-wpt-sel-${process.pid}-${__rl_slug}-${__rl_lane.replace(/[^a-z0-9]/gi, "-")}.json`);
-    __rl_writeFileSync(scratch, JSON.stringify({ ...__rl_selection, slug: __rl_slug }));
-    const result = await __rl_runPerUrlSelection(scratch, { lane: __rl_lane });
-    if (result.status === "UNSUPPORTED" && /parity_probe/.test(result.reason ?? "")) return;
-    __rl_assert.equal(result.status, "PASS", `${__rl_lane} expected PASS; got ${result.status}: ${result.reason ?? ""}`);
-    const expected = __rl_rust[__rl_lane].subtests ?? [];
-    __rl_assert.equal(result.subtests.length, expected.length, `${__rl_lane}: subtest count mismatch (expected ${expected.length}, got ${result.subtests.length})`);
-    for (const name of expected) {
-      const row = result.subtests.find((s) => s.name === name);
-      __rl_assert.ok(row, `${__rl_lane}: missing subtest "${name}"`);
-      __rl_assert.equal(row.status, 0, `${__rl_lane}: FAIL on subtest "${name}": ${row.message ?? ""}`);
-    }
-  });
-}
+// turbo-dom-browser-env drives this test end-to-end (iframe.srcdoc + cross-realm
+// instanceof) via the parity_probe harness. The rust lanes have no entry in
+// baseline.lanes (that section is npm-only — `native-*` / `wasm-*`), so they
+// live under `rustBrowserEnvLanes` and we gate them live here.
+test(`[dom-wpt batch 16] ${slug} rust/browser-env lanes match the live runner`, async (t) => {
+	const rustLanes = baseline.rustBrowserEnvLanes;
+	assert.ok(rustLanes, "baseline.rustBrowserEnvLanes must be present");
+	for (const laneId of Object.keys(rustLanes)) {
+		await t.test(laneId, async () => {
+			const expected = rustLanes[laneId];
+			if (String(expected.status).toUpperCase() !== "PASS") return;
+			const result = await runPerUrlSelection(
+				join(here, `${slug}.selection.json`),
+				{ lane: laneId },
+			);
+			assert.equal(
+				result.status,
+				"PASS",
+				`rust lane ${laneId} expected PASS but runner returned ${result.status}: ${result.reason ?? JSON.stringify(result.subtests?.slice(0, 2))}`,
+			);
+			if (Array.isArray(expected.expectedSubtests)) {
+				const got = result.subtests.map((s) => s.name);
+				assert.deepEqual(
+					got,
+					expected.expectedSubtests,
+					`subtest names drift: got ${JSON.stringify(got)}`,
+				);
+				for (const s of result.subtests) {
+					assert.equal(
+						s.status,
+						0,
+						`subtest ${s.name} not PASS: ${s.message}`,
+					);
+				}
+			}
+		});
+	}
+});
