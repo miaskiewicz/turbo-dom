@@ -91,6 +91,8 @@ pub use script_state::{
     PreparedScript, ScriptState,
 };
 
+#[path = "image_bitmap_transfer.rs"]
+mod image_bitmap_transfer;
 #[path = "message_channel.rs"]
 mod message_channel;
 #[path = "mutation_observers.rs"]

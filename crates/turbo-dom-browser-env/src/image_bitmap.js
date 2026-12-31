@@ -83,4 +83,15 @@
       return resolve(bitmap);
     }catch(error){return reject(error);}
   },'createImageBitmap',1)});
+  // A bitmap transferred via `postMessage(bmp, [bmp])` is pre-allocated in the
+  // destination realm by this factory. The serializer validates each source in
+  // the sending realm, pre-creates destinations before `read_value`, and
+  // detaches the sources after commit. Guest code never reaches this symbol:
+  // the deserializer resolves it on `__tsNs` directly.
+  ns.makeTransferredImageBitmap=(width,height,bytes)=>{
+    const bitmap=create(proto);
+    host.setImageSourceState(bitmap,'image-bitmap');
+    host.setImageSourcePixels(bitmap,width,height,bytes);
+    return bitmap;
+  };
 })();

@@ -1,0 +1,72 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "bc9336cefa8b52682de9f177d86dc5f9049d5fe298c492827aef87ee080fdfbf",
+  "cases": {
+    "sameRealm": {
+      "receivedWidth": 4,
+      "receivedHeight": 3,
+      "destinationWidth": 4,
+      "destinationHeight": 3,
+      "sourceWidthAfter": 0,
+      "sourceHeightAfter": 0
+    },
+    "crossRealm": {
+      "destinationWidth": 3,
+      "destinationHeight": 2,
+      "destinationType": "object",
+      "sourceWidthAfter": 0,
+      "sourceHeightAfter": 0
+    },
+    "closedBitmap": {
+      "error": "DataCloneError",
+      "sourceWidth": 0,
+      "sourceHeight": 0
+    },
+    "duplicateInList": {
+      "error": "DataCloneError",
+      "sourceWidth": 2,
+      "sourceHeight": 2
+    },
+    "noTransferList": {
+      "sourceWidth": 2,
+      "sourceHeight": 2
+    },
+    "transferSlice": {
+      "destinationWidth": 4,
+      "destinationHeight": 4,
+      "sourceWidthAfter": 0,
+      "sourceHeightAfter": 0,
+      "originalWidth": 8,
+      "originalHeight": 8
+    },
+    "transferDetachesSource": {
+      "destinationWidth": 5,
+      "destinationHeight": 4,
+      "sourceWidthAfter": 0,
+      "sourceHeightAfter": 0,
+      "reuseError": "DataCloneError"
+    },
+    "transferThenDraw": {
+      "destinationPixels": [
+        10,
+        20,
+        30,
+        255,
+        10,
+        20,
+        30,
+        255,
+        10,
+        20,
+        30,
+        255,
+        10,
+        20,
+        30,
+        255
+      ],
+      "sourceWidthAfter": 0
+    }
+  }
+}
