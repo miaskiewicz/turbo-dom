@@ -42,5 +42,20 @@
       "status": "DEFERRED",
       "reason": "wptserve-substituted cross-origin HTTPS alt-host (https://{{hosts[alt][]}}:{{ports[https][0]}}/common/blank.html) not available in this capture host"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "EventListener.addEventListener doesn't throw when a cross origin object is passed in."
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "EventListener.addEventListener doesn't throw when a cross origin object is passed in."
+      ]
+    }
   }
 }

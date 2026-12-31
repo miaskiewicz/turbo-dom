@@ -57,5 +57,22 @@
       "status": "PASS",
       "reason": "2/2 testharness subtests PASS on Chrome 158.0.8127.88"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "the AbortSignal.abort() static returns an already aborted signal",
+        "signal returned by AbortSignal.abort() should not fire abort event"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "the AbortSignal.abort() static returns an already aborted signal",
+        "signal returned by AbortSignal.abort() should not fire abort event"
+      ]
+    }
   }
 }

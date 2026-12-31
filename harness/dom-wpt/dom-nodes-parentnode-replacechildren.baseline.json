@@ -677,7 +677,7 @@
     }
   },
   "rustLanes": {
-    "note": "Verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "note": "Mixed verdict: Spec PASS (full); Chrome158 PARTIAL (the subtests below PASS; the Document-level replaceChildren-over-doctype+element cases are kept in matrix-test drift tracking as FAIL on the Chrome158 lane). Rust runtime fixes that flip the Chrome158 FAIL cases can refresh this list. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
     "rust/browser-env/Spec": {
       "verdict": "PASS",
       "subtests": [
@@ -713,6 +713,45 @@
         "There should be a MutationRecord for the node removed from another parent node.",
         "There should be MutationRecords for the nodes removed from another parent node."
       ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PARTIAL",
+      "subtests": [
+        "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+        "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+        "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "Element.replaceChildren() without any argument, on a parent having no child.",
+        "Element.replaceChildren() with null as an argument, on a parent having no child.",
+        "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "Element.replaceChildren() without any argument, on a parent having a child.",
+        "Element.replaceChildren() with null as an argument, on a parent having a child.",
+        "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+        "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+        "Document.replaceChildren() with text throws a HierarchyRequestError.",
+        "Element.replaceChildren() should move nodes in the right order",
+        "DocumentFragment.replaceChildren() should move nodes in the right order",
+        "There should be a MutationRecord for the node removed from another parent node.",
+        "There should be MutationRecords for the nodes removed from another parent node."
+      ],
+      "failingSubtests": [
+        "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a doctype, replacing an existing doctype and element."
+      ],
+      "overallProbeStatus": "FAIL"
     }
   }
 }

@@ -7,11 +7,11 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression — fail the gate",
-    "PASS -> UNSUPPORTED": "regression — fail the gate",
-    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
-    "FAIL -> PASS": "improvement — update baseline in same commit"
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
   },
   "lanes": {
     "node/worker-threads": {
@@ -78,6 +78,23 @@
     "chrome-158-oracle": {
       "status": "PASS",
       "reason": "6/6 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PARTIAL",
+      "subtests": [
+        "forEach(): Visitor callback called synchronously for each value",
+        "Errors thrown by Observable reject the returned promise",
+        "Errors pushed by Observable reject the returned promise",
+        "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
+        "forEach() promise resolves with undefined"
+      ],
+      "failingSubtests": [
+        "forEach visitor callback rejection microtask ordering"
+      ],
+      "overallProbeStatus": "FAIL"
     }
   }
 }

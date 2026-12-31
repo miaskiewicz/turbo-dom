@@ -87,5 +87,30 @@
       "status": "PASS",
       "reason": "6/6 testharness subtests PASS on Chrome 158.0.8127.88"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "filter(): Returned Observable filters out results based on predicate",
+        "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+        "filter(): Passes complete() through from source Observable",
+        "filter(): Passes error() through from source Observable",
+        "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+        "filter(): Index is passed correctly to predicate"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "filter(): Returned Observable filters out results based on predicate",
+        "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+        "filter(): Passes complete() through from source Observable",
+        "filter(): Passes error() through from source Observable",
+        "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+        "filter(): Index is passed correctly to predicate"
+      ]
+    }
   }
 }

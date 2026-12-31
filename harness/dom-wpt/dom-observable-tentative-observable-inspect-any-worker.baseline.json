@@ -7,11 +7,11 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression — fail the gate",
-    "PASS -> UNSUPPORTED": "regression — fail the gate",
-    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
-    "FAIL -> PASS": "improvement — update baseline in same commit"
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
   },
   "lanes": {
     "node/worker-threads": {
@@ -113,6 +113,30 @@
     "chrome-158-oracle": {
       "status": "PASS",
       "reason": "13/13 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PARTIAL",
+      "subtests": [
+        "inspect(): Provides a pre-subscription subscribe callback",
+        "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+        "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+        "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+        "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+        "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+        "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+        "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+        "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs"
+      ],
+      "failingSubtests": [
+        "inspect(): ObserverCallback passed in"
+      ],
+      "overallProbeStatus": "FAIL"
     }
   }
 }

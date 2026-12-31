@@ -102,5 +102,36 @@
       "status": "PASS",
       "reason": "9/9 testharness subtests PASS on Chrome 158.0.8127.88"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "catch(): Returns an Observable that is a pass-through for next()/complete()",
+        "catch(): Handle errors from source and flatten to a new Observable",
+        "catch(): Errors thrown in the catch() callback are sent to the consumer's error handler",
+        "catch(): CatchHandler can return an empty iterable",
+        "catch(): CatchHandler emits an error if the value returned is not convertible to an Observable",
+        "catch(): CatchHandler returns an Observable that throws immediately on subscription",
+        "catch(): Abort order between outer AbortSignal and inner CatchHandler subscriber's AbortSignal",
+        "catch(): CatchHandler can return a Promise",
+        "catch(): should handle returning an async iterable"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "catch(): Returns an Observable that is a pass-through for next()/complete()",
+        "catch(): Handle errors from source and flatten to a new Observable",
+        "catch(): Errors thrown in the catch() callback are sent to the consumer's error handler",
+        "catch(): CatchHandler can return an empty iterable",
+        "catch(): CatchHandler emits an error if the value returned is not convertible to an Observable",
+        "catch(): CatchHandler returns an Observable that throws immediately on subscription",
+        "catch(): Abort order between outer AbortSignal and inner CatchHandler subscriber's AbortSignal",
+        "catch(): CatchHandler can return a Promise",
+        "catch(): should handle returning an async iterable"
+      ]
+    }
   }
 }

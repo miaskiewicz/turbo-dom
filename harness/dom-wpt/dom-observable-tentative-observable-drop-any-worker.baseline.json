@@ -92,5 +92,32 @@
       "status": "PASS",
       "reason": "7/7 testharness subtests PASS on Chrome 158.0.8127.88"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "drop(): Observable should skip the first n values from the source observable, then pass through the rest of the values and completion",
+        "drop(): Observable passes through errors from source Observable",
+        "drop(): Observable passes through errors from source observable even before drop count is met",
+        "drop(): Observable passes through completions from source observable even before drop count is met",
+        "drop(): Unsubscribing from the Observable returned by drop() also unsubscribes from the source Observable",
+        "drop(): A drop amount of 0 simply mirrors the source Observable",
+        "drop(): Passing negative value wraps to maximum value "
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "drop(): Observable should skip the first n values from the source observable, then pass through the rest of the values and completion",
+        "drop(): Observable passes through errors from source Observable",
+        "drop(): Observable passes through errors from source observable even before drop count is met",
+        "drop(): Observable passes through completions from source observable even before drop count is met",
+        "drop(): Unsubscribing from the Observable returned by drop() also unsubscribes from the source Observable",
+        "drop(): A drop amount of 0 simply mirrors the source Observable",
+        "drop(): Passing negative value wraps to maximum value "
+      ]
+    }
   }
 }

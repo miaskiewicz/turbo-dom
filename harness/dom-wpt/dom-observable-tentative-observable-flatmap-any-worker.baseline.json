@@ -121,5 +121,32 @@
         }
       ]
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "flatMap(): Flattens simple source Observable properly",
+        "flatMap(): Returned Observable passes through source Observable errors",
+        "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+        "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+        "flatMap(): result Observable does not complete until source and inner Observables all complete",
+        "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+        "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "flatMap(): Flattens simple source Observable properly",
+        "flatMap(): Returned Observable passes through source Observable errors",
+        "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+        "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+        "flatMap(): result Observable does not complete until source and inner Observables all complete",
+        "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+        "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted"
+      ]
+    }
   }
 }
