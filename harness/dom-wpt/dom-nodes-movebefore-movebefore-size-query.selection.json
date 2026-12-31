@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-movebefore-movebefore-size-query",
+  "url": "/dom/nodes/moveBefore/moveBefore-size-query.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "74438f7e734fc9dd8dc8cf0994112003a4780acbb8990b6eff594167f7183db2",
+  "sourceGitBlob": "dda2f7b751544b955b6d5a13d6dd15d009e41335",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/moveBefore-size-query.html": "dda2f7b751544b955b6d5a13d6dd15d009e41335",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 39,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-39.chrome158.json"
+}
