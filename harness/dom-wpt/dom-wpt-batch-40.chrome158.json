@@ -1,0 +1,139 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 40 (8 URLs: 7 passive wheel/touchstart listener cancelability — expect cancelable=false — on documentElement / window / document / div, plus scrollend-event-not-fired-on-no-scroll from dom/events/scrolling). Every test needs wptrunner's testdriver-vendor.js to synthesize wheel/touch/key input; the probe's static server cannot supply that, so the harness observations are TIMEOUT / ERROR / ReferenceError here and the per-URL baselines mark the lanes xfailInOracle=true.",
+  "urls": [
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-document.html",
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-window.html",
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-div.html",
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-document.html",
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-window.html",
+    "/dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html"
+  ],
+  "observations": {
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-document.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchstart event listener on document",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-root.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchstart event listener on root",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchstart event listener on window",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-div.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive wheel event listener on div",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-document.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive wheel event listener on document",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-root.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive wheel event listener on root",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive wheel event listener on window",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html": {
+      "harnessStatus": "Timeout",
+      "tests": [
+        {
+          "name": "No scroll via wheel on div shouldn't fire scrollend.",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:58607/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58607/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58607/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58607/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58607/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58607/resources/testharness.js:2916:35Asserts runPassassert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)Passassert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)"
+        },
+        {
+          "name": "assert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "No scroll via keys on div shouldn't fire scrollend.",
+          "status": "Timeout",
+          "message": "Test timed outAsserts runPassassert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)Passassert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)"
+        },
+        {
+          "name": "assert_greater_than(421, 200)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:81:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(0, 0)\n    at testScrollendNotFiredOnNoScroll ( /dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html:83:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "No scroll via wheel on document shouldn't fire scrollend.",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "No scroll via keys on document shouldn't fire scrollend.",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        }
+      ]
+    }
+  }
+}
