@@ -1,0 +1,59 @@
+{
+	"url": "/dom/events/scrolling/scroll-event-fired-to-iframe.html",
+	"slug": "dom-events-scrolling-scroll-event-fired-to-iframe",
+	"chrome": {
+		"version": "158.0.8127.88",
+		"browserVersion": "158.0.8127.88",
+		"executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+	},
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"observation": {
+		"harnessStatus": "OK",
+		"tests": [
+			{
+				"name": "scrollX and scrollY should fire scroll event.",
+				"status": "Fail",
+				"message": "promise_test: Unhandled rejection with value: \"No scroll event received for target [object Window]\"Error\n    at get_stack (http://127.0.0.1:54461/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54461/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54461/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54461/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54461/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54461/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:39:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:39:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "scrollX and scrollY being set with the same value.",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:59:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:62:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:59:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:62:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "scrollX and scrollY being set with invalid scroll Scroll.",
+				"status": "Pass",
+				"message": "Asserts runNo asserts ran"
+			},
+			{
+				"name": "scrollX and scrollY when scrolling above maximum Scroll.",
+				"status": "Fail",
+				"message": "promise_test: Unhandled rejection with value: \"No scroll event received for target [object Window]\"Error\n    at get_stack (http://127.0.0.1:54461/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54461/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54461/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54461/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54461/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54461/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:89:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-iframe.html:89:3)",
+				"status": "Pass",
+				"message": ""
+			}
+		]
+	},
+	"verdict": "FAIL",
+	"xfailInOracle": true,
+	"sourceProbe": "scripts/dom-wpt-batch-31-chrome-control.mjs",
+	"combinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json"
+}

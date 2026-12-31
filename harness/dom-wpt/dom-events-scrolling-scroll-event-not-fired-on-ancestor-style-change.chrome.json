@@ -1,0 +1,44 @@
+{
+	"url": "/dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html",
+	"slug": "dom-events-scrolling-scroll-event-not-fired-on-ancestor-style-change",
+	"chrome": {
+		"version": "158.0.8127.88",
+		"browserVersion": "158.0.8127.88",
+		"executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+	},
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"observation": {
+		"harnessStatus": "OK",
+		"tests": [
+			{
+				"name": "Setting and removing 'overflow' on an ancestor fires no scroll event.",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(50, 50, \"scrollTop while the ancestor is a scroll container\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:30:3)Passassert_equals(50, 50, \"scrollTop once the ancestor is a block again\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:33:3)Passassert_equals(50, 50, \"scrollTop after the toggle\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:39:3)Passassert_equals(0, 0, \"no scroll event for a toggle that did not scroll anything\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:40:3)"
+			},
+			{
+				"name": "assert_equals(50, 50, \"scrollTop while the ancestor is a scroll container\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:30:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(50, 50, \"scrollTop once the ancestor is a block again\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:33:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(50, 50, \"scrollTop after the toggle\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:39:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(0, 0, \"no scroll event for a toggle that did not scroll anything\")\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html:40:3)",
+				"status": "Pass",
+				"message": ""
+			}
+		]
+	},
+	"verdict": "PASS",
+	"xfailInOracle": false,
+	"sourceProbe": "scripts/dom-wpt-batch-31-chrome-control.mjs",
+	"combinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json"
+}

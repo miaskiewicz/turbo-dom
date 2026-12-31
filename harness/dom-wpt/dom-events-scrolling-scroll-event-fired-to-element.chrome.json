@@ -1,0 +1,89 @@
+{
+	"url": "/dom/events/scrolling/scroll-event-fired-to-element.html",
+	"slug": "dom-events-scrolling-scroll-event-fired-to-element",
+	"chrome": {
+		"version": "158.0.8127.88",
+		"browserVersion": "158.0.8127.88",
+		"executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+	},
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"observation": {
+		"harnessStatus": "OK",
+		"tests": [
+			{
+				"name": "scrollTop and scrollLeft should fire scroll event.",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:32:3)Passassert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:36:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:38:3)Passassert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:42:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:32:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:36:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:38:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(10, 10)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:42:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "scrollTop and scrollLeft being set with the same value.",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:51:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:54:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:51:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:54:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "scrollTop and scrollLeft being set with invalid scroll offset.",
+				"status": "Pass",
+				"message": "Asserts runNo asserts ran"
+			},
+			{
+				"name": "scrollTop and scrollLeft when scrolling above maximum offset.",
+				"status": "Pass",
+				"message": "Asserts runPassassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:78:3)Passassert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:82:3)Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:84:3)Passassert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:88:3)"
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:78:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:82:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:84:3)",
+				"status": "Pass",
+				"message": ""
+			},
+			{
+				"name": "assert_equals(100, 100)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll-event-fired-to-element.html:88:3)",
+				"status": "Pass",
+				"message": ""
+			}
+		]
+	},
+	"verdict": "PASS",
+	"xfailInOracle": false,
+	"sourceProbe": "scripts/dom-wpt-batch-31-chrome-control.mjs",
+	"combinedControl": "harness/dom-wpt/dom-wpt-batch-31.chrome158.json"
+}
