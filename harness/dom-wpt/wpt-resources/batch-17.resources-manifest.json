@@ -1,0 +1,78 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "batch": 17,
+  "resources": {
+    "dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html": {
+      "sha256": "2ae684741602d9d0cf11ae50347e6c4a366eea96b6392cf6c2628ec1b1c1624d"
+    },
+    "dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html": {
+      "sha256": "a08d8036ff0b8f2b9caf6b6597ab7ea247ba9cd055e64ddd986e028dd35ce282"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html": {
+      "sha256": "61adb65aa053e4d060adc82e2a95908dab20c705dcaafee220209f3ab9971e47"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html": {
+      "sha256": "5d76d62d68826ff156e889007a4ae2cbd00cf221c29cd81a0b48c4271bb6d439"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html": {
+      "sha256": "7537b2b9a2c3f67d952aedd4cc67055d929f73ce60f402880adf014f5b25cacf"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html": {
+      "sha256": "4d6440986e2b0d18bd415d5730092afcc694e37460b87ac5bbb3696bcd5b7952"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html": {
+      "sha256": "eb3b558ea48361be0c441db5c2035f2732a9029cb500db02da0ae7ade614eb52"
+    },
+    "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html": {
+      "sha256": "9f6c1e043bcc3117aedeeb2e17ae520432739484471e713c0bb6489a380db74b"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  "entries": [
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html",
+      "kind": "html"
+    }
+  ]
+}

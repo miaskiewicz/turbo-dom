@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 17,
+  "variants": [
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "7a5ce7051429a869b8803b55a6d3bf87aa295dd94a3185459d1e1c820d0b914f"
+}

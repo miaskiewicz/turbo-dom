@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 17,
+  "variants": [
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "6dabe276100ba8c86624d8333e35d06e3f1dd50696b12dfc80257c63aea1267e"
+}

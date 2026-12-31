@@ -1,0 +1,60 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "92953edaf0651a16f2c26a69ed7d7080a3911ff4b33d899435fff643c7e0c388",
+  "manifestSha256": "58bde1eb559ccf7797f25748f7c8493147c2f3713e6e95a3211c99354aa5026c",
+  "harnessSuffixSha256": "5a89ab03dfd50348333eacfd7fd0b435440c0c0f2448708c9bf27f5f4db3171d",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+    "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+    "kind": "html",
+    "sourceSha256": "eb3b558ea48361be0c441db5c2035f2732a9029cb500db02da0ae7ade614eb52",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Script inserted after an iframe in the same appendChild() call can observe the iframe's non-null contentWindow",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "A script inserted atomically before an iframe (using a div) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "A script inserted atomically before an iframe (using a DocumentFragment) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "A script inserted atomically before an iframe (using a append() with multiple arguments) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "92953edaf0651a16f2c26a69ed7d7080a3911ff4b33d899435fff643c7e0c388",
+  "manifestSha256": "58bde1eb559ccf7797f25748f7c8493147c2f3713e6e95a3211c99354aa5026c",
+  "harnessSuffixSha256": "5a89ab03dfd50348333eacfd7fd0b435440c0c0f2448708c9bf27f5f4db3171d",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+    "source": "dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+    "kind": "html",
+    "sourceSha256": "a08d8036ff0b8f2b9caf6b6597ab7ea247ba9cd055e64ddd986e028dd35ce282",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "<meta name=referrer> gets processed and applied in the post-insertion steps",
+          "status": 1,
+          "message": "assert_equals: preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed expected \"https://wpt.test/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\" but got \"Not found\"",
+          "stack": "    at Test.<anonymous> (https://wpt.test/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)"
+        }
+      ]
+    }
+  }
+}
