@@ -124,5 +124,17 @@
       ],
       "runError": null
     }
+  },
+  "rustLanes": {
+    "note": "turbo-dom-browser-env's shadow-aware id map already handles moveBefore across shadow boundaries. Spot-checked via per-url-runner.mjs driving parity_probe --wpt-html in chrome-158 conformance; 4/4 subtests PASS.",
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "moveBefore() correctly updates id map when moving into shadow root",
+        "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
+        "moveBefore() correctly updates id map when moving between shadow roots",
+        "moveBefore() correctly updates id map when swapping elements with duplicate ids"
+      ]
+    }
   }
 }

@@ -76,5 +76,14 @@
       ],
       "runError": null
     }
+  },
+  "rustLanes": {
+    "note": "turbo-dom-browser-env clears the nonce content attribute on non-move insertions through dom_mutations::insert_prepared; moveBefore uses perform_move and keeps it. Spot-checked via per-url-runner.mjs driving parity_probe --wpt-html in chrome-158 conformance; 1/1 subtest PASS.",
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "Element nonce content attribute is not cleared after move"
+      ]
+    }
   }
 }
