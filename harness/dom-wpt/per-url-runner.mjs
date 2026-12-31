@@ -499,7 +499,13 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
   const selectionBytes = readFileSync(selectionPath);
   const selection = JSON.parse(selectionBytes.toString("utf8"));
   if (typeof selection.slug !== "string") {
-    throw new Error(`selection missing slug: ${selectionPath}`);
+    // schema:1 selection files carry `url` but no explicit slug.
+    // Derive the slug from the selection filename so chrome-vs-spec lane
+    // can find its sibling <slug>.chrome.json.
+    const base = selectionPath.split(/[\\/]/).pop() ?? "";
+    const derived = base.replace(/\.selection\.json$/i, "");
+    if (!derived) throw new Error(`selection missing slug: ${selectionPath}`);
+    selection.slug = derived;
   }
   if (selection.wptRevision !== "e4262470e942d456c363f674c6b5eec749845aca") {
     throw new Error(`unexpected wptRevision: ${selection.wptRevision}`);
