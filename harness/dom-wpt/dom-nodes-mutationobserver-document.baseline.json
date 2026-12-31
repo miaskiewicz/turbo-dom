@@ -1,0 +1,30 @@
+{
+  "url": "/dom/nodes/MutationObserver-document.html",
+  "slug": "dom-nodes-mutationobserver-document",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch; turbo-dom-browser-env ingests already-built trees and does not drive inline script execution between parser steps."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch; turbo-dom-browser-env ingests already-built trees and does not drive inline script execution between parser steps."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch; turbo-dom-browser-env ingests already-built trees and does not drive inline script execution between parser steps."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch; turbo-dom-browser-env ingests already-built trees and does not drive inline script execution between parser steps."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "notes": "Chrome 158 itself fails 2 of 3 named tests at the pinned oracle revision (\"parser script insertion mutation\" and \"removal of parent during parsing\"): the mutation-records sequence it delivers does not match the pinned expectations. Lane verdicts remain UNSUPPORTED (host-gap/no-parser-driven-mutation-observer); the oracle disagreement is recorded as xfailInOracle=true so later turbo-dom parser-driven MutationObserver support cannot silently pass against a buggy baseline."
+}

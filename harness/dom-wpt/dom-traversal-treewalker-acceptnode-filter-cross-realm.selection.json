@@ -1,0 +1,15 @@
+{
+  "slug": "dom-traversal-treewalker-acceptnode-filter-cross-realm",
+  "url": "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "a4f33e1f404a79503ed68213cac44852c343e1ff94392fc8bf2321311a2d4dd8",
+  "sourceGitBlob": "da91cf6cb2379839367d09e48cadaa970b34e42a",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html": "da91cf6cb2379839367d09e48cadaa970b34e42a",
+    "harness/dom-wpt/wpt-resources/dom/traversal/support/empty-document.html": "b9cd130a07f77ee1a54f4bf54df54dc126fec1ee",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 16,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

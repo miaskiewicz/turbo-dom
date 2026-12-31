@@ -1,0 +1,29 @@
+{
+  "url": "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html",
+  "slug": "dom-traversal-treewalker-acceptnode-filter-cross-realm",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-cross-realm-iframe-objects",
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-cross-realm-iframe-objects",
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-cross-realm-iframe-objects",
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-cross-realm-iframe-objects",
+      "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}
