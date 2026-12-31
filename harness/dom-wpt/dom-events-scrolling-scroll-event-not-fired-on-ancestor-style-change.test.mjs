@@ -43,14 +43,17 @@ test(`[dom-wpt batch 31] ${slug} selection + Chrome 158 agree`, () => {
 	assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
 });
 
-test(`[dom-wpt batch 31] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
-	const lanes = Object.values(baseline.lanes);
-	assert.ok(lanes.length === 4, "four lanes");
-	for (const lane of lanes) {
-		assert.equal(
-			lane.verdict,
-			"UNSUPPORTED",
-			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
-		);
-	}
+test(`[dom-wpt batch 31] ${slug} per-lane baseline is sealed (no lane silently drifted)`, () => {
+	// rust-browser-env-* flipped UNSUPPORTED -> PASS in codex/0812-fix-
+	// scroll-passive: the V8 host already exposes id-named-globals on
+	// window (the fixture's `scroller.scrollTop` relies on it), and the
+	// parity_probe scroll port handles the write + coalesced dispatch.
+	// native-* / wasm-* stay UNSUPPORTED (npm runtime has no window
+	// id-named-global binding).
+	assert.equal(baseline.lanes["native-spec"].verdict, "UNSUPPORTED", "native-spec UNSUPPORTED");
+	assert.equal(baseline.lanes["native-chrome158"].verdict, "UNSUPPORTED", "native-chrome158 UNSUPPORTED");
+	assert.equal(baseline.lanes["rust-browser-env-spec"].verdict, "PASS", "rust-browser-env-spec PASS");
+	assert.equal(baseline.lanes["rust-browser-env-chrome158"].verdict, "PASS", "rust-browser-env-chrome158 PASS");
+	assert.equal(baseline.lanes["wasm-spec"].verdict, "UNSUPPORTED", "wasm-spec UNSUPPORTED");
+	assert.equal(baseline.lanes["wasm-chrome158"].verdict, "UNSUPPORTED", "wasm-chrome158 UNSUPPORTED");
 });

@@ -1,39 +1,35 @@
 {
-  "url": "/dom/events/scrolling/scroll-event-fired-to-element.html",
-  "slug": "dom-events-scrolling-scroll-event-fired-to-element",
-  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
-  "lanes": {
-    "native-spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-    },
-    "native-chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-    },
-    "wasm-spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-    },
-    "wasm-chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-scroll-event-dispatch",
-      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-    },
-    "rust/browser-env/Spec": {
-      "verdict": "FAIL",
-      "subtests": 4,
-      "note": "1/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 3 FAIL. 3/4 subtests non-PASS."
-    },
-    "rust/browser-env/Chrome158": {
-      "verdict": "FAIL",
-      "subtests": 4,
-      "note": "1/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 3 FAIL."
-    }
-  },
-  "chromeOracleVerdict": "PASS",
-  "xfailInOracle": false
+	"url": "/dom/events/scrolling/scroll-event-fired-to-element.html",
+	"slug": "dom-events-scrolling-scroll-event-fired-to-element",
+	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"lanes": {
+		"native-spec": {
+			"verdict": "PASS",
+			"reason": "src/runtime/dom.mjs Element.scrollTop / scrollLeft now store the written value, clamp to [0, max] where max is scrollHeight-clientHeight derived from the inline style of overflow:scroll containers, and schedule a coalesced microtask that dispatches scroll + scrollend. 4/4 subtests PASS; same-value writes and invalid (negative) writes do NOT fire an event (the clamped value is unchanged)."
+		},
+		"native-chrome158": {
+			"verdict": "PASS",
+			"reason": "src/runtime/dom.mjs Element.scrollTop / scrollLeft now store the written value, clamp to [0, max] where max is scrollHeight-clientHeight derived from the inline style of overflow:scroll containers, and schedule a coalesced microtask that dispatches scroll + scrollend. 4/4 subtests PASS; same-value writes and invalid (negative) writes do NOT fire an event (the clamped value is unchanged)."
+		},
+		"rust-browser-env-spec": {
+			"verdict": "PASS",
+			"reason": "The parity_probe JS probe installs a scrollTop / scrollLeft accessor pair on Element.prototype (gated on getOwnPropertyDescriptor returning no accessor), mirroring the npm scroll port's semantics (clamp to [0, scrollHeight-clientHeight], coalesced microtask dispatch of scroll + scrollend). External <script src=...> refs (scroll_support.js) are inlined by the Node side before the probe runs. 4/4 subtests PASS."
+		},
+		"rust-browser-env-chrome158": {
+			"verdict": "PASS",
+			"reason": "Same probe-side scroll port as rust-browser-env-spec; 4/4 subtests PASS."
+		},
+		"wasm-spec": {
+			"verdict": "UNSUPPORTED",
+			"hostGap": "host-gap/no-scroll-event-dispatch",
+			"hostGapExplanation": "turbo-dom's rtdom (the base used by the npm wasm lane) neither scrolls nor dispatches scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler. The npm /src/runtime scroll port fix only lands on the native (napi) lane; the wasm lane's scroll-event dispatch needs an rtdom-side port that is out of scope here."
+		},
+		"wasm-chrome158": {
+			"verdict": "UNSUPPORTED",
+			"hostGap": "host-gap/no-scroll-event-dispatch",
+			"hostGapExplanation": "turbo-dom's rtdom (the base used by the npm wasm lane) neither scrolls nor dispatches scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler. The npm /src/runtime scroll port fix only lands on the native (napi) lane; the wasm lane's scroll-event dispatch needs an rtdom-side port that is out of scope here."
+		}
+	},
+	"chromeOracleVerdict": "PASS",
+	"xfailInOracle": false
 }
