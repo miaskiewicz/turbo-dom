@@ -296,5 +296,6 @@
   "scripts/dom-nodes-document-characterset-normalization-2-chrome-control.mjs": "b9516c1b9ec1d419e4efc79ac71e6155a58b09941020e0f99f1625312a74ccc4",
   "scripts/dom-nodes-document-clonenode-about-base-url-relative-window-chrome-control.mjs": "f5f1e428fabcd87aeb12a471e01640e9f71ae82295140e94a1cef09ab7ff123f",
   "scripts/dom-nodes-document-clonenode-about-base-url-window-chrome-control.mjs": "e79486c21fa2701c4c2b0c70a9c9eae9686d2fe7b6f8c529fc349776b17d91ef",
-  "scripts/dom-nodes-document-url-chrome-control.mjs": "cc439bf9b216a89bbe6a4ea7ba04a2143fa3b6aed09f6b90ea18b4606bcf9dd8"
+  "scripts/dom-nodes-document-url-chrome-control.mjs": "cc439bf9b216a89bbe6a4ea7ba04a2143fa3b6aed09f6b90ea18b4606bcf9dd8",
+  "scripts/dom-nodes-moveBefore-focus-within-chrome-control.mjs": "f95e205819e04f00016ca2f4b1c79b1a304f8721bb27c59a3f402cf2eb74f40e"
 }

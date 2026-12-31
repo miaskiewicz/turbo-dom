@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-nodes-moveBefore-focus-within",
+  "url": "/dom/nodes/moveBefore/focus-within.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T02:18:04.544Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "7eaadc36235fcd265a6891a6270a7e59bfd735f8b09df948f437e17386a85456",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + no :focus-within selector match on activeElement + no rAF-backed rendering tick, so the focus-fixup rules do not run."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    }
+  }
+}
