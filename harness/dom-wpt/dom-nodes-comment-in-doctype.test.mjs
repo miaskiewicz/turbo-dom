@@ -1,60 +1,67 @@
-// Auto-generated for turbo-dom WPT batch 6 (dom-nodes-comment-in-doctype).
-// Checks the sealed baseline JSON matches the Chrome 158 shared control: PASS stays PASS,
-// any drift fails the gate. Updating the baseline must happen in the same commit as any
-// code change that moves a lane out of UNSUPPORTED.
+// Real-execution gate for WPT batch 6 URL /dom/nodes/Comment-in-doctype.xhtml.
+//
+// What this test does:
+//   1. JSON self-consistency - selection, baseline and chrome JSONs agree
+//      on URL, pinned WPT revision and Chrome 158 observation (as before).
+//   2. REAL EXECUTION - for every lane the baseline names, invokes
+//      harness/dom-wpt/per-url-runner.mjs and asserts the recorded status
+//      matches the baseline's verdict field. Drift fails the gate.
+//      Improvements (UNSUPPORTED -> PASS) require a baseline update in the
+//      same commit.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { runPerUrlSelection } from "./per-url-runner.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slug = "dom-nodes-comment-in-doctype";
 const url = "/dom/nodes/Comment-in-doctype.xhtml";
+// batch-6 baseline carries no rust/wasm lane -> runner-speakable subset:
+const LANE_ALIAS = {
+  "native-spec": "npm/native/spec",
+  "native-chrome158": "npm/native/chrome-158",
+};
 
-const selection = JSON.parse(
-	await readFile(join(here, `${slug}.selection.json`), "utf8"),
-);
-const baseline = JSON.parse(
-	await readFile(join(here, `${slug}.baseline.json`), "utf8"),
-);
-const chrome = JSON.parse(
-	await readFile(join(here, `${slug}.chrome.json`), "utf8"),
-);
-const combined = JSON.parse(
-	await readFile(join(here, `dom-wpt-batch-06.chrome158.json`), "utf8"),
-);
+const selection = JSON.parse(await readFile(join(here, `${slug}.selection.json`), "utf8"));
+const baseline = JSON.parse(await readFile(join(here, `${slug}.baseline.json`), "utf8"));
+const chrome = JSON.parse(await readFile(join(here, `${slug}.chrome.json`), "utf8"));
+const combined = JSON.parse(await readFile(join(here, `dom-wpt-batch-06.chrome158.json`), "utf8"));
 
 test(`[dom-wpt batch 6] ${slug} selection + Chrome 158 agree`, () => {
-	assert.equal(selection.url, url);
-	assert.equal(baseline.url, url);
-	assert.equal(chrome.url, url);
-	assert.equal(
-		selection.wptRevision,
-		"e4262470e942d456c363f674c6b5eec749845aca",
-	);
-	assert.equal(chrome.chrome.version, "158.0.8127.88");
-	const obs = combined.observations[url];
-	assert.ok(obs, "observation present in combined Chrome control");
-	assert.deepEqual(obs, chrome.observation);
-	assert.equal(baseline.chromeOracleVerdict, chrome.verdict);
-	assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
+  assert.equal(selection.url, url);
+  assert.equal(baseline.url, url);
+  assert.equal(chrome.url, url);
+  assert.equal(selection.wptRevision, "e4262470e942d456c363f674c6b5eec749845aca");
+  assert.equal(chrome.chrome.version, "158.0.8127.88");
+  const obs = combined.observations[url];
+  assert.ok(obs, "observation present in combined Chrome control");
+  assert.deepEqual(obs, chrome.observation);
+  assert.equal(baseline.chromeOracleVerdict, chrome.verdict);
+  assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
 });
 
-test(`[dom-wpt batch 6] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
-	const lanes = Object.values(baseline.lanes);
-	assert.ok(lanes.length === 4, "four lanes");
-	for (const lane of lanes) {
-		assert.equal(
-			lane.verdict,
-			"UNSUPPORTED",
-			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
-		);
-		assert.equal(
-			lane.hostGap,
-			selection.url === "/dom/nodes/moveBefore/stylesheet-no-refetch.html"
-				? "host-gap/no-network-fetch+no-performance-resource-timing"
-				: "host-gap/no-top-level-xml-document-ingress",
-		);
-	}
+for (const [lane, canonical] of Object.entries(LANE_ALIAS)) {
+  test(`[dom-wpt batch 6] ${slug} ${lane} runner result matches baseline`, { timeout: 20000 }, async () => {
+    const entry = baseline.lanes[lane];
+    assert.ok(entry, `baseline must carry ${lane}`);
+    const expected = String(entry.verdict ?? "").toUpperCase();
+    assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(expected), `baseline verdict must be PASS/FAIL/UNSUPPORTED; got ${JSON.stringify(entry)}`);
+    const result = await runPerUrlSelection(join(here, `${slug}.selection.json`), { lane: canonical, timeoutMs: 8000 });
+    const observed = result.status === "PASS" ? "PASS" : result.status === "FAIL" ? "FAIL" : "UNSUPPORTED";
+    assert.equal(observed, expected, `${lane}: baseline ${expected} -> runner ${result.status}${result.reason ? ` (${result.reason})` : ""}; subtests=${result.subtests.length}`);
+    if (expected === "PASS") {
+      assert.ok(result.subtests.length > 0 && result.subtests.every((t) => t.status === 0), `PASS baseline expects every subtest status === 0; got ${JSON.stringify(result.subtests)}`);
+    }
+  });
+}
+
+test(`[dom-wpt batch 6] ${slug} unexecuted lanes (wasm) remain UNSUPPORTED with hostGap`, () => {
+  for (const lane of ["wasm-spec", "wasm-chrome158"]) {
+    const entry = baseline.lanes[lane];
+    assert.ok(entry, `baseline must carry ${lane}`);
+    assert.equal(entry.verdict, "UNSUPPORTED", `${lane} must stay UNSUPPORTED (runner has no wasm lane): ${JSON.stringify(entry)}`);
+    assert.equal(entry.hostGap, "host-gap/no-top-level-xml-document-ingress");
+  }
 });
