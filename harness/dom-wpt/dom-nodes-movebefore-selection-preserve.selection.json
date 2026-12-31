@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-movebefore-selection-preserve",
+  "url": "/dom/nodes/moveBefore/selection-preserve.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "a719d1289f3cfe8df0c39180f55a9eb260d35165cfc3fa8bbe65dd56f4b845ef",
+  "sourceGitBlob": "25ff3d24f15dfcc39a56915776211d212a015b55",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/selection-preserve.html": "25ff3d24f15dfcc39a56915776211d212a015b55",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 26,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}

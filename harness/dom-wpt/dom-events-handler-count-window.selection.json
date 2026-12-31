@@ -1,0 +1,14 @@
+{
+  "slug": "dom-events-handler-count-window",
+  "url": "/dom/events/handler-count.html?window",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "6253d3a5df7452198259e172fa06c8107221b5eb4697ea1f7de444398d5a3790",
+  "sourceGitBlob": "deabdaa4df7b51aad448abd8dac77a590dce9010",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/events/handler-count.html": "deabdaa4df7b51aad448abd8dac77a590dce9010",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 26,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}
