@@ -27,7 +27,7 @@
         },
         {
           "name": "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
-          "status": 1
+          "status": 0
         },
         {
           "name": "moveBefore() correctly updates id map when moving between shadow roots",
@@ -55,7 +55,7 @@
         },
         {
           "name": "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
-          "status": 1
+          "status": 0
         },
         {
           "name": "moveBefore() correctly updates id map when moving between shadow roots",
@@ -83,7 +83,7 @@
         },
         {
           "name": "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
-          "status": 1
+          "status": 0
         },
         {
           "name": "moveBefore() correctly updates id map when moving between shadow roots",
@@ -111,7 +111,7 @@
         },
         {
           "name": "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
-          "status": 1
+          "status": 0
         },
         {
           "name": "moveBefore() correctly updates id map when moving between shadow roots",

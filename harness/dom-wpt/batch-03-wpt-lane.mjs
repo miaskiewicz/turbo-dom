@@ -170,8 +170,10 @@ try {
 	await Promise.resolve();
 	// HTML "named items" (window.<id>, window.<name> on img/form/embed/object)
 	// are exposed by turbo-dom's Window proxy but NOT by a plain vm sandbox's
-	// free-variable lookups. Pre-populate so `victim.focus()` / `fs.moveBefore(...)`
-	// / `new_parent.moveBefore(...)` resolve to the real DOM nodes.
+	// free-variable lookups. Install a dynamic getter so lookups resolve live
+	// to `win[key]` and reflect moveBefore / insertBefore / removal (the
+	// moveBefore-*-map tests move an id-mapped element into a shadow root and
+	// then expect `window.<id>` to become undefined).
 	const doc = win.document;
 	const named = new Set();
 	for (const el of doc.getElementsByTagName("*")) {
@@ -182,10 +184,16 @@ try {
 	}
 	for (const key of named) {
 		if (typeof key === "string" && !(key in sandbox)) {
-			try {
-				const v = win[key];
-				if (v != null) sandbox[key] = v;
-			} catch {}
+			Object.defineProperty(sandbox, key, {
+				configurable: true,
+				enumerable: true,
+				get() {
+					try { return win[key]; } catch { return undefined; }
+				},
+				set(v) {
+					Object.defineProperty(sandbox, key, { value: v, writable: true, configurable: true, enumerable: true });
+				},
+			});
 		}
 	}
 	for (const [i, script] of inlineScripts.entries()) {
