@@ -27,10 +27,12 @@
 // baseline in the same commit); UNSUPPORTED->FAIL is treated as "runtime
 // cannot genuinely execute this body" and the baseline stays UNSUPPORTED.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import vm from "node:vm";
 import { createEnvironment } from "../../src/runtime/index.mjs";
 
@@ -264,21 +266,127 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
   };
 }
 
-function runRustBrowserEnvLane(selection, laneCfg, lane) {
-  // Phase 2 placeholder. Building turbo-dom-browser-env in this worktree
-  // requires the pinned V8 158 archive; the probe and live host wiring are
-  // deferred to a follow-up slice. Keep the lane visible so the batch
-  // entrypoint reports it alongside the npm-native lanes.
+// WPT sync probe (JS run inside turbo-dom-browser-env's V8 isolate by
+// parity_probe). Installs a minimal synchronous testharness surface
+// (test() + assert_*) plus setup() / done() no-ops, discovers inline
+// <script> text already in the DOM, and eval's each. The V8 host does
+// NOT execute <script src=...> refs (no fetch), so this probe only sees
+// inline assertions — fine for every batch-6 and batch-8 XHTML case.
+const RUST_SYNC_PROBE_JS = `(() => {
+  const subtests = [];
+  let subtestCtr = 0;
+  function test(fn, name) {
+    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    try {
+      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
+      subtests.push({ name: label, status: 0, message: null });
+    } catch (error) {
+      subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
+    }
+  }
+  function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
+  function assert_equals(a, b, msg) { if (!Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "expected " + describe(b) + " got " + describe(a)); }
+  function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
+  function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
+  function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
+  function assert_array_equals(a, b, msg) { if (!Array.isArray(a) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
+  function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
+  function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
+  function setup() {}
+  function done() {}
+  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
+  globalThis.self = globalThis;
+  globalThis.window = globalThis;
+  const scripts = document.getElementsByTagName("script");
+  const inline = [];
+  for (let i = 0; i < scripts.length; i++) {
+    const node = scripts[i];
+    if (node.getAttribute("src")) continue;
+    const text = node.textContent;
+    if (text && text.trim().length > 0) inline.push(text);
+  }
+  for (const text of inline) {
+    try { (0, eval)(text); }
+    catch (error) {
+      subtests.push({ name: "__inline_eval__", status: 1, message: error && (error.stack || error.message) });
+    }
+  }
+  return Promise.resolve(JSON.stringify({ subtests, inlineCount: inline.length }));
+})();`;
+
+// Resolve parity_probe. Built with:
+//   source /path/to/release-0.8.11 sdk/env.sh
+//   cargo build -p turbo-dom-browser-env --example parity_probe --release
+// We look under this worktree's own target/ first, then fall back to the
+// workspace root (worktrees share a build cache often enough).
+function resolveParityProbe() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const workspaceRoot = resolve(here, "..", "..");
+  const candidates = [
+    resolve(workspaceRoot, "target", "release", "examples", "parity_probe"),
+    resolve(workspaceRoot, "target", "debug", "examples", "parity_probe"),
+    resolve(workspaceRoot, "..", "..", "..", "..", "target", "release", "examples", "parity_probe"),
+  ];
+  for (const path of candidates) if (existsSync(path)) return path;
+  return null;
+}
+
+function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
+  const probe = resolveParityProbe();
+  if (!probe) {
+    return {
+      lane,
+      slug: selection.slug,
+      url: selection.url,
+      status: "UNSUPPORTED",
+      reason: "rust/browser-env lane needs parity_probe: source .evidence/restart-safe-0.8.11-20261218/build-inputs/sdk/env.sh && cargo build -p turbo-dom-browser-env --example parity_probe --release",
+      subtests: [],
+      timeout: false,
+      durationMs: 0,
+    };
+  }
+  let fixture;
+  try { fixture = readVerifiedSource(selection); }
+  catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
+  }
+  const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
+  writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
+  const start = Date.now();
+  const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
+  const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+    encoding: "utf8",
+    timeout: timeoutMs,
+    env: { ...process.env, ...envExtra },
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  const durationMs = Date.now() - start;
+  if (spawn.error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe spawn: ${spawn.error.message}`, subtests: [], timeout: false, durationMs };
+  }
+  if (spawn.status !== 0) {
+    return { lane, slug: selection.slug, url: selection.url, status: spawn.signal === "SIGTERM" ? "TIMEOUT" : "HARNESS_ERROR", reason: `parity_probe exit ${spawn.status} signal ${spawn.signal}: ${spawn.stderr?.trim()}`, subtests: [], timeout: spawn.signal === "SIGTERM", durationMs };
+  }
+  let payload;
+  try { payload = JSON.parse(spawn.stdout); }
+  catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe JSON: ${error.message}`, subtests: [], timeout: false, durationMs };
+  }
+  const subtests = Array.isArray(payload.subtests) ? payload.subtests : [];
+  const status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
   return {
     lane,
     slug: selection.slug,
     url: selection.url,
-    status: "UNSUPPORTED",
-    reason: "rust/browser-env lane not yet wired: build requires RUSTY_V8_ARCHIVE for V8 158 + a probe binary; deferred to the Phase 2 slice",
-    subtests: [],
+    status,
+    subtests,
+    ...(status === "FAIL" ? { reason: `${subtests.filter(t => t.status !== 0).length}/${subtests.length} subtests non-PASS` } : {}),
     timeout: false,
-    durationMs: 0,
-    conformance: laneCfg.domConformance,
+    durationMs,
+    rustProbe: { mode: conformanceMode, version: laneCfg.domConformance === "spec" ? null : "158", inlineCount: payload.inlineCount ?? 0 },
   };
 }
 
@@ -300,7 +408,7 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
   if (laneCfg.engine === "npm-native") {
     return runNpmNativeLane(selection, laneCfg, lane, { timeoutMs });
   }
-  return runRustBrowserEnvLane(selection, laneCfg, lane);
+  return runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
 }
 
 // CLI: `node per-url-runner.mjs <selection.json> <lane>`

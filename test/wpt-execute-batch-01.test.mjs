@@ -48,6 +48,8 @@ const LANE_ALIAS = Object.freeze({
   "native-chrome158": "npm/native/chrome-158",
   "rust/browser-env/Spec": "rust/browser-env/Spec",
   "rust/browser-env/Chrome158": "rust/browser-env/Chrome158",
+  "rust-browser-env-spec": "rust/browser-env/Spec",
+  "rust-browser-env-chrome158": "rust/browser-env/Chrome158",
 });
 
 function listWave() {
