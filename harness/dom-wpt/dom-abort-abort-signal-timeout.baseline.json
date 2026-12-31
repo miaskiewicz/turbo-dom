@@ -32,11 +32,11 @@
     },
     "rust/browser-env/Spec": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+      "reason": "turbo-dom-browser-env V8 host has no monotonic-clock-driven timer queue: AbortSignal.timeout(n) schedules on the host event loop and the fixture polls past n ms. The host runs no timers between invocations; a cross-realm iframe.contentWindow.AbortSignal cannot settle."
     },
     "rust/browser-env/Chrome158": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+      "reason": "turbo-dom-browser-env V8 host has no monotonic-clock-driven timer queue: AbortSignal.timeout(n) schedules on the host event loop and the fixture polls past n ms. The host runs no timers between invocations; a cross-realm iframe.contentWindow.AbortSignal cannot settle."
     },
     "chrome-158-oracle": {
       "status": "PASS",

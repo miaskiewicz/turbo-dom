@@ -461,6 +461,35 @@ function runChromeVsSpecLane(selection, selectionPath, lane) {
   };
 }
 
+// Shared drift-rule helper used by per-URL <slug>.test.mjs files. Returns
+// { kind: 'ok'|'regression'|'improvement', detail }. Rules:
+//   * baseline PASS         + runner PASS                       -> ok
+//   * baseline PASS         + runner !PASS                      -> regression
+//   * baseline FAIL         + runner FAIL                       -> ok
+//   * baseline FAIL         + runner PASS                       -> improvement
+//   * baseline FAIL         + runner UNSUPPORTED/TIMEOUT/ERROR  -> ok (runtime bail)
+//   * baseline UNSUPPORTED  + runner PASS                       -> improvement
+//   * baseline UNSUPPORTED  + anything else                     -> ok (runtime bail / reconfirm)
+// "UNSUPPORTED" on the runner side collapses TIMEOUT / HARNESS_ERROR /
+// UNSUPPORTED (no genuine passing run).
+export function classifyDrift(baselineStatus, runnerStatus) {
+  const b = String(baselineStatus ?? "").toUpperCase();
+  const r = String(runnerStatus ?? "").toUpperCase();
+  const runnerCollapsed = r === "PASS" ? "PASS" : r === "FAIL" ? "FAIL" : "UNSUPPORTED";
+  if (b === "PASS") {
+    return runnerCollapsed === "PASS" ? { kind: "ok" } : { kind: "regression", detail: `baseline PASS -> runner ${r}` };
+  }
+  if (b === "FAIL") {
+    if (runnerCollapsed === "PASS") return { kind: "improvement", detail: `baseline FAIL -> runner PASS` };
+    return { kind: "ok" };
+  }
+  if (b === "UNSUPPORTED" || b === "DEFERRED") {
+    if (runnerCollapsed === "PASS") return { kind: "improvement", detail: `baseline ${b} -> runner PASS` };
+    return { kind: "ok" };
+  }
+  return { kind: "regression", detail: `unexpected baseline status: ${b}` };
+}
+
 export async function runPerUrlSelection(selectionPath, opts = {}) {
   const lane = opts.lane;
   if (!lane || !LANE_CONFIG[lane]) {

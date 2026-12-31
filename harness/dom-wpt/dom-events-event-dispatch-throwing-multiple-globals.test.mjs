@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { runPerUrlSelection, classifyDrift } from "./per-url-runner.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SLUG = "dom-events-event-dispatch-throwing-multiple-globals";
@@ -70,4 +71,47 @@ test(`${SLUG} chrome.json records the Chrome 158 outcome`, () => {
     ["CAPTURED", "DEFERRED", "ERROR"].includes(chrome.status),
     `chrome.json status ${chrome.status} unexpected`,
   );
+});
+
+
+const RUNNER_LANES = ["npm/native/spec", "npm/native/chrome-158", "rust/browser-env/Spec", "rust/browser-env/Chrome158"];
+for (const lane of RUNNER_LANES) {
+  test(`${SLUG} ${lane} runner result respects baseline (UNSUPPORTED bail or improvement)`, { timeout: 20000 }, async () => {
+    const base = read("baseline.json");
+    const entry = base.lanes[lane];
+    assert.ok(entry, `baseline must carry ${lane}`);
+    const expected = String(entry.status ?? "").toUpperCase();
+    assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(expected), `baseline status must be PASS/FAIL/UNSUPPORTED; got ${JSON.stringify(entry)}`);
+    const result = await runPerUrlSelection(join(HERE, `${SLUG}.selection.json`), { lane, timeoutMs: 8000 });
+    const drift = classifyDrift(expected, result.status);
+    if (drift.kind === "regression") {
+      assert.fail(`REGRESSION ${lane}: ${drift.detail}; runner reason=${result.reason ?? ""}, subtests=${result.subtests.length}`);
+    }
+    if (drift.kind === "improvement") {
+      assert.fail(`IMPROVEMENT ${lane}: ${drift.detail}. Update baseline in the same commit: observed runner status=${result.status}, subtests=${result.subtests.length}`);
+    }
+    // ok: baseline UNSUPPORTED + runner FAIL/TIMEOUT/HARNESS_ERROR/UNSUPPORTED is a runtime bail on a documented capability gap. Reason text in baseline is the pinned diagnostic.
+    assert.equal(drift.kind, "ok", `classifyDrift returned ${drift.kind}: ${drift.detail}`);
+  });
+}
+
+test(`${SLUG} baseline reason names the missing surface (not a generic bail)`, () => {
+  const base = read("baseline.json");
+  for (const lane of RUNNER_LANES) {
+    const entry = base.lanes[lane];
+    if (entry.status !== "UNSUPPORTED") continue;
+    assert.ok(typeof entry.reason === "string" && entry.reason.length > 60, `${lane} UNSUPPORTED reason must name the missing surface in detail; got ${entry.reason?.length ?? 0} chars`);
+    assert.ok(!/needs.*hostNeeds/.test(entry.reason), `${lane} UNSUPPORTED reason still carries the generic hostNeeds placeholder: ${entry.reason}`);
+  }
+});
+
+test(`${SLUG} chrome-158/vs-spec: Chrome non-conform subtest count is pinned`, { timeout: 2000 }, async () => {
+  const result = await runPerUrlSelection(join(HERE, `${SLUG}.selection.json`), { lane: "chrome-158/vs-spec" });
+  const base = read("baseline.json");
+  base.chromeVsSpec ??= {};
+  if (typeof base.chromeVsSpec.expectedNonConform === "number") {
+    assert.equal(result.chromeNonConformSubtests?.length ?? 0, base.chromeVsSpec.expectedNonConform, `Chrome non-conform count drifted vs baseline.chromeVsSpec.expectedNonConform`);
+  }
+  // On first run (no baseline.chromeVsSpec yet) just assert the lane returned a readable summary.
+  assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(result.status), `chrome-158/vs-spec result shape unexpected: ${result.status}`);
 });

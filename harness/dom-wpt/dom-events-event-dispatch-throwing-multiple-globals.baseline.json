@@ -32,11 +32,11 @@
     },
     "rust/browser-env/Spec": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+      "reason": "turbo-dom-browser-env V8 host has no per-frame global binding: iframe#srcdoc with executable <script> is served as an embedder-hosted stub; cross-realm EventTarget + Event prototype identity not preserved, so dispatch throwing across globals cannot be observed."
     },
     "rust/browser-env/Chrome158": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+      "reason": "turbo-dom-browser-env V8 host has no per-frame global binding: iframe#srcdoc with executable <script> is served as an embedder-hosted stub; cross-realm EventTarget + Event prototype identity not preserved, so dispatch throwing across globals cannot be observed."
     },
     "chrome-158-oracle": {
       "status": "PASS",

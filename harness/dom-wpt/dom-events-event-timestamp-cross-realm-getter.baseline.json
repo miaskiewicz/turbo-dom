@@ -32,11 +32,11 @@
     },
     "rust/browser-env/Spec": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+      "reason": "turbo-dom-browser-env V8 host has no cross-realm Event.prototype binding: Event.prototype.timeStamp getter runs in the main realm regardless of where the Event was constructed, so the cross-realm getter check in the fixture cannot be satisfied."
     },
     "rust/browser-env/Chrome158": {
       "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+      "reason": "turbo-dom-browser-env V8 host has no cross-realm Event.prototype binding: Event.prototype.timeStamp getter runs in the main realm regardless of where the Event was constructed, so the cross-realm getter check in the fixture cannot be satisfied."
     },
     "chrome-158-oracle": {
       "status": "PASS",
