@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "batch": 30,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-div.html",
+  "source": "dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-div.html",
+  "sourceGitBlob": "a61b34851e99ae5a50117ac3ad17fcf55a3dbcfa",
+  "sourceSha256": "0c86ccf85ebd2b8ddd86ba968eadc854edaef752ac99835ab0d6140b832f7a36",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-div.html",
+  "hostGroups": [
+    "passive-events"
+  ],
+  "prerequisites": [
+    "Touch driving of touchmove on a scrollable div; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a touch pointer and observe cancelability."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-div.html",
+      "gitBlob": "a61b34851e99ae5a50117ac3ad17fcf55a3dbcfa",
+      "sha256": "0c86ccf85ebd2b8ddd86ba968eadc854edaef752ac99835ab0d6140b832f7a36"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
