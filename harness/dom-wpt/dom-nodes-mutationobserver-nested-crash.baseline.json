@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "url": "/dom/nodes/MutationObserver-nested-crash.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "chromeOracleStatus": "PASS",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. Chrome 158 oracle captured; the native runtime surface needed for npm and rust lanes is the same iframe/popup browsing-context plumbing.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. npm runtime (src/runtime/): createEnvironment(html) exposes no <iframe> contentDocument browsing context and no window.open popup realm, so the test cannot even assemble its pre-conditions.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. npm runtime (src/runtime/): createEnvironment(html) exposes no <iframe> contentDocument browsing context and no window.open popup realm, so the test cannot even assemble its pre-conditions.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. npm wasm runtime: shares the src/runtime/ document model and parser binding; same missing browsing-context plumbing.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. npm wasm runtime: shares the src/runtime/ document model and parser binding; same missing browsing-context plumbing.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Crash-regression test for a MutationObserver installed inside another observer's callback. rust engine (crates/turbo-dom): rtdom has no HTML/iframe document host and no popup window realm; browser-env's frame_census does not wire iframe contentDocument creation/teardown nor window.open.",
+      "subtests": []
+    }
+  }
+}

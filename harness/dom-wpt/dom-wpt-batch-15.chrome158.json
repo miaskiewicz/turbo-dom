@@ -1,0 +1,91 @@
+{
+  "schema": "dom-wpt/chrome-oracle/1",
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "wptserveBindingProvisioned": false,
+  "wptserveBindingNote": "Single-origin localhost HTTP server; .sub.html multi-origin substitution, .window.js synthesis and testdriver.js user-gesture binding are NOT performed. URLs needing testdriver stay UNSUPPORTED_PENDING_WPTSERVE.",
+  "perUrl": {
+    "dom-nodes-domimplementation-createdocument-with-null-browsing-context-crash": {
+      "url": "/dom/nodes/DOMImplementation-createDocument-with-null-browsing-context-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": [
+        "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    },
+    "dom-nodes-domimplementation-createhtmldocument-with-null-browsing-context-crash": {
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": []
+    },
+    "dom-nodes-mutationobserver-nested-crash": {
+      "url": "/dom/nodes/MutationObserver-nested-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": []
+    },
+    "dom-nodes-node-clonenode-on-inactive-document-crash": {
+      "url": "/dom/nodes/Node-cloneNode-on-inactive-document-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": []
+    },
+    "dom-nodes-insertbefore-iframe-crash": {
+      "url": "/dom/nodes/insertBefore-iframe-crash.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: testdriver.js + test_driver.Actions pointerMove/pointerDown — requires WebDriver/wptserve bidi gesture binding. wptserve binding is not provisioned by this batch."
+    },
+    "dom-nodes-node-appendchild-crash": {
+      "url": "/dom/nodes/node-appendchild-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": []
+    },
+    "dom-nodes-remove-and-adopt-thcrash": {
+      "url": "/dom/nodes/remove-and-adopt-thcrash.html",
+      "kind": "harness",
+      "status": "PASS",
+      "subtests": [
+        {
+          "name": "Check that removing a node and then adopting its parent into a different window/document doesn't crash.",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "harnessStatus": {
+        "status": 0,
+        "message": null
+      },
+      "console": []
+    },
+    "dom-nodes-replacewith-document-element-crash": {
+      "url": "/dom/nodes/replaceWith-document-element-crash.html",
+      "kind": "crash",
+      "status": "PASS",
+      "subtests": [],
+      "harnessStatus": null,
+      "note": "crash-only test: pass = page loaded, no renderer crash observed",
+      "console": []
+    }
+  }
+}

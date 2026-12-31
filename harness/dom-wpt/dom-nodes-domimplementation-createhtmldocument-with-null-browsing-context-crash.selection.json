@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html",
+  "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html",
+  "sourceGitBlob": "d0cd6f1f74b22aa0785922769030094f1bcd8ec2",
+  "sourceSha256": "b3feb90278d4f36c84b614f4478ae2ac8c1bc426e4f17369100ebfca13b181a1",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html",
+  "kind": "crash",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/DOMImplementation-createHTMLDocument-with-null-browsing-context-crash.html",
+      "gitBlob": "d0cd6f1f74b22aa0785922769030094f1bcd8ec2",
+      "sha256": "b3feb90278d4f36c84b614f4478ae2ac8c1bc426e4f17369100ebfca13b181a1"
+    }
+  ]
+}
