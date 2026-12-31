@@ -184,10 +184,14 @@ impl PreparedPaintScene {
 
     /// Transfer one layout and its immutable resources. Reject malformed decoded
     /// buffers before either painter or an orientation transform reads them.
+    ///
+    /// A lossy 3D transform in the snapshot is NOT rejected here: scene
+    /// construction stays source-driven so component-paint queries
+    /// (`SnapshotPaintMetadata::supports_component_paint`) and layout metadata
+    /// remain inspectable. The paint APIs (`png`/`svg`/`rgba`/`region` and the
+    /// prepared screenshot's `ensure_paint_available`) separately refuse
+    /// `has_unavailable_3d_transform_paint` before producing pixels.
     pub fn new(snapshot: LayoutSnapshot, resources: PaintSceneResources) -> Result<Self, String> {
-        if snapshot.has_unavailable_3d_transform_paint() {
-            return Err("3D transform group paint unavailable".into());
-        }
         validate_scene_images(&resources)?;
         Ok(Self {
             snapshot,
