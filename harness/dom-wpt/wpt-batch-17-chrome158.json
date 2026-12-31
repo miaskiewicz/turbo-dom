@@ -1,0 +1,238 @@
+{
+  "schema": "wpt-batch-17-chrome158-oracle-v1",
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "92953edaf0651a16f2c26a69ed7d7080a3911ff4b33d899435fff643c7e0c388",
+  "manifestSha256": "58bde1eb559ccf7797f25748f7c8493147c2f3713e6e95a3211c99354aa5026c",
+  "harnessSuffixSha256": "5a89ab03dfd50348333eacfd7fd0b435440c0c0f2448708c9bf27f5f4db3171d",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "cases": [
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "2ae684741602d9d0cf11ae50347e6c4a366eea96b6392cf6c2628ec1b1c1624d",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "When adding a script+form in a fragment and the form matches an associated element, the script that checks whether the button is associated to the form should run after inserting the form",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "a08d8036ff0b8f2b9caf6b6597ab7ea247ba9cd055e64ddd986e028dd35ce282",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "<meta name=referrer> gets processed and applied in the post-insertion steps",
+            "status": 1,
+            "message": "assert_equals: preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed expected \"https://wpt.test/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\" but got \"Not found\"",
+            "stack": "    at Test.<anonymous> (https://wpt.test/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)"
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+      "kind": "html",
+      "sourceSha256": "61adb65aa053e4d060adc82e2a95908dab20c705dcaafee220209f3ab9971e47",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "Script inserted before a form-associated button can observe the button's form, because by the time the script executes, the DOM insertion that associates the button with the form is already done",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "5d76d62d68826ff156e889007a4ae2cbd00cf221c29cd81a0b48c4271bb6d439",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "An earlier-inserted script can upgrade a later-inserted custom element, whose upgrading is synchronously observable to the script, since DOM insertion has been completed by the time it runs",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-default-style-meta-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "7537b2b9a2c3f67d952aedd4cc67055d929f73ce60f402880adf014f5b25cacf",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "Inserting <meta> that uses alternate stylesheets, applies the style during DOM post-insertion steps",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-div-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "4d6440986e2b0d18bd415d5730092afcc694e37460b87ac5bbb3696bcd5b7952",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "Earlier-inserted scripts can observe the parentNode of later-inserted nodes, because script runs after DOM insertion completes",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+      "kind": "html",
+      "sourceSha256": "eb3b558ea48361be0c441db5c2035f2732a9029cb500db02da0ae7ade614eb52",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "Script inserted after an iframe in the same appendChild() call can observe the iframe's non-null contentWindow",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "A script inserted atomically before an iframe (using a div) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "A script inserted atomically before an iframe (using a DocumentFragment) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "A script inserted atomically before an iframe (using a append() with multiple arguments) does not observe the iframe's contentWindow, since the 'script running' and 'iframe setup' both happen in order, after DOM insertion completes",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    },
+    {
+      "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html",
+      "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-source-from-fragment.html",
+      "kind": "html",
+      "sourceSha256": "9f6c1e043bcc3117aedeeb2e17ae520432739484471e713c0bb6489a380db74b",
+      "timedOut": false,
+      "navError": null,
+      "consoleMessages": [],
+      "pageErrors": [],
+      "harnessResult": {
+        "status": {
+          "status": 0,
+          "message": null
+        },
+        "tests": [
+          {
+            "name": "Empty <source> immediately sets media.networkState during DOM insertion, so that an earlier-running script can observe networkState",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      }
+    }
+  ]
+}
