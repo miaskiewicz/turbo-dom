@@ -1,0 +1,281 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
+  "url": "/dom/observable/tentative/observable-constructor.any.worker.html",
+  "slug": "dom-observable-tentative-observable-constructor-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Worker-lane shim executes the pinned .any.js body in a Node worker_threads Worker. Node worker_threads has no tentative Observable interface and no WPT assert_implements / self.addEventListener('error'): every subtest fails with one of ('Observable is not defined' | 'assert_implements is not defined' | 'self.addEventListener is not a function') and the shim records forty-four FAIL rows (names match the pinned body in file order).",
+      "shim": {
+        "status": "OK",
+        "reason": "drained",
+        "subtestCount": 44
+      },
+      "subtests": [
+        {
+          "name": "Observable constructor",
+          "status": "FAIL",
+          "message": "assert_implements is not defined"
+        },
+        {
+          "name": "subscribe() can be called with no arguments",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber interface is not constructible",
+          "status": "FAIL",
+          "message": "assert_implements is not defined"
+        },
+        {
+          "name": "Subscribe with just a function as the next handler",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Observable constructor calls initializer on subscribe",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Observable error path called synchronously",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber must have receiver",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber next & error must recieve argument",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber complete() will set active to false, and abort signal",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber active is readonly",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber signal is readonly",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Observable should error if initializer throws",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Subscription is inactive after complete()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscription is inactive after error()",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscription is inactive when aborted signal is passed in",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber#signal is not the same AbortSignal as the one passed into `subscribe()`",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscription does not emit values after completion",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscription does not emit values after error",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Completing or nexting a subscriber after an error does nothing",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Errors pushed to the subscriber that are not handled by the subscription are reported to the global",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Errors thrown in the initializer that are not handled by the subscription are reported to the global",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Subscription reports errors that are pushed after subscriber is closed by completion",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by completion are reported",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Errors thrown by initializer function after subscriber is closed by error are reported",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Errors pushed by initializer function after subscriber is closed by error are reported",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Subscriber#complete() cannot re-entrantly invoke itself",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber#error() cannot re-entrantly invoke itself",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Unsubscription lifecycle",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns are called in upstream->downstream order on consumer-initiated unsubscription",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns are called in downstream->upstream order on consumer-initiated unsubscription with pre-aborted Signal",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Producer-initiated unsubscription in a downstream Observable fires abort events before each teardown, in downstream->upstream order",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber#error() value is stored as Subscriber's AbortSignal's reason",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Aborting a subscription should stop emitting values",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, initializer throws error",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Calling subscribe should never throw an error synchronously, subscriber pushes error",
+          "status": "FAIL",
+          "message": "self.addEventListener is not a function"
+        },
+        {
+          "name": "Teardown should be called when subscription is aborted",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by completion",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber pushing an error",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns should be called when subscription is closed by subscriber throwing error",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardowns should be called synchronously during addTeardown() if the subscription is inactive",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Multiple subscriptions share the same producer and teardown runs only after last subscription abort",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "New subscription after complete creates new producer",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Teardown runs after last unsubscribe regardless of unsubscription order",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "Subscriber iterates over a snapshot of its internal observers",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "44/44 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  }
+}

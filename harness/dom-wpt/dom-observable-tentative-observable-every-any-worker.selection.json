@@ -1,0 +1,60 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/observable/tentative/observable-every.any.worker.html",
+  "slug": "dom-observable-tentative-observable-every-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/observable/tentative/observable-every.any.js",
+    "variant": "observable-every.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/observable/tentative/observable-every.any.js",
+  "sourceGitBlob": "74a344b8f78559ad9d23247a4d2dc87cf095320d",
+  "sourceSha256": "91666da9a48e40ab9f29c72dce9a9a14207053546de13bdfe7f0a0696e80bd12",
+  "hostNeeds": [
+    "ES2022 worker global with native AbortSignal / EventTarget",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "The tentative Observable interface including every() returning a Promise"
+  ],
+  "testAssertions": [
+    "Ten promise_test subtests cover every()'s resolution (all pass / any fail / empty), early abort, per-index predicate, subscription lifecycle, rejection on source error, thrown predicate error and DOMException on source abort"
+  ],
+  "resources": [
+    {
+      "literal": "dom/observable/tentative/observable-every.any.js",
+      "resource": "wpt-resources/dom/observable/tentative/observable-every.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "74a344b8f78559ad9d23247a4d2dc87cf095320d",
+      "sha256": "91666da9a48e40ab9f29c72dce9a9a14207053546de13bdfe7f0a0696e80bd12"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}
