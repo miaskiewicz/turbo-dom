@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 23,
+  "url": "/dom/observable/tentative/observable-constructor.any.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    }
+  }
+}
