@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/attach-shadow-realm-after-adoption.html",
+  "source": "dom/nodes/attach-shadow-realm-after-adoption.html",
+  "sourceGitBlob": "6d7a4c04323c41361dd2be23a490e0d9d4f2861e",
+  "sourceSha256": "397d9f9cac56e83069811afd00ad40a32f997bb352f1aac6619f25545914486a",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/attach-shadow-realm-after-adoption.html",
+  "hostGroups": [
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "prerequisites": [
+    "Same-origin iframe with its own realm, custom element registry and HTMLElement/Element constructors; adoption of an element created in the iframe realm into the top-level document; attachShadow() creating the ShadowRoot in the host's node document realm even when invoked via the iframe realm's Element.prototype.attachShadow (whatwg/dom#977)."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/attach-shadow-realm-after-adoption.html",
+      "gitBlob": "6d7a4c04323c41361dd2be23a490e0d9d4f2861e",
+      "sha256": "397d9f9cac56e83069811afd00ad40a32f997bb352f1aac6619f25545914486a"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
