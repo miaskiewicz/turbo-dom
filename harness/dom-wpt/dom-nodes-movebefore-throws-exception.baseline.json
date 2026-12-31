@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "url": "/dom/nodes/moveBefore/throws-exception.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and exercises Node.moveBefore throws behaviour. Deferred per PLAN (noRuntimeOrChromeCapture=true); no npm/rtdom runner for moveBefore today.",
+      "subtests": []
+    }
+  }
+}
