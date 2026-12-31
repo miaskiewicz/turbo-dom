@@ -44,6 +44,7 @@ export const SUPPORTED_LANES = Object.freeze([
   "npm/native/chrome-158",
   "rust/browser-env/Spec",
   "rust/browser-env/Chrome158",
+  "chrome-158/vs-spec",
 ]);
 
 const LANE_CONFIG = Object.freeze({
@@ -51,6 +52,7 @@ const LANE_CONFIG = Object.freeze({
   "npm/native/chrome-158": { engine: "npm-native", domConformance: "chrome-158" },
   "rust/browser-env/Spec": { engine: "rust-browser-env", domConformance: "spec" },
   "rust/browser-env/Chrome158": { engine: "rust-browser-env", domConformance: "chrome-158" },
+  "chrome-158/vs-spec": { engine: "chrome-vs-spec" },
 });
 
 // Capabilities the npm native runtime genuinely cannot provide. A WPT body
@@ -390,6 +392,75 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   };
 }
 
+// Reader lane: no runtime, no fixture re-run. Opens <slug>.chrome.json next
+// to the selection, normalises the three row-container schemas that landed
+// across batches 1..33, and counts testharness subtests with status != 0.
+// Each testharness `test()` / `promise_test()` / `async_test()` is a spec
+// assertion, so a Chrome row of status 1 (FAIL), 2 (TIMEOUT) or 3 (NOTRUN)
+// is a Chrome non-conformance point against the strict DOM spec. Status 4
+// (PRECONDITION_FAILED) is counted as non-conformance too: the precondition
+// is a WPT spec requirement Chrome didn't satisfy.
+export function extractChromeSubtests(chromeJson) {
+  const rowsFrom = (container) => {
+    if (!container || typeof container !== "object") return null;
+    if (Array.isArray(container.rows)) return container.rows;
+    if (Array.isArray(container.tests)) return container.tests;
+    return null;
+  };
+  for (const key of ["oracle", "result", "observation"]) {
+    const rows = rowsFrom(chromeJson?.[key]);
+    if (rows) return { rows, container: key };
+  }
+  return { rows: null, container: null };
+}
+
+export function chromeVsSpecSummary(chromeJson) {
+  const { rows, container } = extractChromeSubtests(chromeJson);
+  if (!rows) return { ok: false, reason: "chrome.json carries no normalisable subtest rows (schema?)" };
+  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: r?.status, message: r?.message ?? null }));
+  const nonConform = subtests.filter((t) => t.status !== 0);
+  return {
+    ok: true,
+    container,
+    total: subtests.length,
+    pass: subtests.length - nonConform.length,
+    nonConform: nonConform.length,
+    subtests,
+    chromeNonConformSubtests: nonConform.map((t) => ({ name: t.name, status: t.status, message: t.message })),
+  };
+}
+
+function runChromeVsSpecLane(selection, selectionPath, lane) {
+  const chromePath = resolve(dirname(selectionPath), `${selection.slug}.chrome.json`);
+  let chromeJson;
+  try { chromeJson = JSON.parse(readFileSync(chromePath, "utf8")); }
+  catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `chrome.json missing or unreadable: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
+  }
+  // Oracle "DEFERRED" / "ERROR" / timed-out cannot be compared to spec.
+  const deferred = chromeJson.status === "DEFERRED" || chromeJson.status === "ERROR" || chromeJson.oracle?.completeStatus === 2 || chromeJson.result?.timeout === true;
+  if (deferred) {
+    const detail = chromeJson.status === "DEFERRED" || chromeJson.status === "ERROR" ? chromeJson.status : chromeJson.result?.timeout ? "oracle timeout" : `oracle completeStatus ${chromeJson.oracle?.completeStatus}`;
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `Chrome 158 oracle did not complete (${detail})`, subtests: [], timeout: false, durationMs: 0 };
+  }
+  const summary = chromeVsSpecSummary(chromeJson);
+  if (!summary.ok) {
+    return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: summary.reason, subtests: [], timeout: false, durationMs: 0 };
+  }
+  return {
+    lane,
+    slug: selection.slug,
+    url: selection.url,
+    status: summary.nonConform === 0 ? "PASS" : "FAIL",
+    subtests: summary.subtests,
+    chromeNonConformSubtests: summary.chromeNonConformSubtests,
+    ...(summary.nonConform > 0 ? { reason: `Chrome 158 non-conform against strict DOM spec: ${summary.nonConform}/${summary.total} subtests` } : {}),
+    timeout: false,
+    durationMs: 0,
+    chromeContainer: summary.container,
+  };
+}
+
 export async function runPerUrlSelection(selectionPath, opts = {}) {
   const lane = opts.lane;
   if (!lane || !LANE_CONFIG[lane]) {
@@ -407,6 +478,9 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   if (laneCfg.engine === "npm-native") {
     return runNpmNativeLane(selection, laneCfg, lane, { timeoutMs });
+  }
+  if (laneCfg.engine === "chrome-vs-spec") {
+    return runChromeVsSpecLane(selection, selectionPath, lane);
   }
   return runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
 }

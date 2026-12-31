@@ -52,6 +52,10 @@ const LANE_ALIAS = Object.freeze({
   "rust-browser-env-chrome158": "rust/browser-env/Chrome158",
 });
 
+// Separate analysis lane: read-only against <slug>.chrome.json, always
+// invoked once per URL regardless of which lanes the baseline names.
+const CHROME_VS_SPEC_LANE = "chrome-158/vs-spec";
+
 function listWave() {
   return readdirSync(WPT_DIR)
     .filter((f) => f.endsWith(".selection.json") && f !== "dom-401.selection.json" && f !== "dom-next50.selection.json")
@@ -108,6 +112,14 @@ const summary = {
   runtimeBails: [],   // UNSUPPORTED -> FAIL/TIMEOUT; baseline stays
   reconfirmed: 0,     // UNSUPPORTED -> UNSUPPORTED
   perBatch: {},
+  chromeVsSpec: {
+    urlsAnalysed: 0,
+    urlsChromeFullyConforms: 0,
+    urlsChromeNonConforms: 0,
+    urlsChromeDeferred: 0,
+    totalChromeNonConformSubtests: 0,
+    byUrl: [],
+  },
 };
 
 const wave = listWave();
@@ -121,6 +133,21 @@ for (const selPath of wave) {
   const baseline = readBaseline(selection.slug);
   if (!baseline) continue;
   const baselineLanes = Object.keys(baseline.lanes ?? {});
+
+  // Chrome-vs-spec analysis runs once per URL, regardless of which runtime
+  // lanes the baseline ships. It reads <slug>.chrome.json next to the
+  // selection and counts non-conforming subtests.
+  test(`${selection.slug} :: ${CHROME_VS_SPEC_LANE}`, { timeout: 2000 }, async () => {
+    const result = await runPerUrlSelection(selPath, { lane: CHROME_VS_SPEC_LANE });
+    const bucket = summary.chromeVsSpec;
+    bucket.urlsAnalysed++;
+    if (result.status === "PASS") bucket.urlsChromeFullyConforms++;
+    else if (result.status === "FAIL") {
+      bucket.urlsChromeNonConforms++;
+      bucket.totalChromeNonConformSubtests += result.chromeNonConformSubtests?.length ?? 0;
+    } else bucket.urlsChromeDeferred++;
+    bucket.byUrl.push({ slug: selection.slug, url: selection.url, status: result.status, chromeNonConform: result.chromeNonConformSubtests?.length ?? 0, total: result.subtests?.length ?? 0 });
+  });
 
   for (const baselineLane of baselineLanes) {
     const canonical = LANE_ALIAS[baselineLane];
