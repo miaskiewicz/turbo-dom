@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/focus-event-document-move.html",
+  "source": "dom/events/focus-event-document-move.html",
+  "sourceGitBlob": "2943761ce132e3503b424134237f6a98b046c7ce",
+  "sourceSha256": "c51cf9c4c05942eba34acf2458207f740cf544db654a772d8fe3bc2115a956ac",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/focus-event-document-move.html",
+  "hostGroups": [
+    "frames-navigation",
+    "trusted-input"
+  ],
+  "prerequisites": [
+    "Moving a focused element from one Document into a freshly constructed Document while a user-agent trusted pointerDown is in flight, without crashing; needs the focus-state transfer + blur / focusout dispatch order on cross-document adoption.",
+    "wpt testdriver.js Actions for a trusted pointerMove/down/up on the live `#click` div while its mousedown handler moves it into another Document."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/focus-event-document-move.html",
+      "gitBlob": "2943761ce132e3503b424134237f6a98b046c7ce",
+      "sha256": "c51cf9c4c05942eba34acf2458207f740cf544db654a772d8fe3bc2115a956ac"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

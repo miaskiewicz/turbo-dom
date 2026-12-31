@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/Event-dispatch-on-disabled-elements.html",
+  "source": "dom/events/Event-dispatch-on-disabled-elements.html",
+  "sourceGitBlob": "e7d6b455bbcaab8c485c56fe63e309215dac31a8",
+  "sourceSha256": "8de029d452db5ccf9f84d504bf908f6d4bbbe9f6f1e2b8e7daedd715bee02b78",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/Event-dispatch-on-disabled-elements.html",
+  "hostGroups": [
+    "layout-style",
+    "trusted-input"
+  ],
+  "prerequisites": [
+    "Full Chrome 156/158 trusted-input pipeline: user-agent click synthesis on form controls (button/input/select/textarea) with the disabled-activation gating, plus CSS Animations host side so `@keyframes` on a disabled element participates in style resolution.",
+    "wpt testdriver.js / testdriver-vendor.js shim that forwards Actions to a real Chrome 158 WebDriver session (`send()` reaches the host); every turbo-dom lane runs headless without a real pointer pipeline."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/Event-dispatch-on-disabled-elements.html",
+      "gitBlob": "e7d6b455bbcaab8c485c56fe63e309215dac31a8",
+      "sha256": "8de029d452db5ccf9f84d504bf908f6d4bbbe9f6f1e2b8e7daedd715bee02b78"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
