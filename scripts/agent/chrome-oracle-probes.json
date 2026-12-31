@@ -1,4 +1,5 @@
 {
+  "scripts/image-bitmap-transfer-chrome-control.mjs": "bc9336cefa8b52682de9f177d86dc5f9049d5fe298c492827aef87ee080fdfbf",
   "scripts/grid-auto-repeat-chrome-control.mjs": "aa35c6cab7a4a373440971f8ef0d19a7e944436a17c54b5316ddf941b10b5ce7",
   "scripts/grid-template-areas-chrome-control.mjs": "6c549aac64b64b4c56bbe85646fa488df662c94909a2ba9688181e612d0029d4",
   "scripts/tabindex-order-chrome-control.mjs": "af42f335599a1f6556e9b818d2da4f96abfbd5f10bfda23adcdf26390a605501",
