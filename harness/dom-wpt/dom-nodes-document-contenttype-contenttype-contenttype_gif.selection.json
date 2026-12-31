@@ -1,0 +1,16 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_gif",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-contentType/contentType/contenttype_gif.html",
+    "url": "/dom/nodes/Document-contentType/contentType/contenttype_gif.html",
+    "wrapper": "plain HTML + testharness.js"
+  },
+  "sourceSha256": "6567a176fd254afad6efeb80d85b121e214c10f2311210cc69df4201dc9dc834",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-contentType/contentType/contenttype_gif.html",
+  "requires": [
+    "iframe content-document load",
+    "wptserve image/gif MIME inheritance"
+  ]
+}

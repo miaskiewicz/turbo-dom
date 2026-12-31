@@ -1,0 +1,19 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-clonenode-base-url-window",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-cloneNode-base-url.window.js",
+    "url": "/dom/nodes/Document-cloneNode-base-url.window.html",
+    "wrapper": "WPT window.js (testharness wrapper)"
+  },
+  "sourceSha256": "88815301b6975eb2c7ed1d096fb57cc3739661973e0a862986ed493136d54e1a",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-cloneNode-base-url.window.js",
+  "requires": [
+    "Document.URL",
+    "DOMParser document URL",
+    "URL.createObjectURL",
+    "iframe Blob URL load",
+    "document.implementation.createHTMLDocument"
+  ]
+}
