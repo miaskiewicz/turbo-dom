@@ -1,0 +1,50 @@
+{
+  "url": "/dom/nodes/attr-identity-preserved-across-gc.html",
+  "slug": "dom-nodes-attr-identity-preserved-across-gc",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "jsFlags": "--expose-gc"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "Attr node of a connected element",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:19:3)"
+      },
+      {
+        "name": "assert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:19:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "Attr node of a disconnected element",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:27:3)"
+      },
+      {
+        "name": "assert_equals(\"set\", \"set\")\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:27:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "Attr node obtained before adoption keeps its realm",
+        "status": "Pass",
+        "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:36:3)"
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/attr-identity-preserved-across-gc.html:36:3)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-33-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-33.chrome158.json"
+}

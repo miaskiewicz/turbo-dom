@@ -1,0 +1,15 @@
+{
+  "slug": "dom-collections-htmlcollection-detached-root-gc",
+  "url": "/dom/collections/HTMLCollection-detached-root-gc.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "9d03a9d08e9689433a06750d2bb80702839dde4732ca18700ce15a7c660215fe",
+  "sourceGitBlob": "2a2b99ef2c48521008630b5ff5e567c80be69f5f",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+    "harness/dom-wpt/wpt-resources/common/gc.js": "ac43a4cfaf7735a08dfd1be177918167f815e800",
+    "harness/dom-wpt/wpt-resources/dom/collections/HTMLCollection-detached-root-gc.html": "2a2b99ef2c48521008630b5ff5e567c80be69f5f"
+  },
+  "batch": 33,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-33.chrome158.json"
+}
