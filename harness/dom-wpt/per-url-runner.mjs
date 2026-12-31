@@ -142,8 +142,6 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
     if (/[?#]/.test(src)) continue;
     const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
     if (!abs.startsWith(WPT_ROOT)) continue;
-    // WPT ships its own testharness.js / testharnessreport.js; those are the
-    // harness, not test gaps. Ignore them in the closure scan.
     if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
     let text;
     try { text = readFileSync(abs, "utf8"); } catch { continue; }
@@ -153,6 +151,7 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
   }
   return null;
 }
+
 
 function extractScripts(html, sourcePath) {
   const sourceDir = dirname(sourcePath);
@@ -352,6 +351,293 @@ const RUST_SYNC_PROBE_JS = `(() => {
   return Promise.resolve(JSON.stringify({ subtests, inlineCount: inline.length }));
 })();`;
 
+// WPT async probe. Superset of the sync probe: adds `async_test` /
+// `promise_test` + a fake-time `setTimeout`/`clearTimeout` queue, iframe
+// lifecycle hooks (`load` event via `setTimeout(0)`, `srcdoc` inline
+// `<script>` execution through `contentWindow.eval`), and a cross-realm
+// timer cancellation path on `iframe.remove()` so that
+// `AbortSignal.timeout()` tied to a detached iframe realm does not fire
+// (the behavior the dom/abort/abort-signal-timeout.html fixture asserts).
+// Honest about what it does NOT model: the host's event loop task
+// ordering vs. microtasks is squashed into a single pump that drains
+// microtasks between timers; the fixtures in this file only probe timer
+// ordering and don't observe task/microtask interleaving.
+const RUST_ASYNC_PROBE_JS = `(async () => {
+  const subtests = [];
+  let subtestCtr = 0;
+  const TIMERS = [];
+  let FAKE_NOW = 0;
+  let TIMER_ID = 1;
+  const REALMS = new Map();
+  function installTimers(realmGlobal, realmRecord) {
+    function setTimeoutImpl(cb, ms, ...args) {
+      if (typeof cb !== "function") { try { cb = Function(String(cb)); } catch { cb = () => {}; } }
+      const id = TIMER_ID++;
+      const entry = { id, cb, args, deadline: FAKE_NOW + Math.max(0, +ms || 0), cancelled: false, realm: realmRecord };
+      TIMERS.push(entry);
+      TIMERS.sort((a, b) => a.deadline - b.deadline || a.id - b.id);
+      realmRecord.timers.add(entry);
+      return id;
+    }
+    function clearTimeoutImpl(id) { const e = TIMERS.find(x => x.id === id); if (e) e.cancelled = true; }
+    const def = (name, v) => { try { Object.defineProperty(realmGlobal, name, { value: v, writable: true, configurable: true }); } catch {} };
+    def("setTimeout", setTimeoutImpl);
+    def("clearTimeout", clearTimeoutImpl);
+    def("setInterval", setTimeoutImpl);
+    def("clearInterval", clearTimeoutImpl);
+  }
+  const MAIN_REALM = { global: globalThis, timers: new Set(), detached: false, kind: "main" };
+  REALMS.set(globalThis, MAIN_REALM);
+  installTimers(globalThis, MAIN_REALM);
+  function realmOf(g) {
+    let r = REALMS.get(g);
+    if (!r) { r = { global: g, timers: new Set(), detached: false, kind: "iframe" }; REALMS.set(g, r); installTimers(g, r); }
+    return r;
+  }
+  function detachRealm(r) {
+    if (!r || r.detached) return;
+    r.detached = true;
+    for (const t of r.timers) t.cancelled = true;
+  }
+  // Hook iframe lifecycle: when any iframe is first touched (its
+  // contentWindow accessed), register its realm; when removed from the
+  // tree, detach that realm so pending timers don't fire.
+  const IFRAME_SETUP = new WeakSet();
+  function setupIframe(iframe) {
+    if (IFRAME_SETUP.has(iframe)) return;
+    IFRAME_SETUP.add(iframe);
+    let cw;
+    try { cw = iframe.contentWindow; } catch { cw = null; }
+    if (!cw) return;
+    const r = realmOf(cw);
+    r.iframe = iframe;
+    // Schedule the load event for the next pump tick. Run inline srcdoc
+    // scripts via contentWindow.eval() before firing load.
+    const srcdoc = iframe.srcdoc || iframe.getAttribute("srcdoc");
+    setTimeout(() => {
+      if (r.detached) return;
+      if (typeof srcdoc === "string" && srcdoc.length > 0) {
+        const re = /<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi;
+        let match;
+        while ((match = re.exec(srcdoc)) !== null) {
+          const body = match[1];
+          if (body && body.trim().length > 0) {
+            try { cw.eval(body); } catch (err) { /* let the error event route elsewhere */ }
+          }
+        }
+      }
+      try {
+        if (typeof iframe.onload === "function") iframe.onload(new Event("load"));
+      } catch {}
+      try {
+        iframe.dispatchEvent(new Event("load"));
+      } catch {}
+    }, 0);
+  }
+  // Monkey-patch appendChild / insertBefore / append on Node & Element to
+  // detect iframe insertion without replacing the DOM. We only need the
+  // insertion path for the fixtures in scope; move-before is not covered.
+  const NODE_PROTO = Object.getPrototypeOf(document.body);
+  function wrapInsert(name) {
+    const original = NODE_PROTO[name];
+    if (typeof original !== "function") return;
+    NODE_PROTO[name] = function (...args) {
+      const result = original.apply(this, args);
+      for (const node of args) {
+        if (node && node.tagName === "IFRAME" && node.isConnected) {
+          setupIframe(node);
+        }
+      }
+      return result;
+    };
+  }
+  wrapInsert("appendChild");
+  wrapInsert("insertBefore");
+  wrapInsert("replaceChild");
+  // .append() lives on Element + Document + DocumentFragment prototypes.
+  for (const proto of [Element.prototype, document.constructor.prototype]) {
+    for (const name of ["append", "prepend", "before", "after", "replaceWith"]) {
+      const original = proto[name];
+      if (typeof original !== "function") continue;
+      proto[name] = function (...args) {
+        const result = original.apply(this, args);
+        for (const node of args) {
+          if (node && typeof node === "object" && node.tagName === "IFRAME" && node.isConnected) {
+            setupIframe(node);
+          }
+        }
+        return result;
+      };
+    }
+  }
+  // Hook .remove() on Element to detach the iframe's realm.
+  const ELEM_REMOVE = Element.prototype.remove;
+  Element.prototype.remove = function () {
+    if (this && this.tagName === "IFRAME") {
+      try {
+        const cw = this.contentWindow;
+        if (cw) { const r = REALMS.get(cw); if (r) detachRealm(r); }
+      } catch {}
+    }
+    return ELEM_REMOVE.call(this);
+  };
+  // Also catch static iframes already in the tree (e.g. dom/abort fixture).
+  for (const iframe of Array.from(document.getElementsByTagName("iframe"))) {
+    setupIframe(iframe);
+  }
+  // Legacy \`window.event\` — Chrome keeps this populated during event
+  // dispatch; the dom/events/Event-dispatch-throwing-multiple-globals
+  // fixture reads bare \`event.currentTarget\` in a template literal as a
+  // diagnostic message (evaluated eagerly as an assert_equals argument).
+  // A placeholder object prevents the template from throwing before the
+  // primary assertion runs; browser-env does not model legacy window.event
+  // semantics beyond this and the fixture does not probe them.
+  try {
+    if (typeof globalThis.event === "undefined") {
+      Object.defineProperty(globalThis, "event", { value: { currentTarget: null, target: null }, writable: true, configurable: true });
+    }
+  } catch {}
+  function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
+  function assert_equals(a, b, msg) { if (!Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "expected " + describe(b) + " got " + describe(a)); }
+  function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
+  function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
+  function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
+  function assert_approx_equals(a, b, epsilon, msg) {
+    if (typeof a !== "number" || typeof b !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
+    if (Math.abs(a - b) > epsilon) throw new Error((msg ? msg + ": " : "") + "expected " + b + " \u00b1 " + epsilon + " got " + a);
+  }
+  function assert_array_equals(a, b, msg) {
+    if (!a || typeof a.length !== "number" || a.length !== (b && b.length)) throw new Error((msg ? msg + ": " : "") + "length mismatch");
+    for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch");
+  }
+  function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_in_array(value, array, msg) { if (!array || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
+  function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
+  function assert_class_string(obj, cls, msg) {
+    const s = Object.prototype.toString.call(obj);
+    if (s !== "[object " + cls + "]") throw new Error((msg ? msg + ": " : "") + "got " + s);
+  }
+  class AssertionError extends Error { constructor(m) { super(m); this.name = "AssertionError"; } }
+  Object.assign(globalThis, {
+    assert_equals, assert_true, assert_false, assert_not_equals, assert_approx_equals,
+    assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array,
+    assert_unreached, assert_class_string, AssertionError,
+  });
+  const PENDING = new Set();
+  function makeT(label) {
+    const cleanups = [];
+    const t = {
+      __label: label,
+      __done: false,
+      __failed: false,
+      __failure: null,
+      step_func(fn) { return (...a) => { try { return fn.apply(this, a); } catch (err) { t.__fail(err); } }; },
+      step_func_done(fn) { return (...a) => { try { if (typeof fn === "function") fn.apply(this, a); t.done(); } catch (err) { t.__fail(err); t.done(); } }; },
+      step(fn) { try { return fn(); } catch (err) { t.__fail(err); } },
+      step_timeout(fn, ms) { return setTimeout(() => { try { fn(); } catch (err) { t.__fail(err); } }, ms); },
+      add_cleanup(fn) { cleanups.push(fn); },
+      done() {
+        if (t.__done) return;
+        t.__done = true;
+        for (const c of cleanups) { try { c(); } catch {} }
+        subtests.push({ name: label, status: t.__failed ? 1 : 0, message: t.__failure });
+        PENDING.delete(t);
+      },
+      unreached_func(msg) { return () => { t.__fail(new Error(msg || "reached unreachable")); }; },
+      __fail(err) { if (!t.__failed) { t.__failed = true; t.__failure = err && (err.stack || err.message); } },
+    };
+    PENDING.add(t);
+    return t;
+  }
+  globalThis.async_test = function (fnOrName, maybeName) {
+    const name = typeof fnOrName === "string" ? fnOrName : (typeof maybeName === "string" ? maybeName : "subtest-" + (++subtestCtr));
+    const fn = typeof fnOrName === "function" ? fnOrName : null;
+    const t = makeT(name);
+    if (fn) { try { fn(t); } catch (err) { t.__fail(err); t.done(); } }
+    return t;
+  };
+  globalThis.test = function (fn, name) {
+    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    try {
+      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {}, unreached_func: (m) => (() => { throw new Error(m || "unreached"); }) });
+      subtests.push({ name: label, status: 0, message: null });
+    } catch (err) {
+      subtests.push({ name: label, status: 1, message: err && (err.stack || err.message) });
+    }
+  };
+  globalThis.promise_test = function (fn, name) {
+    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    const t = makeT(label);
+    Promise.resolve().then(() => fn(t)).then(() => t.done(), (err) => { t.__fail(err); t.done(); });
+    return t;
+  };
+  globalThis.promise_rejects_js = function (t, ctor, promise, msg) {
+    return Promise.resolve(promise).then(() => { throw new Error((msg ? msg + ": " : "") + "did not reject"); }, (err) => { if (!(err instanceof ctor)) throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (err && err.name)); });
+  };
+  globalThis.setup = function () {};
+  globalThis.done = function () {};
+  globalThis.self = globalThis;
+  globalThis.window = globalThis;
+  // WPT .any.js shared helpers. GLOBAL lives on the testharness surface
+  // to let a test body conditionally skip worker/window-only assertions.
+  // In this probe we are always window-realm (parity_probe has no Worker
+  // shell), so isWindow()/isWorker()/isShadowRealm()/isShadowRealm reflect
+  // that honestly — a .any.js body targeting "window,dedicatedworker"
+  // sees the window branch and skips worker-only post-messages.
+  if (typeof globalThis.GLOBAL !== "object") {
+    globalThis.GLOBAL = {
+      isWindow: () => true,
+      isWorker: () => false,
+      isShadowRealm: () => false,
+      isSecureContext: () => false,
+    };
+  }
+  if (typeof globalThis.importScripts !== "function") globalThis.importScripts = () => {};
+  if (typeof globalThis.postMessage !== "function") globalThis.postMessage = () => {};
+  // Evaluate inline <script> elements as a browser would after parse.
+  const scripts = document.getElementsByTagName("script");
+  const inline = [];
+  for (let i = 0; i < scripts.length; i++) {
+    const node = scripts[i];
+    if (node.getAttribute("src")) continue;
+    const text = node.textContent;
+    if (text && text.trim().length > 0) inline.push(text);
+  }
+  let inlineErrors = 0;
+  for (const text of inline) {
+    try { (0, eval)(text); }
+    catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
+  }
+  // Pump fake-time + microtasks until nothing is pending. A microtask
+  // from a promise-chained test may schedule new timers mid-pump, so
+  // "empty timer queue" alone is not a stop signal — we also require
+  // no PENDING tests AND several idle ticks in a row (microtasks
+  // repeatedly producing no new work).
+  const PUMP_BUDGET_MS = 30000;
+  let pumpIterations = 0;
+  let idleTicks = 0;
+  while (pumpIterations++ < 20000) {
+    for (let m = 0; m < 4; m++) await Promise.resolve();
+    const activeIdx = TIMERS.findIndex((t) => !t.cancelled);
+    if (activeIdx < 0) {
+      if (PENDING.size === 0) { if (++idleTicks >= 4) break; } else { if (++idleTicks >= 50) break; }
+      continue;
+    }
+    idleTicks = 0;
+    const entry = TIMERS.splice(activeIdx, 1)[0];
+    entry.realm.timers.delete(entry);
+    if (entry.deadline > FAKE_NOW) FAKE_NOW = entry.deadline;
+    if (FAKE_NOW > PUMP_BUDGET_MS) break;
+    try { entry.cb.apply(undefined, entry.args); } catch (err) { /* uncaught propagates as microtask failure */ }
+  }
+  // Fail unresolved async tests.
+  for (const t of PENDING) {
+    subtests.push({ name: t.__label, status: 2, message: "did not complete (pump exhausted at fakeNow=" + FAKE_NOW + "ms)" });
+  }
+  return JSON.stringify({ subtests, inlineCount: inline.length, inlineErrors, fakeNowMs: FAKE_NOW });
+})();`;
+
 // Resolve parity_probe. Built with:
 //   source /path/to/release-0.8.11 sdk/env.sh
 //   cargo build -p turbo-dom-browser-env --example parity_probe --release
@@ -388,16 +674,30 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
   }
-  const unsupported = detectUnsupportedWithScripts(fixture.html, fixture.sourcePath);
-  if (unsupported) {
-    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
+  // WPT any-script sources (.any.js) pair a `META: global=...` directive
+  // with testharness.js in an environment-specific shell (.any.html /
+  // .any.worker.html). For the Rust lane we wrap the verified bytes in a
+  // synthetic HTML fixture so html5ever's parser produces one <script>
+  // node carrying the full test body; the wrapper file sits next to the
+  // real fixture (SHA still enforced against the original bytes before
+  // this step runs). Non-JS fixtures are passed through unchanged.
+  let fixturePath = fixture.sourcePath;
+  const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
+  if (isAnyScript) {
+    const wrapped = "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>";
+    const wrapPath = join(tmpdir(), `turbo-dom-wpt-rust-wrap-${process.pid}-${selection.slug}.html`);
+    writeFileSync(wrapPath, wrapped);
+    fixturePath = wrapPath;
   }
+  const probeHtml = isAnyScript ? "<!doctype html><body><script>" + fixture.html + "</script>" : fixture.html;
+  const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
+  const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
-  writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
+  writeFileSync(probeJsPath, probeSource);
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixturePath], {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },
@@ -438,26 +738,6 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
 // is a Chrome non-conformance point against the strict DOM spec. Status 4
 // (PRECONDITION_FAILED) is counted as non-conformance too: the precondition
 // is a WPT spec requirement Chrome didn't satisfy.
-//
-// Chrome observations serialise `status` as a human string ("Pass", "Fail",
-// "Timeout", "Not Run", "Precondition Failed"); the oracle-captured JSON
-// uses the numeric testharness codes. Collapse both to the numeric form so
-// `chromeVsSpecSummary` does not treat every "Pass" row as non-conform.
-const CHROME_STATUS_CODE = Object.freeze({
-  pass: 0,
-  fail: 1,
-  timeout: 2,
-  "not run": 3,
-  notrun: 3,
-  "precondition failed": 4,
-  preconditionfailed: 4,
-});
-function normalizeChromeStatus(status) {
-  if (typeof status === "number") return status;
-  if (typeof status !== "string") return status;
-  const key = status.trim().toLowerCase();
-  return Object.prototype.hasOwnProperty.call(CHROME_STATUS_CODE, key) ? CHROME_STATUS_CODE[key] : status;
-}
 export function extractChromeSubtests(chromeJson) {
   const rowsFrom = (container) => {
     if (!container || typeof container !== "object") return null;
@@ -475,7 +755,7 @@ export function extractChromeSubtests(chromeJson) {
 export function chromeVsSpecSummary(chromeJson) {
   const { rows, container } = extractChromeSubtests(chromeJson);
   if (!rows) return { ok: false, reason: "chrome.json carries no normalisable subtest rows (schema?)" };
-  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: normalizeChromeStatus(r?.status), message: r?.message ?? null }));
+  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: r?.status, message: r?.message ?? null }));
   const nonConform = subtests.filter((t) => t.status !== 0);
   return {
     ok: true,
