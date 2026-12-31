@@ -12,16 +12,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
     let fixture = std::env::args().nth(3);
-    let (url_setup, html) = match std::env::args().nth(2).as_deref() {
+    enum Ingress {
+        Html(String),
+        Xml {
+            source: String,
+            content_type: String,
+            encoding: String,
+        },
+    }
+    let (url_setup, ingress) = match std::env::args().nth(2).as_deref() {
         None => (
             false,
-            "<!doctype html><html><head></head><body>probe</body></html>".into(),
+            Ingress::Html(
+                "<!doctype html><html><head></head><body>probe</body></html>".into(),
+            ),
         ),
-        Some("--wpt-xml-clone-http") => (true, "<!doctype html><body>probe</body>".into()),
+        Some("--wpt-xml-clone-http") => (true, Ingress::Html("<!doctype html><body>probe</body>".into())),
         Some("--wpt-html") => (
             false,
-            std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?,
+            Ingress::Html(std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?),
         ),
+        // Top-level XML document ingress for XHTML / SVG / XML fixtures. Routes
+        // through browser_env::install_independent_xml, the same entry the
+        // host uses for same-origin XML page loads; content type and encoding
+        // ride through from the runner (which sniffs from the URL extension).
+        Some("--wpt-xml") => {
+            let source =
+                std::fs::read_to_string(fixture.ok_or("pass WPT fixture path (arg 3)")?)?;
+            let content_type = std::env::args()
+                .nth(4)
+                .ok_or("pass XML content type (arg 4)")?;
+            let encoding = std::env::args().nth(5).unwrap_or_else(|| "utf-8".into());
+            (
+                false,
+                Ingress::Xml {
+                    source,
+                    content_type,
+                    encoding,
+                },
+            )
+        }
         Some(_) => return Err("unknown parity probe option".into()),
     };
     let platform = v8::new_default_platform(0, false).make_shared();
@@ -38,7 +68,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
         browser_env::set_dom_conformance(scope, conformance);
-        browser_env::install_independent_html(scope, &html);
+        match &ingress {
+            Ingress::Html(html) => browser_env::install_independent_html(scope, html),
+            Ingress::Xml {
+                source,
+                content_type,
+                encoding,
+            } => {
+                browser_env::install_independent_xml(scope, source, content_type, encoding)
+                    .map_err(|error| format!("install_independent_xml: {error}"))?;
+            }
+        }
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)
