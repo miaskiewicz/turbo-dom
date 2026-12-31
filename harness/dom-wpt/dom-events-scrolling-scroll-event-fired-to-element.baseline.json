@@ -4,24 +4,22 @@
 	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
 	"lanes": {
 		"native-spec": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+			"verdict": "PASS",
+			"reason": "src/runtime/dom.mjs Element.scrollTop / scrollLeft now store the written value, clamp to [0, max] where max is scrollHeight-clientHeight derived from the inline style of overflow:scroll containers, and schedule a coalesced microtask that dispatches `scroll` + `scrollend`. 4/4 subtests PASS; same-value writes and invalid (negative) writes do NOT fire an event (the clamped value is unchanged)."
 		},
 		"native-chrome158": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+			"verdict": "PASS",
+			"reason": "src/runtime/dom.mjs Element.scrollTop / scrollLeft now store the written value, clamp to [0, max] where max is scrollHeight-clientHeight derived from the inline style of overflow:scroll containers, and schedule a coalesced microtask that dispatches `scroll` + `scrollend`. 4/4 subtests PASS; same-value writes and invalid (negative) writes do NOT fire an event (the clamped value is unchanged)."
 		},
 		"wasm-spec": {
 			"verdict": "UNSUPPORTED",
 			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+			"hostGapExplanation": "turbo-dom's rtdom neither scrolls nor dispatches scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. The wasm lane uses the Rust rtdom; this URL stays UNSUPPORTED there even though the npm runtime passes."
 		},
 		"wasm-chrome158": {
 			"verdict": "UNSUPPORTED",
 			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+			"hostGapExplanation": "turbo-dom's rtdom neither scrolls nor dispatches scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. The wasm lane uses the Rust rtdom; this URL stays UNSUPPORTED there even though the npm runtime passes."
 		}
 	},
 	"chromeOracleVerdict": "PASS",

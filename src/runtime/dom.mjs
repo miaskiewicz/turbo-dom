@@ -2760,15 +2760,24 @@ export class Element extends Node {
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }
   scrollIntoView() {}
-  scroll() {} scrollTo() {} scrollBy() {}
+  // CSSOM-View minimal scroll — accept dict `{ top, left }`, number args, or
+  // no args (the `scrollBy(x, y)` shape passes relative deltas). Writes go
+  // through the scrollTop / scrollLeft setters so clamping and scroll-event
+  // dispatch stay consistent across API entry points (WPT dom/events/scrolling).
+  scroll(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, false); }
+  scrollTo(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, false); }
+  scrollBy(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, true); }
   // synthetic box model (no real layout) — see synthWidth/synthHeight below
   get offsetWidth() { return synthWidth(this); } get offsetHeight() { return synthHeight(this); }
   get offsetTop() { return 0; } get offsetLeft() { return 0; }
   get offsetParent() { return null; }
-  get clientWidth() { return synthWidth(this); } get clientHeight() { return synthHeight(this); }
+  get clientWidth() { return clientWidthOf(this); } get clientHeight() { return clientHeightOf(this); }
   get clientTop() { return 0; } get clientLeft() { return 0; }
-  get scrollWidth() { return synthWidth(this); } get scrollHeight() { return synthHeight(this); }
-  get scrollTop() { return 0; } set scrollTop(_v) {} get scrollLeft() { return 0; } set scrollLeft(_v) {}
+  get scrollWidth() { return scrollWidthOf(this); } get scrollHeight() { return scrollHeightOf(this); }
+  get scrollTop() { return this.__scrollTop || 0; }
+  set scrollTop(v) { setScrollOffset(this, 'top', v); }
+  get scrollLeft() { return this.__scrollLeft || 0; }
+  set scrollLeft(v) { setScrollOffset(this, 'left', v); }
 
   // Attribute rows store local name, prefix and namespace separately.
   getAttributeNS(ns, name) {
@@ -4997,6 +5006,122 @@ function synthHeight(el) {
   const h = stacked ? Math.max(LINE_HEIGHT, stacked) : synthTextHeight(el);
   el.__rh = { v, h };
   return h;
+}
+
+// --- Minimal scroll port (CSSOM-View, test-time only) ------------------------
+// WPT dom/events/scrolling tests exercise Element.scrollTop / Element.scrollLeft
+// as live getters/setters that clamp to the scrollable range and dispatch
+// `scroll` (and, once the ink settles, `scrollend`). turbo-dom has no real
+// layout, so the "scrollable range" is derived from the inline `style` the
+// test fixture sets on the overflow container and its children. We read
+// `style.height|width|overflow` directly from the style attribute string —
+// never from the full CSSOM — so the port stays allocation-free for every
+// element that never has a scroll offset. Positions in getBoundingClientRect
+// stay 0; this only teaches the runtime enough geometry for scrollTop
+// clamping and the paired scroll-event dispatch.
+const STYLE_CSS_LENGTH_RE = /^\s*(-?\d*\.?\d+)\s*px\s*$/i;
+function parseCssPxLength(value) {
+  if (value === undefined || value === null) return null;
+  const m = STYLE_CSS_LENGTH_RE.exec(String(value));
+  return m ? parseFloat(m[1]) : null;
+}
+// Read one property from the inline style attribute without allocating the
+// full CSSStyleDeclaration. Falls through to getAttribute when the private
+// row isn't built yet, so the hot path for an element that never had its
+// style read stays a single attribute lookup.
+const STYLE_PROP_CACHE = new Map();
+function inlineStyleProperty(el, prop) {
+  if (el.__style) {
+    // The CSSStyleDeclaration is already built (the fixture read el.style or
+    // assigned to it); go through it so later test-writes are reflected.
+    try { return el.__style.getPropertyValue(prop); } catch { return null; }
+  }
+  if (typeof el.getAttribute !== 'function') return null;
+  const style = el.getAttribute('style');
+  if (!style) return null;
+  let re = STYLE_PROP_CACHE.get(prop);
+  if (!re) {
+    const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    re = new RegExp(`(?:^|;)\\s*${escaped}\\s*:\\s*([^;]+)`, 'i');
+    STYLE_PROP_CACHE.set(prop, re);
+  }
+  const m = re.exec(style);
+  return m ? m[1].trim() : null;
+}
+function hasScrollableOverflow(el) {
+  const ov = inlineStyleProperty(el, 'overflow') || inlineStyleProperty(el, 'overflow-y') || inlineStyleProperty(el, 'overflow-x');
+  if (!ov) return false;
+  const k = ov.toLowerCase();
+  return k === 'scroll' || k === 'auto' || k === 'overlay';
+}
+function clientHeightOf(el) {
+  const styled = parseCssPxLength(inlineStyleProperty(el, 'height'));
+  return styled !== null ? styled : synthHeight(el);
+}
+function clientWidthOf(el) {
+  const styled = parseCssPxLength(inlineStyleProperty(el, 'width'));
+  return styled !== null ? styled : synthWidth(el);
+}
+function scrollHeightOf(el) {
+  const kids = el.__children ? internalChildren(el) : [];
+  let stacked = 0;
+  for (let i = 0; i < kids.length; i++) {
+    const k = kids[i]; if (k.nodeType !== ELEMENT_NODE) continue;
+    const h = parseCssPxLength(inlineStyleProperty(k, 'height'));
+    stacked += h !== null ? h : synthHeight(k);
+  }
+  return Math.max(clientHeightOf(el), stacked);
+}
+function scrollWidthOf(el) {
+  const kids = el.__children ? internalChildren(el) : [];
+  let widest = 0;
+  for (let i = 0; i < kids.length; i++) {
+    const k = kids[i]; if (k.nodeType !== ELEMENT_NODE) continue;
+    const w = parseCssPxLength(inlineStyleProperty(k, 'width'));
+    widest = Math.max(widest, w !== null ? w : synthWidth(k));
+  }
+  return Math.max(clientWidthOf(el), widest);
+}
+function setScrollOffset(el, axis, raw) {
+  const v = Number(raw);
+  if (!Number.isFinite(v)) return;
+  // Chrome/Blink clamps scrollTop / scrollLeft into the scrollable range
+  // and silently rounds off negative inputs to 0. We mirror that here so a
+  // sequence of writes converges on a stable value and the scroll event
+  // only fires when the clamped value actually changes.
+  const max = axis === 'top' ? scrollHeightOf(el) - clientHeightOf(el) : scrollWidthOf(el) - clientWidthOf(el);
+  const clamped = Math.max(0, Math.min(v, Math.max(0, max)));
+  const prevKey = axis === 'top' ? '__scrollTop' : '__scrollLeft';
+  if ((el[prevKey] || 0) === clamped) return;
+  el[prevKey] = clamped;
+  scheduleScrollDispatch(el);
+}
+function scrollAxisWrite(el, axis, value, isBy) {
+  if (value === undefined) return;
+  const base = axis === 'left' ? (el.__scrollLeft || 0) : (el.__scrollTop || 0);
+  setScrollOffset(el, axis, isBy ? base + Number(value) : value);
+}
+function applyScrollTo(el, xOrOpts, y, isBy) {
+  if (xOrOpts && typeof xOrOpts === 'object') {
+    scrollAxisWrite(el, 'left', xOrOpts.left, isBy);
+    scrollAxisWrite(el, 'top', xOrOpts.top, isBy);
+    return;
+  }
+  scrollAxisWrite(el, 'left', xOrOpts, isBy);
+  scrollAxisWrite(el, 'top', y, isBy);
+}
+// Coalesce multiple scrollTop/scrollLeft writes made before the next
+// microtask into one `scroll` + one `scrollend` event — the
+// "once-per-frame" semantics WPT's scroll-support helpers rely on.
+function scheduleScrollDispatch(el) {
+  if (el.__scrollPending) return;
+  el.__scrollPending = true;
+  queueMicrotask(() => {
+    if (!el.__scrollPending) return;
+    el.__scrollPending = false;
+    dispatchTrustedEvent(el, new Event('scroll', { bubbles: false }));
+    dispatchTrustedEvent(el, new Event('scrollend', { bubbles: false }));
+  });
 }
 
 // child index of `node` within its parent (per spec: the node's "index")

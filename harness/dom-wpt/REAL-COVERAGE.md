@@ -21,29 +21,83 @@ with the honest reason naming the missing surface.
 
 ```
 Total runner combos:          164
-  PASS                         16
+  PASS                         18    (+2 from scroll-event-fired-to-element)
   FAIL                         14    (was 36; -22 from pre-flight widening)
-  UNSUPPORTED                  66    (+22)
+  UNSUPPORTED                  64    (was 44; +20)
   TIMEOUT                      12    (was 22; -10 from pre-flight widening)
   HARNESS_ERROR                 6
-Reconfirmed UNSUPPORTED       104    (+32)
-Improvements this slice         2*  (see note below)
+Reconfirmed UNSUPPORTED       102    (was 72; +30)
+Improvements this slice         4   (2 new: scroll-event-fired-to-element
+                                     native-spec + native-chrome158;
+                                     +2 htmlcollection-detached-root-gc, not
+                                     promoted per policy)
 Runtime bails (UNSUPP->FAIL)   14    (-22)
 ```
 
-The -22 FAIL / -10 TIMEOUT / +32 UNSUPPORTED delta comes from the
-`codex/0812-fix-scroll-passive` pre-flight widening. `detectUnsupported`
-now follows every `<script src=...>` the HTML pulls in and matches the
-UNSUPPORTED token set (test_driver, requestAnimationFrame, fetch,
-Worker, iframe#contentWindow, ...) against each sibling script's bytes
-before executing. Batch 28 (passive/non-passive wheel+touch+touchmove
-listeners driven through testdriver-vendor) and the test_driver-only
-subset of batch 31 / 32 scroll + scrollend URLs now return UNSUPPORTED
-with the honest reason "test_driver / WebDriver automation (via
-`<script src='/resources/testdriver.js'>`)" instead of mid-run FAIL
-("action_sequence() is not implemented by testdriver-vendor.js") or
-TIMEOUT on `waitForNextFrame`. No baseline moved: every affected lane
-was already UNSUPPORTED, so UNSUPP -> FAIL became UNSUPP -> UNSUPP.
+The -22 FAIL / -10 TIMEOUT / +20 UNSUPPORTED / +2 PASS delta comes from
+`codex/0812-fix-scroll-passive`:
+
+* `detectUnsupportedWithScripts` now walks the inline + external script
+  closure of each HTML fixture and uses a function-call-graph check so
+  a shared helper script (scroll_support.js, resources/scrolling.js,
+  resources/touching.js) only triggers UNSUPPORTED when the inline
+  test body actually reaches a function whose body hits an unsupported
+  pattern. Three cases apply, in order: an inline-body hit, a
+  top-level hit in an external script (executes on load), or a
+  transitive call from the inline body into a function whose
+  body — directly or by chaining through other functions in the same
+  script — contains the pattern. Example: scroll-event-fired-to-element
+  uses only `waitForEvent` + `waitForNextFrame` from scroll_support.js;
+  `test_driver` references in `scrollElementDown` are dead code for
+  this fixture, so the pre-flight lets it execute. Contrast
+  non-passive-touchmove-on-body, whose inline `body.onload = () =>
+  runTest(...)` reaches `injectInput()` constructing
+  `test_driver.Actions` — the graph propagates the mark and the
+  pre-flight blocks.
+
+* `requestAnimationFrame` removed from the UNSUPPORTED_PATTERNS list.
+  turbo-dom ships a real rAF (src/runtime/window.mjs schedules via live
+  `globalThis.setTimeout` with a 16 ms frame delay — CLAUDE.md
+  "Injectable clock + virtual-time-drivable scheduler"), so blocking
+  rAF-using tests pre-flight hid real coverage.
+
+* `src/runtime/dom.mjs` now implements a minimal CSSOM-View scroll port
+  on Element: `scrollTop` / `scrollLeft` setters store, clamp to
+  `[0, scrollHeight - clientHeight]` (negative inputs clamp to 0), and
+  schedule a coalesced microtask that dispatches `scroll` + `scrollend`
+  on the element. `scrollWidth` / `scrollHeight` / `clientWidth` /
+  `clientHeight` read from the element's inline style (`width`,
+  `height`) and sum the children's inline-style heights for the content
+  box when the container declares `overflow: scroll | auto | overlay`.
+  `scroll()` / `scrollTo()` / `scrollBy()` route through the same
+  setters, so same-value writes do not fire an event and negative
+  inputs do not fire one either (the clamped value is unchanged). The
+  port is still allocation-free for every element that never has a
+  scroll offset (`__scrollTop` / `__scrollLeft` stay undefined until a
+  write).
+
+Flipped UNSUPPORTED -> PASS on this branch:
+
+```
+dom-events-scrolling-scroll-event-fired-to-element
+  native-spec, native-chrome158
+  4/4 subtests PASS
+```
+
+Every other batch 31 / 32 scroll + scrollend URL still stays
+UNSUPPORTED on the baseline: they need pseudo-element `::before`
+support (scroll-events-fired-once-per-frame-across-display-none),
+compositor-commit / snap-settle timing
+(scrollend-event-fired-after-snap, scrollend-after-sequence-of-scrolls,
+scrollend-for-mandatory-snap-point-after-load), document-level scroll
+plumbing (scrollend-to-document, scrollend-to-window,
+scrollend-event-fired-after-instant-scroll-in-microtask), iframe
+contentWindow access (scroll-event-fired-to-iframe,
+save-iframe-scroll-offset-when-display-none, scroll-cross-origin-
+iframes, iframe-chains, scrollintoview-in-onscroll-to-sticky), or an
+ancestor-style scroll-step suppression the runtime does not model
+(scroll-event-not-fired-on-ancestor-style-change). The baseline reason
+for each of those now names the specific missing surface.
 
 (\*) The two reported improvements —
 `dom-collections-htmlcollection-detached-root-gc` on `native-spec` and
@@ -63,7 +117,7 @@ batch 8:  pass=10  fail=10  unsupp=10  timeout= 0  harnessErr= 2  reconfirmed=12
 batch 16: pass= 0  fail= 4  unsupp= 2  timeout= 0  harnessErr= 0  reconfirmed= 2
 batch 26: pass= 0  fail= 0  unsupp=14  timeout= 0  harnessErr= 0  reconfirmed=14
 batch 28: pass= 0  fail= 0  unsupp=16  timeout= 0  harnessErr= 0  reconfirmed=16  (was fail=16)
-batch 31: pass= 0  fail= 0  unsupp=16  timeout= 0  harnessErr= 0  reconfirmed=16  (was fail=4 unsupp=12)
+batch 31: pass= 2  fail= 0  unsupp=14  timeout= 0  harnessErr= 0  reconfirmed=14  improvements=2 (scroll-event-fired-to-element native-spec + native-chrome158; was fail=4 unsupp=12)
 batch 32: pass= 0  fail= 0  unsupp=16  timeout= 0  harnessErr= 0  reconfirmed=16  (was fail=2 unsupp=4 timeout=10)
 batch 33: pass= 2  fail= 0  unsupp= 2  timeout= 0  harnessErr= 0  reconfirmed= 2
 noBatch:  pass= 0  fail= 0  unsupp= 0  timeout= 2  harnessErr= 2  reconfirmed= 4
@@ -143,9 +197,11 @@ a3fae5bf0  dom-nodes-comment-in-doctype                       (native-spec, nati
 345fbec1c  dom-abort-reason-constructor                       (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-in-doctype-xhtml   (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-literal-2-xhtml    (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-scrolling-scroll-event-fired-to-element (native-spec, native-chrome158)
+                                                              (codex/0812-fix-scroll-passive)
 ```
 
-Total: 14 lane/URL flips across 5 URLs.
+Total: 16 lane/URL flips across 6 URLs.
 
 ## Running
 

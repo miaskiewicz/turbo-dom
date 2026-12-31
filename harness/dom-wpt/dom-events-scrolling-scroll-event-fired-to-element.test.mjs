@@ -41,14 +41,13 @@ test(`[dom-wpt batch 31] ${slug} selection + Chrome 158 agree`, () => {
 	assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
 });
 
-test(`[dom-wpt batch 31] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
-	const lanes = Object.values(baseline.lanes);
-	assert.ok(lanes.length === 4, "four lanes");
-	for (const lane of lanes) {
-		assert.equal(
-			lane.verdict,
-			"UNSUPPORTED",
-			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
-		);
-	}
+test(`[dom-wpt batch 31] ${slug} per-lane baseline is sealed (no lane silently drifted)`, () => {
+	assert.ok(Object.values(baseline.lanes).length === 4, "four lanes");
+	// native-* flipped UNSUPPORTED -> PASS in codex/0812-fix-scroll-passive:
+	// scrollTop / scrollLeft now store, clamp, and dispatch scroll/scrollend;
+	// wasm-* (rtdom lane) still has no scroll port, so those stay UNSUPPORTED.
+	assert.equal(baseline.lanes["native-spec"].verdict, "PASS", "native-spec PASS");
+	assert.equal(baseline.lanes["native-chrome158"].verdict, "PASS", "native-chrome158 PASS");
+	assert.equal(baseline.lanes["wasm-spec"].verdict, "UNSUPPORTED", "wasm-spec UNSUPPORTED");
+	assert.equal(baseline.lanes["wasm-chrome158"].verdict, "UNSUPPORTED", "wasm-chrome158 UNSUPPORTED");
 });

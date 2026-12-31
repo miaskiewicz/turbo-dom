@@ -67,7 +67,13 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
   [/\btest_driver\b|testdriver\.send_keys|\bevent_sender\b/, "test_driver / WebDriver automation"],
   [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/, "parser-time document.write"],
-  [/\brequestAnimationFrame\s*\(/, "requestAnimationFrame scheduling"],
+  // NOTE: requestAnimationFrame is NOT in this list. turbo-dom ships a real
+  // rAF (src/runtime/window.mjs schedules via live globalThis.setTimeout with
+  // a 16ms frame delay — CLAUDE.md "Injectable clock + virtual-time-drivable
+  // scheduler"), so blocking rAF-using tests pre-flight would mask real
+  // coverage. Tests that depend on frame-accurate wall-clock timing (snap
+  // settlement, compositor commits) still TIMEOUT or FAIL at execution, and
+  // their baseline UNSUPPORTED reason names the missing surface honestly.
   [/\bOffscreenCanvas\b/, "OffscreenCanvas"],
   [/\bPointerEvent\s*\(|\bTouchEvent\s*\(/, "PointerEvent/TouchEvent constructor"],
   [/\bdocument\s*\.\s*execCommand\b/, "document.execCommand (editing)"],
@@ -121,15 +127,36 @@ export function detectUnsupported(html) {
 }
 
 // Pre-flight check that also looks through every external <script src=...> the
-// HTML pulls in. Needed because the batch 28 / 31 / 32 passive + scrollend
-// tests load `test_driver.Actions` and `requestAnimationFrame`-based
-// `waitForNextFrame` helpers from sibling script files (testdriver.js,
-// scroll_support.js, resources/scrolling.js, resources/touching.js). An
-// inline-only scan reports PASS/FAIL for a test the runtime cannot genuinely
-// execute; walking the script closure keeps the UNSUPPORTED reason honest.
+// HTML pulls in, with a lightweight function-call-graph analysis so a shared
+// helper library (scroll_support.js, resources/scrolling.js,
+// resources/touching.js) only triggers UNSUPPORTED when the inline test body
+// actually reaches an unsupported function in it.
+//
+// Rules, in order:
+//   1. Inline body (sum of <script> without src) matches a pattern directly ->
+//      UNSUPPORTED. Catches batch 28/32 tests whose inline body calls
+//      `test_driver.Actions` or constructs iframes.
+//   2. External script has a TOP-LEVEL pattern hit (outside every function
+//      body) -> UNSUPPORTED. Catches scripts that call forbidden APIs on
+//      load (effectively unconditional).
+//   3. External script has a pattern hit only INSIDE function bodies. Compute
+//      the transitive set of function names whose body reaches the pattern
+//      (directly or by calling another such function). If the inline body
+//      calls any of them -> UNSUPPORTED. Otherwise the helper function is
+//      dead code for this fixture and we let it execute.
+//
+// Example: scroll-event-fired-to-element.html uses `waitForEvent()` and
+// `waitForNextFrame()` from scroll_support.js; test_driver lives only inside
+// `scrollElementDown()` / `mouseActionsInTarget()` / etc., which the inline
+// body never calls. Rule 3 keeps the fixture runnable. Contrast
+// non-passive-touchmove-on-body.html, whose inline `onload = () =>
+// runTest(...)` reaches `injectInput()` which constructs test_driver.Actions;
+// the graph propagates the mark from injectInput to runTest and rule 3
+// blocks.
 export function detectUnsupportedWithScripts(html, sourcePath) {
   const inlineReason = detectUnsupported(html);
   if (inlineReason) return inlineReason;
+  const inlineText = inlineScriptText(html);
   const sourceDir = dirname(sourcePath);
   const re = /<script\b([^>]*)>/gi;
   let match;
@@ -142,16 +169,131 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
     if (/[?#]/.test(src)) continue;
     const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
     if (!abs.startsWith(WPT_ROOT)) continue;
-    // WPT ships its own testharness.js / testharnessreport.js; those are the
-    // harness, not test gaps. Ignore them in the closure scan.
+    // WPT's own testharness.js / testharnessreport.js carry test helpers, not
+    // runtime capability gaps. Skip them in the closure scan.
     if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
     let text;
     try { text = readFileSync(abs, "utf8"); } catch { continue; }
-    for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
-      if (pattern.test(text)) return `${reason} (via <script src="${src}">)`;
+    const scriptReason = scriptReachesForbiddenFromInline(text, inlineText);
+    if (scriptReason) return `${scriptReason.reason} (via ${scriptReason.via} in <script src="${src}">)`;
+  }
+  return null;
+}
+
+// Concatenated text of every <script> block that has no `src` attribute.
+function inlineScriptText(html) {
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let out = "";
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (/\bsrc\s*=/i.test(m[1])) continue;
+    out += m[2] + "\n";
+  }
+  return out;
+}
+
+// For one external script + the inline body, return
+// { reason, via: 'top-level' | '<fnName>()' } when rule 2 or rule 3 triggers,
+// else null.
+function scriptReachesForbiddenFromInline(scriptText, inlineText) {
+  const fns = extractFunctions(scriptText);
+  const topLevel = stripFunctionBodies(scriptText, fns);
+  for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
+    // Rule 2: top-level hit executes on load.
+    if (pattern.test(topLevel)) return { reason, via: "top-level" };
+    // Rule 3: compute transitive dangerous-function set.
+    const dangerous = transitiveDangerousFunctions(fns, pattern);
+    if (dangerous.size === 0) continue;
+    for (const name of dangerous) {
+      if (inlineCallsFunction(inlineText, name)) return { reason, via: `${name}()` };
     }
   }
   return null;
+}
+
+// Parse `function NAME(...) { ... }` declarations. Returns a Map of
+// name -> body (body INCLUDES the surrounding braces so a nested function
+// decl is still bounded correctly). Arrow / method / expression functions
+// are not tracked; WPT helper libraries use plain function declarations.
+function extractFunctions(text) {
+  const out = new Map();
+  const re = /(^|[^A-Za-z0-9_$])(async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const name = m[3];
+    let i = m.index + m[0].length;
+    // Skip the parameter list. We just consumed the opening `(`.
+    let depth = 1;
+    while (i < text.length && depth > 0) {
+      const c = text[i++];
+      if (c === "(") depth++;
+      else if (c === ")") depth--;
+    }
+    // Advance to the opening `{`.
+    while (i < text.length && text[i] !== "{") i++;
+    if (i >= text.length) continue;
+    const start = i;
+    depth = 0;
+    while (i < text.length) {
+      const c = text[i++];
+      if (c === "{") depth++;
+      else if (c === "}") { depth--; if (depth === 0) break; }
+    }
+    out.set(name, text.slice(start, i));
+  }
+  return out;
+}
+
+// Script text with every function body replaced by `{}` so the remainder
+// represents code that executes on module load.
+function stripFunctionBodies(text, fns) {
+  if (fns.size === 0) return text;
+  const bodies = [];
+  for (const body of fns.values()) {
+    const start = text.indexOf(body);
+    if (start >= 0) bodies.push([start, start + body.length]);
+  }
+  bodies.sort((a, b) => a[0] - b[0]);
+  let out = "";
+  let cursor = 0;
+  for (const [s, e] of bodies) {
+    if (s < cursor) continue; // overlapping / nested, already stripped
+    out += text.slice(cursor, s) + "{}";
+    cursor = e;
+  }
+  out += text.slice(cursor);
+  return out;
+}
+
+function transitiveDangerousFunctions(fns, pattern) {
+  const dangerous = new Set();
+  for (const [name, body] of fns) {
+    if (pattern.test(body)) dangerous.add(name);
+  }
+  if (dangerous.size === 0) return dangerous;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [name, body] of fns) {
+      if (dangerous.has(name)) continue;
+      for (const other of dangerous) {
+        if (other === name) continue;
+        if (inlineCallsFunction(body, other)) { dangerous.add(name); changed = true; break; }
+      }
+    }
+  }
+  return dangerous;
+}
+
+const CALLSITE_CACHE = new Map();
+function inlineCallsFunction(text, name) {
+  let re = CALLSITE_CACHE.get(name);
+  if (!re) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    re = new RegExp(`\\b${escaped}\\s*\\(`);
+    CALLSITE_CACHE.set(name, re);
+  }
+  return re.test(text);
 }
 
 function extractScripts(html, sourcePath) {
