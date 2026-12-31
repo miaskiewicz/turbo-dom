@@ -35,6 +35,16 @@ const SELF_KEYS = ['window', 'self', 'parent', 'top', 'frames'];
 function installedGetter(document,window,name){
  return name==='TextEncoder'||name==='TextDecoder'?createNativeCssCodecGetter(document,window,name):()=>window[name];
 }
+// on<type> keys (onclick, onhashchange, onpopstate, …) forward to env.window
+// so the EventTarget setter installs a proper listener; everything else is a
+// plain property write on the install target.
+function isOnHandlerKey(name) {
+  return name.length > 2 && name[0] === 'o' && name[1] === 'n' && name[2] >= 'a' && name[2] <= 'z';
+}
+function installedSetter(target, window, name) {
+  if (isOnHandlerKey(name)) return function (v) { try { window[name] = v; } catch { Object.defineProperty(target, name, { configurable: true, writable: true, value: v }); } };
+  return function (v) { Object.defineProperty(target, name, { configurable: true, writable: true, value: v }); };
+}
 function recordCssGetter(records,name,get){
  if(name==='innerWidth'||name==='innerHeight'||name==='devicePixelRatio'||name==='TextEncoder'||name==='TextDecoder')records[name]=get;
 }
@@ -74,11 +84,7 @@ export function installGlobals(target, { html = DEFAULT_HTML, url, domBackend, c
     if (name === 'document' || SELF_KEYS.includes(name)) continue;
     const get = installedGetter(env.document,window,name);
     recordCssGetter(cssViewportGetters,name,get);
-    define(name, {
-      configurable: true,
-      get,
-      set(v) { Object.defineProperty(target, name, { configurable: true, writable: true, value: v }); },
-    });
+    define(name, { configurable: true, get, set: installedSetter(target, window, name) });
   }
 
   // window === globalThis (target): keep document.defaultView consistent so

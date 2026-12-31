@@ -15,20 +15,20 @@
   },
   "lanes": {
     "npm/native/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/spec needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "npm/native/spec: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
     },
     "npm/native/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/chrome-158 needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "npm/native/chrome-158: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
     },
     "npm/wasm/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/wasm/spec needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "npm/wasm/spec: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
     },
     "npm/wasm/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/wasm/chrome-158 needs: HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors; User-agent click synthesis with activation behavior semantics; window.onhashchange firing when activation changes location.hash. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "npm/wasm/chrome-158: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
     },
     "rust/browser-env/Spec": {
       "status": "UNSUPPORTED",

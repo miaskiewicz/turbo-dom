@@ -99,6 +99,22 @@ export declare function getParser(): ParserBinding;
 /** Install a virtual clock (milliseconds); anything but a function restores the real one. */
 export declare function setClock(fn: (() => number) | null): void;
 
+/**
+ * Install a compiler that turns on<type>="..." content attribute strings into
+ * real Functions in the embedder's own realm (e.g. a vm context's global
+ * scope), so inline handler bodies can read the embedder's globals. The
+ * compiler receives (source, element, type) and returns a Function or null.
+ */
+export declare function setInlineEventHandlerCompiler(document: unknown, compiler: ((source: string, element: unknown, type: string) => (((event: Event) => unknown) | null)) | null): void;
+
+/**
+ * Install a per-Document hyperlink activation host that runs when an anchor
+ * or area element with an href attribute is activated. createEnvironment
+ * installs a default that writes location.hash for same-document fragment
+ * navigation.
+ */
+export declare function setHyperlinkActivationHost(document: unknown, handler: ((element: unknown, event: Event) => void) | null): void;
+
 export declare function customElementState(el: unknown): CustomElementState;
 /** Record an element's custom element state; returns whether it changed. */
 export declare function setCustomElementState(el: unknown, state: CustomElementState): boolean;

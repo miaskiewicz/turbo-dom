@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
-import { createEnvironment } from "../../src/runtime/index.mjs";
+import { createEnvironment, setInlineEventHandlerCompiler } from "../../src/runtime/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WPT_ROOT = resolve(HERE, "wpt-resources");
@@ -195,6 +195,35 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
   }
 
   const context = buildContext(env);
+
+  // Inline on<type>="..." content attributes compile to real Functions in the
+  // vm context so handler bodies see the test harness's globals (`activated`,
+  // `document`, etc.). Per HTML spec event-handler compilation: `this` is the
+  // element, `event` is the first parameter, body is an expression statement.
+  setInlineEventHandlerCompiler(env.document, (source) => {
+    const code = "(function(event){\n" + source + "\n})";
+    try { return vm.runInContext(code, context, { filename: "inline-handler", timeout: timeoutMs }); }
+    catch { return null; }
+  });
+
+  // Bridge on<type> property assignments on the vm context's `window` (which
+  // is the sandbox itself) to env.window so our dispatchWindowEvent fires
+  // them. Tests like Event-dispatch-single-activation-behavior do
+  // `window.onhashchange = fn` as a top-level script statement.
+  const BRIDGED_WINDOW_HANDLERS = [
+    "hashchange", "popstate", "load", "error", "resize", "beforeunload",
+    "unload", "click", "message", "offline", "online",
+  ];
+  for (const type of BRIDGED_WINDOW_HANDLERS) {
+    const key = "on" + type;
+    try {
+      Object.defineProperty(context, key, {
+        configurable: true,
+        get: () => env.window[key],
+        set: (v) => { env.window[key] = v; },
+      });
+    } catch { /* non-fatal */ }
+  }
 
   let scripts;
   try {

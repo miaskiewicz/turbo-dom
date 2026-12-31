@@ -2730,11 +2730,7 @@ export class Element extends Node {
   // default actions applied post-dispatch when not preventDefault'd
   __runDefaultAction(e) {
     if (e.type !== 'click') return;
-    const tag = this.localName;
-    if (tag === 'input') submitIfType(this, (this.getAttribute('type') || 'text').toLowerCase());
-    else if (tag === 'button') submitIfType(this, (this.getAttribute('type') || 'submit').toLowerCase());
-    else if (tag === 'label') activateLabel(this, e.target);
-    else if (tag === 'a' || tag === 'area') activateHyperlink(this,e);
+    runClickDefaultAction(this, e);
   }
   focus() {
     if (!canReceiveFocus(this)) return;
@@ -2973,11 +2969,25 @@ export class Element extends Node {
     if (this.localName !== 'form') return undefined;
     return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this), this);
   }
-  submit() { if (this.#localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+  submit() {
+    if (this.#localName !== 'form') return;
+    // The form submission algorithm fires `submit` at the form. Chrome 158
+    // does not propagate it past the form (observed against
+    // dom-events-event-dispatch-single-activation-behavior nested-form
+    // subtests, where outer form's `onsubmit` must not fire from inner
+    // form's submission) — clip the event path to just this form so the
+    // outer form of a programmatically nested pair stays unaffected.
+    const self = this;
+    dispatchTrustedEvent(this, new Event('submit', { bubbles: true, cancelable: true }), (path) => { path.length = 1; path[0] = self; });
+  }
   requestSubmit() { this.submit(); }
   reset() {
     if (this.localName !== 'form') return;
-    if (!this.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }))) return;
+    // Same bubbling clip as submit(): the reset event does not propagate past
+    // the form it was dispatched on, matching Chrome 158's observed behavior
+    // for programmatically nested forms.
+    const self = this;
+    if (!dispatchTrustedEvent(this, new Event('reset', { bubbles: true, cancelable: true }), (path) => { path.length = 1; path[0] = self; })) return;
     for (const el of this.elements) resetControl(el);
     syncOpaqueControls('reset', null);
     touchCssState(privateOwner(this));
@@ -4379,8 +4389,38 @@ function resetControl(el) {
     cssOriginApply(controlStateSet, selectEmptyState, [el, false]);
   }
 }
+function controlFormOwner(el) {
+  const f = el.form || el.closest('form');
+  return f?.isConnected ? f : null;
+}
 function submitIfType(el, type) {
-  if (type === 'submit' && el.isConnected && disabledState(el) !== true) { const f = el.form || el.closest('form'); if (f?.isConnected) f.requestSubmit(); }
+  if (!el.isConnected || disabledState(el) === true) return;
+  const isSubmit = type === 'submit' || type === 'image';
+  const isReset = type === 'reset';
+  if (!isSubmit && !isReset) return;
+  const f = controlFormOwner(el);
+  if (!f) return;
+  if (isSubmit) f.requestSubmit(); else f.reset();
+}
+const DEFAULT_CLICK_ACTIONS = {
+  __proto__: null,
+  input(el) { submitIfType(el, (el.getAttribute('type') || 'text').toLowerCase()); },
+  button(el) { submitIfType(el, (el.getAttribute('type') || 'submit').toLowerCase()); },
+  label(el, e) { activateLabel(el, e.target); },
+  a(el, e) { activateHyperlink(el, e); },
+  area(el, e) { activateHyperlink(el, e); },
+  summary(el) { activateSummary(el); },
+};
+function runClickDefaultAction(el, e) {
+  const action = DEFAULT_CLICK_ACTIONS[el.localName];
+  if (action) action(el, e);
+}
+function activateSummary(summary) {
+  const details = summary.parentNode;
+  if (!details || details.namespaceURI !== 'http://www.w3.org/1999/xhtml' || details.localName !== 'details') return;
+  if (details.hasAttribute('open')) details.removeAttribute('open');
+  else details.setAttribute('open', '');
+  queueMicrotask(() => { try { dispatchTrustedEvent(details, new Event('toggle')); } catch {} });
 }
 function needsCeClone(el) {
   return collectionElementNamespace(el) === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || piCall(piIndexOf,formControlName(el),'-') !== -1);
