@@ -1,0 +1,44 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-appendchild-script-and-custom-from-fragment",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "An earlier-inserted script can upgrade a later-inserted custom element, whose upgrading is synchronously observable to the script, since DOM insertion has been completed by the time it runs",
+        "status": "Pass",
+        "message": "Asserts runPassassert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:26:3)Passassert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:27:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:29:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:30:3)"
+      },
+      {
+        "name": "assert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:26:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:27:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:29:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:30:3)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-16-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

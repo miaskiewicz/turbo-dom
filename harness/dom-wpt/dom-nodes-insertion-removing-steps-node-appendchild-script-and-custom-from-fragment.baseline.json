@@ -1,0 +1,29 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-appendchild-script-and-custom-from-fragment",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents, calls `customElements.define()`, and that the sibling custom element inserted in the same fragment is upgraded synchronously before the post-insertion step returns. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents, calls `customElements.define()`, and that the sibling custom element inserted in the same fragment is upgraded synchronously before the post-insertion step returns. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents, calls `customElements.define()`, and that the sibling custom element inserted in the same fragment is upgraded synchronously before the post-insertion step returns. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents, calls `customElements.define()`, and that the sibling custom element inserted in the same fragment is upgraded synchronously before the post-insertion step returns. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

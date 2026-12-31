@@ -1,0 +1,29 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-append-meta-referrer-and-script-from-fragment",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "<meta name=referrer> gets processed and applied in the post-insertion steps",
+        "status": "Fail",
+        "message": "assert_equals: preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed expected \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\" but got \"\"    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)Asserts runFailassert_equals(\"\", \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\", \"preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed\")\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)"
+      },
+      {
+        "name": "assert_equals(\"\", \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\", \"preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed\")\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)",
+        "status": "Fail",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-16-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

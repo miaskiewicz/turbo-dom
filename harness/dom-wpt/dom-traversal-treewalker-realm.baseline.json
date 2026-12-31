@@ -1,0 +1,29 @@
+{
+  "url": "/dom/traversal/TreeWalker-realm.html",
+  "slug": "dom-traversal-treewalker-realm",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-iframe-contentdocument",
+      "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-iframe-contentdocument",
+      "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-iframe-contentdocument",
+      "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-iframe-contentdocument",
+      "hostGapExplanation": "Appends a srcdoc iframe and asserts the TreeWalker currentNode is `instanceof i.contentWindow.Node`. The npm runtime has no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

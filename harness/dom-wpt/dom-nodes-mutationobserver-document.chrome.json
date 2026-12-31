@@ -1,0 +1,239 @@
+{
+  "url": "/dom/nodes/MutationObserver-document.html",
+  "slug": "dom-nodes-mutationobserver-document",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "setup test",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "parser insertion mutations",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(3, 3, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <p id=\"n00\"></p>], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <script id=\"s002\">   var newScript = document.createEleme...], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <p id=\"n00\"></p>, Element node <p id=\"n00\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(Element node <script id=\"s002\">   var newScript = document.createEleme..., Element node <script id=\"s002\">   var newScript = document.createEleme..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:37:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Text node \"   var newScript = document.createElement(\"script\");   se...\"], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(null, null, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)"
+      },
+      {
+        "name": "assert_equals(3, 3, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [Element node <p id=\"n00\"></p>], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [Element node <script id=\"s002\">   var newScript = document.createEleme...], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <p id=\"n00\"></p>, Element node <p id=\"n00\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <script id=\"s002\">   var newScript = document.createEleme..., Element node <script id=\"s002\">   var newScript = document.createEleme..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:37:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [Text node \"   var newScript = document.createElement(\"script\");   se...\"], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "parser script insertion mutation",
+        "status": "Fail",
+        "message": "assert_equals: mutation records must match expected 2 but got 1    at checkRecords (http://127.0.0.1:52876/dom/nodes/mutationobservers.js:31:3)\n    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:49:11)\n    at Test.step (http://127.0.0.1:52876/resources/testharness.js:2869:25)\n    at MutationObserver.masterMO (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:47:22)Asserts runFailassert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)"
+      },
+      {
+        "name": "assert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+        "status": "Fail",
+        "message": ""
+      },
+      {
+        "name": "removal of parent during parsing",
+        "status": "Fail",
+        "message": "assert_equals: mutation records must match expected 2 but got 1    at checkRecords (http://127.0.0.1:52876/dom/nodes/mutationobservers.js:31:3)\n    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:130:11)\n    at Test.step (http://127.0.0.1:52876/resources/testharness.js:2869:25)\n    at MutationObserver.removalMO (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:128:19)Asserts runPassassert_equals(1, 1, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <div id=\"d01\"> <script id=\"s011\">   var removalTest = asy...], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <p id=\"n012\"></p>, Element node <p id=\"n012\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Failassert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)"
+      },
+      {
+        "name": "assert_equals(1, 1, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_array_equals(object \"[object NodeList]\", [Element node <div id=\"d01\"> <script id=\"s011\">   var removalTest = asy...], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(Element node <p id=\"n012\"></p>, Element node <p id=\"n012\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+        "status": "Fail",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-16-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

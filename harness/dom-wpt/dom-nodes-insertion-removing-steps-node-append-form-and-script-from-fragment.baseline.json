@@ -1,0 +1,29 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-append-form-and-script-from-fragment",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents against the live DOM, and observes a sibling `<form>` inserted in the same fragment as its associated form. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents against the live DOM, and observes a sibling `<form>` inserted in the same fragment as its associated form. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents against the live DOM, and observes a sibling `<form>` inserted in the same fragment as its associated form. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via a DocumentFragment runs its text contents against the live DOM, and observes a sibling `<form>` inserted in the same fragment as its associated form. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

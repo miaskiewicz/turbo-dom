@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-insertion-removing-steps-node-appendchild-script-and-button-from-div",
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "61adb65aa053e4d060adc82e2a95908dab20c705dcaafee220209f3ab9971e47",
+  "sourceGitBlob": "91f09ae50056661a9aa8553ca75fd6a5dc1482fb",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html": "91f09ae50056661a9aa8553ca75fd6a5dc1482fb",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 16,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

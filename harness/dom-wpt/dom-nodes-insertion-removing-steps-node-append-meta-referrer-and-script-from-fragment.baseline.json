@@ -1,0 +1,30 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-append-meta-referrer-and-script-from-fragment",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-and-meta-referrer-fetch",
+      "hostGapExplanation": "Asserts a `<meta name=referrer>` inserted between two inline `<script>` fragments is picked up by a subsequent `fetch()` call and changes the Referer header. The npm runtime executes no scripts on insertion and makes no network fetches; turbo-dom-browser-env has no fetch-backed referrer policy. The upstream URL also depends on `/html/infrastructure/urls/terminology-0/resources/echo-referrer-text.py` from wptserve, which is out of scope here."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-and-meta-referrer-fetch",
+      "hostGapExplanation": "Asserts a `<meta name=referrer>` inserted between two inline `<script>` fragments is picked up by a subsequent `fetch()` call and changes the Referer header. The npm runtime executes no scripts on insertion and makes no network fetches; turbo-dom-browser-env has no fetch-backed referrer policy. The upstream URL also depends on `/html/infrastructure/urls/terminology-0/resources/echo-referrer-text.py` from wptserve, which is out of scope here."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-and-meta-referrer-fetch",
+      "hostGapExplanation": "Asserts a `<meta name=referrer>` inserted between two inline `<script>` fragments is picked up by a subsequent `fetch()` call and changes the Referer header. The npm runtime executes no scripts on insertion and makes no network fetches; turbo-dom-browser-env has no fetch-backed referrer policy. The upstream URL also depends on `/html/infrastructure/urls/terminology-0/resources/echo-referrer-text.py` from wptserve, which is out of scope here."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-and-meta-referrer-fetch",
+      "hostGapExplanation": "Asserts a `<meta name=referrer>` inserted between two inline `<script>` fragments is picked up by a subsequent `fetch()` call and changes the Referer header. The npm runtime executes no scripts on insertion and makes no network fetches; turbo-dom-browser-env has no fetch-backed referrer policy. The upstream URL also depends on `/html/infrastructure/urls/terminology-0/resources/echo-referrer-text.py` from wptserve, which is out of scope here."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "notes": "Chrome 158 FAILs this test under the probe's static server because the upstream WPT resource /html/infrastructure/urls/terminology-0/resources/echo-referrer-text.py is a wptserve handler, not a static file. Capturing it faithfully needs a running wptserve at the pinned revision; running it here would still not change any lane verdict (the npm runtime executes no inserted scripts and makes no network fetches). Recorded as xfailInOracle=true so a later turbo-dom change cannot silently pass this URL against a non-WPT oracle environment."
+}

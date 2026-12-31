@@ -1,0 +1,44 @@
+{
+  "url": "/dom/traversal/TreeWalker-realm.html",
+  "slug": "dom-traversal-treewalker-realm",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "Node returned by TreeWalker from different realm",
+        "status": "Pass",
+        "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:16:3)"
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:16:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "Node returned by TreeWalker from different realm with acceptNode",
+        "status": "Pass",
+        "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:36:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:37:3)"
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:36:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:37:3)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-16-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

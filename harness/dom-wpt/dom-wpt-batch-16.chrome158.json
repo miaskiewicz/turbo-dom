@@ -1,0 +1,434 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 16 (8 URLs: cross-realm TreeWalker, parser-driven MutationObserver on document, document.cloneNode + declarative shadow roots, post-insertion script/form/meta/custom from fragment). Harness + per-row status scraped from testharness-rendered #summary + table#results.",
+  "urls": [
+    "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html",
+    "/dom/traversal/TreeWalker-realm.html",
+    "/dom/nodes/MutationObserver-document.html",
+    "/dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.html",
+    "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+    "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html",
+    "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+    "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html"
+  ],
+  "observations": {
+    "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "NodeFilter is cross-realm plain object without 'acceptNode' property",
+          "status": "Pass",
+          "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:19:5)"
+        },
+        {
+          "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:19:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with non-callable 'acceptNode' property",
+          "status": "Pass",
+          "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:27:5)"
+        },
+        {
+          "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:27:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter is cross-realm plain object with revoked Proxy as 'acceptNode' property",
+          "status": "Pass",
+          "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:38:5)"
+        },
+        {
+          "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:38:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter is cross-realm non-callable revoked Proxy",
+          "status": "Pass",
+          "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:46:5)"
+        },
+        {
+          "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:46:5)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "NodeFilter is cross-realm callable revoked Proxy",
+          "status": "Pass",
+          "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:54:5)"
+        },
+        {
+          "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:54:5)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/traversal/TreeWalker-realm.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Node returned by TreeWalker from different realm",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:16:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:16:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Node returned by TreeWalker from different realm with acceptNode",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:36:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:37:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:36:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-realm.html:37:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/MutationObserver-document.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "setup test",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "parser insertion mutations",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(3, 3, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <p id=\"n00\"></p>], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <script id=\"s002\">   var newScript = document.createEleme...], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <p id=\"n00\"></p>, Element node <p id=\"n00\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(Element node <script id=\"s002\">   var newScript = document.createEleme..., Element node <script id=\"s002\">   var newScript = document.createEleme..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:37:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [Text node \"   var newScript = document.createElement(\"script\");   se...\"], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(null, null, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)"
+        },
+        {
+          "name": "assert_equals(3, 3, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [Element node <p id=\"n00\"></p>], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., Element node <script id=\"s001\">   var setupTest = async_test(\"setup te..., \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [Element node <script id=\"s002\">   var newScript = document.createEleme...], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <p id=\"n00\"></p>, Element node <p id=\"n00\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <script id=\"s002\">   var newScript = document.createEleme..., Element node <script id=\"s002\">   var newScript = document.createEleme..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:37:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [Text node \"   var newScript = document.createElement(\"script\");   se...\"], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "parser script insertion mutation",
+          "status": "Fail",
+          "message": "assert_equals: mutation records must match expected 2 but got 1    at checkRecords (http://127.0.0.1:52876/dom/nodes/mutationobservers.js:31:3)\n    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:49:11)\n    at Test.step (http://127.0.0.1:52876/resources/testharness.js:2869:25)\n    at MutationObserver.masterMO (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:47:22)Asserts runFailassert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)"
+        },
+        {
+          "name": "assert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+          "status": "Fail",
+          "message": ""
+        },
+        {
+          "name": "removal of parent during parsing",
+          "status": "Fail",
+          "message": "assert_equals: mutation records must match expected 2 but got 1    at checkRecords (http://127.0.0.1:52876/dom/nodes/mutationobservers.js:31:3)\n    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:130:11)\n    at Test.step (http://127.0.0.1:52876/resources/testharness.js:2869:25)\n    at MutationObserver.removalMO (http://127.0.0.1:52876/dom/nodes/MutationObserver-document.html:128:19)Asserts runPassassert_equals(1, 1, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)Passassert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)Passassert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_array_equals(object \"[object NodeList]\", [], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_array_equals(object \"[object NodeList]\", [Element node <div id=\"d01\"> <script id=\"s011\">   var removalTest = asy...], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)Passassert_equals(Element node <p id=\"n012\"></p>, Element node <p id=\"n012\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Passassert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)Failassert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)"
+        },
+        {
+          "name": "assert_equals(1, 1, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <body><h1>MutationObservers: document mutations</h1> <div..., Element node <body><h1>MutationObservers: document mutations</h1> <div..., \"target node must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:39:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"childList\", \"childList\", \"type didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [], \"addedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_array_equals(object \"[object NodeList]\", [Element node <div id=\"d01\"> <script id=\"s011\">   var removalTest = asy...], \"removedNodes didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:25:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <p id=\"n012\"></p>, Element node <p id=\"n012\"></p>, \"previousSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"nextSibling didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeName didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"attributeNamespace didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(null, null, \"oldValue didn't match\")\n    at checkField ( /dom/nodes/mutationobservers.js:27:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(1, 2, \"mutation records must match\")\n    at checkRecords ( /dom/nodes/mutationobservers.js:31:3)",
+          "status": "Fail",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "cloneNode() and document's allow declarative shadow roots",
+          "status": "Pass",
+          "message": "Asserts runPassassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js:6:3)Passassert_equals(\"test\", \"test\")\n    at Test.<anonymous> ( /dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js:7:3)"
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js:6:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(\"test\", \"test\")\n    at Test.<anonymous> ( /dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js:7:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "When adding a script+form in a fragment and the form matches an associated element, the script that checks whether the button is associated to the form should run after inserting the form",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(Element node <form id=\"someForm\"></form>, Element node <form id=\"someForm\"></form>)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html:18:5)"
+        },
+        {
+          "name": "assert_equals(Element node <form id=\"someForm\"></form>, Element node <form id=\"someForm\"></form>)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html:18:5)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "<meta name=referrer> gets processed and applied in the post-insertion steps",
+          "status": "Fail",
+          "message": "assert_equals: preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed expected \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\" but got \"\"    at Test.<anonymous> (http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)Asserts runFailassert_equals(\"\", \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\", \"preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed\")\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)"
+        },
+        {
+          "name": "assert_equals(\"\", \"http://127.0.0.1:52876/dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html\", \"preMetaReferrer is the full URL; by the time the first script runs in its post-insertion steps, the later-inserted meta tag has not run its post-insertion steps, which is where meta tags are processed\")\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-append-meta-referrer-and-script-from-fragment.html:29:3)",
+          "status": "Fail",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Script inserted before a form-associated button can observe the button's form, because by the time the script executes, the DOM insertion that associates the button with the form is already done",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html:20:3)Passassert_equals(Element node <form id=\"form\"><div><script>     buttonForm = button.for..., Element node <form id=\"form\"><div><script>     buttonForm = button.for...)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html:22:3)"
+        },
+        {
+          "name": "assert_equals(null, null)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html:20:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(Element node <form id=\"form\"><div><script>     buttonForm = button.for..., Element node <form id=\"form\"><div><script>     buttonForm = button.for...)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html:22:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "An earlier-inserted script can upgrade a later-inserted custom element, whose upgrading is synchronously observable to the script, since DOM insertion has been completed by the time it runs",
+          "status": "Pass",
+          "message": "Asserts runPassassert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:26:3)Passassert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:27:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:29:3)Passassert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:30:3)"
+        },
+        {
+          "name": "assert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:26:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_false(false)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:27:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:29:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true)\n    at Test.<anonymous> ( /dom/nodes/insertion-removing-steps/Node-appendChild-script-and-custom-from-fragment.html:30:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    }
+  }
+}

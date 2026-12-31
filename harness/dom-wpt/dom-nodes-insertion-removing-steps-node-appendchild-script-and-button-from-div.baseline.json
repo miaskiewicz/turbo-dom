@@ -1,0 +1,29 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-and-button-from-div.html",
+  "slug": "dom-nodes-insertion-removing-steps-node-appendchild-script-and-button-from-div",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via `form.appendChild(div)` runs its text contents and observes a sibling form-associated `<button>` that was inserted in the same appendChild batch. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via `form.appendChild(div)` runs its text contents and observes a sibling form-associated `<button>` that was inserted in the same appendChild batch. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via `form.appendChild(div)` runs its text contents and observes a sibling form-associated `<button>` that was inserted in the same appendChild batch. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-dom-executed-script-on-insertion",
+      "hostGapExplanation": "Asserts an inline `<script>` appended via `form.appendChild(div)` runs its text contents and observes a sibling form-associated `<button>` that was inserted in the same appendChild batch. The npm runtime does not execute `<script>` text on insertion; turbo-dom-browser-env's embedder decides when (and whether) to execute scripts \u2014 the WPT-level post-insertion step order is not emulated."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}
