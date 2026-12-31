@@ -59,7 +59,7 @@ crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and product
 
 ## Release and upgrade notes
 
-Version 0.8.11 also supports lazy host image-pixel resolution and bounded
+Version 0.8.12 continues 0.8.11 support for lazy host image-pixel resolution and bounded
 same-size native image/video canvas readback. Only admitted source-over draws
 with verified source and destination pixels yield exact snapshots; scaling,
 offsets, partial alpha and unavailable source bytes do not gain that proof.
@@ -69,7 +69,7 @@ Version 0.8.11 also adds [trusted touch input](#trusted-touch-input), linked
 canvas placeholders and paint-driven capture tracks. Interface presence alone
 is not an integrated browser compositor or input driver. Hosts must implement
 the documented paint, origin, frame-retirement and input-routing seams. Final
-source validation remains tracked in the [release notes](../../docs/RELEASE-v0.8.11.md).
+source validation remains tracked in the [release notes](../../docs/RELEASE-v0.8.12.md).
 
 
 The current API includes host editing/drag/focus, private geometry seams,
@@ -124,7 +124,7 @@ expected raw failures. This local macOS result does not certify provisional
 hosts, every exposed API or foreign platforms. The historical mutation sweep and
 consumer/platform validation remain open.
 
-See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.12.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
@@ -423,7 +423,7 @@ every item that turbo-test and turbo-surf call, from outside the crate.
 - Line coverage **97.6%** floor in the `host-internals,test-support` configuration
   (blocking). This is a configured requirement, not a final-source coverage result.
   Corrected-tool final measurement remains pending; see the [coverage closeout
-  status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status). Historical measurements
+  status](../../docs/RELEASE-v0.8.12.md#coverage-closeout-status). Historical measurements
   are retained in docs/CONSOLIDATION.md "Coverage".
 - CI `v8 + browser-env` job: tests in the default configuration and with
   `host-internals,test-support`, plus clippy with `-D warnings` (new warnings only).

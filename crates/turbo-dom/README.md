@@ -10,9 +10,9 @@ from before 0.6.0; see [BENCHMARKS-history](../../docs/BENCHMARKS-history.md)).
 
 ## Release and upgrade notes
 
-The 0.8.11 family includes later canvas/touch integration and npm parity work.
+The 0.8.12 family continues the 0.8.11 canvas/touch integration and npm parity work.
 Those bindings do not expand this crate's standalone contract. The
-[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+[release notes](../../docs/RELEASE-v0.8.12.md) separate final source changes,
 known deferred issues and source-bound validation receipts.
 
 
@@ -37,7 +37,7 @@ completes 401 variants through runtime bindings on the local macOS native build.
 It is not exhaustive proof of this Rust API. Provisional hosts, the broader
 mutation sweep, foreign platforms and consumer validation remain open.
 
-See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.12.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
@@ -180,7 +180,7 @@ Embedder entry points beyond the browser-facing API:
 ## Gates
 
 Earlier core/parser 100% reports are source-and-tool-specific historical results.
-Final corrected-tool measurement is pending; see the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+Final corrected-tool measurement is pending; see the [coverage closeout status](../../docs/RELEASE-v0.8.12.md#coverage-closeout-status).
 
 - Line coverage **100%**, blocking (CI `coverage` job: `cargo tarpaulin --engine llvm -p
   turbo-dom --include-files 'crates/turbo-dom/src/*' --fail-under 100`). Dead defensive lines
