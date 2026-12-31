@@ -1,0 +1,48 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-handler-attribute-replace-preserves-passive.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "396dd296017866ad6360953cec4c8fc4c24d820330af92b32e3c1feaeaaf07c0",
+  "manifestSha256": "50c5a78bf4e3ec457af406e09be6a9ab77dfa770eea542a7cabbd573c8f06c6f",
+  "harnessSuffixSha256": "823b41bd2e1e2dcabe5fd2de72a55575915abfac75140c19e13b0f097b4b358b",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/events/event-handler-attribute-replace-preserves-passive.html",
+    "source": "dom/events/event-handler-attribute-replace-preserves-passive.html",
+    "kind": "html",
+    "sourceSha256": "4d141747ee8757eeacb40cb4059a09fd2736ce0ed2774d5579ba62ec8fafb7fb",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Replacing a wheel event handler attribute on body via setAttribute preserves its passive flag",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Replacing a wheel event handler attribute on document element via setAttribute preserves its passive flag",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ]
+    }
+  }
+}

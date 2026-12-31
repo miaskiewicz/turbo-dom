@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/events/relatedTarget.window.html",
+      "source": "dom/events/relatedTarget.window.js",
+      "kind": "window-js"
+    }
+  ],
+  "selectionSha256": "c4ee1edf9ccd271d9a9a128d692ce6c1058aafbe23bd7cab8bf1bb51a2b32a82"
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "wpt-batch-baseline-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-handler-attribute-replace-preserves-passive.html",
+  "source": "dom/events/event-handler-attribute-replace-preserves-passive.html",
+  "sourceSha256": "4d141747ee8757eeacb40cb4059a09fd2736ce0ed2774d5579ba62ec8fafb7fb",
+  "chrome158": {
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "harnessStatus": "OK",
+    "subtests": {
+      "PASS": 2,
+      "FAIL": 0,
+      "TIMEOUT": 0,
+      "NOTRUN": 0,
+      "PRECONDITION_FAILED": 0
+    },
+    "navError": null,
+    "timedOut": false
+  },
+  "lanes": {
+    "native-spec": {
+      "status": "NOT_MEASURED",
+      "reason": "No reviewed WPT cohort entry for this URL in harness/dom-wpt/cohort.mjs or the Batch 1 shared runner (harness/dom-wpt/runner.mjs, being built by the Batch 1 session). The existing harness/dom-wpt/worker.mjs rejects unreviewed URLs as 'unsupported' per the adapter contract. Baseline semantics: PASS stays PASS; NOT_MEASURED \u2192 PASS requires a reviewed runner to attest in the same commit."
+    },
+    "native-chrome158": {
+      "status": "NOT_MEASURED",
+      "reason": "No reviewed WPT cohort entry for this URL in harness/dom-wpt/cohort.mjs or the Batch 1 shared runner (harness/dom-wpt/runner.mjs, being built by the Batch 1 session). The existing harness/dom-wpt/worker.mjs rejects unreviewed URLs as 'unsupported' per the adapter contract. Baseline semantics: PASS stays PASS; NOT_MEASURED \u2192 PASS requires a reviewed runner to attest in the same commit."
+    },
+    "wasm-spec": {
+      "status": "NOT_MEASURED",
+      "reason": "No reviewed WPT cohort entry for this URL in harness/dom-wpt/cohort.mjs or the Batch 1 shared runner (harness/dom-wpt/runner.mjs, being built by the Batch 1 session). The existing harness/dom-wpt/worker.mjs rejects unreviewed URLs as 'unsupported' per the adapter contract. Baseline semantics: PASS stays PASS; NOT_MEASURED \u2192 PASS requires a reviewed runner to attest in the same commit."
+    },
+    "wasm-chrome158": {
+      "status": "NOT_MEASURED",
+      "reason": "No reviewed WPT cohort entry for this URL in harness/dom-wpt/cohort.mjs or the Batch 1 shared runner (harness/dom-wpt/runner.mjs, being built by the Batch 1 session). The existing harness/dom-wpt/worker.mjs rejects unreviewed URLs as 'unsupported' per the adapter contract. Baseline semantics: PASS stays PASS; NOT_MEASURED \u2192 PASS requires a reviewed runner to attest in the same commit."
+    }
+  },
+  "semantics": "pass-stays-pass. A lane marked PASS in this file is locked; regressing to FAIL/TIMEOUT/ERROR fails the baseline gate. Promoting a lane from NOT_MEASURED/UNSUPPORTED/FAIL to PASS must be done in the same commit that lands the reviewed runner evidence. Chrome 158 is an independent control; never relax a lane because Chrome itself drifted."
+}

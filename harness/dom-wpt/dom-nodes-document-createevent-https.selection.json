@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/nodes/Document-createEvent.https.html",
+      "source": "dom/nodes/Document-createEvent.https.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "e5d97d145b6dc279a5077b56e6fe29670fa4e026b91f67c8f7c8fd33069719eb"
+}

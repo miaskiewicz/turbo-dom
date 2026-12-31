@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/events/Event-timestamp-high-resolution.https.html",
+      "source": "dom/events/Event-timestamp-high-resolution.https.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "6fbf3ba9fb466f417555c36a1d172fbfe712497acf010aabb79cc83cc181dfe6"
+}
