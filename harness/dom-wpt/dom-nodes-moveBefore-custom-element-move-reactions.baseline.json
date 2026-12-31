@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-nodes-moveBefore-custom-element-move-reactions",
+  "url": "/dom/nodes/moveBefore/custom-element-move-reactions.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:53:37.536350Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "dd10ec1c87e24904cff8eaffdaf7ac2f3f763e4d20ddee1fbabca6331db8c07b",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + Node.moveBefore atomic-move semantics for custom-element reactions (connectedMoveCallback, element-order) not implemented; window.customElement named-access path is also absent."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    }
+  }
+}

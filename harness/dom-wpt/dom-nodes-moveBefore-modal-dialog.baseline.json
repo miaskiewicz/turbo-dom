@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-nodes-moveBefore-modal-dialog",
+  "url": "/dom/nodes/moveBefore/modal-dialog.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:53:37.536350Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "85dfe7848ad22ba2b7915a252adee969e0781a33b67c0cd6c63c7a56c815c350",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + HTMLDialogElement.showModal() + top-layer state + ':modal' pseudo-class not modeled."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-nodes-moveBefore-slotchange-events",
+  "url": "/dom/nodes/moveBefore/slotchange-events.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:53:37.536350Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "73bc575c5d95eccaf5b76d68f1014b62e304270af1fab97f6dbb13580c65522f",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + slotchange on moveBefore into/out of a slot + assign-slottables re-evaluation on moving the slot itself not implemented."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    }
+  }
+}

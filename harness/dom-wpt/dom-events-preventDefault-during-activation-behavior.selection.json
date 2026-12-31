@@ -1,0 +1,40 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-preventDefault-during-activation-behavior",
+  "url": "/dom/events/preventDefault-during-activation-behavior.html",
+  "sourceFile": "dom/events/preventDefault-during-activation-behavior.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "trusted input[type=submit].click() activation behavior that fires the click event and, as its default action, the form's submit event",
+    "preventDefault called on the already-dispatched click event is honored and prevents the form submission default navigation",
+    "testharness promise_test callback ordering: submit handler runs after click handler captured the event"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/preventDefault-during-activation-behavior.html",
+      "sha256": "b5ac16dd2e184a9159c194386f50da6f8e7bd11478e10abda429c67426aa2c1e",
+      "gitBlob": "928740313471656ccb64ca771e72b2b7c199e27f",
+      "bytes": 1590
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "A single promise_test; no testdriver, no wptserve binding needed."
+}

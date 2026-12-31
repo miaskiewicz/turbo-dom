@@ -1,0 +1,59 @@
+{
+  "schema": "dom-wpt/chrome/1",
+  "slug": "dom-nodes-moveBefore-focus-preserve",
+  "url": "/dom/nodes/moveBefore/focus-preserve.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:55:33.655Z",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executable": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "pinOracleProbes": "scripts/agent/chrome-oracle-probes.json",
+    "pinnedMetadata": "scripts/agent/chrome-oracle-pin.json"
+  },
+  "wptserveBindingProvisioned": false,
+  "status": "OK",
+  "harness": {
+    "status": 0,
+    "message": null,
+    "label": "OK"
+  },
+  "tests": [
+    {
+      "name": "moveBefore() preserves focus when the focused element remains focusable",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "moveBefore() preserves focus and a backward selection in a text input",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Focus is fixed up after moveBefore() moves the focused element into an inert subtree",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Focus is fixed up after moveBefore() moves the focused element into a hidden parent",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Focus is fixed up after moveBefore() moves an ancestor of the focused element into a hidden parent",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    }
+  ],
+  "note": "testharness status captured via add_completion_callback over a localhost httpd serving the sealed wpt-resources tree"
+}
