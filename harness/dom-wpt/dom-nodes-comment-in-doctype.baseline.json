@@ -36,5 +36,20 @@
   },
   "chromeOracleVerdict": "FAIL",
   "xfailInOracle": true,
-  "notes": "Chrome 158 itself does not pass this test at the pinned oracle revision. Lane verdicts remain UNSUPPORTED (host-gap); the oracle disagreement is recorded as xfailInOracle=true so later turbo-dom XML support cannot silently pass against a buggy baseline."
+  "notes": "Chrome 158 itself does not pass this test at the pinned oracle revision. Lane verdicts remain UNSUPPORTED (host-gap); the oracle disagreement is recorded as xfailInOracle=true so later turbo-dom XML support cannot silently pass against a buggy baseline.",
+  "rustLanes": {
+    "note": "Verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "XML: Comment in doctype internal subset"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "XML: Comment in doctype internal subset"
+      ]
+    }
+  }
 }
