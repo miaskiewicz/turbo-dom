@@ -1794,7 +1794,6 @@ mod shared_layer_tests {
     }
 
     #[test]
-    #[ignore = "v0.9.0: 16-bit PNG shared decoder rejection drift (#703)"]
     fn rejected_sixteen_bit_pngs_decode_to_none() {
         // Turbo-dom#673 batch 2: Gray16 and grey-alpha 16 are kept rejected at
         // the shared PNG decoder; the raster entry point still sizes them from

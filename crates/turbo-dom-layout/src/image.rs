@@ -528,16 +528,15 @@ impl PngBudget {
 /// truncated mid-IDAT, or malformed in any other way, still decodes to
 /// `None`.
 ///
-/// 16-bit admission is scoped: `color type 2` (RGB16) without `tRNS`,
-/// `color type 4` (grey-alpha 16) and `color type 6` (RGBA16) are admitted.
-/// Gray16, indexed16 and `tRNS` on an RGB16 image stay rejected (Chrome 158
-/// decodes them with per-pixel key compares that this layer does not model
-/// yet). The RGB16 / RGBA16 oracle lives at
+/// 16-bit admission is scoped: `color type 2` (RGB16) without `tRNS` and
+/// `color type 6` (RGBA16) are admitted. Gray16 (`color type 0`), grey-alpha
+/// 16 (`color type 4`), indexed16 and `tRNS` on an RGB16 image stay rejected
+/// at the shared decoder — Chrome 158 rejects Gray16 / GA16 on the `<img>`
+/// decode path (follow-up #703) and decodes the chromakey cases with
+/// per-pixel key compares that this layer does not model yet. The RGB16 /
+/// RGBA16 oracle lives at
 /// `crates/turbo-dom-raster/tests/fixtures/png_16bit_chrome158.json`
-/// (captured by `scripts/png-16bit-chrome-control.mjs`); the partial-alpha
-/// RGBA16 / GA16 oracle lives at
-/// `crates/turbo-dom-browser-env/tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
-/// (captured by `scripts/png-rgba16-partial-alpha-chrome-control.mjs`).
+/// (captured by `scripts/png-16bit-chrome-control.mjs`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PngFrame {
     pub width: u32,
@@ -645,29 +644,20 @@ fn read_png_chunk(tag: &[u8], len: usize, range: PngChunkRange, bytes: &[u8], sc
     }
 }
 
-/// 16-bit admission: `color type 2` (RGB16) without `tRNS`, `color type 4`
-/// (grey-alpha 16) and `color type 6` (RGBA16) are admitted. Every other
-/// 16-bit shape — Gray16, indexed16 (not spec-valid but handled defensively),
-/// RGB16 with a `tRNS` key — is rejected before the png crate sees it. 8-bit
-/// (and lower) inputs are always admitted at this gate.
-///
-/// RGB16 / RGBA16 landed in turbo-dom#673 batch 2 (opaque-focused, though
-/// the `STRIP_16` high-byte path produces the right partial-alpha samples
-/// too). GA16 followed in the partial-alpha slice: after `STRIP_16` the
-/// input is grey-alpha 8, which [`PngFrame::to_rgba8`] already replicates
-/// into straight-alpha RGBA via [`gray_rgba`], byte-identical with Chrome
-/// 158's PNG decoder output.
-/// 16-bit admission (turbo-dom#673 batch 2 wave 4 + rgba16 partial-alpha):
-/// Gray16 opaque (`color type 0` without `tRNS`), RGB16 opaque without
-/// `tRNS` (`color type 2`), GA16 (`color type 4`, partial alpha) and
-/// RGBA16 (`color type 6`, partial alpha) admit. Gray16 with a `tRNS` key,
-/// indexed16 (not spec-valid but handled defensively) and RGB16 with a
-/// `tRNS` key stay rejected before the png crate sees them. 8-bit (and
-/// lower) inputs are always admitted at this gate.
+/// 16-bit admission (turbo-dom#673 batch 2 + rgba16 partial-alpha, narrowed
+/// in follow-up #703): RGB16 opaque without `tRNS` (`color type 2`) and
+/// RGBA16 (`color type 6`, partial alpha) admit at the shared decoder.
+/// Gray16 (`color type 0`) and grey-alpha 16 (`color type 4`) are rejected
+/// here — matching Chrome 158's reject behaviour on the shared `<img>`
+/// decode path — so `decode_png_rgba` returns `None` and the raster entry
+/// point still sizes them from the IHDR for a placeholder. Gray16 with a
+/// `tRNS` key, indexed16 (not spec-valid but handled defensively) and
+/// RGB16 with a `tRNS` key stay rejected before the png crate sees them.
+/// 8-bit (and lower) inputs are always admitted at this gate.
 fn admits_sixteen_bit(scan: &PngScan) -> bool {
     match (scan.bit_depth, scan.color_type) {
-        (Some(16), Some(0 | 2)) => !scan.trns_seen,
-        (Some(16), Some(4 | 6)) => true,
+        (Some(16), Some(2)) => !scan.trns_seen,
+        (Some(16), Some(6)) => true,
         (Some(16), _) => false,
         _ => true,
     }
@@ -810,13 +800,9 @@ impl PngFrame {
 }
 
 /// image's gray -> RGBA cast (through f32: `c * (1 / MAX)`, then `round(v * 255)`),
-/// the luma replicated into R, G and B; no alpha is opaque. Gray16 stays
-/// rejected by [`admits_sixteen_bit`], and GA16 is reduced to GA8 by
-/// `STRIP_16` before this runs, so the input is always 8-bit here.
-/// the luma replicated into R, G and B; no alpha is opaque. Gray16 opaque is
-/// admitted by [`admits_sixteen_bit`] and reaches this cast with its high byte
-/// already stripped by `STRIP_16`, byte-identical to Chrome 158's Blink
-/// pipeline (ISO 15948 \u{a7}12.5).
+/// the luma replicated into R, G and B; no alpha is opaque. Gray16 and GA16
+/// stay rejected by [`admits_sixteen_bit`] (follow-up #703), so every input
+/// that reaches this cast is already 8-bit.
 fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
     [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
@@ -1634,13 +1620,15 @@ mod format_tests {
             };
             assert!(admits_sixteen_bit(&scan), "bd={bd} ct={ct}");
         }
-        // 16-bit admission: Gray16 opaque, RGB16 without tRNS, and RGBA16.
+        // 16-bit admission: RGB16 without tRNS and RGBA16 admit; Gray16
+        // (`color type 0`) and GA16 (`color type 4`) stay rejected at the
+        // shared decoder (follow-up #703).
         let gray = PngScan {
             bit_depth: Some(16),
             color_type: Some(0),
             ..PngScan::default()
         };
-        assert!(admits_sixteen_bit(&gray));
+        assert!(!admits_sixteen_bit(&gray));
         let gray_trns = PngScan {
             trns_seen: true,
             ..gray
@@ -1663,14 +1651,15 @@ mod format_tests {
             ..PngScan::default()
         };
         assert!(admits_sixteen_bit(&rgb_alpha));
-        // GA16 (4) admits with or without tRNS (partial-alpha path routes via
-        // STRIP_16 byte-exact with Chrome 158; turbo-dom#673 wave 12).
+        // GA16 (`color type 4`) is rejected at the shared decoder: Chrome 158
+        // rejects grey-alpha 16 on the `<img>` decode path too (follow-up
+        // #703), so the admission predicate stays conservative here.
         let ga = PngScan {
             bit_depth: Some(16),
             color_type: Some(4),
             ..PngScan::default()
         };
-        assert!(admits_sixteen_bit(&ga));
+        assert!(!admits_sixteen_bit(&ga));
         // Indexed16 (3, not spec-valid) stays rejected. An IHDR-less scan
         // admits by default so the rest of the decode pipeline can refuse
         // it on its own terms.
@@ -1703,20 +1692,18 @@ mod format_tests {
     }
 
     #[test]
-    fn png_frame_decode_admits_gray16_opaque_and_rejects_rgb16_with_trns() {
-        // Gray16 opaque: the `STRIP_16` output is 8-bit luma per pixel; Chrome
-        // 158's CanvasImageSource matches the high-byte strip (turbo-dom#673
-        // wave 4 widening).
+    fn png_frame_decode_rejects_gray16_and_rejects_rgb16_with_trns() {
+        // Follow-up #703: Gray16 (`color type 0`) rejects at the shared
+        // decoder, matching Chrome 158's `<img>` decode behaviour.
         let bytes = std::fs::read(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/images/png_16bit/gray16_small.png"
         ))
         .expect("fixture");
-        let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate).expect("gray16 admits");
-        assert_eq!((frame.width, frame.height), (2, 2));
-        assert_eq!(frame.color, PngColor::Gray);
-        // GRAY16 fixture carries high bytes 0x12, 0x56, 0x9A, 0xFE.
-        assert_eq!(frame.samples, vec![0x12, 0x56, 0x9A, 0xFE]);
+        assert!(
+            PngFrame::decode(&bytes, PngBudget::ImageCrate).is_none(),
+            "gray16_small: must reject"
+        );
         // RGB16 carrying a `tRNS` key stays rejected.
         let bytes = std::fs::read(concat!(
             env!("CARGO_MANIFEST_DIR"),
