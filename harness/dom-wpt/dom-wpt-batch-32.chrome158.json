@@ -1,0 +1,208 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "156.0.8078.4",
+    "executablePath": "/Users/grzegorz/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 32 (8 URLs under /dom/events/scrolling/ exercising scroll/scrollend-event firing order against programmatic scrolls, sticky containers, snap points, layout clamping and document/window retargeting). Harness + per-row status scraped from testharness-rendered #summary + table#results.",
+  "urls": [
+    "/dom/events/scrolling/scrollIntoView-in-onscroll-to-sticky.html",
+    "/dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html",
+    "/dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html",
+    "/dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html",
+    "/dom/events/scrolling/scrollend-event-fired-after-snap.html",
+    "/dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html",
+    "/dom/events/scrolling/scrollend-event-fired-to-document.html",
+    "/dom/events/scrolling/scrollend-event-fired-to-window.html"
+  ],
+  "observations": {
+    "/dom/events/scrolling/scrollIntoView-in-onscroll-to-sticky.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "scrollIntoView-in-onscroll-to-sticky",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "scrolling state is false at the end of the test",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(false, false)\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html:48:3)"
+        },
+        {
+          "name": "assert_equals(false, false)\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html:48:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "scrollend event fires when layout clamps scroll offset",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(100, 100, \"Initial scrollTop should be set\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:31:3)Passassert_equals(0, 0, \"scrollTop should be clamped to 0\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:45:3)Passassert_true(true, \"scroll event should have fired due to clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:46:3)Passassert_true(true, \"scrollend event should have fired after clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:47:3)"
+        },
+        {
+          "name": "assert_equals(100, 100, \"Initial scrollTop should be set\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:31:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(0, 0, \"scrollTop should be clamped to 0\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:45:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true, \"scroll event should have fired due to clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:46:3)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(true, \"scrollend event should have fired after clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:47:3)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-after-sequence-of-scrolls.tentative.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Move down, up and down again, receive scrollend event only once",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "Move right, left and right again, receive scrollend event only once",
+          "status": "Pass",
+          "message": "Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-after-snap.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Tests that scrollend is fired after scroll snap animation completion.",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "Tests that scrollend is fired after fling snap animation completion.",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "scrollend event fired after load for mandatory snap point",
+          "status": "Pass",
+          "message": "Asserts runPassassert_false(false, \"Event is not cancelable\")\n    at  /dom/events/scrolling/scroll_support.js:133:5Passassert_false(false, \"Event targeting element does not bubble\")\n    at  /dom/events/scrolling/scroll_support.js:137:7Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:157:7)Passassert_equals(335, 335)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:158:7)"
+        },
+        {
+          "name": "assert_false(false, \"Event is not cancelable\")\n    at  /dom/events/scrolling/scroll_support.js:133:5",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_false(false, \"Event targeting element does not bubble\")\n    at  /dom/events/scrolling/scroll_support.js:137:7",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:157:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(335, 335)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:158:7)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-to-document.html": {
+      "harnessStatus": "Error",
+      "tests": [
+        {
+          "name": "testing, vertical",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:61:7)Passassert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:68:7)"
+        },
+        {
+          "name": "assert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:61:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:68:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "testing, horizontal",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runFailassert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)Passassert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:86:7)Failassert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)Passassert_approx_equals(200, 200, 1, \"target_div should be fully scrolled right\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:93:7)"
+        },
+        {
+          "name": "assert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)",
+          "status": "Fail",
+          "message": ""
+        },
+        {
+          "name": "assert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:86:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_true(false)\n    at HTMLDivElement.fail ( /dom/events/scrolling/scrollend-event-fired-to-document.html:53:5)",
+          "status": "Fail",
+          "message": ""
+        },
+        {
+          "name": "assert_approx_equals(200, 200, 1, \"target_div should be fully scrolled right\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-document.html:93:7)",
+          "status": "Pass",
+          "message": ""
+        }
+      ],
+      "pageErrors": [
+        "AssertionError",
+        "AssertionError"
+      ]
+    },
+    "/dom/events/scrolling/scrollend-event-fired-to-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "testing, vertical",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:54481/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54481/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54481/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54481/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54481/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54481/resources/testharness.js:2916:35Asserts runPassassert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-window.html:48:7)Passassert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-window.html:55:7)"
+        },
+        {
+          "name": "assert_equals(0, 0, \"document should not be scrolled\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-window.html:48:7)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "assert_approx_equals(200, 200, 1, \"target_div should be fully scrolled down\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-to-window.html:55:7)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    }
+  }
+}

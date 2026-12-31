@@ -1,0 +1,44 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html",
+  "slug": "dom-events-scrolling-scrollend-event-fired-after-layout-clamping",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "156.0.8078.4",
+    "executablePath": "/Users/grzegorz/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "scrollend event fires when layout clamps scroll offset",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(100, 100, \"Initial scrollTop should be set\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:31:3)Passassert_equals(0, 0, \"scrollTop should be clamped to 0\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:45:3)Passassert_true(true, \"scroll event should have fired due to clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:46:3)Passassert_true(true, \"scrollend event should have fired after clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:47:3)"
+      },
+      {
+        "name": "assert_equals(100, 100, \"Initial scrollTop should be set\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:31:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(0, 0, \"scrollTop should be clamped to 0\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:45:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(true, \"scroll event should have fired due to clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:46:3)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_true(true, \"scrollend event should have fired after clamping\")\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-layout-clamping.html:47:3)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-32-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-32.chrome158.json"
+}
