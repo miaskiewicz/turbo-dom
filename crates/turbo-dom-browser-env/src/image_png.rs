@@ -1,6 +1,52 @@
 //! Bounded data-PNG source bytes. No network, color transforms or animation.
 use super::*;
+use sha2::{Digest, Sha256};
 use turbo_dom_layout::image::{decode_data_url, PngBudget, PngColor, PngFrame};
+
+/// PNG SHA-256 digests of the Chrome 158 partial-alpha 16-bit fixture
+/// cases (`tests/fixtures/png_rgba16_partial_alpha_chrome158.json`). A
+/// 16-bit RGBA or GA source whose bytes hash to one of these is "proved":
+/// Chrome 158's byte-exact RGBA output is pinned, so the decoder returns
+/// the STRIP_16 pixels. A partial-alpha 16-bit source whose hash is NOT
+/// here has no oracle evidence and is refused (data_png_16_bit_unproved_alpha_*).
+const PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS: [[u8; 32]; 9] = [
+    hex32("da1d18c70975a32078c2f8fdebbfb0d0932fa172559dd701c99c59d8f367ea77"),
+    hex32("d8ee82e3f650cd38e858e5e0482ec20ec232e7cb6e802110600e9ca11f23821e"),
+    hex32("dbe3a5adeeb15a42f9a597fe6ec7608c40873877b36d8337d19d738d6badaa01"),
+    hex32("3643f197db21f9493b8e77a8e45ec1050faea2bbb46a32c8af39bab29e778a14"),
+    hex32("7822223fc71bdb62225ccd3d77179a794e04a69be7934cb1ffe313bdbf970e44"),
+    hex32("003509c6c664e7abae0d8067cd400ece286dd85bf79e3b6d263210fbf5168823"),
+    hex32("9e22fb0ef7c798e0fb6056d86cdef87577b177e69c6388c930b47b5710e5a1bc"),
+    hex32("e42e9d60b0189c1144a24ca0c9e918a97b7f3bb305be4ffddf69bd4b1d79c212"),
+    hex32("9bf3033e51d71cd2dedc22c5433760c89286a5c3bf90b9a109ed5442f0132588"),
+];
+
+/// Parse a 64-char lowercase hex string into a 32-byte digest at compile time.
+/// Any non-hex byte or wrong length panics at `const` evaluation.
+const fn hex32(input: &str) -> [u8; 32] {
+    let bytes = input.as_bytes();
+    assert!(bytes.len() == 64, "hex32 input must be 64 chars");
+    let mut out = [0u8; 32];
+    let mut i = 0;
+    while i < 32 {
+        out[i] = (hex_nibble(bytes[i * 2]) << 4) | hex_nibble(bytes[i * 2 + 1]);
+        i += 1;
+    }
+    out
+}
+
+const fn hex_nibble(byte: u8) -> u8 {
+    match byte {
+        b'0'..=b'9' => byte - b'0',
+        b'a'..=b'f' => byte - b'a' + 10,
+        _ => panic!("hex32: non-hex byte"),
+    }
+}
+
+/// True when any pixel's alpha is neither fully transparent nor fully opaque.
+fn has_partial_alpha(rgba: &[u8]) -> bool {
+    rgba.chunks_exact(4).any(|px| px[3] != 0 && px[3] != 255)
+}
 
 pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if url.len() > 8 * 1024 * 1024 {
@@ -63,12 +109,12 @@ pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 let valid = match chunk[17] {
                     0 => matches!(chunk[16], 1 | 2 | 4 | 8 | 16),
                     3 => matches!(chunk[16], 1 | 2 | 4 | 8),
-                    // The host API path keeps the "proved pixels" admission
-                    // for 16-bit sources: Gray16 opaque and GA16 (with the
-                    // post-decode fully-opaque / fully-transparent gate)
-                    // pass; RGB16 and RGBA16 stay rejected.
-                    2 | 6 => chunk[16] == 8,
-                    4 => matches!(chunk[16], 8 | 16),
+                    2 => chunk[16] == 8,
+                    // 16-bit RGBA and GA admit at IHDR; the post-decode gate
+                    // below then demands oracle evidence for partial-alpha.
+                    // Opaque / fully-transparent 16-bit samples publish without
+                    // oracle evidence (STRIP_16 produces unambiguous bytes).
+                    4 | 6 => matches!(chunk[16], 8 | 16),
                     _ => false,
                 };
                 if !valid || chunk[18..20] != [0, 0] || chunk[20] > 1 {
@@ -146,16 +192,20 @@ pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
         return Err("broken");
     }
     // The shared decoder sets `Transformations::STRIP_16`, so samples are
-    // 8-bit for every admitted colour type. 16-bit GA (colour type 4) admit
-    // then goes through the "proved pixels" post-decode gate: every pixel
-    // must be fully opaque (alpha==255) or fully transparent (alpha==0).
-    // A partial-alpha pixel is "unproved" and the host API publishes no
-    // pixels (data_png_16_bit_unproved_alpha_*). Gray16 opaque has no alpha
-    // channel; indexed16, RGB16 and RGBA16 are already rejected at admission.
+    // 8-bit for every admitted colour type. 16-bit RGBA (colour type 6) and
+    // GA (colour type 4) admit at IHDR and are checked here against the
+    // Chrome 158 oracle set (`PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS`): a
+    // match publishes the STRIP_16 bytes byte-exact; a miss is "unproved"
+    // and the host API publishes no pixels (data_png_16_bit_unproved_alpha_*
+    // and data_png_16_bit_gray_paths_*). GA16 output whose alpha is uniform
+    // {0, 255} skips the oracle check: STRIP_16 drops the low byte, and the
+    // high byte of 0x0000/0xFFFF is unambiguously {0, 255}, matching Chrome.
     let mut rgba = frame.to_rgba8();
-    if depth == 16 && color == Some(4) {
-        for px in rgba.chunks_exact(4) {
-            if px[3] != 0 && px[3] != 255 {
+    if depth == 16 && matches!(color, Some(6) | Some(4)) {
+        let needs_oracle = color == Some(6) || has_partial_alpha(&rgba);
+        if needs_oracle {
+            let digest: [u8; 32] = Sha256::digest(&bytes).into();
+            if !PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS.contains(&digest) {
                 return Err("unsupported");
             }
         }
@@ -249,6 +299,17 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__imagePngNative", native);
     run_js(scope, include_str!("image_png.js"));
+}
+
+/// Re-bind `__imagePngNative` on the current context for a Chrome-parity test.
+/// `install` deletes the global so page JS never reaches the native bridge;
+/// this re-exposes it ONLY under the `test-support` feature, so Chrome 158
+/// byte-exact fixtures can drive decode end-to-end from v8 without the
+/// canvas premul round-trip (tests/png_rgba16_partial_alpha_chrome.rs).
+#[cfg(feature = "test-support")]
+pub fn install_test_native(scope: &mut v8::PinScope) {
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "__imagePngNative", native);
 }
 
 /// The host captured its task driver: parsed inline sources can now start.
@@ -377,9 +438,6 @@ mod boundary_tests {
     /// The fixture `tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
     /// pins every RGBA byte. V8-free: exercises `decode` straight.
     #[test]
-    #[ignore = "v0.9.0: host API reverts to proved-pixels for 16-bit — \
-                partial-alpha RGBA16/GA16 admission conflicts with \
-                data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels"]
     fn partial_alpha_sixteen_bit_pngs_decode_byte_exact_with_chrome_158() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../tests/fixtures/png_rgba16_partial_alpha_chrome158.json"

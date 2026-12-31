@@ -15,9 +15,10 @@ use turbo_dom_layout::image::{
 /// The pre-S5 PDF PNG decode (turbo-html2pdf-core 0.3.9 `image::decode_png`),
 /// verbatim: `normalize_to_color8` (EXPAND | `STRIP_16`), then split off alpha.
 /// Since turbo-dom#673 batch 2 the shared layer rejects Gray16, indexed16
-/// and RGB16 with a `tRNS` chromakey; follow-up #703 also rejects GA16 so
-/// the shared decoder matches Chrome 158's `<img>` behaviour. This oracle
-/// refuses the same inputs so the gate keeps pinning parity.
+/// and RGB16 with a `tRNS` chromakey. Follow-up #703 admits GA16 again so
+/// browser-env can publish partial-alpha RGBA16/GA16 pixels against the
+/// Chrome 158 oracle set. This mirror refuses the same inputs so the gate
+/// keeps pinning parity with the shared decoder.
 fn old_decode_png(bytes: &[u8]) -> Option<RasterImage> {
     if !admits_sixteen_bit(bytes) {
         return None;
@@ -56,8 +57,8 @@ fn old_decode_png(bytes: &[u8]) -> Option<RasterImage> {
 }
 
 /// Admission oracle mirror: 8-bit (and lower) admits; 16-bit admits for
-/// RGB16 (no `tRNS`) and RGBA16. Gray16 and GA16 reject at the shared
-/// decoder (follow-up #703). See [`turbo_dom_layout::image::PngFrame`].
+/// RGB16 (no `tRNS`), RGBA16 and GA16. Gray16 rejects at the shared decoder
+/// (follow-up #703). See [`turbo_dom_layout::image::PngFrame`].
 fn admits_sixteen_bit(bytes: &[u8]) -> bool {
     const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
     if bytes.len() < SIG.len() + 25 || &bytes[..SIG.len()] != SIG {
@@ -67,7 +68,7 @@ fn admits_sixteen_bit(bytes: &[u8]) -> bool {
     let color_type = bytes[SIG.len() + 8 + 9];
     match (bit_depth, color_type) {
         (16, 2) => !png_has_trns(bytes),
-        (16, 6) => true,
+        (16, 4 | 6) => true,
         (16, _) => false,
         _ => true,
     }
@@ -271,11 +272,11 @@ fn shared_png_decode_matches_the_old_pdf_decode() {
         assert_eq!(decode(bytes), old, "{label}");
         decoded += usize::from(old.is_some());
     }
-    // 13 generated admit (gray16, grayalpha16, gray16-trns and rgb16-trns
-    // reject; follow-up #703 narrows the shared decoder) + the 6 matrix
-    // PNGs; the truncated extra PNG decodes to None.
+    // 14 generated admit (gray16, gray16-trns and rgb16-trns reject;
+    // follow-up #703 admits grayalpha16 at the shared decoder) + the 6
+    // matrix PNGs; the truncated extra PNG decodes to None.
     let has_matrix = cases.len() > 17;
-    assert_eq!(decoded, if has_matrix { 19 } else { 13 });
+    assert_eq!(decoded, if has_matrix { 20 } else { 14 });
 }
 
 #[test]
@@ -471,11 +472,11 @@ mod svg_oracle {
 fn png_frame_to_rgba8_casts_every_color_type_like_the_image_crate() {
     use png::{BitDepth::Eight, BitDepth::Sixteen, ColorType::*};
     // RGB(A) 8-bit channels cast numerically; a missing alpha is opaque.
-    // RGB16 / RGBA16 truncate each sample to its high byte at decode time
-    // (`STRIP_16`, turbo-dom#673 batch 2), matching Chrome 158's
-    // `CanvasImageSource`. Gray(+alpha) 8-bit go through image 0.25's f32
-    // path (`round(c / MAX * 255)`), the luma replicated. Gray16 and GA16
-    // are rejected at the shared decoder (follow-up #703).
+    // RGB16 / RGBA16 / GA16 truncate each sample to its high byte at decode
+    // time (`STRIP_16`, turbo-dom#673 batch 2 + #703 GA16 slice), matching
+    // Chrome 158's `CanvasImageSource`. Gray(+alpha) 8-bit go through
+    // image 0.25's f32 path (`round(c / MAX * 255)`), the luma replicated.
+    // Gray16 (no alpha channel) stays rejected at the shared decoder.
     let rgba = |color, depth, data: &[u8]| {
         PngFrame::decode(
             &encode((1, 1), color, depth, &|_| {}, data),
@@ -501,15 +502,21 @@ fn png_frame_to_rgba8_casts_every_color_type_like_the_image_crate() {
     );
     assert_eq!(rgba(Grayscale, Eight, &[77]), [77, 77, 77, 255]);
     assert_eq!(rgba(GrayscaleAlpha, Eight, &[77, 128]), [77, 77, 77, 128]);
-    // Gray16 and GA16 are rejected at the shared decoder (follow-up #703):
-    // Chrome 158's `<img>` decode path rejects them too.
+    // GA16 admits again since the #703 partial-alpha slice. STRIP_16 drops
+    // the low byte, so each sample is its 16-bit high byte and the luma
+    // replicates into R, G and B.
+    assert_eq!(
+        rgba(
+            GrayscaleAlpha,
+            Sixteen,
+            &[0x80, 0x00, 0x40, 0x00]
+        ),
+        [0x80, 0x80, 0x80, 0x40]
+    );
+    // Gray16 (no alpha channel) stays rejected at the shared decoder: Chrome
+    // 158's `<img>` decode path rejects it too.
     assert!(PngFrame::decode(
         &encode((1, 1), Grayscale, Sixteen, &|_| {}, &[0x80, 0x00]),
-        PngBudget::PngDefault
-    )
-    .is_none());
-    assert!(PngFrame::decode(
-        &encode((1, 1), GrayscaleAlpha, Sixteen, &|_| {}, &[0x80, 0x00, 0x40, 0x00]),
         PngBudget::PngDefault
     )
     .is_none());

@@ -1572,10 +1572,14 @@ mod shared_layer_tests {
         })
     }
 
-    /// 16-bit PNG oracle: admit RGB16 + RGBA16 (Chrome's high-byte truncation),
-    /// reject every other 16-bit shape.
+    /// 16-bit PNG oracle: admit RGB16 (no `tRNS`), RGBA16 and GA16 (Chrome's
+    /// high-byte truncation), reject every other 16-bit shape.
     fn old_decode_png_16bit(bytes: &[u8], hd: &PngHeader) -> Option<(u32, u32, Vec<u8>)> {
-        let admits = matches!((hd.color_type, hd.has_trns), (2, false) | (6, _));
+        let admits = match hd.color_type {
+            2 => !hd.has_trns,
+            4 | 6 => true,
+            _ => false,
+        };
         if !admits {
             return None;
         }
@@ -1603,6 +1607,19 @@ mod shared_layer_tests {
                     out.push((px[1] >> 8) as u8);
                     out.push((px[2] >> 8) as u8);
                     out.push((px[3] >> 8) as u8);
+                }
+                out
+            }
+            image::DynamicImage::ImageLumaA16(img) => {
+                let raw = img.into_raw();
+                let (pxs, _) = raw.as_chunks::<2>();
+                let mut out = Vec::with_capacity((w as usize) * (h as usize) * 4);
+                for px in pxs {
+                    let luma = (px[0] >> 8) as u8;
+                    out.push(luma);
+                    out.push(luma);
+                    out.push(luma);
+                    out.push((px[1] >> 8) as u8);
                 }
                 out
             }
@@ -1744,11 +1761,12 @@ mod shared_layer_tests {
     #[test]
     fn every_sample_value_converts_like_to_rgba8() {
         // 16x16 8-bit images carrying every u8 sample value in every channel
-        // layout, and 256x256 RGB16 / RGBA16 ones carrying every u16: the RGBA
-        // derived from the shared decode must equal the hand-rolled oracle for
-        // each. Admitted 16-bit (RGB16, RGBA16) is Chrome-158 high-byte
-        // truncation (`STRIP_16`) since turbo-dom#673 batch 2; L16 / La16 are
-        // now rejected, so they live in [`rejected_sixteen_bit_pngs_decode_to_none`].
+        // layout, and 256x256 RGB16 / RGBA16 / La16 ones carrying every u16:
+        // the RGBA derived from the shared decode must equal the hand-rolled
+        // oracle for each. Admitted 16-bit (RGB16, RGBA16, La16) is Chrome-158
+        // high-byte truncation (`STRIP_16`) since turbo-dom#673 batch 2 + #703
+        // GA16 slice; L16 (gray without alpha) stays rejected and lives in
+        // [`rejected_sixteen_bit_pngs_decode_to_none`].
         let v16 = |x: u32, y: u32| (y * 256 + x) as u16;
         let v8 = |x: u32, y: u32| (y * 16 + x) as u8;
         let r16 = |x: u32, y: u32| v16(x, y).rotate_left(5);
@@ -1763,6 +1781,12 @@ mod shared_layer_tests {
                 "Rgba16",
                 png(&ImageBuffer::from_fn(256, 256, |x, y| {
                     Rgba([v16(x, y), r16(x, y), !v16(x, y), r16(y, x)])
+                })),
+            ),
+            (
+                "La16",
+                png(&ImageBuffer::from_fn(256, 256, |x, y| {
+                    LumaA([v16(x, y), r16(x, y)])
                 })),
             ),
             (
@@ -1795,25 +1819,17 @@ mod shared_layer_tests {
 
     #[test]
     fn rejected_sixteen_bit_pngs_decode_to_none() {
-        // Turbo-dom#673 batch 2: Gray16 and grey-alpha 16 are kept rejected at
-        // the shared PNG decoder; the raster entry point still sizes them from
-        // the IHDR (a size-only entry so layout boxes the `<img>`), but the
-        // pixel payload is empty — matching every other admission-failed PNG
-        // in this layer.
+        // Turbo-dom#673 batch 2 + #703: Gray16 (`color type 0`, no alpha
+        // channel) is kept rejected at the shared PNG decoder; the raster
+        // entry point still sizes it from the IHDR (a size-only entry so
+        // layout boxes the `<img>`), but the pixel payload is empty —
+        // matching every other admission-failed PNG in this layer. GA16
+        // (`color type 4`) admits since the #703 partial-alpha slice.
         let v16 = |x: u32, y: u32| (y * 256 + x) as u16;
-        let r16 = |x: u32, y: u32| v16(x, y).rotate_left(5);
-        let rejected: Vec<(&str, Vec<u8>)> = vec![
-            (
-                "L16",
-                png(&ImageBuffer::from_fn(256, 256, |x, y| Luma([v16(x, y)]))),
-            ),
-            (
-                "La16",
-                png(&ImageBuffer::from_fn(256, 256, |x, y| {
-                    LumaA([v16(x, y), r16(x, y)])
-                })),
-            ),
-        ];
+        let rejected: Vec<(&str, Vec<u8>)> = vec![(
+            "L16",
+            png(&ImageBuffer::from_fn(256, 256, |x, y| Luma([v16(x, y)]))),
+        )];
         for (label, bytes) in rejected {
             assert!(
                 turbo_dom_layout::image::decode_png_rgba(&bytes).is_none(),

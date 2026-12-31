@@ -644,20 +644,21 @@ fn read_png_chunk(tag: &[u8], len: usize, range: PngChunkRange, bytes: &[u8], sc
     }
 }
 
-/// 16-bit admission (turbo-dom#673 batch 2 + rgba16 partial-alpha, narrowed
-/// in follow-up #703): RGB16 opaque without `tRNS` (`color type 2`) and
-/// RGBA16 (`color type 6`, partial alpha) admit at the shared decoder.
-/// Gray16 (`color type 0`) and grey-alpha 16 (`color type 4`) are rejected
-/// here — matching Chrome 158's reject behaviour on the shared `<img>`
-/// decode path — so `decode_png_rgba` returns `None` and the raster entry
-/// point still sizes them from the IHDR for a placeholder. Gray16 with a
-/// `tRNS` key, indexed16 (not spec-valid but handled defensively) and
-/// RGB16 with a `tRNS` key stay rejected before the png crate sees them.
-/// 8-bit (and lower) inputs are always admitted at this gate.
+/// 16-bit admission (turbo-dom#673 batch 2 + rgba16 partial-alpha in #703):
+/// RGB16 opaque without `tRNS` (`color type 2`), RGBA16 (`color type 6`)
+/// and grey-alpha 16 (`color type 4`) admit at the shared decoder. The
+/// browser-env wrapper in `image_png.rs` then applies the oracle-evidence
+/// check for partial-alpha outputs. Gray16 (`color type 0`) stays rejected
+/// at the shared decoder — Chrome 158 rejects it on the `<img>` decode path —
+/// so `decode_png_rgba` returns `None` and the raster entry point still
+/// sizes it from the IHDR for a placeholder. Gray16 with a `tRNS` key,
+/// indexed16 (not spec-valid but handled defensively) and RGB16 with a
+/// `tRNS` key stay rejected before the png crate sees them. 8-bit (and
+/// lower) inputs are always admitted at this gate.
 fn admits_sixteen_bit(scan: &PngScan) -> bool {
     match (scan.bit_depth, scan.color_type) {
         (Some(16), Some(2)) => !scan.trns_seen,
-        (Some(16), Some(6)) => true,
+        (Some(16), Some(4 | 6)) => true,
         (Some(16), _) => false,
         _ => true,
     }
@@ -800,9 +801,9 @@ impl PngFrame {
 }
 
 /// image's gray -> RGBA cast (through f32: `c * (1 / MAX)`, then `round(v * 255)`),
-/// the luma replicated into R, G and B; no alpha is opaque. Gray16 and GA16
-/// stay rejected by [`admits_sixteen_bit`] (follow-up #703), so every input
-/// that reaches this cast is already 8-bit.
+/// the luma replicated into R, G and B; no alpha is opaque. Gray16 stays rejected
+/// by [`admits_sixteen_bit`]; GA16 admits here and reaches this cast already
+/// truncated to 8-bit via `png::Transformations::STRIP_16` at decode time.
 fn gray_rgba(luma: u8, alpha: Option<u8>) -> [u8; 4] {
     [luma, luma, luma, alpha.unwrap_or(u8::MAX)]
 }
@@ -1651,15 +1652,16 @@ mod format_tests {
             ..PngScan::default()
         };
         assert!(admits_sixteen_bit(&rgb_alpha));
-        // GA16 (`color type 4`) is rejected at the shared decoder: Chrome 158
-        // rejects grey-alpha 16 on the `<img>` decode path too (follow-up
-        // #703), so the admission predicate stays conservative here.
+        // GA16 (`color type 4`) admits at the shared decoder. The browser-env
+        // wrapper (image_png.rs) applies the oracle-evidence check for
+        // partial-alpha outputs; opaque / fully-transparent samples publish
+        // unambiguous bytes through STRIP_16 (follow-up #703).
         let ga = PngScan {
             bit_depth: Some(16),
             color_type: Some(4),
             ..PngScan::default()
         };
-        assert!(!admits_sixteen_bit(&ga));
+        assert!(admits_sixteen_bit(&ga));
         // Indexed16 (3, not spec-valid) stays rejected. An IHDR-less scan
         // admits by default so the rest of the decode pipeline can refuse
         // it on its own terms.
