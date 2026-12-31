@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "url": "/dom/nodes/moveBefore/object-crash-regression.html",
+  "source": "dom/nodes/moveBefore/object-crash-regression.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:46.372Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 1,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 299,
+      "failingTests": []
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 1,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 65,
+      "failingTests": []
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 1,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 26,
+      "failingTests": []
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 1,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 75,
+      "failingTests": []
+    },
+    "rust-browser-env-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+    },
+    "rust-browser-env-chrome": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+    }
+  }
+}

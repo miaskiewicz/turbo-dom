@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/mouse-event-retarget.html",
+  "source": "dom/events/mouse-event-retarget.html",
+  "sha256": "3b8b58a5e6c3747d85808025014ff1e29b9d197281bffeca9b71250d9314e7f6",
+  "bytes": 683,
+  "relativeResources": [],
+  "description": "MouseEvent constructed with clientX:50 must report offsetX:42 after dispatch through a body with 8px margin"
+}

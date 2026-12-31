@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/mouse-event-retarget.html",
+  "source": "dom/events/mouse-event-retarget.html",
+  "sourceSha256": "3b8b58a5e6c3747d85808025014ff1e29b9d197281bffeca9b71250d9314e7f6",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:21:19.501Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 1,
+    "fail": 0,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 1
+  },
+  "results": [
+    {
+      "name": "offsetX is correctly adjusted",
+      "status": "PASS",
+      "message": ""
+    }
+  ]
+}

@@ -287,5 +287,6 @@
   "scripts/dom-wpt-batch-09-chrome-control.mjs": "493bd7bb281b9b8dbed29bb13fdc5ee54970b075db1d2c1e3d5ac42c03dfc354",
   "scripts/wpt-batch-08-chrome-control.mjs": "8cc3afa40f4dc5b54ea9bfa790b5bb509d90ca5e716fb3031b884c66ca036d9d",
   "scripts/wpt-batch-07-chrome-control.mjs": "0e9dcb2a80d9a145466cba58e29762bfbb289e3dcd3ad09c318db18334cc992a",
-  "scripts/wpt-batch-03-moveBefore-chrome-control.mjs": "49249ba03ed2ae5a52c3ed6c77d74ef4f0b7c2f1ab72b4cb76011eaa2f5d4bde"
+  "scripts/wpt-batch-03-moveBefore-chrome-control.mjs": "49249ba03ed2ae5a52c3ed6c77d74ef4f0b7c2f1ab72b4cb76011eaa2f5d4bde",
+  "scripts/wpt-batch-04-chrome-control.mjs": "7573bf6d8c3c254caefadcff1f89bee7e244c1d3a1dc60c8a3080ea1c2e094d8"
 }

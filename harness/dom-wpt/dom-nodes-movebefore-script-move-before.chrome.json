@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/script-move-before.html",
+  "source": "dom/nodes/moveBefore/script-move-before.html",
+  "sourceSha256": "741265e86ae9fe57dc1ec91d50d065ecd1abee0719a52e7c6f8b93e0774cddf1",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:21:16.336Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 2,
+    "fail": 0,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 2
+  },
+  "results": [
+    {
+      "name": "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Synchronous script execution in SVGScriptElement during moveBefore should be blocked",
+      "status": "PASS",
+      "message": ""
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/xpath-evaluation-detached-nodes.html",
+  "source": "dom/xpath-evaluation-detached-nodes.html",
+  "sourceSha256": "d7e39aca20ae7bf35c88549fdfb47bafd98e443f53b7b716ff9b0222c2a2c409",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:21:21.249Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 19,
+    "fail": 0,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 19
+  },
+  "results": [
+    {
+      "name": "ORDERED_NODE_SNAPSHOT_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ORDERED_NODE_ITERATOR_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "FIRST_ORDERED_NODE_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ANY_UNORDERED_NODE_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "UNORDERED_NODE_SNAPSHOT_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "UNORDERED_NODE_ITERATOR_TYPE with union of connected element and detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "String value evaluation with node-set containing detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ORDERED_NODE_SNAPSHOT_TYPE with self-union on detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ORDERED_NODE_SNAPSHOT_TYPE with union of connected element and disconnected element",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ORDERED_NODE_SNAPSHOT_TYPE does not crash with union of connected and disconnected nodes",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "ORDERED_NODE_SNAPSHOT_TYPE does not crash with union containing disconnected element, attribute, and child",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Positional predicate [1] on union containing detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Positional predicate [last()] on union containing detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Equality comparison of node-sets containing detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Axis traversal on detached attribute does not crash and returns empty node-set",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "TraversalSort with >10000 connected nodes and a detached attribute",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "TraversalSort with connected node and a disconnected subtree with >10000 nodes",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "TraversalSort with >10000 nodes in a shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Sorting nodes in a shadow tree",
+      "status": "PASS",
+      "message": ""
+    }
+  ]
+}
