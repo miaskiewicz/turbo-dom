@@ -1,23 +1,31 @@
 {
-  "schema": "turbo-dom.wpt-worker-batch-37.baseline.v1",
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
   "url": "/dom/observable/tentative/observable-filter.any.worker.html",
   "slug": "dom-observable-tentative-observable-filter-any-worker",
   "wave": 4,
-  "batch": 37,
+  "batch": 36,
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression \u2014 fail the gate",
-    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
-    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
-    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
   },
   "lanes": {
     "node/worker-threads": {
       "status": "FAIL",
       "runner": "harness/dom-wpt/worker-lane.mjs",
-      "reason": "Pilot Worker lane: runWorkerLaneFromResource('dom/observable/tentative/observable-filter.any.js') executes the pinned .any.js body inside a Node worker_threads Worker with the shim's testharness surface on self. The WHATWG Observable host surface (`Observable` constructor, `EventTarget.when()`, `Observable.from()` and their async plumbing) is not exposed by Node 24's ES2022 Worker global, so every observable subtest settles FAIL with 'Observable is not defined' (or related ReferenceErrors); the baseline pins each one row-for-row so a later host surface addition flips them individually without masking regressions.",
+      "reason": "Worker-lane shim executes the pinned .any.js body in a Node worker_threads Worker. Node worker_threads has no tentative Observable interface: every subtest throws 'Observable is not defined' and the shim records six FAIL rows (names match the pinned body in file order).",
+      "shim": {
+        "status": "OK",
+        "reason": "drained",
+        "subtestCount": 6
+      },
       "subtests": [
         {
           "name": "filter(): Returned Observable filters out results based on predicate",
@@ -77,39 +85,7 @@
     },
     "chrome-158-oracle": {
       "status": "PASS",
-      "reason": "6/6 testharness subtests PASS on Chrome 158.0.8127.88",
-      "subtests": [
-        {
-          "name": "filter(): Returned Observable filters out results based on predicate",
-          "status": "PASS",
-          "message": null
-        },
-        {
-          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
-          "status": "PASS",
-          "message": null
-        },
-        {
-          "name": "filter(): Passes complete() through from source Observable",
-          "status": "PASS",
-          "message": null
-        },
-        {
-          "name": "filter(): Passes error() through from source Observable",
-          "status": "PASS",
-          "message": null
-        },
-        {
-          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
-          "status": "PASS",
-          "message": null
-        },
-        {
-          "name": "filter(): Index is passed correctly to predicate",
-          "status": "PASS",
-          "message": null
-        }
-      ]
+      "reason": "6/6 testharness subtests PASS on Chrome 158.0.8127.88"
     }
   }
 }

@@ -16,15 +16,14 @@
 //   /resources/idlharness.js
 //   /resources/WebIDLParser.js   (aliased to /resources/webidl2/lib/webidl2.js,
 //                                  matching wpt's own serve mapping)
-//   /common/gc.js
 //   /dom/idlharness.any.js
-//   /dom/observable/tentative/crashtests/observable-gc.any.js
-//   /dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.js
 //   /dom/observable/tentative/observable-catch.any.js
-//   /dom/observable/tentative/observable-constructor.any.js
 //   /dom/observable/tentative/observable-drop.any.js
 //   /dom/observable/tentative/observable-event-target.any.js
 //   /dom/observable/tentative/observable-every.any.js
+//   /dom/observable/tentative/observable-filter.any.js
+//   /dom/observable/tentative/observable-find.any.js
+//   /dom/observable/tentative/observable-first.any.js
 //   /dom/*.any.worker.html   (synthesized)
 //   /dom/*.any.worker.js     (synthesized with META:script importScripts)
 
@@ -68,26 +67,8 @@ const URLS = [
 		true,
 	],
 	[
-		"/dom/observable/tentative/crashtests/observable-gc.any.worker.html",
-		"dom/observable/tentative/crashtests/observable-gc.any.js",
-		["/common/gc.js"],
-		false,
-	],
-	[
-		"/dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.worker.html",
-		"dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.js",
-		[],
-		false,
-	],
-	[
 		"/dom/observable/tentative/observable-catch.any.worker.html",
 		"dom/observable/tentative/observable-catch.any.js",
-		[],
-		false,
-	],
-	[
-		"/dom/observable/tentative/observable-constructor.any.worker.html",
-		"dom/observable/tentative/observable-constructor.any.js",
 		[],
 		false,
 	],
@@ -106,6 +87,24 @@ const URLS = [
 	[
 		"/dom/observable/tentative/observable-every.any.worker.html",
 		"dom/observable/tentative/observable-every.any.js",
+		[],
+		false,
+	],
+	[
+		"/dom/observable/tentative/observable-filter.any.worker.html",
+		"dom/observable/tentative/observable-filter.any.js",
+		[],
+		false,
+	],
+	[
+		"/dom/observable/tentative/observable-find.any.worker.html",
+		"dom/observable/tentative/observable-find.any.js",
+		[],
+		false,
+	],
+	[
+		"/dom/observable/tentative/observable-first.any.worker.html",
+		"dom/observable/tentative/observable-first.any.js",
 		[],
 		false,
 	],

@@ -1,9 +1,9 @@
 {
-  "schema": "turbo-dom.wpt-worker-batch-37.chrome.v1",
+  "schema": "turbo-dom.wpt-worker-pilot.chrome.v1",
   "url": "/dom/observable/tentative/observable-first.any.worker.html",
   "slug": "dom-observable-tentative-observable-first-any-worker",
   "wave": 4,
-  "batch": 37,
+  "batch": 36,
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "chrome": {
     "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
@@ -14,7 +14,7 @@
     "version": "1.64.1-flashwright.12",
     "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
   },
-  "probe": "scripts/dom-wpt-worker-batch-37-chrome-control.mjs",
+  "probe": "scripts/dom-wpt-worker-batch-36-chrome-control.mjs",
   "recordedAt": "2026-12-31T00:00:00.000Z",
   "status": "CAPTURED",
   "result": {

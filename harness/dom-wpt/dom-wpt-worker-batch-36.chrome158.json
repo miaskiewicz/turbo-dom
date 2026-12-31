@@ -11,13 +11,13 @@
   "scope": "turbo-dom WPT Worker-lane batch 36: 8 URLs (positions 17-24 of PLAN.json.unselectedAfterThisPlan.worker). Harness + per-row status scraped from testharness-rendered #summary + table#results against a real dedicated worker loading each pinned .any.js source.",
   "urls": [
     "/dom/idlharness.any.worker.html",
-    "/dom/observable/tentative/crashtests/observable-gc.any.worker.html",
-    "/dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.worker.html",
     "/dom/observable/tentative/observable-catch.any.worker.html",
-    "/dom/observable/tentative/observable-constructor.any.worker.html",
     "/dom/observable/tentative/observable-drop.any.worker.html",
     "/dom/observable/tentative/observable-event-target.any.worker.html",
-    "/dom/observable/tentative/observable-every.any.worker.html"
+    "/dom/observable/tentative/observable-every.any.worker.html",
+    "/dom/observable/tentative/observable-filter.any.worker.html",
+    "/dom/observable/tentative/observable-find.any.worker.html",
+    "/dom/observable/tentative/observable-first.any.worker.html"
   ],
   "observations": {
     "/dom/idlharness.any.worker.html": {
@@ -1125,61 +1125,6 @@
         }
       ]
     },
-    "/dom/observable/tentative/crashtests/observable-gc.any.worker.html": {
-      "harnessStatus": "OK",
-      "tests": [
-        {
-          "name": "toArray(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "forEach(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "first(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "last(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "some(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "every(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "find(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "reduce(): does not crash on observable being GCed",
-          "status": "Pass",
-          "message": ""
-        }
-      ]
-    },
-    "/dom/observable/tentative/crashtests/observable-takeUntil-toArray.any.worker.html": {
-      "harnessStatus": "OK",
-      "tests": [
-        {
-          "name": "takeUntil correctly passes error on inner observable to outer observables",
-          "status": "Pass",
-          "message": ""
-        }
-      ]
-    },
     "/dom/observable/tentative/observable-catch.any.worker.html": {
       "harnessStatus": "OK",
       "tests": [
@@ -1225,231 +1170,6 @@
         },
         {
           "name": "catch(): Abort order between outer AbortSignal and inner CatchHandler subscriber's AbortSignal",
-          "status": "Pass",
-          "message": ""
-        }
-      ]
-    },
-    "/dom/observable/tentative/observable-constructor.any.worker.html": {
-      "harnessStatus": "OK",
-      "tests": [
-        {
-          "name": "Observable constructor",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "subscribe() can be called with no arguments",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber interface is not constructible",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscribe with just a function as the next handler",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Observable constructor calls initializer on subscribe",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Observable error path called synchronously",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber must have receiver",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber next & error must recieve argument",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber complete() will set active to false, and abort signal",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber active is readonly",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber signal is readonly",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Observable should error if initializer throws",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription is inactive after complete()",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription is inactive after error()",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription is inactive when aborted signal is passed in",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber#signal is not the same AbortSignal as the one passed into `subscribe()`",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription does not emit values after completion",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription does not emit values after error",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Completing or nexting a subscriber after an error does nothing",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Errors pushed to the subscriber that are not handled by the subscription are reported to the global",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Errors thrown in the initializer that are not handled by the subscription are reported to the global",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscription reports errors that are pushed after subscriber is closed by completion",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Errors thrown by initializer function after subscriber is closed by completion are reported",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Errors thrown by initializer function after subscriber is closed by error are reported",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Errors pushed by initializer function after subscriber is closed by error are reported",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber#complete() cannot re-entrantly invoke itself",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber#error() cannot re-entrantly invoke itself",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Unsubscription lifecycle",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns are called in upstream->downstream order on consumer-initiated unsubscription",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns are called in downstream->upstream order on consumer-initiated unsubscription with pre-aborted Signal",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Producer-initiated unsubscription in a downstream Observable fires abort events before each teardown, in downstream->upstream order",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber#error() value is stored as Subscriber's AbortSignal's reason",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Aborting a subscription should stop emitting values",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Calling subscribe should never throw an error synchronously, initializer throws error",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Calling subscribe should never throw an error synchronously, subscriber pushes error",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardown should be called when subscription is aborted",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns should be called when subscription is closed by completion",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns should be called when subscription is closed by subscriber pushing an error",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns should be called when subscription is closed by subscriber throwing error",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardowns should be called synchronously during addTeardown() if the subscription is inactive",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Multiple subscriptions share the same producer and teardown runs only after last subscription abort",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "New subscription after complete creates new producer",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Teardown runs after last unsubscribe regardless of unsubscription order",
-          "status": "Pass",
-          "message": ""
-        },
-        {
-          "name": "Subscriber iterates over a snapshot of its internal observers",
           "status": "Pass",
           "message": ""
         }
@@ -1565,6 +1285,106 @@
         },
         {
           "name": "every(): Rejects with a DOMException if the source Observable is aborted",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-filter.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "filter(): Returned Observable filters out results based on predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Passes complete() through from source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Passes error() through from source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Index is passed correctly to predicate",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-find.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "find(): Promise resolves with the first value that passes the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise resolves with undefined if no value passes the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise rejects with the error emitted from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise rejects with any error thrown from the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Passes the index of the value to the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Rejects with AbortError when the signal is aborted",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-first.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "first(): Promise resolves with the first value from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Promise rejects with the error emitted from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Lifecycle",
           "status": "Pass",
           "message": ""
         }
