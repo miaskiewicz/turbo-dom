@@ -339,6 +339,51 @@ function extractScripts(html, sourcePath) {
   return scripts;
 }
 
+// XML script extraction: strip CDATA wrappers from inline bodies, accept any
+// namespace prefix on the <script> tag (SVG fixtures use <h:script> / <html:script>),
+// and self-closing <h:script src="..."/>. Script src refs resolve the same way as
+// the HTML path (WPT-rooted / source-relative), with the same "no absolute, no
+// query/fragment" guards. Single pass preserves document order.
+function extractXmlScripts(xml, sourcePath) {
+  const sourceDir = dirname(sourcePath);
+  const scripts = [];
+  const srcAttrRe = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
+  const tagRe = /<(?:[A-Za-z_][\w.-]*:)?script\b([^>]*?)(\/\s*>|>(?:([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?script\s*>)?)/gi;
+  let m;
+  while ((m = tagRe.exec(xml)) !== null) {
+    const attrs = m[1];
+    const selfClosed = m[2].startsWith("/");
+    const rawInline = selfClosed ? "" : (m[3] ?? "");
+    const srcAttr = srcAttrRe.exec(attrs);
+    if (srcAttr) {
+      const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
+      if (/^(?:[a-z]+:|\/\/)/i.test(src)) throw new Error(`unsupported absolute script URL: ${src}`);
+      if (/[?#]/.test(src)) throw new Error(`unsupported script URL with query/fragment: ${src}`);
+      const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+      if (!abs.startsWith(WPT_ROOT)) throw new Error(`script resolved outside wpt-resources: ${src}`);
+      scripts.push({ name: src, path: abs, text: readFileSync(abs, "utf8") });
+      continue;
+    }
+    // Strip a single leading <![CDATA[ and matching trailing ]]> (XML/XHTML idiom).
+    let text = rawInline;
+    const cdataMatch = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(text);
+    if (cdataMatch) text = cdataMatch[1];
+    if (text.trim().length > 0) scripts.push({ name: "inline", path: null, text });
+  }
+  return scripts;
+}
+
+// Content-type sniff for WPT URLs. The browser-side oracle MIME is driven by
+// the file's extension (WPT serves .xhtml/.xml/.svg as the matching XML type),
+// so we follow the same rule here.
+function xmlContentTypeFor(url) {
+  const path = String(url ?? "").split(/[?#]/, 1)[0];
+  if (/\.xhtml$/i.test(path)) return "application/xhtml+xml";
+  if (/\.svg$/i.test(path)) return "image/svg+xml";
+  if (/\.xml$/i.test(path)) return "application/xml";
+  return null;
+}
+
 
 
 function buildContext(env) {
@@ -384,19 +429,27 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
   }
 
+  // Top-level XML / XHTML / SVG ingress: parse through turbo-dom's native XML
+  // parser (the same one that backs DOMParser.parseFromString), build a window
+  // around the XMLDocument, extract namespaced <h:script> / <html:script> with
+  // CDATA strip. Honest capability — closes `host-gap/no-top-level-xml-document-
+  // ingress` for the batch-6 Element-child-nav + Document-constructor slugs.
+  const xmlContentType = xmlContentTypeFor(selection.url);
   const start = Date.now();
   let env;
   try {
-    env = createEnvironment(html, { domConformance: laneCfg.domConformance });
+    env = xmlContentType
+      ? createXmlEnvironment(html, { contentType: xmlContentType, domConformance: laneCfg.domConformance })
+      : createEnvironment(html, { domConformance: laneCfg.domConformance });
   } catch (error) {
-    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `createEnvironment failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `${xmlContentType ? "createXmlEnvironment" : "createEnvironment"} failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
 
   const context = buildContext(env);
 
   let scripts;
   try {
-    scripts = extractScripts(html, sourcePath);
+    scripts = xmlContentType ? extractXmlScripts(html, sourcePath) : extractScripts(html, sourcePath);
   } catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `script resolution: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
@@ -502,7 +555,7 @@ const RUST_SYNC_PROBE_JS = `(() => {
   function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
   function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
   function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
-  function assert_array_equals(a, b, msg) { if (!Array.isArray(a) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
+  function assert_array_equals(a, b, msg) { const alike = (v) => v != null && typeof v === "object" && typeof v.length === "number"; if (!alike(a) || !alike(b) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
   function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
@@ -512,7 +565,13 @@ const RUST_SYNC_PROBE_JS = `(() => {
   Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
   globalThis.self = globalThis;
   globalThis.window = globalThis;
-  const scripts = document.getElementsByTagName("script");
+  // XML top-level docs (xhtml/svg) carry namespaced <h:script>/<html:script>
+  // which getElementsByTagName("script") misses; pick scripts in any NS instead
+  // so the probe runs inline test bodies out of <h:script><![CDATA[...]]></h:script>
+  // just as the HTML path picks them out of <script>.
+  const scripts = document.getElementsByTagNameNS
+    ? document.getElementsByTagNameNS("*", "script")
+    : document.getElementsByTagName("script");
   const inline = [];
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
@@ -806,8 +865,12 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     own(Element.prototype, "clientHeight", { configurable: true, get() { return clientH(this); } });
     own(Element.prototype, "clientWidth", { configurable: true, get() { return clientW(this); } });
   })();
-  // Evaluate inline <script> elements as a browser would after parse.
-  const scripts = document.getElementsByTagName("script");
+  // Evaluate inline <script> elements as a browser would after parse. For XML
+  // top-level docs, scripts come in under a namespace prefix (<h:script>), so
+  // scan in any NS instead of plain getElementsByTagName("script").
+  const scripts = document.getElementsByTagNameNS
+    ? document.getElementsByTagNameNS("*", "script")
+    : document.getElementsByTagName("script");
   const inline = [];
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
@@ -917,6 +980,12 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
   }
+  // Top-level XML / XHTML / SVG ingress bypasses the HTML wrapping / any-script
+  // closure logic entirely: those steps assume an HTML parser downstream, which
+  // would mangle an XML top-level doc. Route to parity_probe's --wpt-xml mode so
+  // the document comes from browser_env::install_independent_xml, matching the
+  // same path a real XML page load takes.
+  const xmlContentType = xmlContentTypeFor(selection.url);
   // WPT any-script sources (.any.js) pair a `META: global=...` directive
   // with testharness.js in an environment-specific shell (.any.html /
   // .any.worker.html). For the Rust lane we wrap the verified bytes in a
@@ -930,19 +999,24 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   //    probe sees the FULL body it would in a real browser load. The
   //    rewrite happens on the HTML text handed to parity_probe, never
   //    on the pinned fixture bytes (SHA was already verified).
-  const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
+  const isAnyScript = !xmlContentType && /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
   let synthHtml = isAnyScript
     ? "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>"
     : fixture.html;
-  const closure = inlineScriptClosure(synthHtml, fixture.sourcePath);
-  synthHtml = closure.html;
+  if (!xmlContentType) {
+    const closure = inlineScriptClosure(synthHtml, fixture.sourcePath);
+    synthHtml = closure.html;
+    var closureInlined = closure.inlined.length > 0;
+  } else {
+    var closureInlined = false;
+  }
   let fixturePath = fixture.sourcePath;
-  if (isAnyScript || closure.inlined.length > 0) {
+  if (!xmlContentType && (isAnyScript || closureInlined)) {
     const wrapPath = join(tmpdir(), `turbo-dom-wpt-rust-wrap-${process.pid}-${selection.slug}.html`);
     writeFileSync(wrapPath, synthHtml);
     fixturePath = wrapPath;
   }
-  const probeHtml = synthHtml;
+  const probeHtml = xmlContentType ? fixture.html : synthHtml;
   const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
   const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
@@ -950,7 +1024,10 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixturePath], {
+  const probeArgs = xmlContentType
+    ? [probeJsPath, "--wpt-xml", fixturePath, xmlContentType, "utf-8"]
+    : [probeJsPath, "--wpt-html", fixturePath];
+  const spawn = spawnSync(probe, probeArgs, {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },
