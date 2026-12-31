@@ -518,6 +518,37 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
 
   const context = buildContext(env);
 
+  // Inline on<type>="..." content attributes compile to real Functions in the
+  // vm context so handler bodies see the test harness's globals (`activated`,
+  // `document`, etc.). Per HTML spec event-handler compilation: `this` is the
+  // element, `event` is the first parameter, body is an expression statement.
+  // (Restored here after c9648e447 lost it while reconciling the runner on
+  // top of 9a8a86235's activation-behavior merge.)
+  setInlineEventHandlerCompiler(env.document, (source) => {
+    const code = "(function(event){\n" + source + "\n})";
+    try { return vm.runInContext(code, context, { filename: "inline-handler", timeout: timeoutMs }); }
+    catch { return null; }
+  });
+
+  // Bridge on<type> property assignments on the vm context's `window` (which
+  // is the sandbox itself) to env.window so our dispatchWindowEvent fires
+  // them. Tests like Event-dispatch-single-activation-behavior do
+  // `window.onhashchange = fn` as a top-level script statement.
+  const BRIDGED_WINDOW_HANDLERS = [
+    "hashchange", "popstate", "load", "error", "resize", "beforeunload",
+    "unload", "click", "message", "offline", "online",
+  ];
+  for (const type of BRIDGED_WINDOW_HANDLERS) {
+    const key = "on" + type;
+    try {
+      Object.defineProperty(context, key, {
+        configurable: true,
+        get: () => env.window[key],
+        set: (v) => { env.window[key] = v; },
+      });
+    } catch { /* non-fatal */ }
+  }
+
   let scripts;
   try {
     scripts = xmlContentType ? extractXmlScripts(html, sourcePath) : extractScripts(html, sourcePath);
@@ -689,7 +720,14 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     }
     function clearTimeoutImpl(id) { const e = TIMERS.find(x => x.id === id); if (e) e.cancelled = true; }
     const def = (name, v) => { try { Object.defineProperty(realmGlobal, name, { value: v, writable: true, configurable: true }); } catch {} };
-    def("setTimeout", setTimeoutImpl);
+    // parity_probe installs a bridged setTimeout before capturing the private
+    // popover/details/dialog scheduler (so we win the capture race against V8's
+    // microtask auto-run). The bridge forwards to __parityHostSetTimeout —
+    // install the fake-time impl under that name AND leave the bridge in place
+    // (only define setTimeout here when nothing has installed one yet, i.e.
+    // in an iframe realm that has no bridge of its own).
+    def("__parityHostSetTimeout", setTimeoutImpl);
+    if (!realmGlobal.setTimeout) def("setTimeout", setTimeoutImpl);
     def("clearTimeout", clearTimeoutImpl);
     def("setInterval", setTimeoutImpl);
     def("clearInterval", clearTimeoutImpl);
