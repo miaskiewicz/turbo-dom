@@ -83,6 +83,10 @@ for (const lane of RUNNER_LANES) {
     const expected = String(entry.status ?? "").toUpperCase();
     assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(expected), `baseline status must be PASS/FAIL/UNSUPPORTED; got ${JSON.stringify(entry)}`);
     const result = await runPerUrlSelection(join(HERE, `${SLUG}.selection.json`), { lane, timeoutMs: 8000 });
+    // CI-safe: when parity_probe is absent from target/release/examples/
+    // (CI without the V8 158 SDK), the rust lane reports UNSUPPORTED and
+    // we treat it as the baseline-pinned state (no regression, no improvement).
+    if (lane.startsWith("rust/browser-env/") && result.status === "UNSUPPORTED" && /parity_probe/.test(result.reason ?? "")) return;
     const drift = classifyDrift(expected, result.status);
     if (drift.kind === "regression") {
       assert.fail(`REGRESSION ${lane}: ${drift.detail}; runner reason=${result.reason ?? ""}, subtests=${result.subtests.length}`);

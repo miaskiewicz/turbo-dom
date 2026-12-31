@@ -99,5 +99,38 @@
       "status": "PASS",
       "reason": "10/10 testharness subtests PASS on Chrome 158.0.8127.88"
     }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "finally(): Mirrors all values and completions from source",
+        "finally(): Mirrors all values and errors from the source",
+        "finally(): Callback handler fires BEFORE the source observable completes",
+        "finally(): Callback handler fires BEFORE the source observable errors",
+        "finally(): Handlers run in composition order",
+        "finally(): Errors thrown in the finally handler (during Subscriber#error()) are reported to the global immediately",
+        "finally(): Errors thrown in the finally handler (during Subscriber#complete()) are reported to the global immediately",
+        "finally(): Callback is run if consumer aborts the subscription",
+        "finally(): Callback is run before next inner subscription in flatMap()",
+        "finally(): Callback is run before next inner subscription in switchMap()"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "finally(): Mirrors all values and completions from source",
+        "finally(): Mirrors all values and errors from the source",
+        "finally(): Callback handler fires BEFORE the source observable completes",
+        "finally(): Callback handler fires BEFORE the source observable errors",
+        "finally(): Handlers run in composition order",
+        "finally(): Errors thrown in the finally handler (during Subscriber#error()) are reported to the global immediately",
+        "finally(): Errors thrown in the finally handler (during Subscriber#complete()) are reported to the global immediately",
+        "finally(): Callback is run if consumer aborts the subscription",
+        "finally(): Callback is run before next inner subscription in flatMap()",
+        "finally(): Callback is run before next inner subscription in switchMap()"
+      ]
+    }
   }
 }

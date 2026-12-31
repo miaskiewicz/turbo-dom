@@ -7,11 +7,11 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
   "driftPolicy": {
-    "PASS -> FAIL": "regression — fail the gate",
-    "PASS -> UNSUPPORTED": "regression — fail the gate",
-    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
-    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
-    "FAIL -> PASS": "improvement — update baseline in same commit"
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit"
   },
   "lanes": {
     "node/worker-threads": {
@@ -288,6 +288,65 @@
     "chrome-158-oracle": {
       "status": "FAIL",
       "reason": "47/48 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PARTIAL",
+      "subtests": [
+        "from(): Observable.from() is a function",
+        "from(): Failed conversions",
+        "from(): Given an observable, it returns that exact observable",
+        "from(): Given an array",
+        "from(): Iterable converts to Observable",
+        "from(): [Symbol.iterator] side-effects (one observable)",
+        "from(): [Symbol.iterator] not callable",
+        "from(): [Symbol.iterator] not callable AFTER SUBSCRIBE throws",
+        "from(): [Symbol.iterator] returns null AFTER SUBSCRIBE throws",
+        "from(): [Symbol.iterator] is not cached",
+        "from(): [Symbol.iterator] side-effects (many observables)",
+        "from(): [Symbol.iterator] next() throws error",
+        "from(): Observable that implements @@iterator protocol gets converted as an Observable, not iterator",
+        "from(): Promise that implements @@iterator protocol gets converted as an iterable, not Promise",
+        "from(): Rethrows the error when Converting an object whose @@iterator method *getter* throws an error",
+        "from(): Async iterable protocol null, converts as iterator",
+        "from(): Sync iterable multiple in-flight subscriptions",
+        "from(): Errors thrown in Symbol.asyncIterator() are propagated synchronously",
+        "from(): Aborting sync iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+        "from(): Generator finally block runs when subscription is aborted",
+        "from(): Generator finally block run when Observable completes",
+        "from(): Generator finally block run when Observable errors",
+        "from(): Abort after complete does NOT call IteratorRecord#return()",
+        "Invalid async iterator protocol error is surfaced before Subscriber#signal is consulted",
+        "Invalid iterator protocol error is surfaced before Subscriber#signal is consulted",
+        "from(): Converts Promise to Observable",
+        "from(): Converts rejected Promise to Observable. No `unhandledrejection` event when error is handled by subscription",
+        "from(): Promise-wrapping semantics of IteratorResult interface",
+        "from(): Promise whose [Symbol.iterator] returns null converts as Promise",
+        "from(): Async generator finally block run when subscription is aborted",
+        "from(): Asynchronous generator conversion: can only be used once",
+        "from(): Async generator finally block run when Observable errors",
+        "from(): Async generator finally block runs when Observable completes",
+        "from(): Asynchronous iterable multiple in-flight subscriptions",
+        "from(): Asynchronous iterable conversion"
+      ],
+      "failingSubtests": [
+        "from(): Sync iterable: `Iterator#return()` must return an Object, or an error is thrown",
+        "from(): Sync iterable: error thrown from IteratorRecord#return() can be synchronously caught",
+        "from(): Subscribing to an iterable Observable with an aborted signal does not call next()",
+        "from(): When iterable conversion aborts the subscription, next() is never called",
+        "from(): Rejections not handled by subscription are reported to the global, and still not sent as an unhandledrejection event",
+        "from(): Errors thrown in async iterator's next() GETTER are propagated in a microtask",
+        "from(): Errors thrown in async iterator's next() are propagated in a microtask",
+        "from(): Asynchronous iterable conversion, with synchronous iterable fallback",
+        "No error is reported when aborting a subscription to a sync iterator that has no `return()` implementation",
+        "from(): Aborting async iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+        "from(): Async iterable: error thrown from IteratorRecord#return() is wrapped in rejected Promise",
+        "from(): Async iterable: `Iterator#return()` must return an Object, or a Promise rejects asynchronously",
+        "from(): Aborting an async iterable subscription stops subsequent next() calls, but old next() Promise reactions are web-observable"
+      ],
+      "overallProbeStatus": "FAIL"
     }
   }
 }
